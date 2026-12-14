@@ -1,0 +1,58 @@
+{
+  "demo": {
+    "banner": "Stage 0 Live Demo",
+    "stickerBtn": "Sticker SVG",
+    "amazonLockTag": "Amazon Pure Support"
+  },
+  "landing": {
+    "searchPlaceholder": "Type error code (e.g. E08 / E04) or symptom...",
+    "batchBtn": "Hardware Version",
+    "resumeTitle": "Resume where you left off",
+    "resumeBtn": "Resume Step {step}",
+    "sceneInstall": "Unboxing & Setup",
+    "sceneInstallSub": "Parts check + step-by-step guided video",
+    "sceneOps": "Daily Use & Maintenance",
+    "sceneOpsSub": "Filter reset / cool-down / care",
+    "sceneFault": "Blink Light / Error Troubleshooter",
+    "sceneFaultSub": "Visual LED match + replacement part check",
+    "metaInfo": "{count} steps · ~{mins} min",
+    "faultMeta": "{count} common checks"
+  },
+  "unboxing": {
+    "title": "Parts Checklist & Spec Fit",
+    "tip": "Tap parts in your box. Missing a screw or clamp? Snap a quick box photo for fast part dispatch.",
+    "missingBtn": "Missing? Snap Photo",
+    "specTitle": "Choose your model/setup spec",
+    "startBtn": "All Checked — Start Step 1"
+  },
+  "step": {
+    "prev": "Back",
+    "next": "Next Step",
+    "finish": "Done — It Works ✓",
+    "stuck": "Stuck on this step?",
+    "askBtn": "Ask AI",
+    "photoBtn": "Photo Check",
+    "tapZoom": "Tap diagram to pinch-zoom & see red target circle",
+    "quickFaqTitle": "1-Tap Common Answers (Instant)",
+    "voiceOff": "Tap for Voice Guide",
+    "voiceOn": "Voice Guide On",
+    "slowFallback": "Slow network: switched to crisp step diagram"
+  },
+  "fault": {
+    "title": "Match Your LED Blink or Error Code",
+    "precheckTitle": "Quick Sanity Pre-Checks (Fixes ~30% Issues)",
+    "jumpStep": "Jump to Fix Step",
+    "claimPart": "Still Broken -> Request Part Check Photo"
+  },
+  "voucher": {
+    "title": "Official Support Code & Part Request",
+    "codeLabel": "4-Char Support Code (No Order # Required Here)",
+    "copyBtn": "1-Tap Copy Code for Seller Chat",
+    "copied": "Copied! Paste directly in your store order chat.",
+    "saveImgBtn": "Generate Image Card (Long-Press to Save)",
+    "saveTip": "Long-press image above to save to Photos"
+  },
+  "legal": {
+    "footer": "Official technical guidance authorized by brand. Disconnect power/valves before inspecting connectors."
+  }
+}

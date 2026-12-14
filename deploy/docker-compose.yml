@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: akkk
+      POSTGRES_USER: akkk
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-akkk_change_me_in_prod}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./postgres_schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U akkk"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ../backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+asyncpg://akkk:${PG_PASSWORD:-akkk_change_me_in_prod}@postgres:5432/akkk
+      APP_SECRET: ${APP_SECRET:-change-this-32char-prod-secret}
+      PUBLIC_BASE_URL: https://app.example.com
+      ADMIN_BASE_URL: https://admin.example.com
+      ENTRY_SHORT_BASE_URL: https://qr.example.com/g
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - media_data:/app/data
+    ports:
+      - "8000:8000"
+
+volumes:
+  pg_data:
+  media_data:

@@ -1,0 +1,234 @@
+{
+  "short_code": "h1heat",
+  "region_profile": "global",
+  "brand_name": {
+    "en": "NordHeat Outdoor Gear",
+    "de": "NordHeat Heiztechnik",
+    "zh": "北境户外暖风装备"
+  },
+  "product_id": "prod_h1heat",
+  "model_code": "H1-5KW",
+  "product_name": {
+    "en": "H1-5KW Portable Diesel Air Heater",
+    "de": "H1-5KW Tragbare Diesel-Standheizung",
+    "zh": "H1-5KW 便携驻车柴油暖风机"
+  },
+  "channel_compliance_profile": "AMAZON_PURE_SUPPORT",
+  "sticker_config": {
+    "size": "50x30",
+    "anti_mix_tag": "H1-5KW · DO NOT MIX",
+    "title": {
+      "en": "Setup Help / Error Fix / Replacement Parts",
+      "de": "1-Min Aufbauhilfe & Teile-Service",
+      "zh": "1分钟装机/报错排查/补发服务"
+    }
+  },
+  "emergency_contact": {
+    "label": "Official Technical Support",
+    "email": "support@nordheat-example.com",
+    "note": "Safety interlock triggered. Stop disassembly immediately and contact official support with your diagnostic summary."
+  },
+  "content_confirmed_at": "2026-12-15T00:00:00Z",
+  "spares": [
+    {
+      "sku": "SP-CLAMP-02",
+      "name_i18n": { "en": "Heavy-Duty Fuel Line Clamps (2x)", "de": "Kraftstoff-Schlauchschellen (2x)", "zh": "加重油管卡箍 (2个装)" },
+      "part_cost": 1.8,
+      "reorder_url": "https://example.com/hidden-under-amazon-mode"
+    },
+    {
+      "sku": "SP-PUMP-01",
+      "name_i18n": { "en": "Silent Metering Fuel Pump", "de": "Leise Dosierpumpe", "zh": "静音计量油泵" },
+      "part_cost": 9.5,
+      "reorder_url": "https://example.com/hidden-under-amazon-mode"
+    },
+    {
+      "sku": "SP-GLOW-01",
+      "name_i18n": { "en": "Kyocera-Spec Glow Plug Kit", "de": "Glühkerzen-Set", "zh": "陶瓷点火塞套件" },
+      "part_cost": 7.5,
+      "reorder_url": "https://example.com/hidden-under-amazon-mode"
+    }
+  ],
+  "batches": [
+    {
+      "guide_id": "guide_h1_2026",
+      "batch_code": "H1-2026-STD",
+      "batch_label_i18n": {
+        "en": "2026 Standard Rotary Panel",
+        "de": "2026 Standard Drehregler",
+        "zh": "2026标准旋钮款"
+      },
+      "batch_thumb_url": "/cdn/h1_batch_std.webp",
+      "content": {
+        "schema_version": "1.2",
+        "supported_langs": ["en", "de", "zh"],
+        "spec_options": [
+          { "key": "12v", "label": { "en": "12V Vehicle / LiFePO4 Battery", "de": "12V Batterie-Anschluss", "zh": "12V 轿车/房车电瓶款" } },
+          { "key": "220v", "label": { "en": "110V-240V AC Power Adapter", "de": "110-240V Netzteil", "zh": "家用插座电源适配器款" } }
+        ],
+        "unboxing_items": [
+          { "id": "h_u1", "name": { "en": "H1-5KW Heater Body ×1", "de": "Heizgerät ×1", "zh": "暖风机主机 ×1" }, "thumb_url": "/cdn/part_host.webp", "spare_sku": null },
+          { "id": "h_u2", "name": { "en": "Fuel Tube + Clamps ×2", "de": "Kraftstoffschlauch + Schellen", "zh": "油管与卡箍 ×2" }, "thumb_url": "/cdn/part_clamp.webp", "spare_sku": "SP-CLAMP-02" },
+          { "id": "h_u3", "name": { "en": "Spare Glow Plug Service Kit", "de": "Ersatz-Glühkerze", "zh": "备用点火塞套件" }, "thumb_url": "/cdn/part_glow.webp", "spare_sku": "SP-GLOW-01" }
+        ],
+        "steps": [
+          {
+            "step_id": "h1_step_1",
+            "scene": "unboxing_install",
+            "apply_specs": ["12v", "220v"],
+            "title": {
+              "en": "Step 1: Prime Fuel Line Past Brass Barb & Lock Clamp",
+              "de": "Schritt 1: Kraftstoffleitung ganz aufstecken & klemmen",
+              "zh": "第1步：油管推过黄铜倒刺锁紧卡箍（防首启 E08）"
+            },
+            "instruction": {
+              "en": "Warm the clear tube tip in hot water for 10s, push fully past the brass barb shoulder, then tighten the clamp inside the inner groove.",
+              "de": "Schlauchspitze 10s in warmem Wasser erwärmen, komplett über den Messing-Widerhaken schieben und Schelle anziehen.",
+              "zh": "温水泡管口10秒软化后推到底越过黄铜倒刺，将金属卡箍拧紧在倒刺内侧凹槽。"
+            },
+            "pitfall_tip": {
+              "en": "⚠️ Tiny air leaks around an exposed barb ring cause 80% of first-time E08 returns!",
+              "de": "⚠️ Luftblasen am freiliegenden Messingring verursachen 80% aller E08-Fehler!",
+              "zh": "⚠️ 高频假故障：倒刺没包住会吸进气泡导致点火报 E08！"
+            },
+            "poster_url": "/cdn/h1_s1_diagram.webp",
+            "hotspots": [
+              { "x_pct": 48.0, "y_pct": 52.0, "label": { "en": "Push fully over brass shoulder", "en_short": "Barb Shoulder", "de": "Vollständig aufschieben", "zh": "必须推过此处倒刺" } }
+            ],
+            "quick_faqs": [
+              {
+                "q": { "en": "Fuel tube feels rock hard in cold garage?", "de": "Schlauch im Winter zu hart?", "zh": "天冷管子硬插不动怎么办？" },
+                "a": { "en": "Dip the tip in a mug of warm water for 10 seconds. NEVER heat with a lighter near fuel parts.", "de": "10 Sekunden in warmes Wasser tauchen. NIEMALS mit Feuerzeug erhitzen!", "zh": "用温热水杯烫管口10秒软化即可，严禁用打火机明火烤！" }
+              },
+              {
+                "q": { "en": "Pump ticking fast, diesel not reaching heater?", "de": "Pumpe klackt, aber kein Diesel kommt?", "zh": "油泵哒哒响但油一直不到机器？" },
+                "a": { "en": "Hold [OK + Down] for 3s to run manual fuel-prime mode for 60s until diesel enters the body.", "de": "Halten Sie [OK + Ab] 3s zum manuellen Entlüften.", "zh": "同时长按【OK+下键】3秒开启手动泵油排空气60秒即可。" }
+              }
+            ],
+            "linked_fault_id": "h1_fault_e08",
+            "photo_check": {
+              "enabled": true,
+              "svg_mask_type": "tube_connector_horizontal",
+              "pass_ref_img_url": "/cdn/h1_s1_pass.webp",
+              "fail_ref_img_url": "/cdn/h1_s1_fail.webp",
+              "difference_highlight": {
+                "en": "Key Check: PASS = clear tube covers entire brass barb; FAIL = brass ring exposed!",
+                "de": "Prüfpunkt: PASS = Schlauch verdeckt Messingring komplett!",
+                "zh": "唯一观察点：正确=油管完全盖住黄铜倒刺；错误=露出黄铜圈！"
+              },
+              "min_confidence": 0.80,
+              "physical_verify_tip": {
+                "en": "Connection looks tight ✅ Gently tug the tube backward to verify it will not slip before ignition.",
+                "de": "Sitz sieht fest aus ✅ Einmal sanft am Schlauch ziehen, um festen Halt zu prüfen.",
+                "zh": "接口到位 ✅ 轻拉油管确认不松脱后，即可启动手动泵油测试。"
+              },
+              "check_prompt": "Inspect clear fuel line over brass fuel barb: PASS if tube fully covers barb and clamp locks behind shoulder; FAIL_RETRY if brass ring exposed; PART_DEFECT (match SP-CLAMP-02) if clamp broken or missing."
+            }
+          },
+          {
+            "step_id": "h1_step_2",
+            "scene": "unboxing_install",
+            "apply_specs": ["12v", "220v"],
+            "title": {
+              "en": "Step 2: Exhaust Outside & 20cm Intake Separation",
+              "de": "Schritt 2: Abgasrohr nach außen (20cm Abstand)",
+              "zh": "第2步：排气管必须引向室外并距进风口20cm"
+            },
+            "instruction": {
+              "en": "Route hot silver exhaust pipe OUTSIDE with a slight downward slope for condensation, and keep cold black intake >= 20cm away.",
+              "de": "Abgasrohr mit leichtem Gefälle nach außen führen; mindestens 20cm Abstand zum Lufteinlass.",
+              "zh": "银色高温排气管务必通到室外并略微向下倾斜排水，黑色进气管保持20厘米以上间距。"
+            },
+            "pitfall_tip": {
+              "en": "⚠️ CO Safety: Never operate exhaust indoors or in closed tents without venting outside.",
+              "de": "⚠️ CO-Schutz: Abgase immer ins Freie leiten.",
+              "zh": "⚠️ 安全红线：严禁在封闭帐篷或车厢内直排废气！"
+            },
+            "poster_url": "/cdn/h1_s2_diagram.webp",
+            "hotspots": [],
+            "quick_faqs": [
+              {
+                "q": { "zh": "排气管冒白烟正常吗？", "en": "White smoke during first ignition?", "de": "Weißer Rauch beim Start?" },
+                "a": { "en": "Brief white smoke in the first 3 minutes is protective factory oil burning off or air priming. If smoke persists >5 mins with E08, run manual prime.", "de": "Kurzer weißer Rauch in den ersten 3 Min. ist normal.", "zh": "前3分钟轻微白烟属于正常排空保护油燃烧。" }
+              }
+            ],
+            "linked_fault_id": "h1_fault_e08"
+          },
+          {
+            "step_id": "h1_ops_1",
+            "scene": "daily_operation",
+            "apply_specs": ["12v", "220v"],
+            "title": {
+              "en": "Daily Operation: Never Unplug Before 5-Min Cool-Down",
+              "de": "Betrieb: 5 Min. Nachlaufzeit abwarten!",
+              "zh": "日常关机：必须等散热风扇停转后再断电"
+            },
+            "instruction": {
+              "en": "Always turn off via the control knob first and wait 3–5 minutes for the cooling fan to shut down automatically before disconnecting battery power.",
+              "de": "Immer zuerst am Regler ausschalten und 3–5 Min. Lüfternachlauf abwarten, bevor die Batterie getrennt wird.",
+              "zh": "务必先按控制面板关机，等待3–5分钟风扇自动降温停转后再拔掉电瓶线。"
+            },
+            "pitfall_tip": {
+              "en": "⚠️ Cutting 12V power mid-burn overheats the glow plug and causes E03!",
+              "de": "⚠️ Sofortiges Trennen überhitzt die Glühkerze (Fehler E03).",
+              "zh": "⚠️ 燃烧中直接拔电瓶会导致点火塞积碳烧毁报 E03！"
+            },
+            "poster_url": "/cdn/h1_ops_dryout.webp",
+            "hotspots": [],
+            "quick_faqs": [],
+            "consumable_reorder": {
+              "title": "Seasonal Maintenance Parts",
+              "subtitle": "Should only render outside Amazon mode",
+              "cta": "View Parts",
+              "spare_sku": "SP-GLOW-01",
+              "url": "https://example.com/hidden-under-amazon-mode"
+            }
+          }
+        ],
+        "fault_cards": [
+          {
+            "fault_id": "h1_fault_e08",
+            "error_code": "E08",
+            "led_anim_type": "red_fast_blink_3",
+            "symptom_title": {
+              "en": "Error E08 / Red LED Blinks 3x (Fuel Air-Lock)",
+              "de": "Fehler E08 / Rot blinkt 3x (Luft im Diesel)",
+              "zh": "报 E08 熄火 / 红灯快闪3下（油路有气泡）"
+            },
+            "symptom_desc": {
+              "en": "Flame went out or diesel failed to reach burner on start",
+              "de": "Flamme erloschen oder kein Kraftstoff angekommen",
+              "zh": "点火两次未着火或油路吸入空气"
+            },
+            "prechecks": [
+              { "q": { "en": "Is fuel level above the tank MIN line and breather cap open?", "de": "Diesel über MIN und Tankdeckel belüftet?", "zh": "油箱油量是否高于最低刻度且通气孔未堵？" } },
+              { "q": { "en": "Does pump tick silently when holding Prime mode [OK + Down] 3s?", "de": "Tickt die Pumpe beim manuellen Entlüften?", "zh": "按手动泵油时油泵是否发出正常哒哒声？" } }
+            ],
+            "fix_steps_ref": ["h1_step_1"],
+            "fallback_spare_sku": "SP-PUMP-01"
+          },
+          {
+            "fault_id": "h1_fault_e03",
+            "error_code": "E03",
+            "led_anim_type": "red_solid",
+            "symptom_title": {
+              "en": "Error E03 / Solid Red Fault (Glow Plug / Voltage)",
+              "de": "Fehler E03 / Rotes Dauerlicht (Glühkerze/Spannung)",
+              "zh": "报 E03 故障 / 红灯常亮（供电不足或点火塞异常）"
+            },
+            "symptom_desc": {
+              "en": "Low battery under 10.5V during ignition surge or worn glow plug",
+              "de": "Unterspannung <10.5V beim Vorglühen oder Glühkerze defekt",
+              "zh": "点火瞬间电瓶压降低于10.5V或点火塞开路"
+            },
+            "prechecks": [
+              { "q": { "en": "If on 12V battery, is battery charged >= 12.2V and cable >= 12AWG?", "de": "Batteriespannung >= 12.2V im Leerlauf?", "zh": "12V电瓶静置电压是否 ≥ 12.2V 且未使用细长转换线？" } }
+            ],
+            "fix_steps_ref": [],
+            "fallback_spare_sku": "SP-GLOW-01"
+          }
+        ]
+      }
+    }
+  ]
+}

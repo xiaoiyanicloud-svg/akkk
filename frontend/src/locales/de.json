@@ -1,0 +1,58 @@
+{
+  "demo": {
+    "banner": "Stage 0 Live-Demo",
+    "stickerBtn": "Aufkleber SVG",
+    "amazonLockTag": "Amazon Nur-Support"
+  },
+  "landing": {
+    "searchPlaceholder": "Fehlercode (z.B. E08) eingeben...",
+    "batchBtn": "Geräteversion",
+    "resumeTitle": "Letzten Schritt fortsetzen",
+    "resumeBtn": "Weiter bei Schritt {step}",
+    "sceneInstall": "Auspacken & Aufbau",
+    "sceneInstallSub": "Teileprüfung + Schritt-für-Schritt-Anleitung",
+    "sceneOps": "Betrieb & Pflege",
+    "sceneOpsSub": "Filterwechsel / Nachlaufzeit",
+    "sceneFault": "Blinkcode & Fehlerhilfe",
+    "sceneFaultSub": "LED-Vergleich + Ersatzteil-Prüfung",
+    "metaInfo": "{count} Schritte · ca. {mins} Min.",
+    "faultMeta": "{count} Prüfungen"
+  },
+  "unboxing": {
+    "title": "Teileprüfung & Variante",
+    "tip": "Fehlt ein Kleinteil? Foto machen statt Gerät zurücksenden.",
+    "missingBtn": "Fehlt? Foto senden",
+    "specTitle": "Variante wählen",
+    "startBtn": "Weiter zu Schritt 1"
+  },
+  "step": {
+    "prev": "Zurück",
+    "next": "Nächster Schritt",
+    "finish": "Geschafft ✓",
+    "stuck": "Problem bei diesem Schritt?",
+    "askBtn": "KI fragen",
+    "photoBtn": "Foto-Check",
+    "tapZoom": "Tippen zum Zoomen & roten Zielkreis prüfen",
+    "quickFaqTitle": "Häufige Fragen (Sofort)",
+    "voiceOff": "Sprachausgabe starten",
+    "voiceOn": "Sprachausgabe aktiv",
+    "slowFallback": "HD-Schrittdiagramm geladen"
+  },
+  "fault": {
+    "title": "Blinkcode oder Fehler auswählen",
+    "precheckTitle": "Kurze Vorab-Prüfung",
+    "jumpStep": "Zum Lösungsschritt",
+    "claimPart": "Weiterhin Fehler -> Ersatzteil per Foto prüfen"
+  },
+  "voucher": {
+    "title": "Offizieller Service-Code",
+    "codeLabel": "4-stelliger Service-Code",
+    "copyBtn": "Code für Verkäufer-Chat kopieren",
+    "copied": "Kopiert! Direkt im Bestell-Chat einfügen.",
+    "saveImgBtn": "Beleg als Bild speichern",
+    "saveTip": "Bild gedrückt halten zum Speichern"
+  },
+  "legal": {
+    "footer": "Offizielle Hersteller-Anleitung. Vor Prüfungen Strom/Ventil trennen."
+  }
+}

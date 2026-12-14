@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+backend/data/uploads/
+backend/data/backups/
+backend/data/cdn/merchant/
+backend/data/*.db
+*.db
+.env
+
+# Node / Frontend
+node_modules/
+dist/
+*.local
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Historical placeholder build cache
+akkk/unpackage/
