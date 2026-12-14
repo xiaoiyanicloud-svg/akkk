@@ -54,11 +54,19 @@
           <button
             type="button"
             class="flex-1 h-10 rounded-xl bg-zinc-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-zinc-800"
-            @click="router.push(`/s/${item.short_code}`)"
+            @click="router.push(`/s/${item.short_code}?demo=1`)"
           >
             <Smartphone class="w-3.5 h-3.5" />
-            <span>打开 C 端扫码体验</span>
+            <span>演示体验（含模拟核验）</span>
             <ArrowRight class="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            class="h-10 px-3 rounded-xl border border-stone-300 bg-white text-zinc-700 text-xs font-semibold hover:bg-stone-50"
+            @click="router.push(`/s/${item.short_code}`)"
+          >
+            真实买家视角
           </button>
 
           <a

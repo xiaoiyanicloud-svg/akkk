@@ -69,6 +69,10 @@
       </div>
     </div>
 
+    <div v-if="voucherError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
+      {{ voucherError }}
+    </div>
+
     <!-- Thumb-Friendly Fixed Bottom Action Bar -->
     <div class="fixed bottom-0 inset-x-0 flex justify-center bg-white/95 backdrop-blur-md border-t border-stone-200 p-3 z-20">
       <button
@@ -107,6 +111,7 @@ const store = useGuideStore()
 const router = useRouter()
 const showCamera = ref(false)
 const missingSku = ref<string | null>(null)
+const voucherError = ref('')
 
 function isChecked(id: string) {
   return store.checkedUnboxingIds.includes(id)
@@ -127,18 +132,23 @@ function claimMissingPart(sku: string) {
 
 async function onMissingEvidenceUploaded(res: StepInspectResponse) {
   if (!store.product) return
-  const voucher = await apiIssueVoucher(
-    store.product.session_token,
-    () => store.refreshSessionToken(),
-    {
-      inspectLogId: res.inspect_log_id,
-      matchedSpareSku: res.matched_spare_sku || missingSku.value,
-      lang: store.lang,
-    },
-  )
-  store.currentVoucher = voucher
-  trackEvent('unboxing_install', 'VOUCHER_ISSUE', '__UNBOXING__')
-  router.push(`/s/${store.product.short_code}/voucher`)
+  voucherError.value = ''
+  try {
+    const voucher = await apiIssueVoucher(
+      store.product.session_token,
+      () => store.refreshSessionToken(),
+      {
+        inspectLogId: res.inspect_log_id,
+        matchedSpareSku: res.matched_spare_sku || missingSku.value,
+        lang: store.lang,
+      },
+    )
+    store.currentVoucher = voucher
+    trackEvent('unboxing_install', 'VOUCHER_ISSUE', '__UNBOXING__')
+    router.push(`/s/${store.product.short_code}/voucher`)
+  } catch {
+    voucherError.value = store.lang === 'zh' ? '生成补发口令失败，请检查网络并重传。' : 'Could not issue code, please retry.'
+  }
 }
 
 function startSteps() {

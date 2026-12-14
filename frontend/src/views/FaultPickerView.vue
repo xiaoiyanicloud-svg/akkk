@@ -47,6 +47,10 @@
         </label>
       </div>
 
+      <div v-if="voucherError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
+        {{ voucherError }}
+      </div>
+
       <div class="flex flex-col gap-2 pt-1">
         <button
           v-if="activeFault.fix_steps_ref.length"
@@ -97,6 +101,7 @@ const store = useGuideStore()
 const selectedFaultId = ref('')
 const checkedPrechecks = reactive<Record<number, boolean>>({})
 const showCamera = ref(false)
+const voucherError = ref('')
 
 watch(
   () => [route.query.fault, store.activeBatch],
@@ -136,17 +141,22 @@ function jumpFixStep(stepId: string) {
 
 async function onPhotoDone(res: StepInspectResponse) {
   if (!store.product) return
-  const voucher = await apiIssueVoucher(
-    store.product.session_token,
-    () => store.refreshSessionToken(),
-    {
-      inspectLogId: res.inspect_log_id,
-      matchedSpareSku: res.matched_spare_sku || activeFault.value?.fallback_spare_sku,
-      lang: store.lang,
-    },
-  )
-  store.currentVoucher = voucher
-  trackEvent('fault_diagnosis', 'VOUCHER_ISSUE')
-  router.push(`/s/${store.product.short_code}/voucher`)
+  voucherError.value = ''
+  try {
+    const voucher = await apiIssueVoucher(
+      store.product.session_token,
+      () => store.refreshSessionToken(),
+      {
+        inspectLogId: res.inspect_log_id,
+        matchedSpareSku: res.matched_spare_sku || activeFault.value?.fallback_spare_sku,
+        lang: store.lang,
+      },
+    )
+    store.currentVoucher = voucher
+    trackEvent('fault_diagnosis', 'VOUCHER_ISSUE')
+    router.push(`/s/${store.product.short_code}/voucher`)
+  } catch {
+    voucherError.value = store.lang === 'zh' ? '生成凭证失败，请重试。' : 'Failed to create voucher, please retry.'
+  }
 }
 </script>

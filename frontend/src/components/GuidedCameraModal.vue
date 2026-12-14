@@ -27,7 +27,7 @@
         </button>
       </div>
 
-      <!-- Precision Optical Alignment Viewfinder -->
+      <!-- Precision Optical Alignment Viewfinder + Mini Reference Angle -->
       <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-950 border border-stone-200 flex items-center justify-center">
         <video
           v-if="cameraActive"
@@ -46,7 +46,18 @@
           </div>
         </div>
 
-        <!-- CAD Alignment Reticle -->
+        <!-- Mini Reference Angle Inset when photoCheck exists -->
+        <div
+          v-if="photoCheck?.pass_ref_img_url && !isUnboxing"
+          class="absolute top-2.5 right-2.5 z-10 w-24 rounded-lg overflow-hidden border border-emerald-400/80 bg-zinc-950/90 shadow-md pointer-events-none"
+        >
+          <div class="text-[9px] font-mono font-bold text-center bg-emerald-600 text-white py-0.5">
+            {{ store.lang === 'zh' ? '参考拍摄角度' : 'REF ANGLE' }}
+          </div>
+          <img :src="photoCheck.pass_ref_img_url" alt="" class="w-full h-14 object-cover" />
+        </div>
+
+        <!-- Adaptive CAD Alignment Reticle -->
         <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 300">
           <rect
             x="56"
@@ -59,21 +70,32 @@
             stroke-width="2"
             stroke-dasharray="8 6"
           />
-          <circle cx="200" cy="148" r="32" fill="none" stroke="#F59E0B" stroke-width="2" />
+          <template v-if="photoCheck?.svg_mask_type === 'tube_connector_horizontal'">
+            <rect x="88" y="120" width="90" height="60" rx="6" fill="none" stroke="#F59E0B" stroke-width="1.8" />
+            <line x1="178" y1="130" x2="292" y2="130" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="4 3" />
+            <line x1="178" y1="170" x2="292" y2="170" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="4 3" />
+          </template>
+          <circle v-else cx="200" cy="148" r="32" fill="none" stroke="#F59E0B" stroke-width="2" />
           <line x1="186" y1="148" x2="214" y2="148" stroke="#F59E0B" stroke-width="1.2" />
           <line x1="200" y1="134" x2="200" y2="162" stroke="#F59E0B" stroke-width="1.2" />
-          <text x="200" y="274" text-anchor="middle" fill="#E4E4E7" font-size="12" font-weight="600">
+          <text x="200" y="274" text-anchor="middle" fill="#E4E4E7" font-size="11.5" font-weight="600">
             {{ store.lang === 'zh' ? '请将关键接口/卡扣对齐中心十字标线' : 'Align connector / part with center reticle' }}
           </text>
         </svg>
       </div>
 
-      <!-- Quality guard warning (Too dark / Too blurry) -->
+      <!-- Quality guard / upload error feedback -->
       <div
         v-if="guardWarning"
         class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium"
       >
         {{ guardWarning }}
+      </div>
+      <div
+        v-if="uploadError"
+        class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"
+      >
+        {{ uploadError }}
       </div>
 
       <!-- Primary Camera / Upload Trigger -->
@@ -109,10 +131,10 @@
         {{ store.lang === 'zh' ? '仅拍局部接口，勿拍人脸与快递面单；未成单照片 72h 自动销毁' : 'Capture connector only (no faces/shipping labels). Auto-purged in 72h.' }}
       </p>
 
-      <!-- Evaluator / Demo Quick Simulator Strip (no cheesy emojis) -->
-      <div v-if="!isUnboxing" class="pt-2.5 border-t border-stone-100 space-y-2">
+      <!-- Evaluator / Demo Quick Simulator Strip (ONLY shown in explicit ?demo=1 or ?preview=1 mode) -->
+      <div v-if="!isUnboxing && store.demoFixturesEnabled" class="pt-2.5 border-t border-stone-100 space-y-2">
         <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-          {{ store.lang === 'zh' ? '快速状态核验演示 (DEV/DEMO):' : 'Quick Test Fixtures:' }}
+          {{ store.lang === 'zh' ? '演示模式快捷模拟 (?demo=1 专属):' : 'Demo Fixtures (?demo=1 only):' }}
         </div>
         <div class="grid grid-cols-2 gap-1.5">
           <button
@@ -153,7 +175,7 @@
 import { Camera, X } from 'lucide-vue-next'
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useGuideStore } from '../stores/useGuideStore'
-import type { StepInspectResponse } from '../types/guide'
+import type { PhotoCheckConfig, StepInspectResponse } from '../types/guide'
 import { apiInspectStep } from '../utils/api'
 import { guardAndCompressImage } from '../utils/imageHeicExifGuard'
 
@@ -162,6 +184,7 @@ const props = defineProps<{
   stepId: string
   spareSkuHint?: string | null
   isUnboxing?: boolean
+  photoCheck?: PhotoCheckConfig | null
 }>()
 
 const emit = defineEmits<{
@@ -174,6 +197,7 @@ const videoEl = ref<HTMLVideoElement | null>(null)
 const cameraActive = ref(false)
 const uploading = ref(false)
 const guardWarning = ref('')
+const uploadError = ref('')
 let stream: MediaStream | null = null
 
 async function tryStartCamera() {
@@ -211,6 +235,7 @@ async function uploadCheckedFile(file: File, simulate?: string) {
   if (!store.product) return
   uploading.value = true
   guardWarning.value = ''
+  uploadError.value = ''
   try {
     const res = await apiInspectStep(
       store.product.session_token,
@@ -226,6 +251,11 @@ async function uploadCheckedFile(file: File, simulate?: string) {
     stopCamera()
     emit('result', res)
     emit('update:show', false)
+  } catch (err: unknown) {
+    uploadError.value =
+      err instanceof Error && err.message
+        ? (store.lang === 'zh' ? '图片格式不支持或网络异常，请重试或换一张清晰近照' : 'Upload failed, please check image format and retry')
+        : 'Upload failed'
   } finally {
     uploading.value = false
   }
@@ -288,6 +318,7 @@ watch(
   () => props.show,
   (val) => {
     guardWarning.value = ''
+    uploadError.value = ''
     if (val) tryStartCamera()
     else stopCamera()
   },

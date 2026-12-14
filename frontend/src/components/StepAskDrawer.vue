@@ -43,10 +43,15 @@
         v-else-if="lastResponse"
         class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 text-sm text-zinc-800 leading-relaxed"
       >
-        <div class="text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1">
-          {{ lastResponse.source === 'live_llm' ? 'AI GROUNDED SUPPORT' : 'OFFICIAL MANUAL' }}
+        <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-zinc-400 mb-1">
+          <span>{{ lastResponse.source === 'live_llm' ? 'AI GROUNDED SUPPORT' : 'OFFICIAL MANUAL' }}</span>
+          <span>{{ store.lang === 'zh' ? `本会话余 ${lastResponse.remaining_asks} 次` : `${lastResponse.remaining_asks} LEFT` }}</span>
         </div>
         {{ lastResponse.answer }}
+      </div>
+
+      <div v-if="askError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
+        {{ askError }}
       </div>
 
       <div class="flex flex-wrap gap-1.5">
@@ -101,6 +106,7 @@ defineEmits<{ (e: 'update:show', v: boolean): void }>()
 const store = useGuideStore()
 const inputText = ref('')
 const asking = ref(false)
+const askError = ref('')
 const lastResponse = ref<StepAskResponse | null>(null)
 
 async function sendQuestion(q: string) {
@@ -108,6 +114,7 @@ async function sendQuestion(q: string) {
   if (!clean || !store.product) return
   inputText.value = clean
   asking.value = true
+  askError.value = ''
   trackEvent('unboxing_install', 'ASK_AI_SUBMIT', props.stepId)
   try {
     lastResponse.value = await apiAskStep(
@@ -117,6 +124,8 @@ async function sendQuestion(q: string) {
       clean,
       store.lang,
     )
+  } catch {
+    askError.value = store.lang === 'zh' ? '网络开小差，请稍后再试或按步骤核对。' : 'Network busy, please retry.'
   } finally {
     asking.value = false
   }

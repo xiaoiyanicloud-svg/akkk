@@ -86,6 +86,34 @@
           <div class="h-24 rounded-2xl bg-stone-200/70 animate-pulse" />
           <div class="h-24 rounded-2xl bg-stone-200/70 animate-pulse" />
         </div>
+
+        <div v-else-if="!isSystemRoute && store.error" class="p-5 m-4 bg-white rounded-2xl border border-stone-200 space-y-3 text-center">
+          <div class="w-11 h-11 rounded-full bg-amber-50 border border-amber-200 mx-auto flex items-center justify-center">
+            <AlertTriangle class="w-5 h-5 text-amber-600" />
+          </div>
+          <div class="text-sm font-bold text-zinc-900">
+            {{ store.errorCode === 403 ? '说明书正在审核发布中' : '页面加载异常' }}
+          </div>
+          <p class="text-xs text-zinc-500 leading-relaxed">{{ store.error }}</p>
+          <div class="flex gap-2 justify-center pt-1">
+            <button
+              type="button"
+              class="px-4 py-2 rounded-xl bg-zinc-900 text-white text-xs font-semibold"
+              @click="reloadCurrentProduct"
+            >
+              重新加载
+            </button>
+            <button
+              v-if="store.errorCode === 403"
+              type="button"
+              class="px-4 py-2 rounded-xl border border-stone-300 bg-stone-50 text-zinc-800 text-xs font-semibold"
+              @click="previewDraftProduct"
+            >
+              预览待发布草稿 (?preview=1)
+            </button>
+          </div>
+        </div>
+
         <router-view v-else />
       </main>
     </div>
@@ -93,7 +121,7 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronLeft, Cpu, ShieldCheck } from 'lucide-vue-next'
+import { AlertTriangle, ChevronLeft, Cpu, ShieldCheck } from 'lucide-vue-next'
 import { computed, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -120,15 +148,33 @@ const availableLangs = computed<LangCode[]>(() => {
 })
 
 watch(
-  [activeCode, isSystemRoute],
-  async ([code, sys]) => {
+  [activeCode, isSystemRoute, () => route.query.preview, () => route.query.demo],
+  async ([code, sys, qPrev, qDemo]) => {
     if (sys || !code) return
+    const preview = qPrev === '1' ? 1 : undefined
+    const demo = qDemo === '1' || qPrev === '1'
     if (!store.product || store.product.short_code !== code) {
-      await store.initProduct(code)
+      await store.initProduct(code, { preview, demo })
+    } else if (demo) {
+      store.demoFixturesEnabled = true
     }
   },
   { immediate: true },
 )
+
+function reloadCurrentProduct() {
+  if (!activeCode.value) return
+  store.initProduct(activeCode.value, {
+    preview: route.query.preview === '1' ? 1 : undefined,
+    demo: route.query.demo === '1' || route.query.preview === '1',
+  })
+}
+
+function previewDraftProduct() {
+  if (!activeCode.value) return
+  router.replace({ query: { ...route.query, preview: '1' } })
+  store.initProduct(activeCode.value, { preview: 1, demo: true })
+}
 
 watchEffect(() => {
   if (typeof document === 'undefined') return

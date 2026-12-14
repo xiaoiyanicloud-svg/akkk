@@ -26,6 +26,8 @@ const PROGRESS_TTL_MS = 7 * 24 * 60 * 60 * 1000
 
 export const useGuideStore = defineStore('guide', () => {
   const loading = ref(false)
+  const error = ref('')
+  const errorCode = ref<number | null>(null)
   const product = ref<ResolveProductResponse | null>(null)
   const activeGuideId = ref('')
   const lang = ref<LangCode>('zh')
@@ -35,6 +37,7 @@ export const useGuideStore = defineStore('guide', () => {
   const currentVoucher = ref<VoucherIssueResponse | null>(null)
   const savedProgress = ref<SavedProgress | null>(null)
   const complianceOverride = ref<ChannelComplianceProfile | undefined>(undefined)
+  const demoFixturesEnabled = ref(false)
 
   const activeBatch = computed<BatchSummary | null>(() => {
     if (!product.value) return null
@@ -56,6 +59,20 @@ export const useGuideStore = defineStore('guide', () => {
 
   function _progressKey(shortCode: string) {
     return `akkk_prog_${shortCode}`
+  }
+
+  function _langKey(shortCode: string) {
+    return `akkk_lang_${shortCode}`
+  }
+
+  function readSavedLang(shortCode: string): LangCode | undefined {
+    try {
+      const v = localStorage.getItem(_langKey(shortCode))
+      if (v === 'zh' || v === 'en' || v === 'de') return v
+    } catch {
+      // ignore
+    }
+    return undefined
   }
 
   function loadProgressBookmark(shortCode: string) {
@@ -97,21 +114,27 @@ export const useGuideStore = defineStore('guide', () => {
 
   async function initProduct(
     shortCode: string,
-    opts?: { lang?: LangCode; compliance?: ChannelComplianceProfile },
+    opts?: { lang?: LangCode; compliance?: ChannelComplianceProfile; preview?: number; demo?: boolean },
   ) {
     loading.value = true
+    error.value = ''
+    errorCode.value = null
+    if (opts?.demo !== undefined) {
+      demoFixturesEnabled.value = opts.demo
+    }
     try {
       if (opts?.compliance !== undefined) {
         complianceOverride.value = opts.compliance
       }
+      const preferredLang = opts?.lang || readSavedLang(shortCode)
       const data = await apiResolveProduct(shortCode, {
-        lang: opts?.lang,
+        lang: preferredLang,
         compliance: complianceOverride.value,
-        preview: 1,
+        preview: opts?.preview,
       })
       product.value = data
       activeGuideId.value = data.active_guide_id
-      lang.value = opts?.lang || data.effective_lang
+      lang.value = preferredLang || data.effective_lang
       i18n.global.locale.value = lang.value
       setTelemetryToken(data.session_token)
 
@@ -125,6 +148,19 @@ export const useGuideStore = defineStore('guide', () => {
         checkedUnboxingIds.value = savedProgress.value.checkedIds || []
       }
       trackEvent('unboxing_install', 'QR_SCAN_VALID')
+    } catch (err: unknown) {
+      product.value = null
+      const msg = err instanceof Error ? err.message : 'Load failed'
+      if (msg.includes('403')) {
+        errorCode.value = 403
+        error.value = '该型号说明书刚完成修改，正在等待品牌方确认授权上线（可在 URL 追加 ?preview=1 预览草稿）。'
+      } else if (msg.includes('404')) {
+        errorCode.value = 404
+        error.value = `未找到编码 "${shortCode}" 对应的产品售后通道，请核对机身贴纸二维码。`
+      } else {
+        errorCode.value = 500
+        error.value = '网络繁忙，无法加载产品数据，请点击下方按钮重试。'
+      }
     } finally {
       loading.value = false
     }
@@ -135,7 +171,6 @@ export const useGuideStore = defineStore('guide', () => {
     const data = await apiResolveProduct(product.value.short_code, {
       lang: lang.value,
       compliance: complianceOverride.value,
-      preview: 1,
     })
     product.value.session_token = data.session_token
     setTelemetryToken(data.session_token)
@@ -145,6 +180,13 @@ export const useGuideStore = defineStore('guide', () => {
   function setLanguage(newLang: LangCode) {
     lang.value = newLang
     i18n.global.locale.value = newLang
+    if (product.value) {
+      try {
+        localStorage.setItem(_langKey(product.value.short_code), newLang)
+      } catch {
+        // ignore
+      }
+    }
   }
 
   function selectBatch(guideId: string) {
@@ -166,6 +208,8 @@ export const useGuideStore = defineStore('guide', () => {
 
   return {
     loading,
+    error,
+    errorCode,
     product,
     activeGuideId,
     activeBatch,
@@ -176,6 +220,7 @@ export const useGuideStore = defineStore('guide', () => {
     currentVoucher,
     savedProgress,
     isAmazonPure,
+    demoFixturesEnabled,
     tText,
     initProduct,
     refreshSessionToken,

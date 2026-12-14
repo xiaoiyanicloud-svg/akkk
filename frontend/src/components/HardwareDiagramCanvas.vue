@@ -58,16 +58,20 @@
         <text x="181" y="181" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-size="9" font-weight="700">ZERO GAP · CLIP LOCKED</text>
       </template>
 
-      <template v-else-if="vectorKey === 'ro_step_3' || vectorKey === 'ro_ops_filter'">
+      <template v-else-if="vectorKey === 'ro_step_3' || vectorKey === 'ro_ops_1'">
         <!-- Main Tankless Chassis + Valve Flow / Filter Replacement -->
         <rect x="74" y="54" width="136" height="138" rx="10" fill="#27272a" stroke="#52525b" stroke-width="1.4" />
         <rect x="92" y="72" width="100" height="44" rx="4" fill="#18181b" stroke="#3f3f46" stroke-width="1" />
         <circle cx="116" cy="94" r="7" fill="#10b981" />
-        <circle cx="142" cy="94" r="7" fill="#3b82f6" />
+        <circle cx="142" cy="94" r="7" fill="#3b82f6">
+          <animate attributeName="opacity" values="1;0.35;1" dur="1.8s" repeatCount="indefinite" />
+        </circle>
         <rect x="210" y="108" width="126" height="22" rx="3" fill="url(#ak-tube)" />
-        <path d="M 248 119 L 288 119 M 280 113 L 289 119 L 280 125" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" />
+        <path d="M 248 119 L 288 119 M 280 113 L 289 119 L 280 125" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round">
+          <animateTransform attributeName="transform" type="translate" values="-8 0;10 0;-8 0" dur="1.8s" repeatCount="indefinite" />
+        </path>
         <text x="274" y="96" text-anchor="middle" fill="#a1a1aa" font-family="monospace" font-size="9">
-          {{ vectorKey === 'ro_ops_filter' ? '90° TWIST · HOLD RESET 3s' : 'FLUSH 3 MIN · PURGE AIR' }}
+          {{ vectorKey === 'ro_ops_1' ? '90° TWIST · HOLD RESET 3s' : 'FLUSH 3 MIN · PURGE AIR' }}
         </text>
       </template>
 
@@ -79,13 +83,15 @@
         <!-- Clear Fuel Tube seated completely over shoulder -->
         <rect x="142" y="100" width="198" height="46" rx="4" fill="rgba(224,242,254,0.38)" stroke="#7dd3fc" stroke-width="1.6" />
         <!-- Inner Fuel Flow Core -->
-        <line x1="208" y1="123" x2="328" y2="123" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4" />
+        <line x1="208" y1="123" x2="328" y2="123" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6 4">
+          <animate attributeName="stroke-dashoffset" values="20;0" dur="1.4s" repeatCount="indefinite" />
+        </line>
         <!-- Stainless Worm Clamp in Inner Groove -->
         <rect x="160" y="95" width="16" height="56" rx="2" fill="url(#ak-steel)" stroke="#e4e4e7" stroke-width="1.2" />
         <text x="242" y="168" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="9" font-weight="700">SEATED PAST BARB SHOULDER · ZERO AIR LEAK</text>
       </template>
 
-      <template v-else-if="vectorKey === 'h1_step_2' || vectorKey === 'h1_ops_dryout'">
+      <template v-else-if="vectorKey === 'h1_step_2' || vectorKey === 'h1_ops_1'">
         <!-- H1 Heater Body + Exhaust Downslope vs Clean Intake Separation -->
         <rect x="64" y="68" width="144" height="92" rx="8" fill="#27272a" stroke="#52525b" stroke-width="1.4" />
         <rect x="82" y="84" width="38" height="38" rx="19" fill="#18181b" stroke="#f59e0b" stroke-width="1.5" />
@@ -94,7 +100,9 @@
         <!-- Cold Air Intake Separation >= 20cm -->
         <path d="M 208 88 L 336 78" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-opacity="0.7" />
         <line x1="316" y1="84" x2="316" y2="152" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="3 2" />
-        <text x="316" y="122" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="9" font-weight="700">&gt;= 20cm</text>
+        <text x="285" y="122" text-anchor="middle" fill="#fbbf24" font-family="monospace" font-size="9" font-weight="700">
+          {{ vectorKey === 'h1_ops_1' ? '5-MIN FAN COOLDOWN' : 'EXHAUST >= 20cm' }}
+        </text>
       </template>
     </svg>
 
@@ -163,7 +171,7 @@ const props = withDefaults(
 const store = useGuideStore()
 const activeIndex = ref(0)
 
-const KNOWN_CAD = new Set(['ro_step_1', 'ro_step_2', 'ro_step_3', 'ro_ops_filter', 'h1_step_1', 'h1_step_2', 'h1_ops_dryout'])
+const KNOWN_CAD = new Set(['ro_step_1', 'ro_step_2', 'ro_step_3', 'ro_ops_1', 'h1_step_1', 'h1_step_2', 'h1_ops_1'])
 const vectorKey = computed(() => {
   if (props.posterUrl.includes('/cdn/merchant/')) return ''
   return KNOWN_CAD.has(props.stepId) ? props.stepId : ''

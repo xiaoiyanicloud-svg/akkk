@@ -19,6 +19,24 @@
       {{ store.tText(currentStep.title) }}
     </h2>
 
+    <!-- Spec Quick Switcher when product supports multiple installation configurations -->
+    <div v-if="(store.activeBatch?.content.spec_options.length || 0) > 1" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+      <button
+        v-for="sp in store.activeBatch?.content.spec_options || []"
+        :key="sp.key"
+        type="button"
+        class="px-2.5 py-1 rounded-lg text-[11px] font-medium border shrink-0 transition"
+        :class="
+          store.selectedSpec === sp.key
+            ? 'bg-zinc-900 text-white border-zinc-900'
+            : 'bg-white text-zinc-600 border-stone-200 hover:border-zinc-400'
+        "
+        @click="store.selectedSpec = sp.key"
+      >
+        {{ store.tText(sp.label) }}
+      </button>
+    </div>
+
     <!-- Media / Interactive CAD Schematic Card -->
     <InlineMicroVideo :step="currentStep" @zoom="showZoom = true" />
 
@@ -106,7 +124,7 @@
     <!-- Completion Confirmation Banner -->
     <div
       v-if="completedAll"
-      class="p-4 rounded-2xl bg-emerald-700 text-white space-y-1.5 shadow-sm"
+      class="p-4 rounded-2xl bg-emerald-700 text-white space-y-2.5 shadow-sm"
     >
       <div class="flex items-center gap-2 text-sm font-bold">
         <Check class="w-4 h-4 stroke-[2.5]" />
@@ -118,6 +136,22 @@
             ? '请保留机身上的永久二维码标贴，后续保养换芯或查故障随时再扫即可。'
             : 'Keep the QR label intact on your unit for future maintenance and support.'
         }}
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button
+          type="button"
+          class="px-3 py-1.5 rounded-lg bg-white text-emerald-900 text-xs font-semibold"
+          @click="router.push(`/s/${store.product.short_code}`)"
+        >
+          {{ store.lang === 'zh' ? '返回产品主页' : 'Back to Home' }}
+        </button>
+        <button
+          type="button"
+          class="px-3 py-1.5 rounded-lg bg-emerald-800/80 border border-emerald-500/40 text-white text-xs font-semibold"
+          @click="router.push(`/s/${store.product.short_code}/faults`)"
+        >
+          {{ store.lang === 'zh' ? '仍未解决？去排障' : 'Still stuck? Troubleshoot' }}
+        </button>
       </div>
     </div>
 
@@ -163,6 +197,7 @@
     <GuidedCameraModal
       v-model:show="showCamera"
       :step-id="currentStep.step_id"
+      :photo-check="currentStep.photo_check"
       @result="onInspectResult"
     />
   </div>
