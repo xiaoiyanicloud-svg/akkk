@@ -69,14 +69,14 @@
             真实买家视角
           </button>
 
-          <a
-            :href="`/api/v1/sticker/${item.short_code}.svg?size=50x30`"
-            target="_blank"
+          <button
+            type="button"
             class="h-10 px-3 rounded-xl border border-stone-300 bg-stone-50 text-zinc-700 text-xs font-semibold flex items-center gap-1 hover:bg-stone-100"
+            @click="openSticker(item)"
           >
             <Printer class="w-3.5 h-3.5" />
             <span>SVG 贴纸</span>
-          </a>
+          </button>
         </div>
       </div>
     </div>
@@ -109,19 +109,34 @@
         <ExternalLink class="w-4 h-4 text-zinc-400 shrink-0" />
       </a>
     </div>
+
+    <StickerPreviewModal
+      v-model:show="showStickerModal"
+      :short-code="stickerTarget.code"
+      :compliance="stickerTarget.compliance"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ArrowRight, ExternalLink, Printer, QrCode, Smartphone } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import StickerPreviewModal from '../components/StickerPreviewModal.vue'
 import type { DemoCatalogItem } from '../types/guide'
 import { apiFetchDemoCatalog } from '../utils/api'
 
 const router = useRouter()
 const items = ref<DemoCatalogItem[]>([])
 const loading = ref(true)
+const showStickerModal = ref(false)
+const stickerTarget = reactive({ code: '', compliance: 'STANDARD_DIRECT' })
+
+function openSticker(item: DemoCatalogItem) {
+  stickerTarget.code = item.short_code
+  stickerTarget.compliance = item.compliance_profile
+  showStickerModal.value = true
+}
 
 onMounted(async () => {
   try {

@@ -212,7 +212,7 @@ async function onPhotoDone(res: StepInspectResponse) {
         lang: store.lang,
       },
     )
-    store.currentVoucher = voucher
+    store.setCurrentVoucher(voucher)
     trackEvent('fault_diagnosis', 'VOUCHER_ISSUE')
     router.push(`/s/${store.product.short_code}/voucher`)
   } catch {

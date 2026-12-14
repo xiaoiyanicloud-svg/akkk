@@ -13,23 +13,45 @@
     </div>
 
     <!-- Search & Filter Bar -->
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 flex flex-wrap items-center gap-3">
-      <div class="flex-1 min-w-[240px]">
-        <n-input
-          v-model:value="queryCode"
-          size="large"
-          clearable
-          placeholder="输入买家发来的 4 位口令（如 A309）或订单备注..."
-          @keyup.enter="loadList"
-        />
+    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex-1 min-w-[240px]">
+          <n-input
+            v-model:value="queryCode"
+            size="large"
+            autofocus
+            clearable
+            placeholder="输入买家发来的 4 位口令（如 A309）或订单备注..."
+            @keyup.enter="loadList"
+          />
+        </div>
+        <div class="w-44">
+          <n-select v-model:value="outcomeFilter" :options="outcomeOptions" size="large" @update:value="loadList" />
+        </div>
+        <div class="w-40">
+          <n-input v-model:value="staffName" size="large" placeholder="客服姓名/工号" />
+        </div>
+        <n-button type="primary" size="large" @click="loadList">查询凭证</n-button>
       </div>
-      <div class="w-44">
-        <n-select v-model:value="outcomeFilter" :options="outcomeOptions" size="large" @update:value="loadList" />
+
+      <!-- 1-Tap Quick Filter Pills -->
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="text-zinc-400">快捷筛选：</span>
+        <button
+          v-for="pill in quickPills"
+          :key="pill.value"
+          type="button"
+          class="px-2.5 py-1 rounded-lg border font-medium transition"
+          :class="
+            outcomeFilter === pill.value
+              ? 'bg-zinc-900 text-white border-zinc-900'
+              : 'bg-stone-50 text-zinc-600 border-stone-200 hover:border-zinc-400'
+          "
+          @click="selectQuickFilter(pill.value)"
+        >
+          {{ pill.label }}
+        </button>
       </div>
-      <div class="w-40">
-        <n-input v-model:value="staffName" size="large" placeholder="客服姓名/工号" />
-      </div>
-      <n-button type="primary" size="large" @click="loadList">查询凭证</n-button>
     </div>
 
     <!-- Last Confirmed CS Script Copy Callout -->
@@ -173,6 +195,18 @@ const outcomeOptions = [
   { label: '已自修好 (SELF_FIXED)', value: 'SELF_FIXED_NO_PART' },
   { label: '仍退整机 (STILL_RETURNED)', value: 'STILL_RETURNED' },
 ]
+
+const quickPills = [
+  { label: '全部队列', value: 'ALL' },
+  { label: '仅看未核销待审', value: 'UNVERIFIED' },
+  { label: '已发小件防退', value: 'INTERCEPTED_RETURN' },
+  { label: '纯教学自修好', value: 'SELF_FIXED_NO_PART' },
+]
+
+function selectQuickFilter(val: string) {
+  outcomeFilter.value = val
+  loadList()
+}
 
 function outcomeTagType(o: VoucherOutcome) {
   if (o === 'INTERCEPTED_RETURN' || o === 'SELF_FIXED_NO_PART') return 'success'

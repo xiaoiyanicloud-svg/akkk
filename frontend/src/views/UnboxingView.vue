@@ -143,7 +143,7 @@ async function onMissingEvidenceUploaded(res: StepInspectResponse) {
         lang: store.lang,
       },
     )
-    store.currentVoucher = voucher
+    store.setCurrentVoucher(voucher)
     trackEvent('unboxing_install', 'VOUCHER_ISSUE', '__UNBOXING__')
     router.push(`/s/${store.product.short_code}/voucher`)
   } catch {

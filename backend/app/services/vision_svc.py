@@ -122,7 +122,38 @@ def _offline_demo_verdict(
     step_cfg: dict[str, Any] | None,
     lang: LangCode,
 ) -> dict[str, Any]:
-    mode = (simulate or "pass").lower()
+    if not simulate:
+        if lang == "zh":
+            return {
+                "verdict": "MANUAL_EVIDENCE",
+                "confidence": 1.0,
+                "key_part_visible": True,
+                "reason": "现场实拍照片已清晰留存（当前视觉大模型离线或超时，为防误判不虚构合格结论）。",
+                "fix_action": "请直接点击下方生成 4 位核销口令，由品牌售后人工优先核对处理。",
+                "matched_spare_sku": None,
+                "degraded": True,
+            }
+        if lang == "de":
+            return {
+                "verdict": "MANUAL_EVIDENCE",
+                "confidence": 1.0,
+                "key_part_visible": True,
+                "reason": "Ihr Foto wurde gespeichert. Da die KI-Prüfung gerade pausiert, prüfen unsere Techniker Ihr Bild direkt.",
+                "fix_action": "Bitte erstellen Sie unten Ihren 4-stelligen Service-Code für die schnelle Prüfung.",
+                "matched_spare_sku": None,
+                "degraded": True,
+            }
+        return {
+            "verdict": "MANUAL_EVIDENCE",
+            "confidence": 1.0,
+            "key_part_visible": True,
+            "reason": "Photo saved safely. Live AI check is currently offline—switching to priority human review without guessing.",
+            "fix_action": "Tap below to generate your 4-char Support Code for fast Seller Support confirmation.",
+            "matched_spare_sku": None,
+            "degraded": True,
+        }
+
+    mode = simulate.lower()
     spare_sku = None
     if step_cfg and step_cfg.get("photo_check"):
         prompt = step_cfg["photo_check"].get("check_prompt", "")
@@ -136,8 +167,20 @@ def _offline_demo_verdict(
             "verdict": "FAIL_RETRY",
             "confidence": 0.91,
             "key_part_visible": True,
-            "reason": "检测到管口尚未完全推过倒刺或缺少防漏锁扣，直接通水/通油可能渗漏。" if lang == "zh" else "Gap visible between tube end and connector shoulder; seal incomplete.",
-            "fix_action": "请先对照上方红色对比图将管子推到底部并卡紧锁扣后，再重拍一张。" if lang == "zh" else "Push tube fully past barb and lock clip, then retake photo.",
+            "reason": (
+                "检测到管口尚未完全推过倒刺或缺少防漏锁扣，直接通水/通油可能渗漏。"
+                if lang == "zh"
+                else "Spalt am Anschluss erkannt oder Sicherungsclip fehlt."
+                if lang == "de"
+                else "Gap visible between tube end and connector shoulder; seal incomplete."
+            ),
+            "fix_action": (
+                "请先对照上方错误对比图将管子推到底部并卡紧锁扣后，再重拍一张。"
+                if lang == "zh"
+                else "Schlauch vollständig einschieben, Clip einrasten und erneut fotografieren."
+                if lang == "de"
+                else "Push tube fully past barb and lock clip, then retake photo."
+            ),
             "matched_spare_sku": None,
         }
     if mode == "part_defect":
@@ -145,8 +188,20 @@ def _offline_demo_verdict(
             "verdict": "PART_DEFECT",
             "confidence": 0.89,
             "key_part_visible": True,
-            "reason": "AI 初筛疑似卡扣或接头物理损坏/缺失，建议申请免费补发小配件。" if lang == "zh" else "Suspected broken/missing connector clip detected. Eligible for fast spare dispatch.",
-            "fix_action": "无需整机退货，点击下方【生成补发凭证】直发新配件即可解决。" if lang == "zh" else "Do not return whole machine — tap below to generate a replacement part voucher.",
+            "reason": (
+                "AI 初筛疑似卡扣或接头物理损坏/缺失，建议申请免费补发小配件。"
+                if lang == "zh"
+                else "Vermutlich defektes oder fehlendes Kleinteil erkannt. Berechtigt für Ersatzversand."
+                if lang == "de"
+                else "Suspected broken/missing connector clip detected. Eligible for fast spare dispatch."
+            ),
+            "fix_action": (
+                "无需整机退货，点击下方【生成补发凭证】直发新配件即可解决。"
+                if lang == "zh"
+                else "Kein Komplett-Rückversand nötig — unten 4-stelligen Service-Code abrufen."
+                if lang == "de"
+                else "Do not return whole machine — tap below to generate a replacement part voucher."
+            ),
             "matched_spare_sku": spare_sku or "SP-CLIP-06",
         }
     if mode == "uncertain":
@@ -154,16 +209,40 @@ def _offline_demo_verdict(
             "verdict": "UNCERTAIN",
             "confidence": 0.52,
             "key_part_visible": False,
-            "reason": "关键接头区域反光或被手指轻微遮挡（置信度低于 0.80），为防误判请调整角度重拍。" if lang == "zh" else "Key connector occluded or low confidence (<0.80). Please retake closer shot.",
-            "fix_action": "请开启闪光灯正对接口微距重拍，或直接点击下方提交客服人工复核。" if lang == "zh" else "Retake with flash closer to the joint, or submit directly for manual check.",
+            "reason": (
+                "关键接头区域反光或被手指轻微遮挡（置信度低于 0.80），为防误判请调整角度重拍。"
+                if lang == "zh"
+                else "Anschluss verdeckt oder unscharf (<0.80). Bitte näher & mit Blitz fotografieren."
+                if lang == "de"
+                else "Key connector occluded or low confidence (<0.80). Please retake closer shot."
+            ),
+            "fix_action": (
+                "请开启闪光灯正对接口微距重拍，或直接点击下方提交客服人工复核。"
+                if lang == "zh"
+                else "Mit Blitz näher fotografieren oder direkt an den Support senden."
+                if lang == "de"
+                else "Retake with flash closer to the joint, or submit directly for manual check."
+            ),
             "matched_spare_sku": None,
         }
     return {
         "verdict": "PASS",
         "confidence": 0.94,
         "key_part_visible": True,
-        "reason": "接口外观与标准正确图一致，管路推入到位且锁扣已固定。" if lang == "zh" else "Connection matches reference PASS state with collar fully seated.",
-        "fix_action": "请完成下方的物理安全确认后继续下一步。" if lang == "zh" else "Complete the physical check note below and proceed.",
+        "reason": (
+            "接口外观与标准正确图一致，管路推入到位且锁扣已固定。"
+            if lang == "zh"
+            else "Anschluss entspricht exakt der Referenz — Clip sicher eingerastet."
+            if lang == "de"
+            else "Connection matches reference PASS state with collar fully seated."
+        ),
+        "fix_action": (
+            "请完成下方的物理安全确认后继续下一步。"
+            if lang == "zh"
+            else "Bitte unten kurze Sicherheitsprüfung bestätigen und fortfahren."
+            if lang == "de"
+            else "Complete the physical check note below and proceed."
+        ),
         "matched_spare_sku": None,
     }
 
@@ -273,10 +352,14 @@ async def inspect_step_photo(
     check_prompt = ((step_cfg or {}).get("photo_check") or {}).get("check_prompt", "")
 
     parsed = None
-    if check_prompt and not simulate:
+    live_key_present = bool(settings.dashscope_api_key.strip() or settings.gemini_api_key.strip())
+    if check_prompt and not simulate and live_key_present:
         parsed = await _call_live_vision_llm(jpeg_bytes, check_prompt, lang)
+
+    is_degraded = False
     if not parsed:
         parsed = _offline_demo_verdict(simulate, step_cfg, lang)
+        is_degraded = bool(parsed.get("degraded", False))
 
     verdict: InspectVerdict = parsed.get("verdict", "UNCERTAIN")
     confidence = float(parsed.get("confidence", 0.0))
@@ -300,7 +383,7 @@ async def inspect_step_photo(
             confidence=confidence,
             ai_reason=reason_text,
             matched_spare_sku=matched_sku,
-            cost_fen=2,
+            cost_fen=0 if is_degraded else 2,
             purge_after=purge_dt,
         )
     )
@@ -314,6 +397,6 @@ async def inspect_step_photo(
         fix_action=parsed.get("fix_action", ""),
         matched_spare_sku=matched_sku,
         proof_image_url=proof_url,
-        degraded=False,
+        degraded=is_degraded,
         remaining_inspects=remaining,
     )

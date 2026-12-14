@@ -78,6 +78,29 @@
       </button>
     </div>
 
+    <!-- Saved 4-Char Support Code Recovery Pill -->
+    <div
+      v-if="store.currentVoucher"
+      class="bg-blue-50/90 border border-blue-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2"
+    >
+      <div class="text-xs font-semibold text-blue-950 truncate">
+        {{
+          store.lang === 'zh'
+            ? `已保存 4 位补发口令：${store.currentVoucher.voucher_no}`
+            : store.lang === 'de'
+              ? `Gespeicherter Service-Code: ${store.currentVoucher.voucher_no}`
+              : `Saved Support Code: ${store.currentVoucher.voucher_no}`
+        }}
+      </div>
+      <button
+        type="button"
+        class="shrink-0 px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-semibold"
+        @click="router.push(`/s/${store.product.short_code}/voucher`)"
+      >
+        {{ store.lang === 'zh' ? '查看凭证' : store.lang === 'de' ? 'Öffnen' : 'View Code' }}
+      </button>
+    </div>
+
     <!-- Degraded Mode Transparent Notice (Lite / Expired Basic Text) -->
     <div
       v-if="store.product.mode !== 'FULL_AI'"

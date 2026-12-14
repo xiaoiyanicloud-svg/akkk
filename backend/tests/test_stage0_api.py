@@ -136,6 +136,23 @@ def test_vision_confidence_gate_and_soft_fallback_never_returns_429():
         assert soft.json()["verdict"] == "MANUAL_EVIDENCE"
 
 
+def test_real_photo_without_live_vision_key_never_fakes_pass():
+    with TestClient(app) as client:
+        res = client.get("/api/v1/resolve/h1heat").json()
+        jpg = _make_jpeg_bytes()
+        r = client.post(
+            "/api/v1/step/inspect",
+            headers={"Authorization": f"Bearer {res['session_token']}"},
+            data={"step_id": "h1_step_1", "lang": "de"},
+            files={"file": ("real.jpg", jpg, "image/jpeg")},
+        )
+        assert r.status_code == 200
+        data = r.json()
+        assert data["verdict"] == "MANUAL_EVIDENCE"
+        assert data["degraded"] is True
+        assert "Service-Code" in data["fix_action"]
+
+
 def test_voucher_4char_code_merchant_confirm_dashboard_roi_and_dup_flag():
     with TestClient(app) as client:
         res1 = client.get("/api/v1/resolve/h1heat").json()

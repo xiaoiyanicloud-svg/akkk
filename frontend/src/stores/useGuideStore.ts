@@ -65,6 +65,46 @@ export const useGuideStore = defineStore('guide', () => {
     return `akkk_lang_${shortCode}`
   }
 
+  function _voucherKey(shortCode: string) {
+    return `akkk_voucher_${shortCode}`
+  }
+
+  function loadVoucherBookmark(shortCode: string) {
+    try {
+      const raw = localStorage.getItem(_voucherKey(shortCode))
+      if (!raw) {
+        currentVoucher.value = null
+        return
+      }
+      const parsed = JSON.parse(raw) as { voucher: VoucherIssueResponse; ts: number }
+      if (Date.now() - parsed.ts > PROGRESS_TTL_MS) {
+        localStorage.removeItem(_voucherKey(shortCode))
+        currentVoucher.value = null
+        return
+      }
+      currentVoucher.value = parsed.voucher
+    } catch {
+      currentVoucher.value = null
+    }
+  }
+
+  function setCurrentVoucher(v: VoucherIssueResponse | null) {
+    currentVoucher.value = v
+    if (!product.value) return
+    try {
+      if (v) {
+        localStorage.setItem(
+          _voucherKey(product.value.short_code),
+          JSON.stringify({ voucher: v, ts: Date.now() }),
+        )
+      } else {
+        localStorage.removeItem(_voucherKey(product.value.short_code))
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   function readSavedLang(shortCode: string): LangCode | undefined {
     try {
       const v = localStorage.getItem(_langKey(shortCode))
@@ -141,6 +181,7 @@ export const useGuideStore = defineStore('guide', () => {
       const firstBatch = data.batches[0]
       selectedSpec.value = firstBatch?.content.spec_options[0]?.key || ''
       checkedUnboxingIds.value = []
+      loadVoucherBookmark(shortCode)
       loadProgressBookmark(shortCode)
       if (savedProgress.value && data.batches.some((b) => b.guide_id === savedProgress.value?.guideId)) {
         activeGuideId.value = savedProgress.value.guideId
@@ -228,5 +269,6 @@ export const useGuideStore = defineStore('guide', () => {
     selectBatch,
     stepsForScene,
     saveStepProgress,
+    setCurrentVoucher,
   }
 })

@@ -126,9 +126,11 @@ async def answer_step_question(
 
     if HAZARD_PATTERNS.search(question):
         abort_msg = (
-            "⛔ 检测到高危拆修/明火/强电操作词，系统已强制中止操作引导！请立即断电停机并联系厂家官方技术支持。"
+            "检测到高危拆修/明火/强电操作词，系统已强制中止操作引导！请立即断电停机并联系厂家官方技术支持。"
             if lang == "zh"
-            else "⛔ Safety hazard detected! Stop immediately, disconnect power, and contact official support."
+            else "Sicherheitsstopp: Bitte Gerät sofort stromlos machen und offiziellen Kundendienst kontaktieren."
+            if lang == "de"
+            else "Safety hazard detected! Stop immediately, disconnect power, and contact official support."
         )
         return StepAskResponse(
             status="HAZARD_ABORT",
@@ -148,6 +150,8 @@ async def answer_step_question(
         fallback_msg = (
             "当前对话频次已达本轮上限，您可以直接浏览上方预设解答或拍照留证联系客服人工优先处理。"
             if lang == "zh"
+            else "Limit für KI-Fragen erreicht. Nutzen Sie die Schnellantworten oben oder senden Sie ein Foto an den Support."
+            if lang == "de"
             else "Session AI ask limit reached. Please use the quick FAQs above or submit a photo for priority human support."
         )
         return StepAskResponse(
