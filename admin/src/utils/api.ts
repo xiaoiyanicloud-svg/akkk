@@ -84,6 +84,22 @@ export function apiCreateProduct(payload: {
   })
 }
 
+export function apiUpdateProduct(
+  productId: string,
+  payload: {
+    unit_return_loss: number
+    loss_confirmed_by: string | null
+    spares: any[]
+    emergency_contact?: Record<string, string>
+  },
+): Promise<any> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
 export function apiSaveGuide(
   guideId: string | null,
   payload: {

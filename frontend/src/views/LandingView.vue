@@ -78,6 +78,20 @@
       </button>
     </div>
 
+    <!-- Degraded Mode Transparent Notice (Lite / Expired Basic Text) -->
+    <div
+      v-if="store.product.mode !== 'FULL_AI'"
+      class="bg-stone-100 border border-stone-200 rounded-xl px-3.5 py-2 text-[11px] text-zinc-600 flex items-center justify-between gap-2"
+    >
+      <span>
+        {{
+          store.product.mode === 'EXPIRED_BASIC_TEXT'
+            ? (store.lang === 'zh' ? '基础图文保障模式（核心装机与故障卡永久可读）' : 'Basic Manual Guarantee Mode')
+            : (store.lang === 'zh' ? '人工客服优先核验通道已就绪' : 'Priority Manual Review Mode')
+        }}
+      </span>
+    </div>
+
     <!-- Primary Intent Modules: Industrial Architectural Hierarchy -->
     <div class="space-y-2.5 pt-0.5">
       <!-- 1. Primary Action: Setup & Unboxing -->

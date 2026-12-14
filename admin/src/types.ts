@@ -51,6 +51,7 @@ export interface DashboardResponse {
   zero_token_chip_hits: number
   consumable_reorder_clicks: number
   milestone_ready_for_renewal: boolean
+  live_ai_configured: boolean
   cs_leaderboard: { staff: string; confirmed_count: number; net_saved: number }[]
   top_bottlenecks: {
     guide_id: string

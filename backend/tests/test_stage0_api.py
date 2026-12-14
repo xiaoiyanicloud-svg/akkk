@@ -507,3 +507,26 @@ def test_merchant_settings_update_and_webhook_ping():
         ping = client.post("/api/v1/merchant/webhook/test", headers=headers)
         assert ping.status_code == 200
         assert ping.json()["delivered"] is True
+
+        upd = client.put(
+            "/api/v1/merchant/products/prod_ro600",
+            headers=headers,
+            json={
+                "unit_return_loss": 360.0,
+                "loss_confirmed_by": "王厂长核定",
+                "spares": [
+                    {
+                        "sku": "SP-CLIP-06",
+                        "name_i18n": {"zh": "3分蓝色防漏卡扣", "en": "Blue C-Clip"},
+                        "part_cost": 5.0,
+                        "reorder_url": "https://example.com/shop/clip-06",
+                    }
+                ],
+                "emergency_contact": {"label": "售后专线", "phone": "400-800-6001"},
+            },
+        )
+        assert upd.status_code == 200
+        assert upd.json()["unit_return_loss"] == 360.0
+        dash = client.get("/api/v1/merchant/dashboard", headers=headers).json()
+        assert dash["unit_return_loss_benchmark"] == 360.0
+        assert "live_ai_configured" in dash

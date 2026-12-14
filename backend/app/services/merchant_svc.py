@@ -27,6 +27,7 @@ from app.schemas.guide import (
     MerchantLoginResponse,
     MerchantSettingsUpdateRequest,
     ProductCreateRequest,
+    ProductUpdateRequest,
     VoucherConfirmRequest,
     VoucherConfirmResponse,
     VoucherDetailDTO,
@@ -402,6 +403,7 @@ async def get_merchant_dashboard(db: AsyncSession, *, tenant_id: str) -> Dashboa
         zero_token_chip_hits=chip_hits,
         consumable_reorder_clicks=reorder_clicks,
         milestone_ready_for_renewal=(confirmed_intercept + confirmed_taught) >= 5,
+        live_ai_configured=bool(settings.dashscope_api_key.strip() or settings.gemini_api_key.strip()),
         cs_leaderboard=leaderboard,
         top_bottlenecks=bottlenecks[:5],
     )
@@ -633,6 +635,32 @@ async def create_product_and_channel(
     db.add_all([guide, channel])
     await db.commit()
     return {"product_id": prod.id, "guide_id": guide.id, "short_code": sc}
+
+
+async def update_product_commercials(
+    db: AsyncSession,
+    *,
+    tenant_id: str,
+    product_id: str,
+    req: ProductUpdateRequest,
+) -> dict[str, Any]:
+    p_res = await db.execute(select(Product).where(Product.id == product_id, Product.tenant_id == tenant_id))
+    prod = p_res.scalar_one_or_none()
+    if not prod:
+        raise HTTPException(status_code=404, detail="Product not found for tenant")
+
+    prod.unit_return_loss = req.unit_return_loss
+    prod.loss_confirmed_by = req.loss_confirmed_by.strip() if req.loss_confirmed_by else None
+    prod.spares_json = [sp.model_dump(mode="json") for sp in req.spares]
+    if req.emergency_contact:
+        prod.emergency_contact = req.emergency_contact
+    await db.commit()
+    return {
+        "product_id": prod.id,
+        "unit_return_loss": float(prod.unit_return_loss),
+        "loss_confirmed_by": prod.loss_confirmed_by,
+        "spares_json": prod.spares_json,
+    }
 
 
 async def save_or_update_guide(

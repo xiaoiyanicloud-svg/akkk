@@ -14,6 +14,7 @@ from app.schemas.guide import (
     MerchantLoginResponse,
     MerchantSettingsUpdateRequest,
     ProductCreateRequest,
+    ProductUpdateRequest,
     VoucherConfirmRequest,
     VoucherConfirmResponse,
     VoucherDetailDTO,
@@ -31,6 +32,7 @@ from app.services.merchant_svc import (
     test_merchant_webhook,
     update_channel_config,
     update_merchant_settings,
+    update_product_commercials,
     upload_merchant_media,
 )
 
@@ -84,6 +86,17 @@ async def api_merchant_create_product(
 ) -> dict:
     claims = _require_merchant(authorization)
     return await create_product_and_channel(db, tenant_id=claims["tid"], req=req)
+
+
+@router.put("/products/{product_id}")
+async def api_merchant_update_product(
+    product_id: str,
+    req: ProductUpdateRequest,
+    authorization: str | None = Header(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    claims = _require_merchant(authorization)
+    return await update_product_commercials(db, tenant_id=claims["tid"], product_id=product_id, req=req)
 
 
 @router.post("/guides")

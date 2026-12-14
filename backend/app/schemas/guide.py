@@ -250,6 +250,7 @@ class DashboardResponse(BaseModel):
     zero_token_chip_hits: int
     consumable_reorder_clicks: int
     milestone_ready_for_renewal: bool
+    live_ai_configured: bool = False
     cs_leaderboard: list[dict[str, Any]]
     top_bottlenecks: list[dict[str, Any]]
 
@@ -286,3 +287,10 @@ class ProductCreateRequest(BaseModel):
 class MerchantSettingsUpdateRequest(BaseModel):
     notify_webhook_url: str | None = None
     contact_wechat: str | None = Field(default=None, max_length=64)
+
+
+class ProductUpdateRequest(BaseModel):
+    unit_return_loss: float = Field(..., gt=0)
+    loss_confirmed_by: str | None = Field(default=None, max_length=64)
+    spares: list[SparePartItem] = Field(default_factory=list)
+    emergency_contact: dict[str, str] = Field(default_factory=dict)

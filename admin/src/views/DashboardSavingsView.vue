@@ -39,9 +39,14 @@
           AI 月度额度消耗：{{ dash.used_ai_count }} / {{ dash.monthly_ai_quota }} 次 · 累计大模型 API 成本：¥{{ (dash.ai_cost_fen_total / 100).toFixed(2) }}
         </div>
       </div>
-      <n-tag :type="dash.milestone_ready_for_renewal ? 'success' : 'warning'" size="small">
-        {{ dash.plan_tier }}
-      </n-tag>
+      <div class="flex items-center gap-2">
+        <n-tag :type="dash?.live_ai_configured ? 'success' : 'default'" size="small">
+          {{ dash?.live_ai_configured ? '多模态 AI 已连接' : '离线规则兜底中 (.env 未配 Key)' }}
+        </n-tag>
+        <n-tag :type="dash.milestone_ready_for_renewal ? 'success' : 'warning'" size="small">
+          {{ dash.plan_tier }}
+        </n-tag>
+      </div>
     </div>
 
     <!-- Top 4 KPI Cards -->

@@ -32,19 +32,36 @@
 
     <!-- Active Fault Precheck Checklist + Remediation Actions -->
     <div v-if="activeFault" class="rounded-2xl bg-white border border-stone-200 p-4 space-y-3.5 shadow-xs">
-      <div class="text-[11px] font-mono font-bold text-zinc-500 uppercase tracking-wider">
-        {{ t('fault.precheckTitle') }}
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-[11px] font-mono font-bold text-zinc-500 uppercase tracking-wider">
+          {{ t('fault.precheckTitle') }}
+        </span>
+        <span
+          v-if="activeFault.prechecks.length"
+          class="text-[10px] font-mono font-bold px-2 py-0.5 rounded tabular-nums"
+          :class="allPrechecksDone ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-stone-100 text-zinc-600'"
+        >
+          {{ checkedCount }} / {{ activeFault.prechecks.length }}
+        </span>
       </div>
 
       <div class="space-y-2">
         <label
           v-for="(pq, idx) in activeFault.prechecks"
           :key="idx"
-          class="flex items-start gap-2.5 p-3 rounded-xl bg-stone-50 border border-stone-200/80 text-xs text-zinc-800 font-medium cursor-pointer"
+          class="flex items-start gap-2.5 p-3 rounded-xl border text-xs font-medium cursor-pointer transition"
+          :class="checkedPrechecks[idx] ? 'bg-emerald-50/40 border-emerald-300 text-zinc-900' : 'bg-stone-50 border-stone-200/80 text-zinc-800'"
         >
           <input v-model="checkedPrechecks[idx]" type="checkbox" class="mt-0.5 w-4 h-4 accent-zinc-900" />
           <span class="leading-snug">{{ store.tText(pq.q) }}</span>
         </label>
+      </div>
+
+      <div
+        v-if="precheckNudge"
+        class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium"
+      >
+        {{ precheckNudge }}
       </div>
 
       <div v-if="voucherError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
@@ -64,13 +81,25 @@
 
         <button
           type="button"
-          class="w-full h-12 rounded-xl bg-blue-600 text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-xs"
-          @click="showCamera = true"
+          class="w-full h-12 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 shadow-xs transition"
+          :class="allPrechecksDone ? 'bg-blue-600 text-white' : 'bg-stone-100 text-zinc-700 border border-stone-300'"
+          @click="handleClaimClick"
         >
           <Camera class="w-4 h-4" />
           <span>{{ t('fault.claimPart') }}</span>
         </button>
       </div>
+    </div>
+
+    <!-- Emergency Official Contact Card -->
+    <div v-if="store.product.emergency_contact" class="p-3.5 rounded-2xl bg-white border border-stone-200 text-xs flex items-center justify-between gap-2">
+      <div>
+        <div class="font-semibold text-zinc-900">{{ store.product.emergency_contact.label }}</div>
+        <div class="text-zinc-500 mt-0.5 font-mono">
+          {{ store.product.emergency_contact.phone || store.product.emergency_contact.email }}
+        </div>
+      </div>
+      <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-stone-100 text-zinc-600">DIRECT SUPPORT</span>
     </div>
 
     <GuidedCameraModal
@@ -102,6 +131,8 @@ const selectedFaultId = ref('')
 const checkedPrechecks = reactive<Record<number, boolean>>({})
 const showCamera = ref(false)
 const voucherError = ref('')
+const precheckNudge = ref('')
+const nudgeDismissedOnce = ref(false)
 
 watch(
   () => [route.query.fault, store.activeBatch],
@@ -121,8 +152,37 @@ const activeFault = computed(() => {
   return store.activeBatch?.content.fault_cards.find((c) => c.fault_id === selectedFaultId.value) || null
 })
 
+const checkedCount = computed(() => {
+  const total = activeFault.value?.prechecks.length || 0
+  let n = 0
+  for (let i = 0; i < total; i++) {
+    if (checkedPrechecks[i]) n++
+  }
+  return n
+})
+
+const allPrechecksDone = computed(() => {
+  const total = activeFault.value?.prechecks.length || 0
+  return total === 0 || checkedCount.value >= total
+})
+
+function handleClaimClick() {
+  if (!allPrechecksDone.value && !nudgeDismissedOnce.value) {
+    nudgeDismissedOnce.value = true
+    precheckNudge.value =
+      store.lang === 'zh'
+        ? '建议先勾完上方开关/保护塞自检项（约 30% 无需寄件）；如已确认无误，再点一次下方按钮即可拍照申请补件。'
+        : 'Please review the quick checks above first (fixes ~30% of issues). Tap again to continue with a photo.'
+    return
+  }
+  precheckNudge.value = ''
+  showCamera.value = true
+}
+
 function selectFault(id: string) {
   selectedFaultId.value = id
+  precheckNudge.value = ''
+  nudgeDismissedOnce.value = false
   Object.keys(checkedPrechecks).forEach((k) => delete checkedPrechecks[Number(k)])
 }
 
