@@ -5,54 +5,75 @@
     "amazonLockTag": "Amazon Nur-Support"
   },
   "landing": {
-    "searchPlaceholder": "Fehlercode (z.B. E08) eingeben...",
-    "batchBtn": "Geräteversion",
-    "resumeTitle": "Letzten Schritt fortsetzen",
-    "resumeBtn": "Weiter bei Schritt {step}",
-    "sceneInstall": "Auspacken & Aufbau",
-    "sceneInstallSub": "Teileprüfung + Schritt-für-Schritt-Anleitung",
-    "sceneOps": "Betrieb & Pflege",
-    "sceneOpsSub": "Filterwechsel / Nachlaufzeit",
+    "heroBadge": "Offizieller QR-Geräteservice",
+    "heroPromise": "Kleinteil fehlt oder defekt? Kostenloser Ersatz ohne Rückversand",
+    "searchPlaceholder": "Fehlercode (z.B. E08 / E04) oder Symptom...",
+    "batchBtn": "Version ändern",
+    "resumeTitle": "Zuletzt bei Schritt {step}",
+    "resumeBtn": "Fortsetzen",
+    "sceneInstall": "Erstaufbau & Installation",
+    "sceneInstallSub": "Teile-Check · Schritt-Skizzen · KI-Anschlussprüfung per Foto",
+    "installCta": "Aufbau jetzt starten",
+    "rescueTitle": "Fehlercode / Blinklicht / Fehlteil",
+    "rescueSub": "Symptom antippen: 60-Sek.-Lösung oder kostenloser Ersatzteil-Code",
+    "viewAllFaults": "Alle Hilfen",
+    "missingQuickTitle": "Kleinteil fehlt oder Transportschaden?",
+    "missingQuickSub": "Kein Geräterückversand nötig — 1 Foto für 4-stelligen Ersatz-Code",
+    "sceneOps": "Betrieb, Pflege & Filterwechsel",
+    "sceneOpsSub": "Reset nach Wechsel · Nachlaufzeit & Wartung",
     "sceneFault": "Blinkcode & Fehlerhilfe",
     "sceneFaultSub": "LED-Vergleich + Ersatzteil-Prüfung",
     "metaInfo": "{count} Schritte · ca. {mins} Min.",
     "faultMeta": "{count} Prüfungen"
   },
   "unboxing": {
-    "title": "Teileprüfung & Variante",
-    "tip": "Fehlt ein Kleinteil? Foto machen statt Gerät zurücksenden.",
-    "missingBtn": "Fehlt? Foto senden",
-    "specTitle": "Variante wählen",
-    "startBtn": "Weiter zu Schritt 1"
+    "title": "Einbauvariante & Teile-Check",
+    "tip": "Alles vollständig? Direkt unten starten. Fehlt ein Kleinteil, einfach beim Teil auf Ersatz tippen — kein Rückversand nötig.",
+    "checkAllBtn": "Alle als vollständig markieren",
+    "allCheckedDone": "Alle Teile geprüft",
+    "missingBtn": "Fehlt? Gratis-Ersatz",
+    "specTitle": "1. Einbauvariante wählen",
+    "partsTitle": "2. Lieferumfang prüfen",
+    "startBtn": "Alles bereit · Weiter zu Schritt 1"
   },
   "step": {
     "prev": "Zurück",
     "next": "Nächster Schritt",
-    "finish": "Geschafft ✓",
-    "stuck": "Problem bei diesem Schritt?",
-    "askBtn": "KI fragen",
+    "finish": "Fertig eingerichtet ✓",
+    "stuck": "Weiterhin Problem / Ersatzteil",
+    "askBtn": "Schritt-KI fragen",
     "photoBtn": "Foto-Check",
-    "tapZoom": "Zum Zoomen tippen & Markierung prüfen",
-    "quickFaqTitle": "Häufige Fragen (Sofort)",
-    "voiceOff": "Sprachausgabe starten",
-    "voiceOn": "Sprachausgabe aktiv",
-    "slowFallback": "HD-Schrittdiagramm geladen"
+    "photoCardTitle": "KI-Anschlussprüfung per Foto (Leck- & Fehlerschutz)",
+    "photoCardBtn": "Nahaufnahme machen · 10-Sek.-Prüfung",
+    "tapZoom": "Markierung antippen · Zoomen für Details",
+    "quickFaqTitle": "Häufige Stolpersteine (Sofort-Antwort)",
+    "voiceOff": "Sprachhilfe",
+    "voiceOn": "Sprache aktiv",
+    "slowFallback": "HD-Technikskizze geladen"
   },
   "fault": {
-    "title": "Blinkcode oder Fehler auswählen",
-    "precheckTitle": "Kurze Vorab-Prüfung",
-    "jumpStep": "Zum Lösungsschritt",
-    "claimPart": "Weiterhin Fehler -> Ersatzteil per Foto prüfen"
+    "title": "Blinkcode oder Symptom antippen",
+    "subtitle": "Erst den 30-Sek.-Schnellcheck abhaken (~30% sofort gelöst) oder per Foto kostenlosen Ersatz anfordern.",
+    "precheckTitle": "1. 30-Sek.-Schnellcheck (Zum Abhaken tippen)",
+    "remedyTitle": "2. Lösungsschritt oder Gratis-Ersatzteil",
+    "jumpStep": "1-Min.-Lösungsschritt öffnen",
+    "claimPart": "Geprüft & weiterhin Fehler → Foto für Ersatz-Code",
+    "otherIssueTitle": "Fehlteil im Karton / Transportschaden",
+    "otherIssueSub": "1 Foto aufnehmen und 4-stelligen Service-Code für den Händler-Chat erhalten",
+    "otherIssueBtn": "Foto für 4-stelligen Code aufnehmen"
   },
   "voucher": {
-    "title": "Offizieller Service-Code",
-    "codeLabel": "4-stelliger Service-Code",
+    "title": "Offizieller Diagnose- & Ersatzteilbeleg",
+    "codeLabel": "4-stelliger Service-Code (Ohne Bestellnr.)",
+    "step1": "Code kopieren",
+    "step2": "Im Bestell-Chat senden",
+    "step3": "Gratis-Ersatzversand",
     "copyBtn": "Code für Verkäufer-Chat kopieren",
     "copied": "Kopiert! Direkt im Bestell-Chat einfügen.",
     "saveImgBtn": "Beleg als Bild speichern",
-    "saveTip": "Bild gedrückt halten zum Speichern"
+    "saveTip": "Bild oben gedrückt halten zum Speichern"
   },
   "legal": {
-    "footer": "Offizielle Hersteller-Anleitung. Vor Prüfungen Strom/Ventil trennen."
+    "footer": "Offizielle Hersteller-Anleitung. Vor Arbeiten an Anschlüssen Strom und Ventile trennen."
   }
 }

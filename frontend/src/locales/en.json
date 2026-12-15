@@ -5,54 +5,75 @@
     "amazonLockTag": "Amazon Pure Support"
   },
   "landing": {
-    "searchPlaceholder": "Type error code (e.g. E08 / E04) or symptom...",
-    "batchBtn": "Hardware Version",
-    "resumeTitle": "Resume where you left off",
-    "resumeBtn": "Resume Step {step}",
-    "sceneInstall": "Unboxing & Setup",
-    "sceneInstallSub": "Parts check + step-by-step guided video",
-    "sceneOps": "Daily Use & Maintenance",
-    "sceneOpsSub": "Filter reset / cool-down / care",
+    "heroBadge": "Official QR Self-Service",
+    "heroPromise": "Missing or damaged small part? Free replacement — no full return needed",
+    "searchPlaceholder": "Search error code (e.g. E08 / E04) or symptom...",
+    "batchBtn": "Switch Version",
+    "resumeTitle": "Paused at Step {step}",
+    "resumeBtn": "Resume Setup",
+    "sceneInstall": "First-Time Unboxing & Setup",
+    "sceneInstallSub": "Quick parts check · visual diagrams · AI connector photo check",
+    "installCta": "Start Guided Setup",
+    "rescueTitle": "Error Code / Blink Light / Missing Part",
+    "rescueSub": "Tap your symptom below for a 60-second fix or free replacement part code",
+    "viewAllFaults": "All Checks",
+    "missingQuickTitle": "Missing or Damaged Part in Box?",
+    "missingQuickSub": "Skip heavy returns — snap 1 photo for a 4-char free dispatch code",
+    "sceneOps": "Daily Use & Routine Care",
+    "sceneOpsSub": "Filter timer reset · safe cool-down & seasonal care",
     "sceneFault": "Blink Light / Error Troubleshooter",
     "sceneFaultSub": "Visual LED match + replacement part check",
     "metaInfo": "{count} steps · ~{mins} min",
     "faultMeta": "{count} common checks"
   },
   "unboxing": {
-    "title": "Parts Checklist & Spec Fit",
-    "tip": "Tap parts in your box. Missing a screw or clamp? Snap a quick box photo for fast part dispatch.",
-    "missingBtn": "Missing? Snap Photo",
-    "specTitle": "Choose your model/setup spec",
-    "startBtn": "All Checked — Start Step 1"
+    "title": "Setup Fit & Parts Check",
+    "tip": "If everything is in the box, tap Start right away. Missing or damaged small part? Tap 'Free Spare' on that part — no full return required.",
+    "checkAllBtn": "Mark All Intact",
+    "allCheckedDone": "All Parts Verified",
+    "missingBtn": "Missing? Free Spare",
+    "specTitle": "1. Select Your Setup Environment",
+    "partsTitle": "2. Key Box Contents",
+    "startBtn": "Parts Ready — Start Step 1"
   },
   "step": {
     "prev": "Back",
     "next": "Next Step",
-    "finish": "Done — It Works ✓",
-    "stuck": "Stuck on this step?",
-    "askBtn": "Ask AI",
+    "finish": "All Done — Verified ✓",
+    "stuck": "Still stuck / Need spare",
+    "askBtn": "Ask Step AI",
     "photoBtn": "Photo Check",
-    "tapZoom": "Pinch-zoom diagram & inspect numbered callout",
-    "quickFaqTitle": "1-Tap Common Answers (Instant)",
-    "voiceOff": "Tap for Voice Guide",
-    "voiceOn": "Voice Guide On",
-    "slowFallback": "Slow network: switched to crisp step diagram"
+    "photoCardTitle": "AI Connector Fit Check (Prevent Leaks & Errors)",
+    "photoCardBtn": "Snap Connector Close-Up · 10s Fit Check",
+    "tapZoom": "Tap pin to inspect · Pinch or +/- to zoom",
+    "quickFaqTitle": "Common Stuck Points (1-Tap Instant Answers)",
+    "voiceOff": "Voice Guide",
+    "voiceOn": "Voice Active",
+    "slowFallback": "Slow network: switched to HD technical diagram"
   },
   "fault": {
-    "title": "Match Your LED Blink or Error Code",
-    "precheckTitle": "Quick Sanity Pre-Checks (Fixes ~30% Issues)",
-    "jumpStep": "Jump to Fix Step",
-    "claimPart": "Still Broken -> Request Part Check Photo"
+    "title": "Tap Your Error Code or LED Blink",
+    "subtitle": "Run the 30-second sanity checks first (fixes ~30% of false alarms), or snap a photo for a free replacement part code.",
+    "precheckTitle": "Step 1: 30s Sanity Check (Tap to Confirm)",
+    "remedyTitle": "Step 2: Fix Now or Claim Free Replacement Part",
+    "jumpStep": "Open 1-Min Guided Fix Step",
+    "claimPart": "Checked & Still Failing → Snap Photo for Free Part",
+    "otherIssueTitle": "Missing Box Part / Shipping Damage / Other Issue",
+    "otherIssueSub": "Take 1 photo of the part or box to generate a 4-char support code for seller chat",
+    "otherIssueBtn": "Snap Photo for 4-Char Support Code"
   },
   "voucher": {
-    "title": "Official Support Code & Part Request",
-    "codeLabel": "4-Char Support Code (No Order # Required Here)",
-    "copyBtn": "1-Tap Copy Code for Seller Chat",
-    "copied": "Copied! Paste directly in your store order chat.",
-    "saveImgBtn": "Generate Image Card (Long-Press to Save)",
-    "saveTip": "Long-press image above to save to Photos"
+    "title": "Official Diagnostic & Part Dispatch Code",
+    "codeLabel": "4-Char Support Code (No Order # Needed Here)",
+    "step1": "Copy 4-Char Code",
+    "step2": "Paste in Order Chat",
+    "step3": "Free Part Dispatched",
+    "copyBtn": "1-Tap Copy Code for Seller Order Chat",
+    "copied": "Copied! Paste directly in your original store order chat.",
+    "saveImgBtn": "Save Voucher Card to Photos",
+    "saveTip": "Long-press the voucher image above to save"
   },
   "legal": {
-    "footer": "Official technical guidance authorized by brand. Disconnect power/valves before inspecting connectors."
+    "footer": "Official brand-authorized technical guide. Always disconnect power and shut valves before servicing joints."
   }
 }

@@ -134,7 +134,7 @@
 <script setup lang="ts">
 import { AlertCircle, ArrowRight, Camera, CheckCircle, XCircle } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { PhotoCheckConfig, StepInspectResponse } from '../types/guide'
 import { apiIssueVoucher } from '../utils/api'
@@ -147,6 +147,7 @@ const props = defineProps<{
 defineEmits<{ (e: 'retake'): void }>()
 
 const store = useGuideStore()
+const route = useRoute()
 const router = useRouter()
 const issuing = ref(false)
 const issueErr = ref('')
@@ -211,7 +212,10 @@ async function issueVoucher() {
     )
     store.setCurrentVoucher(voucher)
     trackEvent('fault_diagnosis', 'VOUCHER_ISSUE')
-    router.push(`/s/${store.product.short_code}/voucher`)
+    const q: Record<string, string> = {}
+    if (route.query.demo === '1') q.demo = '1'
+    if (route.query.preview === '1') q.preview = '1'
+    router.push({ path: `/s/${store.product.short_code}/voucher`, query: q })
   } catch {
     issueErr.value = store.lang === 'zh' ? '生成凭证失败，请稍后重试。' : 'Failed to issue code, please retry.'
   } finally {

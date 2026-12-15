@@ -4,23 +4,38 @@
     teleport="body"
     round
     position="bottom"
-    class="max-w-[440px] mx-auto"
+    class="max-w-[430px] mx-auto"
     @update:show="$emit('update:show', $event)"
   >
-    <div class="p-4 pb-6 bg-white">
-      <div class="flex items-center justify-between mb-3.5">
+    <div class="p-4 pb-7 bg-white">
+      <div class="flex items-start justify-between gap-3 mb-4">
         <div>
-          <h3 class="text-base font-bold text-zinc-900">
-            {{ store.lang === 'zh' ? '请选择您的机器接口外观' : 'Confirm Your Hardware Version' }}
+          <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+            {{ store.lang === 'zh' ? '防装错核对' : store.lang === 'de' ? 'BAUREIHEN-WAHL' : 'CONNECTOR MATCH' }}
+          </span>
+          <h3 class="text-base font-bold text-slate-900 mt-1">
+            {{
+              store.lang === 'zh'
+                ? '对照您手头机器的接口外观'
+                : store.lang === 'de'
+                  ? 'Wählen Sie Ihre Anschluss-Version'
+                  : 'Match Your Connector Version'
+            }}
           </h3>
-          <p class="text-xs text-zinc-500 mt-0.5">
-            {{ store.lang === 'zh' ? '不同生产批次接口不同，点选实物照片防装错' : 'Select matching connector photo to load exact steps' }}
+          <p class="text-xs text-slate-500 mt-0.5">
+            {{
+              store.lang === 'zh'
+                ? '不同生产批次锁紧方式不同，点选一致的图示自动切换对应步骤'
+                : store.lang === 'de'
+                  ? 'Passendes Bild antippen, um die exakte Anleitung zu laden'
+                  : 'Tap the matching connector below to load the exact steps'
+            }}
           </p>
         </div>
         <button
           type="button"
           aria-label="Close"
-          class="text-zinc-500 bg-stone-100 hover:bg-stone-200 rounded-lg w-8 h-8 flex items-center justify-center shrink-0"
+          class="text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl w-8 h-8 flex items-center justify-center shrink-0"
           @click="$emit('update:show', false)"
         >
           <X class="w-4 h-4" />
@@ -32,26 +47,45 @@
           v-for="b in store.product?.batches || []"
           :key="b.guide_id"
           type="button"
-          class="flex items-center gap-3 p-3 rounded-xl border text-left transition"
-          :class="b.guide_id === store.activeGuideId ? 'border-zinc-900 bg-stone-50 ring-1 ring-zinc-900' : 'border-stone-200 bg-white'"
+          class="flex items-center gap-3.5 p-3 rounded-2xl border text-left transition"
+          :class="
+            b.guide_id === store.activeGuideId
+              ? 'border-slate-900 bg-slate-50/90 ring-1 ring-slate-900 shadow-xs'
+              : 'border-slate-200 bg-white hover:border-slate-300'
+          "
           @click="choose(b.guide_id)"
         >
-          <img
-            :src="b.batch_thumb_url"
-            alt=""
-            class="w-24 h-16 rounded-lg object-cover border border-stone-200 shrink-0 bg-stone-100"
+          <HardwarePartVisual
+            mode="batch"
+            :short-code="store.product?.short_code || ''"
+            :img-url="b.batch_thumb_url"
+            class="w-24 h-16 rounded-xl border border-slate-200 shrink-0"
           />
           <div class="flex-1 min-w-0">
-            <div class="font-semibold text-sm text-zinc-900 truncate">
+            <div class="inline-flex items-center gap-1.5">
+              <span class="text-[10px] font-mono font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+                {{ b.batch_code }}
+              </span>
+              <span
+                v-if="b.guide_id === store.activeGuideId"
+                class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded"
+              >
+                {{ store.lang === 'zh' ? '当前已选' : 'ACTIVE' }}
+              </span>
+            </div>
+            <div class="font-bold text-sm text-slate-900 leading-snug mt-1">
               {{ store.tText(b.batch_label_i18n) }}
             </div>
-            <div class="text-[11px] font-mono text-zinc-500 mt-0.5">{{ b.batch_code }}</div>
           </div>
           <span
-            v-if="b.guide_id === store.activeGuideId"
-            class="w-6 h-6 rounded-full bg-zinc-900 text-white flex items-center justify-center shrink-0"
+            class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition"
+            :class="
+              b.guide_id === store.activeGuideId
+                ? 'bg-slate-900 border-slate-900 text-white'
+                : 'border-slate-300 bg-white'
+            "
           >
-            <Check class="w-3.5 h-3.5" />
+            <Check v-if="b.guide_id === store.activeGuideId" class="w-3.5 h-3.5 stroke-[2.5]" />
           </span>
         </button>
       </div>
@@ -62,6 +96,7 @@
 <script setup lang="ts">
 import { Check, X } from 'lucide-vue-next'
 import { useGuideStore } from '../stores/useGuideStore'
+import HardwarePartVisual from './HardwarePartVisual.vue'
 
 defineProps<{ show: boolean }>()
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void }>()

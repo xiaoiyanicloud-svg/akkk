@@ -1,38 +1,48 @@
 <template>
   <div v-if="faqs.length" class="space-y-2">
-    <div class="text-[11px] font-mono font-bold text-zinc-500 uppercase tracking-wider">
-      {{ t('step.quickFaqTitle') }}
-    </div>
-    <div class="flex flex-wrap gap-2">
-      <button
-        v-for="(faq, idx) in faqs"
-        :key="idx"
-        type="button"
-        class="px-3 py-1.5 rounded-lg text-xs font-medium border transition text-left"
-        :class="
-          activeIdx === idx
-            ? 'bg-zinc-900 text-white border-zinc-900'
-            : 'bg-white text-zinc-700 border-stone-200 hover:border-zinc-400'
-        "
-        @click="selectChip(idx)"
-      >
-        {{ store.tText(faq.q) }}
-      </button>
+    <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+      <Zap class="w-3.5 h-3.5 text-amber-500 shrink-0" />
+      <span>{{ t('step.quickFaqTitle') }}</span>
     </div>
 
-    <div
-      v-if="activeIdx !== null && faqs[activeIdx]"
-      class="p-3.5 rounded-xl bg-white border border-stone-300 text-xs sm:text-sm text-zinc-800 leading-relaxed"
-    >
-      <div class="font-bold text-zinc-900 text-xs mb-1">
-        {{ store.tText(faqs[activeIdx].q) }}
+    <div class="space-y-1.5">
+      <div
+        v-for="(faq, idx) in faqs"
+        :key="idx"
+        class="rounded-xl border transition overflow-hidden"
+        :class="
+          activeIdx === idx
+            ? 'border-slate-900 bg-slate-50/90'
+            : 'border-slate-200/90 bg-slate-50/50 hover:bg-white'
+        "
+      >
+        <button
+          type="button"
+          class="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2"
+          @click="selectChip(idx)"
+        >
+          <span class="text-xs font-semibold text-slate-800 leading-snug">
+            {{ store.tText(faq.q) }}
+          </span>
+          <ChevronDown
+            class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
+            :class="activeIdx === idx ? 'rotate-180 text-slate-900' : ''"
+          />
+        </button>
+
+        <div
+          v-if="activeIdx === idx"
+          class="px-3 pb-3 pt-1 text-xs text-slate-700 leading-relaxed border-t border-slate-200/70 bg-white"
+        >
+          {{ store.tText(faq.a) }}
+        </div>
       </div>
-      {{ store.tText(faqs[activeIdx].a) }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ChevronDown, Zap } from 'lucide-vue-next'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGuideStore } from '../stores/useGuideStore'

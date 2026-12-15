@@ -1,13 +1,13 @@
 <template>
-  <div class="relative rounded-2xl overflow-hidden bg-zinc-950 border border-stone-200 shadow-xs">
-    <!-- Voice guide toggle capsule top-right -->
+  <div class="relative overflow-hidden bg-slate-950 select-none">
+    <!-- Top-Right Voice Narrator Toggle Capsule -->
     <button
       type="button"
-      class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold backdrop-blur-md transition border"
+      class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold backdrop-blur-md transition border shadow-xs"
       :class="
         store.voiceEnabled
-          ? 'bg-emerald-600/95 text-white border-emerald-500'
-          : 'bg-zinc-950/75 text-zinc-200 border-white/15 hover:bg-zinc-900'
+          ? 'bg-emerald-600/95 text-white border-emerald-400/60'
+          : 'bg-slate-950/75 text-slate-100 border-white/15 hover:bg-slate-900'
       "
       @click.stop="toggleVoice"
     >
@@ -16,8 +16,8 @@
       <span>{{ store.voiceEnabled ? t('step.voiceOn') : t('step.voiceOff') }}</span>
     </button>
 
-    <!-- Video or Precision Schematic Display -->
-    <div class="relative w-full aspect-[16/10] bg-zinc-950 select-none cursor-pointer" @click="$emit('zoom')">
+    <!-- Unobstructed 16:10 Visual Stage (Zero Duplicated Paragraph Overlay) -->
+    <div class="relative w-full aspect-[16/10] bg-slate-950 cursor-pointer group" @click="$emit('zoom')">
       <video
         v-if="step.video_url && !forcePosterFallback"
         :key="step.video_url"
@@ -43,16 +43,12 @@
         :hotspots="step.hotspots"
       />
 
-      <!-- Architectural Hard-Subtitle Strip -->
+      <!-- Discreet Bottom-Right Zoom Pill -->
       <div
-        class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-zinc-950/95 via-zinc-950/75 to-transparent px-3.5 pt-7 pb-2.5 flex items-end justify-between gap-2.5 pointer-events-none"
+        class="pointer-events-none absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-950/75 border border-white/15 text-[10px] font-medium text-slate-200 backdrop-blur-sm"
       >
-        <p class="text-white text-xs sm:text-[13px] font-medium leading-snug line-clamp-2">
-          {{ store.tText(step.instruction) }}
-        </p>
-        <span class="shrink-0 w-7 h-7 rounded-lg bg-white/15 border border-white/15 text-white flex items-center justify-center backdrop-blur-sm">
-          <ZoomIn class="w-3.5 h-3.5" />
-        </span>
+        <ZoomIn class="w-3 h-3 text-amber-400" />
+        <span>{{ store.lang === 'zh' ? '放大图纸' : store.lang === 'de' ? 'Zoomen' : 'Zoom' }}</span>
       </div>
     </div>
 
