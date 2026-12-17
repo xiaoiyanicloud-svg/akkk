@@ -8,7 +8,6 @@
       v-if="isCustomPhoto"
       :src="imgUrl"
       :alt="alt"
-      crossorigin="anonymous"
       class="w-full h-full object-cover"
     />
 

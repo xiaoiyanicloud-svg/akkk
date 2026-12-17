@@ -31,13 +31,12 @@ if str(BACKEND_DIR) not in sys.path:
 from PIL import Image, ImageOps
 import pillow_heif
 
-from sqlalchemy import select
-
 from app.core.config import GENERATED_CDN_DIR, GUIDES_DIR, settings
 from app.core.database import AsyncSessionLocal, init_db_tables
-from app.data.seed import seed_initial_tenants_and_guides
-from app.models.db_models import Product, ProductGuide, QrChannel, Tenant
+from app.data.generate_demo_assets import ensure_demo_assets
 from app.schemas.guide import GuideContentSchema
+from app.services.ai_assist_svc import parse_manual_and_reviews_to_config
+from app.services.seed_svc import upsert_merchant_seed
 from app.services.sticker_svc import render_sticker_svg_from_data
 
 pillow_heif.register_heif_opener()
@@ -58,219 +57,88 @@ def _build_steps_and_faults(
     *,
     short_code: str,
     model_code: str,
+    product_name: str,
     template: str,
+    manual_text: str,
     reviews: list[str],
     region: str,
     pass_img: str,
     fail_img: str,
     diagram_img: str,
 ) -> dict[str, Any]:
-    r1 = reviews[0] if len(reviews) > 0 else "新机接好管线/电源不出工作状态"
-    r2 = reviews[1] if len(reviews) > 1 else "关键卡扣或接口未推到底导致渗漏/报错"
-    r3 = reviews[2] if len(reviews) > 2 else "缺少小螺丝/卡扣或日常保养不知怎么复位"
-
-    if template == "water_v1":
-        spec_options = [
-            {"key": "std_in", "label": {"zh": "标准自来水直连款", "en": "Standard Direct Line"}},
-            {"key": "tank_in", "label": {"zh": "外置水箱款", "en": "External Tank Variant"}},
-        ]
-        default_spare = {"sku": f"SP-{short_code.upper()}-SEAL", "name_zh": "专用密封圈/快接卡扣备件包", "name_en": "Seal & Quick-Clip Kit", "cost": 8.0}
-        diff_zh = "唯一观察点：正确=接口完全插到底且锁紧卡扣；错误=管口留缝或密封圈歪斜！"
-        diff_en = "Key Check: PASS = tube/seal fully seated and locked; FAIL = gap visible!"
-    else:
-        spec_options = [
-            {"key": "12v", "label": {"zh": "12V/直流供电款", "en": "12V DC Variant"}},
-            {"key": "220v", "label": {"zh": "家用/商用插电款", "en": "AC Power Variant"}},
-        ]
-        default_spare = {"sku": f"SP-{short_code.upper()}-PART", "name_zh": "原厂易损卡扣/传感器小配件", "name_en": "OEM Clamp / Sensor Spare", "cost": 12.0}
-        diff_zh = "唯一观察点：正确=管线或插头完全越过倒刺锁紧；错误=金属接头外露留缝！"
-        diff_en = "Key Check: PASS = connector covers full shoulder; FAIL = collar gap exposed!"
-
-    specs = [s["key"] for s in spec_options]
-    steps = [
-        {
-            "step_id": f"{short_code}_s1",
-            "scene": "unboxing_install",
-            "apply_specs": specs,
-            "title": {"zh": f"第1步：排查【{r1}】安装要点", "en": f"Step 1: Fix Setup Issue — {r1}"},
-            "instruction": {"zh": f"对应型号 {model_code}：先拆除运输保护堵头/封条，按图对齐主接口推到底并听见咔哒锁定声。", "en": f"For {model_code}: remove shipping plugs and seat main connector past lock shoulder."},
-            "pitfall_tip": {"zh": f"⚠️ 差评最高发：{r1} 90% 因未排气或未推到底引起，无需退机。", "en": f"⚠️ Top return cause: {r1} — almost always incomplete priming/seating."},
-            "poster_url": diagram_img,
-            "hotspots": [{"x_pct": 50.0, "y_pct": 48.0, "label": {"zh": "对齐推到底锁紧处", "en": "Push & Lock Here"}}],
-            "quick_faqs": [
-                {"q": {"zh": f"遇到「{r1}」怎么办？", "en": f"Why does '{r1}' happen?"}, "a": {"zh": "按本步提示排空气/重插到底并长按复位 3 秒，即可恢复正常工作。", "en": "Prime air / reseat connector firmly and hold RESET 3s."}},
-                {"q": {"zh": "刚通电/通水有声音正常吗？", "en": "Is initial noise normal?"}, "a": {"zh": "前 60 秒排空内部余气会有轻微声响，属正常现象。", "en": "Initial 60s priming sound is normal."}},
-            ],
-            "linked_fault_id": f"{short_code}_f1",
-        },
-        {
-            "step_id": f"{short_code}_s2",
-            "scene": "unboxing_install",
-            "apply_specs": specs,
-            "title": {"zh": f"第2步：防【{r2}】接口微距核验", "en": f"Step 2: Macro Photo Check ({r2})"},
-            "instruction": {"zh": "用手机对准接口拍一张近照，AI 自动对照厂家标准图确认是否装到位或坏了小件。", "en": "Snap one close-up of the joint so we verify proper fit vs defective clip."},
-            "pitfall_tip": {"zh": f"⚠️ 若拍完确认为卡扣/垫圈缺失，直接领 4 位口令免费补寄，不用退整机。", "en": "⚠️ If a clip or seal is damaged, get a 4-char code for free part dispatch."},
-            "poster_url": diagram_img,
-            "hotspots": [{"x_pct": 42.0, "y_pct": 50.0, "label": {"zh": "对准此处拍近照", "en": "Photo target"}}],
-            "quick_faqs": [
-                {"q": {"zh": f"还出现「{r2}」怎么办？", "en": f"Still seeing '{r2}'?"}, "a": {"zh": "点击下方【拍照核验】核对间隙；确属小件问题可直接免费补寄新配件。", "en": "Use Photo Check below to inspect gap or request free replacement part."}},
-            ],
-            "linked_fault_id": f"{short_code}_f2",
-            "photo_check": {
-                "enabled": True,
-                "svg_mask_type": "tube_connector_horizontal",
-                "pass_ref_img_url": pass_img,
-                "fail_ref_img_url": fail_img,
-                "difference_highlight": {"zh": diff_zh, "en": diff_en},
-                "min_confidence": 0.80,
-                "physical_verify_tip": {"zh": "外观检查通过 ✅ 请试机运行 10 秒确认接口无渗漏/松脱再完成收尾。", "en": "Visual check passed ✅ Test run 10s to confirm tight seal."},
-                "check_prompt": f"Inspect {model_code} main connector/seal photo. Verify it matches PASS reference without gap or broken clip ({default_spare['sku']}).",
-            },
-        },
-        {
-            "step_id": f"{short_code}_ops",
-            "scene": "daily_operation",
-            "apply_specs": specs,
-            "title": {"zh": f"日常保养与解决【{r3}】", "en": f"Care & Maintenance ({r3})"},
-            "instruction": {"zh": "定期清理滤网/更换耗材后，按规定长按复位键 3 秒清零提示灯。", "en": "Clean/replace wear parts periodically and hold RESET 3s after service."},
-            "pitfall_tip": {"zh": "⚠️ 保留机身二维码贴纸，半年后保养/查故障随时再扫。", "en": "⚠️ Keep QR sticker on body for future maintenance."},
-            "poster_url": diagram_img,
-            "hotspots": [],
-            "quick_faqs": [],
-        },
-    ]
-
-    if region == "cn":
-        steps[2]["consumable_reorder"] = {
-            "title": f"{model_code} 原厂易损件/耗材直发",
-            "subtitle": "官方原厂直供，扫码一键补齐",
-            "cta": "查看原厂耗材配件",
-            "spare_sku": default_spare["sku"],
-            "url": "https://example.com/oem-consumables",
-        }
-
-    fault_cards = [
-        {
-            "fault_id": f"{short_code}_f1",
-            "error_code": "ERR-01",
-            "led_anim_type": "red_solid",
-            "symptom_title": {"zh": r1, "en": r1},
-            "symptom_desc": {"zh": "90% 属首次装机未排空气或开关未完全开启", "en": "Usually priming/valve precheck needed"},
-            "prechecks": [{"q": {"zh": "总电源/进水进油开关及运输保护塞是否均已确认打开或拔除？", "en": "Main switch open & shipping plugs removed?"}}],
-            "fix_steps_ref": [f"{short_code}_s1"],
-            "fallback_spare_sku": default_spare["sku"],
-        },
-        {
-            "fault_id": f"{short_code}_f2",
-            "error_code": "ERR-02",
-            "led_anim_type": "red_fast_blink_3",
-            "symptom_title": {"zh": f"{r2} / {r3}", "en": f"{r2} / {r3}"},
-            "symptom_desc": {"zh": "接口卡扣间隙或小配件缺损引发保护报错", "en": "Loose joint gap or missing small clip"},
-            "prechecks": [{"q": {"zh": "是否已对照第2步拍照确认卡扣锁紧无间隙？", "en": "Confirmed collar locked with zero gap?"}}],
-            "fix_steps_ref": [f"{short_code}_s2"],
-            "fallback_spare_sku": default_spare["sku"],
-        },
-    ]
-
-    content = {
-        "schema_version": "1.2",
-        "supported_langs": ["zh", "en", "de"] if region == "global" else ["zh", "en"],
-        "spec_options": spec_options,
-        "unboxing_items": [
-            {"id": f"{short_code}_u1", "name": {"zh": f"{model_code} 主机 ×1", "en": f"{model_code} Unit ×1"}, "thumb_url": "/cdn/part_host.webp", "spare_sku": None},
-            {"id": f"{short_code}_u2", "name": {"zh": default_spare["name_zh"], "en": default_spare["name_en"]}, "thumb_url": "/cdn/part_clip.webp", "spare_sku": default_spare["sku"]},
-        ],
-        "steps": steps,
-        "fault_cards": fault_cards,
-    }
-    # Validate strictly against Stage 0 schema before writing
+    parsed = asyncio.run(
+        parse_manual_and_reviews_to_config(
+            model_code=model_code,
+            product_name=product_name,
+            template_type=template,  # type: ignore[arg-type]
+            region_profile=region,  # type: ignore[arg-type]
+            manual_text=manual_text,
+            bad_reviews=reviews,
+            pass_img=pass_img,
+            fail_img=fail_img,
+            diagram_img=diagram_img,
+        )
+    )
+    content = parsed.content.model_dump()
     GuideContentSchema.model_validate(content)
-
+    spares = [sp.model_dump() for sp in parsed.spares]
+    r1 = reviews[0] if len(reviews) > 0 else (content["fault_cards"][0]["symptom_title"]["zh"] if content.get("fault_cards") else "新机接好管线/电源不出工作状态")
+    r2 = reviews[1] if len(reviews) > 1 else (content["fault_cards"][1]["symptom_title"]["zh"] if len(content.get("fault_cards", [])) > 1 else "关键卡扣或接口未推到底导致渗漏/报错")
+    r3 = reviews[2] if len(reviews) > 2 else (content["fault_cards"][2]["symptom_title"]["zh"] if len(content.get("fault_cards", [])) > 2 else "缺少小螺丝/卡扣或日常保养不知怎么复位")
     return {
         "content": content,
-        "default_spare": default_spare,
+        "spares": spares,
+        "ai_source": parsed.source,
+        "ai_summary": parsed.summary,
         "r1": r1,
         "r2": r2,
         "r3": r3,
     }
 
 
-async def _upsert_bundle_to_db(bundle: dict[str, Any], return_loss: float) -> None:
+async def _upsert_bundle_to_db(
+    bundle: dict[str, Any],
+    *,
+    return_loss: float,
+    brand: str,
+    region: str,
+    short_code: str,
+    model_code: str,
+) -> dict[str, Any]:
+    ensure_demo_assets()
     await init_db_tables()
+    payload = {
+        "merchant": {
+            "id": f"merchant_{short_code}",
+            "name": brand,
+            "unit_save_cost": float(return_loss),
+            "currency": "USD" if region == "global" else "CNY",
+            "cross_border_mode": region == "global",
+        },
+        "users": [
+            {
+                "id": f"usr_{short_code}_owner",
+                "username": f"{short_code}_boss",
+                "password": "akkk2026",
+                "role": "owner",
+            },
+            {
+                "id": f"usr_{short_code}_cs",
+                "username": f"{short_code}_cs",
+                "password": "akkk2026",
+                "role": "cs",
+            },
+        ],
+        "models": [
+            {
+                "id": short_code,
+                "code": model_code,
+                "config_json": bundle,
+            }
+        ],
+    }
     async with AsyncSessionLocal() as db:
-        await seed_initial_tenants_and_guides(db)
-        login_acc = "demo_global" if bundle["region_profile"] == "global" else "demo_cn"
-        t_res = await db.execute(select(Tenant).where(Tenant.login_account == login_acc))
-        tenant = t_res.scalar_one()
-
-        short_code = bundle["short_code"]
-        prod_id = bundle["product_id"]
-        p_res = await db.execute(select(Product).where(Product.id == prod_id))
-        prod = p_res.scalar_one_or_none()
-        if not prod:
-            prod = Product(
-                id=prod_id,
-                tenant_id=tenant.id,
-                model_code=bundle["model_code"],
-                name_i18n=bundle["product_name"],
-                brand_name_i18n=bundle["brand_name"],
-                template_type="water_v1",
-                currency="USD" if bundle["region_profile"] == "global" else "CNY",
-                unit_return_loss=return_loss,
-                spares_json=bundle["spares"],
-                emergency_contact=bundle["emergency_contact"],
-            )
-            db.add(prod)
-
-        b0 = bundle["batches"][0]
-        g_res = await db.execute(select(ProductGuide).where(ProductGuide.id == b0["guide_id"]))
-        if not g_res.scalar_one_or_none():
-            db.add(
-                ProductGuide(
-                    id=b0["guide_id"],
-                    tenant_id=tenant.id,
-                    product_id=prod_id,
-                    version_no=1,
-                    batch_code=b0["batch_code"],
-                    batch_label_i18n=b0["batch_label_i18n"],
-                    batch_thumb_url=b0.get("batch_thumb_url"),
-                    content_json=b0["content"],
-                    content_confirmed_by="boss-demo-cli",
-                    content_confirmed_at=datetime.now(timezone.utc),
-                    is_active=True,
-                )
-            )
-
-        ch_res = await db.execute(select(QrChannel).where(QrChannel.short_code == short_code))
-        if not ch_res.scalar_one_or_none():
-            db.add(
-                QrChannel(
-                    id=f"ch_{short_code}",
-                    tenant_id=tenant.id,
-                    product_id=prod_id,
-                    short_code=short_code,
-                    channel_compliance_profile=bundle["channel_compliance_profile"],
-                    sticker_config_json=bundle["sticker_config"],
-                )
-            )
-        await db.commit()
-
-
-async def _remove_bundle_from_db(short_code: str) -> None:
-    async with AsyncSessionLocal() as db:
-        ch_res = await db.execute(select(QrChannel).where(QrChannel.short_code == short_code))
-        ch = ch_res.scalar_one_or_none()
-        if ch:
-            pid = ch.product_id
-            await db.delete(ch)
-            g_res = await db.execute(select(ProductGuide).where(ProductGuide.product_id == pid))
-            for g in g_res.scalars().all():
-                await db.delete(g)
-            p_res = await db.execute(select(Product).where(Product.id == pid))
-            p = p_res.scalar_one_or_none()
-            if p:
-                await db.delete(p)
-            await db.commit()
+        return await upsert_merchant_seed(db, payload)
 
 
 def generate_pack(args: argparse.Namespace) -> tuple[Path, Path]:
@@ -296,11 +164,24 @@ def generate_pack(args: argparse.Namespace) -> tuple[Path, Path]:
     if args.diagram_photo:
         diagram_img = _copy_as_webp(Path(args.diagram_photo), f"{short_code}/diagram.webp")
 
-    reviews = [x.strip() for x in args.reviews.split("|") if x.strip()]
+    manual_text = args.manual_text or ""
+    if args.manual_file:
+        manual_text = Path(args.manual_file).read_text(encoding="utf-8")
+
+    reviews_raw = args.reviews or ""
+    if args.reviews_file:
+        reviews_raw = "\n".join(filter(None, [reviews_raw, Path(args.reviews_file).read_text(encoding="utf-8")]))
+
+    reviews = [x.strip() for x in re.split(r"[\r\n|]+", reviews_raw) if x.strip()]
+    if not reviews and not manual_text.strip():
+        raise ValueError("Please provide --reviews/--reviews-file or --manual-text/--manual-file")
+
     built = _build_steps_and_faults(
         short_code=short_code,
         model_code=args.model_code,
+        product_name=args.product,
         template=args.template,
+        manual_text=manual_text,
         reviews=reviews,
         region=args.region,
         pass_img=pass_img,
@@ -308,12 +189,15 @@ def generate_pack(args: argparse.Namespace) -> tuple[Path, Path]:
         diagram_img=diagram_img,
     )
 
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     compliance = "AMAZON_PURE_SUPPORT" if args.region == "global" else "STANDARD_DIRECT"
     bundle = {
         "short_code": short_code,
         "region_profile": args.region,
+        "template_type": args.template,
+        "unit_return_loss": float(args.return_loss),
         "brand_name": {"zh": args.brand, "en": args.brand, "de": args.brand},
-        "product_id": f"prod_{short_code}",
+        "product_id": short_code,
         "model_code": args.model_code,
         "product_name": {"zh": args.product, "en": args.product, "de": args.product},
         "channel_compliance_profile": compliance,
@@ -331,26 +215,24 @@ def generate_pack(args: argparse.Namespace) -> tuple[Path, Path]:
             "phone": args.support_contact,
             "email": args.support_contact,
         },
-        "content_confirmed_at": "2026-12-15T00:00:00Z",
-        "spares": [
-            {
-                "sku": built["default_spare"]["sku"],
-                "name_i18n": {"zh": built["default_spare"]["name_zh"], "en": built["default_spare"]["name_en"]},
-                "part_cost": built["default_spare"]["cost"],
-                "reorder_url": None if compliance == "AMAZON_PURE_SUPPORT" else "https://example.com/oem-spare",
-            }
-        ],
+        "content_confirmed_at": now_iso,
+        "spares": built["spares"],
         "batches": [
             {
                 "guide_id": f"guide_{short_code}_v1",
                 "batch_code": f"{args.model_code}-STD",
+                "version_no": 1,
                 "batch_label_i18n": {"zh": "2026 主力款", "en": "2026 Standard"},
                 "batch_thumb_url": batch_thumb,
+                "is_active": True,
+                "content_confirmed_by": "boss-demo-cli",
+                "content_confirmed_at": now_iso,
                 "content": built["content"],
             }
         ],
     }
 
+    GUIDES_DIR.mkdir(parents=True, exist_ok=True)
     guide_out = GUIDES_DIR / f"{short_code}.json"
     guide_out.write_text(json.dumps(bundle, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -369,16 +251,27 @@ def generate_pack(args: argparse.Namespace) -> tuple[Path, Path]:
         ),
         encoding="utf-8",
     )
-    asyncio.run(_upsert_bundle_to_db(bundle, return_loss=args.return_loss))
+    asyncio.run(
+        _upsert_bundle_to_db(
+            bundle,
+            return_loss=args.return_loss,
+            brand=args.brand,
+            region=args.region,
+            short_code=short_code,
+            model_code=args.model_code,
+        )
+    )
 
     break_even = max(3, round(2980 / max(args.return_loss, 100)))
     demo_url = f"{settings.public_base_url.rstrip('/')}/s/{short_code}"
+    admin_url = f"{settings.admin_base_url.rstrip('/')}/"
     pitch_out = outreach_dir / "boss_outreach_kit.md"
     pitch_out.write_text(
         f"""# 专属老板敲门包 · {args.brand}（{args.model_code}）
 
 - **店铺/品牌**：{args.shop_name}
 - **专属样板链接（立即打开演示）**：`{demo_url}`
+- **商家体验工作台**：`{admin_url}`（老板号 `{short_code}_boss` / 客服号 `{short_code}_cs` · 密码 `akkk2026`）
 - **印刷贴纸文件**：`sticker_{short_code}_50x30.svg`
 - **扒取的高频假故障差评 TOP 3**：
   1. {built['r1']}
@@ -419,7 +312,10 @@ def main() -> None:
     p.add_argument("--template", default="water_v1", choices=["water_v1", "mech_v1"])
     p.add_argument("--region", default="cn", choices=["cn", "global"])
     p.add_argument("--return-loss", type=float, default=300.0, help="RMB loss per return or dispatch")
-    p.add_argument("--reviews", required=True, help="Pipe-separated top 3 bad reviews")
+    p.add_argument("--reviews", default="", help="Pipe-separated top bad reviews")
+    p.add_argument("--reviews-file", default="", help="Path to text file of bad reviews")
+    p.add_argument("--manual-text", default="", help="Raw manual text for AI Engine 1 parsing")
+    p.add_argument("--manual-file", default="", help="Path to raw manual text file for AI Engine 1 parsing")
     p.add_argument("--shop-name", default="品牌官方旗舰店")
     p.add_argument("--support-contact", default="400-800-0000")
     p.add_argument("--pass-photo", default="")

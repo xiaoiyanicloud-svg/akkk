@@ -1,29 +1,27 @@
 <template>
-  <div v-if="store.product && currentStep" class="p-3.5 space-y-3.5 pb-28">
-    <!-- 1. Interactive 1-Tap Step Scrubber Tabs -->
-    <div v-if="steps.length > 1" class="ak-card rounded-2xl p-2 flex items-center gap-1.5">
-      <button
-        v-for="(st, i) in steps"
-        :key="st.step_id"
-        type="button"
-        class="flex-1 py-2 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition"
-        :class="
-          i === stepIdx
-            ? 'bg-slate-900 text-white shadow-xs'
-            : i < stepIdx
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/70'
-              : 'bg-slate-50 text-slate-500 hover:bg-slate-100'
-        "
-        @click="jumpToIndex(i)"
-      >
-        <Check v-if="i < stepIdx" class="w-3.5 h-3.5 stroke-[2.5] text-emerald-600 shrink-0" />
-        <span class="font-mono tabular-nums">
-          {{ store.lang === 'zh' ? `第${i + 1}步` : `0${i + 1}` }}
-        </span>
-      </button>
+  <div v-if="store.product && currentStep" class="px-4 pt-3.5 space-y-3.5 pb-[calc(92px+env(safe-area-inset-bottom))]">
+    <!-- 1. Minimalist Progress Text + Directory Button + 3px Bar -->
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between gap-2 text-xs font-semibold text-[#6B7280] tabular-nums">
+        <span>{{ stepProgressText }}</span>
+        <button
+          type="button"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-black/[0.08] text-[#111827] text-[11px] font-semibold hover:bg-[#F9FAFB] transition cursor-pointer"
+          @click="showDirectory = true"
+        >
+          <ListOrdered class="w-3.5 h-3.5 text-[#2563EB]" />
+          <span>{{ store.lang === 'zh' ? '目录' : store.lang === 'de' ? 'Übersicht' : 'Steps' }}</span>
+        </button>
+      </div>
+      <div class="h-[3px] w-full rounded-full bg-black/[0.06] overflow-hidden">
+        <div
+          class="h-full bg-[#111827] rounded-full transition-all duration-200"
+          :style="{ width: `${progressPercent}%` }"
+        />
+      </div>
     </div>
 
-    <!-- Spec Quick Switcher (Zero ugly OS horizontal scrollbar) -->
+    <!-- Quiet Spec Switcher (if multiple installation specs) -->
     <div
       v-if="(store.activeBatch?.content.spec_options.length || 0) > 1 && scene === 'unboxing_install'"
       class="grid grid-cols-2 gap-1.5"
@@ -32,11 +30,11 @@
         v-for="sp in store.activeBatch?.content.spec_options || []"
         :key="sp.key"
         type="button"
-        class="px-2.5 py-1.5 rounded-xl text-[11px] font-semibold border truncate transition text-center"
+        class="px-2.5 py-2 rounded-[10px] text-[11px] font-semibold border truncate transition text-center"
         :class="
           store.selectedSpec === sp.key
-            ? 'bg-slate-800 text-white border-slate-800 shadow-xs'
-            : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'
+            ? 'border-[#111827] bg-white text-[#111827]'
+            : 'border-black/[0.06] bg-white/70 text-[#6B7280] hover:text-[#111827]'
         "
         @click="store.selectedSpec = sp.key"
       >
@@ -44,110 +42,146 @@
       </button>
     </div>
 
-    <!-- 2. Unified Visual Stage + Scannable Action Card (Zero Duplicated Paragraphs) -->
-    <article class="ak-card rounded-2xl overflow-hidden">
-      <InlineMicroVideo :step="currentStep" @zoom="showZoom = true" />
+    <!-- 2. Single Clean White Step Card -->
+    <article class="ak-grouped-list p-4 space-y-4">
+      <!-- Top Visual Stage (12px radius, click to fullscreen zoom) -->
+      <div class="rounded-[12px] overflow-hidden border border-black/[0.06]">
+        <InlineMicroVideo :step="currentStep" @zoom="openDiagramZoom" />
+      </div>
 
-      <div class="p-4 space-y-3.5">
-        <!-- Step Header -->
-        <div class="space-y-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-200/70 px-2 py-0.5 rounded tabular-nums">
-              STEP {{ String(stepIdx + 1).padStart(2, '0') }} / {{ String(steps.length).padStart(2, '0') }}
-            </span>
-            <span v-if="currentStep.photo_check?.enabled" class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
-              {{ store.lang === 'zh' ? '含 AI 接口验漏' : 'AI Fit Check' }}
-            </span>
-          </div>
-          <h2 class="text-[17px] font-extrabold text-slate-900 leading-snug tracking-tight pt-0.5">
-            {{ cleanStepTitle }}
-          </h2>
+      <!-- Bold Action Instruction -->
+      <h2 class="text-[17px] font-bold text-[#111827] leading-snug tracking-[-0.015em] m-0">
+        {{ cleanStepTitle }}
+      </h2>
+
+      <!-- Concise 2-3 Key Points -->
+      <div v-if="keyPoints.length > 1" class="space-y-2.5">
+        <div
+          v-for="(clause, cIdx) in keyPoints"
+          :key="cIdx"
+          class="flex items-start gap-2.5 text-[14px] text-[#374151] leading-relaxed"
+        >
+          <span class="mt-0.5 w-5 h-5 rounded-full bg-[#F5F6F8] border border-black/[0.06] text-[#111827] font-mono text-[11px] font-bold flex items-center justify-center shrink-0 tabular-nums">
+            {{ cIdx + 1 }}
+          </span>
+          <span>{{ clause }}</span>
         </div>
+      </div>
+      <p v-else class="text-[14px] text-[#374151] leading-relaxed m-0">
+        {{ store.tText(currentStep.instruction) }}
+      </p>
 
-        <!-- Scannable Clause-by-Clause Action Breakdown -->
-        <div v-if="instructionClauses.length > 1" class="space-y-2">
-          <div
-            v-for="(clause, cIdx) in instructionClauses"
-            :key="cIdx"
-            class="flex items-start gap-2.5 text-[14px] text-slate-800 leading-relaxed"
+      <!-- Lightweight Pitfall Callout -->
+      <div
+        v-if="currentStep.pitfall_tip"
+        class="px-3 py-2.5 rounded-[10px] bg-[#FFFBF5] border border-black/[0.06] border-l-[3px] border-l-[#D97706] flex items-start gap-2 text-xs text-[#374151] leading-relaxed"
+      >
+        <AlertTriangle class="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
+        <span>{{ store.tText(currentStep.pitfall_tip).replace(/^[⚠️\s]+/, '') }}</span>
+      </div>
+
+      <!-- Integrated Connector Fit Check (Clean Thumbnails + Outline CTA) -->
+      <div
+        v-if="currentStep.photo_check?.enabled && !inspectResult"
+        class="pt-3.5 border-t border-[#F1F3F5] space-y-2.5"
+      >
+        <div class="text-xs font-semibold text-[#111827]">{{ t('step.photoCardTitle') }}</div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            class="text-left rounded-[10px] overflow-hidden border border-black/[0.08] bg-[#F5F6F8] hover:border-[#111827] transition"
+            @click="openRefZoom(currentStep.photo_check.pass_ref_img_url)"
           >
-            <span class="mt-0.5 w-5 h-5 rounded-full bg-slate-900 text-white font-mono text-[11px] font-bold flex items-center justify-center shrink-0">
-              {{ cIdx + 1 }}
-            </span>
-            <span>{{ clause }}</span>
-          </div>
+            <img
+              :src="currentStep.photo_check.pass_ref_img_url"
+              alt=""
+              class="w-full h-22 object-cover bg-slate-900"
+            />
+            <div class="px-2 py-1.5 text-[11px] font-semibold text-[#111827] flex items-center gap-1 bg-white border-t border-[#F1F3F5]">
+              <Check class="w-3 h-3 text-[#2563EB] shrink-0" />
+              <span>{{ store.lang === 'zh' ? '正确示例' : store.lang === 'de' ? 'Korrekt' : 'Correct Fit' }}</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            class="text-left rounded-[10px] overflow-hidden border border-black/[0.08] bg-[#F5F6F8] hover:border-[#111827] transition"
+            @click="openRefZoom(currentStep.photo_check.fail_ref_img_url)"
+          >
+            <img
+              :src="currentStep.photo_check.fail_ref_img_url"
+              alt=""
+              class="w-full h-22 object-cover bg-slate-900"
+            />
+            <div class="px-2 py-1.5 text-[11px] font-semibold text-[#6B7280] flex items-center gap-1 bg-white border-t border-[#F1F3F5]">
+              <span class="text-[#B91C1C] font-bold">×</span>
+              <span>{{ store.lang === 'zh' ? '常见错误' : store.lang === 'de' ? 'Fehler' : 'Common Mistake' }}</span>
+            </div>
+          </button>
         </div>
-        <p v-else class="text-[14px] text-slate-800 leading-relaxed">
-          {{ store.tText(currentStep.instruction) }}
+
+        <p class="text-[11px] text-[#6B7280] leading-relaxed m-0">
+          {{ store.tText(currentStep.photo_check.difference_highlight) }}
         </p>
 
-        <!-- Integrated High-Contrast Anti-Return Pitfall Callout -->
-        <div
-          v-if="currentStep.pitfall_tip"
-          class="p-3 rounded-xl bg-amber-50/95 border-l-4 border-amber-500 border-y border-r border-amber-200/80 flex items-start gap-2.5 text-xs font-semibold text-amber-950 leading-relaxed"
+        <button
+          type="button"
+          class="w-full h-10 rounded-[10px] bg-[#F5F6F8] hover:bg-black/[0.05] text-[#111827] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+          @click="showCamera = true"
         >
-          <AlertTriangle class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <span>{{ store.tText(currentStep.pitfall_tip).replace(/^[⚠️\s]+/, '') }}</span>
+          <Camera class="w-4 h-4 text-[#2563EB]" />
+          <span>{{ store.lang === 'zh' ? '拍照核验接口' : store.lang === 'de' ? 'Anschluss prüfen' : 'Verify Connector Photo' }}</span>
+        </button>
+      </div>
+
+      <!-- Quiet Auxiliary Help & Consumable Row -->
+      <div class="pt-3.5 border-t border-[#F1F3F5] space-y-2.5">
+        <QuickFaqChips :step-id="currentStep.step_id" :scene="scene" :faqs="currentStep.quick_faqs" />
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            class="flex-1 h-10 px-3 rounded-[10px] bg-[#F5F6F8] hover:bg-black/[0.05] text-[#111827] font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+            @click="showAsk = true"
+          >
+            <MessageSquare class="w-3.5 h-3.5 text-[#2563EB] shrink-0" />
+            <span>{{ t('step.askBtn') }}</span>
+          </button>
+
+          <button
+            v-if="currentStep.linked_fault_id"
+            type="button"
+            class="flex-1 h-10 px-3 rounded-[10px] bg-[#F5F6F8] hover:bg-black/[0.05] text-[#111827] font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer"
+            @click="jumpFault(currentStep.linked_fault_id)"
+          >
+            <HelpCircle class="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
+            <span>{{ t('step.stuck') }}</span>
+          </button>
+        </div>
+
+        <!-- Consumable Reorder Row (Physically Hidden under AMAZON_PURE_SUPPORT or hide_external_links) -->
+        <div
+          v-if="currentStep.consumable_reorder && !store.hideExternalLinks"
+          class="px-3 py-2.5 rounded-[10px] bg-[#F9FAFB] border border-black/[0.06] flex items-center justify-between gap-2.5"
+        >
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-[#111827] truncate">{{ currentStep.consumable_reorder.title }}</div>
+            <div class="text-[11px] text-[#6B7280] truncate mt-0.5">{{ currentStep.consumable_reorder.subtitle }}</div>
+          </div>
+          <a
+            :href="currentStep.consumable_reorder.url"
+            target="_blank"
+            rel="noopener"
+            class="shrink-0 text-xs font-semibold text-[#2563EB] inline-flex items-center gap-0.5 hover:text-blue-700"
+            @click="onConsumableClick"
+          >
+            <span>{{ currentStep.consumable_reorder.cta }}</span>
+            <ChevronRight class="w-3.5 h-3.5" />
+          </a>
         </div>
       </div>
     </article>
-
-    <!-- 3. Dedicated Single AI Connector Fit-Check Card (Replaces Duplicate Photo Buttons) -->
-    <section
-      v-if="currentStep.photo_check?.enabled && !inspectResult"
-      class="ak-card rounded-2xl p-3.5 space-y-3 border-blue-200/90"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
-          <Camera class="w-4 h-4 text-blue-600 shrink-0" />
-          <h3 class="text-xs font-bold text-slate-900">{{ t('step.photoCardTitle') }}</h3>
-        </div>
-        <span class="text-[10px] font-mono font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
-          {{ store.lang === 'zh' ? '推荐核验' : 'RECOMMENDED' }}
-        </span>
-      </div>
-
-      <!-- PASS vs FAIL Visual Reference Mini Preview -->
-      <div class="grid grid-cols-2 gap-2">
-        <div class="rounded-xl overflow-hidden border border-emerald-200 bg-emerald-50/30">
-          <div class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 flex items-center gap-1">
-            <Check class="w-3 h-3 stroke-[2.5]" />
-            <span>{{ store.lang === 'zh' ? '正确到位标准' : store.lang === 'de' ? 'Korrekt (PASS)' : 'Correct Fit' }}</span>
-          </div>
-          <img
-            :src="currentStep.photo_check.pass_ref_img_url"
-            alt="PASS reference"
-            crossorigin="anonymous"
-            class="w-full h-20 object-cover bg-slate-900"
-          />
-        </div>
-        <div class="rounded-xl overflow-hidden border border-red-200 bg-red-50/30">
-          <div class="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 flex items-center gap-1">
-            <span>×</span>
-            <span>{{ store.lang === 'zh' ? '常见未到位错例' : store.lang === 'de' ? 'Fehler (FAIL)' : 'Common Mistake' }}</span>
-          </div>
-          <img
-            :src="currentStep.photo_check.fail_ref_img_url"
-            alt="FAIL reference"
-            crossorigin="anonymous"
-            class="w-full h-20 object-cover bg-slate-900"
-          />
-        </div>
-      </div>
-
-      <p class="text-[11px] font-medium text-slate-600 leading-snug">
-        {{ store.tText(currentStep.photo_check.difference_highlight) }}
-      </p>
-
-      <button
-        type="button"
-        class="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs active:scale-[0.99] transition"
-        @click="showCamera = true"
-      >
-        <Camera class="w-4 h-4" />
-        <span>{{ t('step.photoCardBtn') }}</span>
-      </button>
-    </section>
 
     <!-- AI / Manual Inspection Verdict Card -->
     <CompareVerdictCard
@@ -155,69 +189,18 @@
       :result="inspectResult"
       :photo-config="currentStep.photo_check"
       @retake="showCamera = true"
+      @confirm-pass="onConfirmInspectPass"
+      @zoom-image="openRefZoom"
     />
 
-    <!-- 4. Cohesive Zero-Latency Stuck Points & Help Escalation Card -->
-    <section class="ak-card rounded-2xl p-3.5 space-y-3">
-      <QuickFaqChips :step-id="currentStep.step_id" :scene="scene" :faqs="currentStep.quick_faqs" />
-
-      <div
-        class="flex items-center gap-2"
-        :class="currentStep.quick_faqs.length ? 'pt-1 border-t border-slate-100' : ''"
-      >
-        <button
-          type="button"
-          class="flex-1 h-10 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition"
-          @click="showAsk = true"
-        >
-          <MessageSquare class="w-3.5 h-3.5 text-blue-600 shrink-0" />
-          <span>{{ t('step.askBtn') }}</span>
-        </button>
-
-        <button
-          v-if="currentStep.linked_fault_id"
-          type="button"
-          class="flex-1 h-10 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200/90 text-amber-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition"
-          @click="jumpFault(currentStep.linked_fault_id)"
-        >
-          <HelpCircle class="w-3.5 h-3.5 text-amber-600 shrink-0" />
-          <span>{{ t('step.stuck') }}</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- Consumable Reorder Card (Physically Hidden under AMAZON_PURE_SUPPORT) -->
-    <div
-      v-if="currentStep.consumable_reorder && !store.isAmazonPure"
-      class="ak-card p-4 rounded-2xl border-emerald-200 space-y-2.5"
-    >
-      <div class="flex items-center justify-between gap-2">
-        <div class="text-sm font-bold text-slate-900">{{ currentStep.consumable_reorder.title }}</div>
-        <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-          OEM PART
-        </span>
-      </div>
-      <div class="text-xs text-slate-500">{{ currentStep.consumable_reorder.subtitle }}</div>
-      <a
-        :href="currentStep.consumable_reorder.url"
-        target="_blank"
-        rel="noopener"
-        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
-        @click="onConsumableClick"
-      >
-        <span>{{ currentStep.consumable_reorder.cta }}</span>
-        <ArrowRight class="w-3.5 h-3.5" />
-      </a>
-    </div>
-
-    <!-- Completion Confirmation Banner -->
+    <!-- Completion Confirmation Card (Minimalist Flat White + Left Accent) -->
     <div
       v-if="completedAll"
       ref="completionBannerEl"
-      class="p-4 rounded-2xl bg-emerald-700 text-white space-y-2.5 shadow-md"
+      class="ak-grouped-list p-4 border-l-[3px] border-l-[#2563EB] space-y-2.5"
     >
-      <div class="flex items-center gap-2 text-sm font-bold">
-        <Check class="w-4 h-4 stroke-[2.5]" />
+      <div class="flex items-center gap-2 text-sm font-bold text-[#111827]">
+        <Check class="w-4 h-4 stroke-[2.5] text-[#2563EB]" />
         <span>
           {{
             store.lang === 'zh'
@@ -228,7 +211,7 @@
           }}
         </span>
       </div>
-      <div class="text-xs text-emerald-100 leading-relaxed">
+      <div class="text-xs text-[#6B7280] leading-relaxed">
         {{
           store.lang === 'zh'
             ? '请保留机身上的防水二维码标贴，日后换滤芯、保养复位或查故障随时扫码即达。'
@@ -240,56 +223,39 @@
       <div class="flex gap-2 pt-1">
         <button
           type="button"
-          class="px-3.5 py-2 rounded-xl bg-white text-emerald-900 text-xs font-bold"
+          class="px-3.5 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-bold"
           @click="pushSub('')"
         >
-          {{ store.lang === 'zh' ? '返回产品主页' : store.lang === 'de' ? 'Zur Startseite' : 'Back to Home' }}
+          {{ store.lang === 'zh' ? '返回主页' : store.lang === 'de' ? 'Zur Startseite' : 'Back to Home' }}
         </button>
         <button
           type="button"
-          class="px-3.5 py-2 rounded-xl bg-emerald-800/90 border border-emerald-400/40 text-white text-xs font-semibold"
+          class="px-3.5 py-2 rounded-[10px] bg-white border border-[#EAECF0] text-[#111827] text-xs font-semibold"
           @click="pushSub('/faults')"
         >
-          {{ store.lang === 'zh' ? '试机遇到异常？去排查' : store.lang === 'de' ? 'Fehlerhilfe' : 'Test Issue? Troubleshoot' }}
+          {{ store.lang === 'zh' ? '遇到异常去排查' : store.lang === 'de' ? 'Fehlerhilfe' : 'Troubleshoot' }}
         </button>
       </div>
     </div>
 
-    <!-- Thumb-Friendly Fixed Bottom Navigation Bar -->
-    <div class="fixed bottom-0 inset-x-0 flex justify-center bg-white/95 backdrop-blur-md border-t border-slate-200/90 p-3 z-20">
-      <div class="w-full max-w-[406px] flex gap-2">
+    <!-- Fixed Bottom Navigation Bar (Wet-Hand >= 56px + Safe-Area) -->
+    <div class="fixed bottom-0 inset-x-0 z-20 flex justify-center pointer-events-none">
+      <div class="w-full max-w-[430px] bg-white/92 backdrop-blur-md border-t border-black/[0.06] px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] flex gap-2 pointer-events-auto">
         <button
+          v-if="stepIdx > 0"
           type="button"
-          :disabled="stepIdx === 0"
-          class="h-13.5 px-4 rounded-2xl border border-slate-300 bg-white text-slate-700 font-semibold text-xs sm:text-sm disabled:opacity-35"
+          class="h-12 px-4 rounded-[12px] border border-black/[0.08] bg-white hover:bg-[#F5F6F8] text-[#111827] font-semibold text-xs shrink-0 transition cursor-pointer"
           @click="goPrev"
         >
           {{ t('step.prev') }}
         </button>
 
         <button
-          v-if="currentStep.photo_check?.enabled && !inspectResult"
           type="button"
-          aria-label="Photo fit check"
-          class="h-13.5 px-3.5 rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center gap-1.5 shrink-0 hover:bg-blue-100 transition"
-          @click="showCamera = true"
-        >
-          <Camera class="w-4 h-4" />
-          <span>{{ t('step.photoBtn') }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="h-13.5 flex-1 rounded-2xl font-bold text-sm shadow-md active:scale-[0.99] transition flex items-center justify-center gap-1.5"
-          :class="
-            stepIdx < steps.length - 1
-              ? 'bg-slate-900 hover:bg-slate-800 text-white'
-              : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-          "
+          class="h-12 flex-1 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm active:scale-[0.99] transition flex items-center justify-center cursor-pointer"
           @click="goNext"
         >
-          <span>{{ stepIdx < steps.length - 1 ? t('step.next') : t('step.finish') }}</span>
-          <ArrowRight v-if="stepIdx < steps.length - 1" class="w-4 h-4 text-amber-400" />
+          <span>{{ primaryActionLabel }}</span>
         </button>
       </div>
     </div>
@@ -299,6 +265,7 @@
       :step-id="currentStep.step_id"
       :poster-url="currentStep.poster_url"
       :hotspots="currentStep.hotspots"
+      :image-url="zoomImageUrl"
     />
     <StepAskDrawer
       v-model:show="showAsk"
@@ -310,14 +277,235 @@
       v-model:show="showCamera"
       :step-id="currentStep.step_id"
       :photo-check="currentStep.photo_check"
-      @result="onInspectResult"
+      :fault-id="currentStep.linked_fault_id || null"
+      @uploaded="onPhotoUploaded"
+      @claimed="onStepClaimed"
     />
+
+    <!-- Step Directory Overview Drawer -->
+    <van-popup
+      v-model:show="showDirectory"
+      teleport="body"
+      position="bottom"
+      round
+      class="max-w-[430px] mx-auto rounded-t-2xl!"
+      :overlay-style="{ background: 'rgba(17, 24, 39, 0.45)' }"
+    >
+      <div class="p-4 pb-[calc(18px+env(safe-area-inset-bottom))] bg-white space-y-3 max-h-[75vh] flex flex-col">
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <h3 class="text-[15px] font-bold text-[#111827] m-0">
+            {{
+              store.lang === 'zh'
+                ? `步骤目录（共 ${steps.length} 步）`
+                : store.lang === 'de'
+                  ? `Schritte (${steps.length})`
+                  : `All Steps (${steps.length})`
+            }}
+          </h3>
+          <button
+            type="button"
+            aria-label="Close"
+            class="w-8 h-8 rounded-full bg-[#F5F6F8] text-[#6B7280] hover:text-[#111827] flex items-center justify-center cursor-pointer"
+            @click="showDirectory = false"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="ak-grouped-list divide-y divide-[#F1F3F5] overflow-y-auto">
+          <button
+            v-for="(st, idx) in steps"
+            :key="st.step_id"
+            type="button"
+            class="w-full px-3.5 py-3 text-left flex items-center justify-between gap-2.5 transition cursor-pointer"
+            :class="idx === stepIdx ? 'bg-[#F5F6F8]' : 'bg-white active:bg-[#F9FAFB]'"
+            @click="jumpToStep(idx)"
+          >
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span
+                class="w-6 h-6 rounded-full text-[11px] font-mono font-bold flex items-center justify-center shrink-0 tabular-nums"
+                :class="
+                  idx === stepIdx
+                    ? 'bg-[#111827] text-white'
+                    : isStepDone(st.step_id, idx)
+                      ? 'bg-blue-50 text-[#2563EB]'
+                      : 'bg-[#F5F6F8] text-[#6B7280]'
+                "
+              >
+                <Check v-if="isStepDone(st.step_id, idx) && idx !== stepIdx" class="w-3.5 h-3.5 stroke-[2.5]" />
+                <span v-else>{{ idx + 1 }}</span>
+              </span>
+              <div class="min-w-0">
+                <div class="text-[13px] font-semibold text-[#111827] truncate">
+                  {{ formatRawTitle(st.title) }}
+                </div>
+                <div class="text-[11px] text-[#6B7280] tabular-nums">
+                  {{
+                    store.lang === 'zh'
+                      ? `预计 ${st.estimated_mins || 1} 分钟`
+                      : `~${st.estimated_mins || 1} min`
+                  }}
+                </div>
+              </div>
+            </div>
+            <span
+              v-if="idx === stepIdx"
+              class="shrink-0 text-[11px] font-semibold text-[#2563EB]"
+            >
+              {{ store.lang === 'zh' ? '当前' : store.lang === 'de' ? 'Aktuell' : 'Current' }}
+            </span>
+          </button>
+        </div>
+      </div>
+    </van-popup>
+
+    <!-- Minimalist Install Completion Sheet -->
+    <van-popup
+      v-model:show="showCompletionSheet"
+      teleport="body"
+      position="bottom"
+      round
+      class="max-w-[430px] mx-auto rounded-t-2xl!"
+      :overlay-style="{ background: 'rgba(17, 24, 39, 0.5)' }"
+    >
+      <div class="p-5 pb-[calc(20px+env(safe-area-inset-bottom))] bg-white space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+              <CheckCircle2 class="w-5 h-5" />
+            </div>
+            <div>
+              <h3 class="text-[16px] font-bold text-[#111827] m-0">
+                {{
+                  scene === 'daily_operation'
+                    ? (store.lang === 'zh'
+                        ? '本轮周期保养已完成'
+                        : store.lang === 'de'
+                          ? 'Regelmäßige Pflege abgeschlossen'
+                          : 'Periodic Care Complete!')
+                    : (store.lang === 'zh'
+                        ? '恭喜！本机已顺利完成安装'
+                        : store.lang === 'de'
+                          ? 'Einrichtung erfolgreich abgeschlossen'
+                          : 'Setup & Verification Complete!')
+                }}
+              </h3>
+              <p class="text-xs text-[#6B7280] mt-0.5 mb-0">
+                {{
+                  scene === 'daily_operation'
+                    ? (store.lang === 'zh'
+                        ? '耗材状态已复位，建议按使用周期查看原厂耗材与配件服务'
+                        : store.lang === 'de'
+                          ? 'Wartung bestätigt. Original-Verbrauchsteile und Service jederzeit abrufbar.'
+                          : 'Care reset complete. Check OEM consumables & support options anytime.')
+                    : (store.lang === 'zh'
+                        ? '建议收藏或保留机身贴纸，半年后换芯复位扫码即达'
+                        : store.lang === 'de'
+                          ? 'Anleitung speichern oder QR-Etikett für zukünftige Wartung aufbewahren'
+                          : 'Bookmark or keep the unit QR label for future filter care & resets')
+                }}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Close"
+            class="w-7 h-7 rounded-full bg-[#F5F6F8] text-[#6B7280] flex items-center justify-center shrink-0 cursor-pointer"
+            @click="showCompletionSheet = false"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <button
+          type="button"
+          class="w-full h-12 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition"
+          @click="openCareEntry"
+        >
+          <BookmarkCheck class="w-4 h-4 text-[#38BDF8]" />
+          <span>
+            {{
+              scene === 'daily_operation'
+                ? (store.lang === 'zh'
+                    ? '进入服务保障与原厂耗材'
+                    : store.lang === 'de'
+                      ? 'Service & Original-Verbrauchsteile öffnen'
+                      : 'Open Care & OEM Parts')
+                : hasDailyCareSteps
+                  ? (store.lang === 'zh'
+                      ? '查看/收藏半年后换芯与日常保养'
+                      : store.lang === 'de'
+                        ? 'Filterwechsel & Wartung öffnen'
+                        : 'Open Future Filter Care & Reset')
+                  : (store.lang === 'zh'
+                      ? '进入服务保障与原厂耗材'
+                      : store.lang === 'de'
+                        ? 'Service & Original-Verbrauchsteile öffnen'
+                        : 'Open Care & Official Parts')
+            }}
+          </span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            class="h-11 rounded-[12px] border border-[#EAECF0] bg-[#F5F6F8] text-[#111827] font-semibold text-xs flex items-center justify-center cursor-pointer"
+            @click="goFromCompletion('/faults')"
+          >
+            {{
+              store.lang === 'zh'
+                ? '通水/通电有异样？一键排障'
+                : store.lang === 'de'
+                  ? 'Problem? Fehlerhilfe'
+                  : 'Issue? Troubleshoot'
+            }}
+          </button>
+          <button
+            type="button"
+            class="h-11 rounded-[12px] border border-[#EAECF0] bg-white text-[#6B7280] font-semibold text-xs flex items-center justify-center cursor-pointer"
+            @click="goFromCompletion('')"
+          >
+            {{ store.lang === 'zh' ? '返回指南主页' : store.lang === 'de' ? 'Zur Startseite' : 'Back to Home' }}
+          </button>
+        </div>
+      </div>
+    </van-popup>
+  </div>
+
+  <div v-else-if="store.product" class="px-4 pt-6 pb-10">
+    <div class="ak-grouped-list p-5 text-center space-y-3">
+      <div class="text-sm font-bold text-[#111827]">
+        {{
+          store.lang === 'zh'
+            ? '当前批次暂无该场景引导步骤'
+            : store.lang === 'de'
+              ? 'Keine Schritte für diese Ansicht verfügbar'
+              : 'No steps available for this view'
+        }}
+      </div>
+      <p class="text-xs text-[#6B7280] m-0">
+        {{
+          store.lang === 'zh'
+            ? '可返回指南主页选择安装、故障自查或查看服务保障。'
+            : store.lang === 'de'
+              ? 'Kehren Sie zur Startseite zurück, um Einrichtung oder Hilfe zu öffnen.'
+              : 'Return to Guide Home to browse setup, troubleshooting, or support.'
+        }}
+      </p>
+      <button
+        type="button"
+        class="px-4 py-2.5 rounded-[12px] bg-[#111827] text-white text-xs font-bold cursor-pointer"
+        @click="pushSub('')"
+      >
+        {{ store.lang === 'zh' ? '返回指南主页' : store.lang === 'de' ? 'Zur Startseite' : 'Back to Guide Home' }}
+      </button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, ArrowRight, Camera, Check, HelpCircle, MessageSquare } from 'lucide-vue-next'
-import { computed, nextTick, ref, watch } from 'vue'
+import { AlertTriangle, BookmarkCheck, Camera, Check, CheckCircle2, ChevronRight, HelpCircle, ListOrdered, MessageSquare, X } from 'lucide-vue-next'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import CompareVerdictCard from '../components/CompareVerdictCard.vue'
@@ -327,8 +515,8 @@ import InlineMicroVideo from '../components/InlineMicroVideo.vue'
 import QuickFaqChips from '../components/QuickFaqChips.vue'
 import StepAskDrawer from '../components/StepAskDrawer.vue'
 import { useGuideStore } from '../stores/useGuideStore'
-import type { SceneMode, StepInspectResponse } from '../types/guide'
-import { trackEvent } from '../utils/telemetryQueue'
+import type { H5ClaimTicket, SceneMode, StepPhotoCheckResult } from '../types/guide'
+import { trackH5Event } from '../utils/telemetryQueue'
 import { preloadNextStep } from '../utils/useNextStepPreload'
 
 const { t } = useI18n()
@@ -338,21 +526,59 @@ const store = useGuideStore()
 
 const stepIdx = ref(0)
 const showZoom = ref(false)
+const zoomImageUrl = ref('')
 const showAsk = ref(false)
 const showCamera = ref(false)
+const showDirectory = ref(false)
+const showCompletionSheet = ref(false)
 const completedAll = ref(false)
-const inspectResult = ref<StepInspectResponse | null>(null)
+const completedStepIds = ref<string[]>([])
+const inspectResult = ref<StepPhotoCheckResult | null>(null)
 const completionBannerEl = ref<HTMLElement | null>(null)
 
 const scene = computed<SceneMode>(() => (route.params.scene as SceneMode) || 'unboxing_install')
 const steps = computed(() => store.stepsForScene(scene.value))
-const currentStep = computed(() => steps.value[stepIdx.value] || steps.value[0])
+const currentStep = computed(() => {
+  if (!steps.value.length) return undefined
+  const idx = Math.max(0, Math.min(steps.value.length - 1, stepIdx.value))
+  return steps.value[idx]
+})
+const hasDailyCareSteps = computed(() => store.stepsForScene('daily_operation').length > 0)
+
+const progressPercent = computed(() => {
+  const total = Math.max(1, steps.value.length)
+  return Math.round(((stepIdx.value + 1) / total) * 100)
+})
+
+const stepProgressText = computed(() => {
+  const cur = stepIdx.value + 1
+  const total = Math.max(1, steps.value.length)
+  if (store.lang === 'zh') return `第 ${cur} 步 / 共 ${total} 步`
+  if (store.lang === 'de') return `Schritt ${cur} / ${total}`
+  return `Step ${cur} / ${total}`
+})
+
+const primaryActionLabel = computed(() => {
+  const isLast = stepIdx.value >= steps.value.length - 1
+  if (scene.value === 'daily_operation') {
+    if (store.lang === 'zh') return isLast ? '完成保养' : '已完成，下一步'
+    if (store.lang === 'de') return isLast ? 'Pflege abschließen' : 'Weiter'
+    return isLast ? 'Finish Care' : 'Next Step'
+  }
+  return isLast ? t('step.finish') : t('step.next')
+})
+
+function cleanTitle(raw: string): string {
+  return raw.replace(/^(第\s*\d+\s*步[：:\s]*|Step\s*\d+[：:\s]*|Schritt\s*\d+[：:\s]*)/i, '')
+}
+
+function formatRawTitle(titleMap?: Record<string, string> | null): string {
+  return cleanTitle(store.tText(titleMap))
+}
 
 const cleanStepTitle = computed(() => {
   if (!currentStep.value) return ''
-  return store
-    .tText(currentStep.value.title)
-    .replace(/^(第\s*\d+\s*步[：:\s]*|Step\s*\d+[：:\s]*|Schritt\s*\d+[：:\s]*)/i, '')
+  return cleanTitle(store.tText(currentStep.value.title))
 })
 
 const instructionClauses = computed(() => {
@@ -364,6 +590,18 @@ const instructionClauses = computed(() => {
     .filter((s) => s.length > 2)
   return parts.length > 1 ? parts : [raw]
 })
+
+const keyPoints = computed(() => instructionClauses.value)
+
+function openDiagramZoom() {
+  zoomImageUrl.value = ''
+  showZoom.value = true
+}
+
+function openRefZoom(url: string) {
+  zoomImageUrl.value = url
+  showZoom.value = true
+}
 
 function contextQuery(extra?: Record<string, string>) {
   const q: Record<string, string> = { ...(extra || {}) }
@@ -382,38 +620,105 @@ function pushSub(subPath: string, extra?: Record<string, string>) {
 
 function syncQueryStep() {
   const targetId = route.query.step as string | undefined
-  if (targetId) {
+  if (targetId && store.activeBatch) {
+    const rawStep = store.activeBatch.content.steps.find(
+      (s) => s.step_id === targetId && s.scene === scene.value,
+    )
+    if (
+      rawStep &&
+      rawStep.apply_specs.length &&
+      (!store.selectedSpec || !rawStep.apply_specs.includes(store.selectedSpec))
+    ) {
+      store.selectedSpec = rawStep.apply_specs[0]
+    }
     const found = steps.value.findIndex((s) => s.step_id === targetId)
     stepIdx.value = found >= 0 ? found : 0
   } else {
     stepIdx.value = 0
   }
+  completedStepIds.value = []
   inspectResult.value = null
   completedAll.value = false
+  showDirectory.value = false
+  showCompletionSheet.value = false
+  showZoom.value = false
+  showAsk.value = false
+  showCamera.value = false
 }
 
 watch(
-  [scene, () => store.activeGuideId],
+  [scene, () => store.activeGuideId, () => store.product?.product_id, () => route.query.step],
   () => syncQueryStep(),
   { immediate: true },
+)
+
+watch(
+  () => store.selectedSpec,
+  () => {
+    if (stepIdx.value >= steps.value.length) {
+      stepIdx.value = Math.max(0, steps.value.length - 1)
+    }
+    inspectResult.value = null
+    completedAll.value = false
+  },
+)
+
+watch(
+  steps,
+  (list) => {
+    if (list.length > 0 && stepIdx.value >= list.length) {
+      stepIdx.value = list.length - 1
+    } else if (list.length === 0) {
+      stepIdx.value = 0
+    }
+  },
 )
 
 watch(
   [currentStep, stepIdx, () => store.lang],
   () => {
     if (!currentStep.value) return
-    store.saveStepProgress(currentStep.value.step_id, stepIdx.value + 1)
+    if (scene.value === 'unboxing_install') {
+      store.saveStepProgress(currentStep.value.step_id, stepIdx.value + 1)
+    }
     preloadNextStep(steps.value, stepIdx.value, store.lang)
-    trackEvent(scene.value, 'STEP_ENTER', currentStep.value.step_id)
   },
   { immediate: true },
 )
 
-function jumpToIndex(idx: number) {
-  if (idx === stepIdx.value || idx < 0 || idx >= steps.value.length) return
-  stepIdx.value = idx
+watch(
+  [stepIdx, steps],
+  ([idx, list]) => {
+    if (!list.length) {
+      store.subpageRightText = ''
+      return
+    }
+    const clampedIdx = Math.max(0, Math.min(list.length - 1, idx))
+    store.subpageRightText = `${clampedIdx + 1} / ${list.length}`
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => {
+  store.subpageRightText = ''
+})
+
+function isStepDone(sid: string, idx: number): boolean {
+  return completedStepIds.value.includes(sid) || idx < stepIdx.value
+}
+
+function markCurrentStepDone() {
+  const sid = currentStep.value?.step_id
+  if (sid && !completedStepIds.value.includes(sid)) {
+    completedStepIds.value = [...completedStepIds.value, sid]
+  }
+}
+
+function jumpToStep(idx: number) {
+  stepIdx.value = Math.max(0, Math.min(steps.value.length - 1, idx))
   inspectResult.value = null
   completedAll.value = false
+  showDirectory.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
@@ -427,37 +732,64 @@ function goPrev() {
 }
 
 async function goNext() {
-  if (currentStep.value) {
-    trackEvent(scene.value, 'STEP_COMPLETE', currentStep.value.step_id)
-  }
+  markCurrentStepDone()
   if (stepIdx.value < steps.value.length - 1) {
     stepIdx.value++
     inspectResult.value = null
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } else {
+    const firstCompletion = !completedAll.value
     completedAll.value = true
-    trackEvent(scene.value, 'SELF_RESOLVED', currentStep.value?.step_id)
+    showCompletionSheet.value = true
+    if (firstCompletion) {
+      if (scene.value === 'unboxing_install') {
+        trackH5Event(store.product?.product_id, 'INSTALL_DONE')
+      } else if (scene.value === 'fault_diagnosis') {
+        trackH5Event(store.product?.product_id, 'FAULT_SOLVED', currentStep.value?.linked_fault_id)
+      }
+    }
     await nextTick()
     completionBannerEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 }
 
-function jumpFault(faultId: string) {
-  if (!store.product || !currentStep.value) return
-  trackEvent(scene.value, 'STUCK_CLICK', currentStep.value.step_id)
-  pushSub('/faults', { fault: faultId })
+async function onConfirmInspectPass() {
+  inspectResult.value = null
+  await goNext()
 }
 
-function onInspectResult(res: StepInspectResponse) {
-  inspectResult.value = res
-  if (res.verdict === 'PASS') {
-    trackEvent(scene.value, 'PHOTO_CHECK_PASS', currentStep.value?.step_id)
-  } else if (res.verdict === 'FAIL_RETRY') {
-    trackEvent(scene.value, 'PHOTO_CHECK_RETRY', currentStep.value?.step_id)
+function openCareEntry() {
+  showCompletionSheet.value = false
+  if (scene.value === 'daily_operation') {
+    pushSub('/service')
+  } else if (hasDailyCareSteps.value) {
+    pushSub('/steps/daily_operation')
+  } else {
+    pushSub('/service')
   }
 }
 
+function goFromCompletion(subPath: string) {
+  showCompletionSheet.value = false
+  pushSub(subPath)
+}
+
+function jumpFault(faultId: string) {
+  if (!store.product || !currentStep.value) return
+  pushSub('/faults', { fault: faultId })
+}
+
+function onPhotoUploaded(res: StepPhotoCheckResult) {
+  inspectResult.value = res
+}
+
+function onStepClaimed(claim: H5ClaimTicket) {
+  if (!store.product) return
+  store.setCurrentClaim(claim)
+  pushSub('/voucher', { code: claim.code })
+}
+
 function onConsumableClick() {
-  trackEvent(scene.value, 'REORDER_CLICK', currentStep.value?.step_id)
+  trackH5Event(store.product?.product_id, 'REORDER_CLICK')
 }
 </script>

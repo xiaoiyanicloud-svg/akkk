@@ -25,15 +25,24 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://akkk:${PG_PASSWORD:-akkk_change_me_in_prod}@postgres:5432/akkk
       APP_SECRET: ${APP_SECRET:-change-this-32char-prod-secret}
-      PUBLIC_BASE_URL: https://app.example.com
-      ADMIN_BASE_URL: https://admin.example.com
-      ENTRY_SHORT_BASE_URL: https://qr.example.com/g
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-https://app.example.com}
+      ADMIN_BASE_URL: ${ADMIN_BASE_URL:-https://admin.example.com}
+      ENTRY_SHORT_BASE_URL: ${ENTRY_SHORT_BASE_URL:-https://qr.example.com/g}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://app.example.com,https://admin.example.com}
       DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SUPERADMIN_USER: ${SUPERADMIN_USER:-admin}
+      SUPERADMIN_PASS: ${SUPERADMIN_PASS:-akkk_change_super_2026}
     volumes:
       - media_data:/app/data
+      - ../scripts/seeds:/scripts/seeds:ro
     ports:
       - "8000:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pg_data:

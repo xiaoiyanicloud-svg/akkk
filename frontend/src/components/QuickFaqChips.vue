@@ -1,38 +1,32 @@
 <template>
   <div v-if="faqs.length" class="space-y-2">
-    <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-      <Zap class="w-3.5 h-3.5 text-amber-500 shrink-0" />
-      <span>{{ t('step.quickFaqTitle') }}</span>
+    <div class="text-xs font-bold text-[#6B7280]">
+      {{ t('step.quickFaqTitle') }}
     </div>
 
-    <div class="space-y-1.5">
+    <div class="divide-y divide-[#EAECF0] border border-[#EAECF0] rounded-[12px] bg-white overflow-hidden">
       <div
         v-for="(faq, idx) in faqs"
         :key="idx"
-        class="rounded-xl border transition overflow-hidden"
-        :class="
-          activeIdx === idx
-            ? 'border-slate-900 bg-slate-50/90'
-            : 'border-slate-200/90 bg-slate-50/50 hover:bg-white'
-        "
+        class="transition"
       >
         <button
           type="button"
-          class="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2"
+          class="w-full px-3 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-[#F5F6F8]/60 transition"
           @click="selectChip(idx)"
         >
-          <span class="text-xs font-semibold text-slate-800 leading-snug">
+          <span class="text-xs font-semibold text-[#111827] leading-snug">
             {{ store.tText(faq.q) }}
           </span>
           <ChevronDown
-            class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200"
-            :class="activeIdx === idx ? 'rotate-180 text-slate-900' : ''"
+            class="w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-200"
+            :class="activeIdx === idx ? 'rotate-180 text-[#111827]' : ''"
           />
         </button>
 
         <div
           v-if="activeIdx === idx"
-          class="px-3 pb-3 pt-1 text-xs text-slate-700 leading-relaxed border-t border-slate-200/70 bg-white"
+          class="px-3 pb-3 pt-2 text-xs text-[#374151] leading-relaxed border-t border-[#EAECF0] bg-[#F9FAFB]"
         >
           {{ store.tText(faq.a) }}
         </div>
@@ -42,12 +36,11 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronDown, Zap } from 'lucide-vue-next'
+import { ChevronDown } from 'lucide-vue-next'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { QuickFaqItem, SceneMode } from '../types/guide'
-import { trackEvent } from '../utils/telemetryQueue'
 
 const props = defineProps<{
   stepId: string
@@ -61,9 +54,6 @@ const activeIdx = ref<number | null>(null)
 
 function selectChip(idx: number) {
   activeIdx.value = activeIdx.value === idx ? null : idx
-  if (activeIdx.value !== null) {
-    trackEvent(props.scene, 'FAQ_CHIP_CLICK', props.stepId)
-  }
 }
 
 watch(

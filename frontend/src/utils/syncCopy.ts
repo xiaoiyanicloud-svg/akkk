@@ -1,3 +1,5 @@
+import type { H5ClaimTicket, LangCode } from '../types/guide'
+
 /**
  * Synchronous clipboard copy helper safe for iOS Safari & WeChat WebView.
  * NEVER precede this with `await` inside a click handler or iOS will reject clipboard access.
@@ -28,4 +30,22 @@ export function copyTextSync(text: string): boolean {
   } catch {
     return false
   }
+}
+
+export function formatSupportCopyScript(
+  claim: H5ClaimTicket,
+  modelName: string,
+  lang: LangCode,
+): string {
+  const spareLabel =
+    claim.part_name ||
+    (lang === 'zh' ? '详见实拍图配件' : lang === 'de' ? 'Ersatzteil (siehe Foto)' : 'Part shown in photo')
+
+  if (lang === 'zh') {
+    return `【官方扫码自检】机型：${modelName}，申请免费补发：${spareLabel}，核销口令：${claim.code}`
+  }
+  if (lang === 'de') {
+    return `[Offizieller Selbstcheck] Modell: ${modelName}, Gratis-Ersatzteil: ${spareLabel}, Service-Code: ${claim.code}`
+  }
+  return `[Official Self-Check] Model: ${modelName}, Free Replacement Part: ${spareLabel}, Support Code: ${claim.code}`
 }

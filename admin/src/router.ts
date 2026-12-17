@@ -10,20 +10,24 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
-    { path: '/', name: 'dashboard', component: DashboardSavingsView },
-    { path: '/vouchers', name: 'vouchers', component: VoucherVerifyView },
-    { path: '/guides', name: 'guides', component: GuideBuilderForm },
-    { path: '/stickers', name: 'stickers', component: StickerAndBackupView },
+    { path: '/', name: 'claims', component: VoucherVerifyView },
+    { path: '/dashboard', name: 'dashboard', component: DashboardSavingsView, meta: { ownerOnly: true } },
+    { path: '/guides', name: 'guides', component: GuideBuilderForm, meta: { ownerOnly: true } },
+    { path: '/stickers', name: 'stickers', component: StickerAndBackupView, meta: { ownerOnly: true } },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
 
 router.beforeEach((to) => {
   const auth = useAuthStore()
   if (!to.meta.public && !auth.isAuthenticated) {
-    return { name: 'login' }
+    return { name: 'login', query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : undefined }
   }
-  if (to.name === 'login' && auth.isAuthenticated) {
-    return { name: 'dashboard' }
+  if (to.name === 'login' && auth.isAuthenticated && to.query.logout !== '1') {
+    return { name: 'claims' }
+  }
+  if (to.meta.ownerOnly && !auth.isOwner) {
+    return { name: 'claims' }
   }
   return true
 })

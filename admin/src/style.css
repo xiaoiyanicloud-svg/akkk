@@ -1,14 +1,184 @@
 @import "tailwindcss";
 
-html, body {
+:root {
+  --ak-ink: #111827;
+  --ak-ink-secondary: #374151;
+  --ak-muted: #6b7280;
+  --ak-accent: #2563eb;
+
+  /* 3-Tier Surface System (Canvas -> Panel -> Inset) */
+  --ak-surface-canvas: #F4F5F7;
+  --ak-surface-panel: #ffffff;
+  --ak-surface-inset: #f9fafb;
+
+  /* Borders & Crisp Radii */
+  --ak-border: #ECEEF2;
+  --ak-border-subtle: #F2F3F5;
+  --ak-radius-panel: 12px;
+  --ak-radius-control: 10px;
+
+  /* App Shell Dimensions */
+  --ak-sidebar-width: 216px;
+  --ak-sidebar-compact: 60px;
+  --ak-contextbar-height: 52px;
+
+  /* Backward-compatible Aliases */
+  --ak-canvas: var(--ak-surface-canvas);
+  --ak-paper: var(--ak-surface-panel);
+  --ak-hairline: var(--ak-border);
+}
+
+html,
+body {
   margin: 0;
   padding: 0;
-  background-color: #f5f5f4;
-  color: #18181b;
-  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif;
+  overflow-x: clip;
+  background-color: var(--ak-surface-canvas);
+  color: var(--ak-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus,
+a:focus,
+a:focus-visible,
+select:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.2);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.ak-num {
+  font-family: "DIN Alternate", "SF Pro Display", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.ak-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
+}
+
+.ak-select::-ms-expand {
+  display: none;
+}
+
+.ak-panel,
+.ak-card,
+.ak-kpi-tile {
+  background-color: var(--ak-surface-panel);
+  border: 1px solid #ECEEF2;
+  border-radius: var(--ak-radius-panel);
+  box-shadow: none;
+}
+
+.ak-inset {
+  background-color: var(--ak-surface-inset);
+  border-radius: var(--ak-radius-control);
+}
+
+.ak-toolbar-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.ak-toolbar-scroll > header {
+  min-width: max-content;
+  width: 100%;
+  border-bottom-color: var(--ak-border);
+}
+
+@media (max-width: 767px) {
+  .ak-toolbar-scroll {
+    overflow-x: hidden;
+  }
+  .ak-toolbar-scroll > header {
+    min-width: 0;
+  }
+}
+
+.ak-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 163, 175, 0.35) transparent;
+}
+
+.ak-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.ak-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(156, 163, 175, 0.35);
+  border-radius: 9999px;
+}
+
+.ak-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(107, 114, 128, 0.6);
+}
+
+.ak-scroll::-webkit-scrollbar-track {
+  background-color: transparent;
+}
+
+.ak-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.ak-no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+@media (max-width: 599px) {
+  html,
+  body,
+  .ak-scroll {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  .ak-scroll::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+@keyframes akLedFast3 {
+  0%, 10%, 20%, 30%, 40%, 50%, 100% { opacity: 1; }
+  15%, 35%, 55% { opacity: 0.2; }
+}
+
+@keyframes akLedAlt {
+  0%, 49% { background-color: #ef4444; }
+  50%, 100% { background-color: #10b981; }
+}
+
+.ak-led-solid {
+  background-color: #ef4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+}
+
+.ak-led-fast-3 {
+  background-color: #ef4444;
+  animation: akLedFast3 1.8s infinite;
+}
+
+.ak-led-alt {
+  animation: akLedAlt 1.1s infinite;
 }

@@ -5,13 +5,13 @@ import type {
   BatchSummary,
   ChannelComplianceProfile,
   GuideStep,
+  H5ClaimTicket,
   LangCode,
   ResolveProductResponse,
   SceneMode,
-  VoucherIssueResponse,
 } from '../types/guide'
-import { apiResolveProduct } from '../utils/api'
-import { setTelemetryToken, trackEvent } from '../utils/telemetryQueue'
+import { apiGetH5Claim, apiGetH5Model, getOrCreateDeviceId } from '../utils/api'
+import { trackH5Event } from '../utils/telemetryQueue'
 
 interface SavedProgress {
   guideId: string
@@ -34,10 +34,12 @@ export const useGuideStore = defineStore('guide', () => {
   const selectedSpec = ref('')
   const checkedUnboxingIds = ref<string[]>([])
   const voiceEnabled = ref(false)
-  const currentVoucher = ref<VoucherIssueResponse | null>(null)
+  const currentClaim = ref<H5ClaimTicket | null>(null)
+  const subpageRightText = ref('')
   const savedProgress = ref<SavedProgress | null>(null)
   const complianceOverride = ref<ChannelComplianceProfile | undefined>(undefined)
   const demoFixturesEnabled = ref(false)
+  const deviceId = ref(getOrCreateDeviceId())
 
   const activeBatch = computed<BatchSummary | null>(() => {
     if (!product.value) return null
@@ -49,7 +51,17 @@ export const useGuideStore = defineStore('guide', () => {
   })
 
   const isAmazonPure = computed(
-    () => product.value?.channel_compliance_profile === 'AMAZON_PURE_SUPPORT',
+    () =>
+      complianceOverride.value === 'AMAZON_PURE_SUPPORT' ||
+      product.value?.channel_compliance_profile === 'AMAZON_PURE_SUPPORT',
+  )
+
+  const hideExternalLinks = computed(
+    () => isAmazonPure.value || Boolean(product.value?.compliance_options?.hide_external_links),
+  )
+
+  const showNoReturnNotice = computed(
+    () => product.value?.compliance_options?.show_no_return_notice !== false,
   )
 
   function tText(map?: Record<string, string> | null): string {
@@ -57,57 +69,69 @@ export const useGuideStore = defineStore('guide', () => {
     return map[lang.value] || map.en || map.zh || Object.values(map)[0] || ''
   }
 
-  function _progressKey(shortCode: string) {
-    return `akkk_prog_${shortCode}`
+  function _progressKey(modelId: string) {
+    return `akkk_prog_${modelId}`
   }
 
-  function _langKey(shortCode: string) {
-    return `akkk_lang_${shortCode}`
+  function _langKey(modelId: string) {
+    return `akkk_lang_${modelId}`
   }
 
-  function _voucherKey(shortCode: string) {
-    return `akkk_voucher_${shortCode}`
+  function _claimCodeKey(modelId: string) {
+    return `akkk_claim_code_${modelId}`
   }
 
-  function loadVoucherBookmark(shortCode: string) {
+  function readSavedClaimCode(modelId: string): string | null {
     try {
-      const raw = localStorage.getItem(_voucherKey(shortCode))
-      if (!raw) {
-        currentVoucher.value = null
-        return
-      }
-      const parsed = JSON.parse(raw) as { voucher: VoucherIssueResponse; ts: number }
-      if (Date.now() - parsed.ts > PROGRESS_TTL_MS) {
-        localStorage.removeItem(_voucherKey(shortCode))
-        currentVoucher.value = null
-        return
-      }
-      currentVoucher.value = parsed.voucher
+      const raw = localStorage.getItem(_claimCodeKey(modelId))
+      return raw ? raw.trim().toUpperCase() : null
     } catch {
-      currentVoucher.value = null
+      return null
     }
   }
 
-  function setCurrentVoucher(v: VoucherIssueResponse | null) {
-    currentVoucher.value = v
-    if (!product.value) return
+  function setCurrentClaim(claim: H5ClaimTicket | null) {
+    currentClaim.value = claim
+    const modelKey = product.value?.short_code || claim?.model_id
+    if (!modelKey) return
     try {
-      if (v) {
-        localStorage.setItem(
-          _voucherKey(product.value.short_code),
-          JSON.stringify({ voucher: v, ts: Date.now() }),
-        )
+      if (claim) {
+        localStorage.setItem(_claimCodeKey(modelKey), claim.code)
       } else {
-        localStorage.removeItem(_voucherKey(product.value.short_code))
+        localStorage.removeItem(_claimCodeKey(modelKey))
       }
     } catch {
-      // ignore
+      // ignore storage quota errors
     }
   }
 
-  function readSavedLang(shortCode: string): LangCode | undefined {
+  async function syncClaimStatus(codeOverride?: string): Promise<H5ClaimTicket | null> {
+    const targetCode =
+      codeOverride?.trim().toUpperCase() ||
+      currentClaim.value?.code ||
+      (product.value ? readSavedClaimCode(product.value.short_code) : null)
+
+    if (!targetCode) {
+      currentClaim.value = null
+      return null
+    }
+
     try {
-      const v = localStorage.getItem(_langKey(shortCode))
+      const fresh = await apiGetH5Claim(targetCode, lang.value)
+      setCurrentClaim(fresh)
+      return fresh
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status
+      if (status === 404) {
+        setCurrentClaim(null)
+      }
+      return currentClaim.value
+    }
+  }
+
+  function readSavedLang(modelId: string): LangCode | undefined {
+    try {
+      const v = localStorage.getItem(_langKey(modelId))
       if (v === 'zh' || v === 'en' || v === 'de') return v
     } catch {
       // ignore
@@ -115,16 +139,16 @@ export const useGuideStore = defineStore('guide', () => {
     return undefined
   }
 
-  function loadProgressBookmark(shortCode: string) {
+  function loadProgressBookmark(modelId: string) {
     try {
-      const raw = localStorage.getItem(_progressKey(shortCode))
+      const raw = localStorage.getItem(_progressKey(modelId))
       if (!raw) {
         savedProgress.value = null
         return
       }
       const parsed: SavedProgress = JSON.parse(raw)
       if (Date.now() - parsed.ts > PROGRESS_TTL_MS) {
-        localStorage.removeItem(_progressKey(shortCode))
+        localStorage.removeItem(_progressKey(modelId))
         savedProgress.value = null
         return
       }
@@ -153,8 +177,8 @@ export const useGuideStore = defineStore('guide', () => {
   }
 
   async function initProduct(
-    shortCode: string,
-    opts?: { lang?: LangCode; compliance?: ChannelComplianceProfile; preview?: number; demo?: boolean },
+    modelId: string,
+    opts?: { lang?: LangCode; compliance?: ChannelComplianceProfile; batch?: string; demo?: boolean; preview?: boolean },
   ) {
     loading.value = true
     error.value = ''
@@ -166,56 +190,70 @@ export const useGuideStore = defineStore('guide', () => {
       if (opts?.compliance !== undefined) {
         complianceOverride.value = opts.compliance
       }
-      const preferredLang = opts?.lang || readSavedLang(shortCode)
-      const data = await apiResolveProduct(shortCode, {
-        lang: preferredLang,
-        compliance: complianceOverride.value,
-        preview: opts?.preview,
-      })
+      const preferredLang = opts?.lang || readSavedLang(modelId)
+      const data = await apiGetH5Model(modelId, { lang: preferredLang, preview: opts?.preview })
       product.value = data
       activeGuideId.value = data.active_guide_id
-      lang.value = preferredLang || data.effective_lang
+      lang.value = data.effective_lang
       i18n.global.locale.value = lang.value
-      setTelemetryToken(data.session_token)
 
-      const firstBatch = data.batches[0]
+      if (opts?.batch) {
+        const matchedBatch = data.batches.find(
+          (b) => b.batch_code.toLowerCase() === opts.batch?.trim().toLowerCase(),
+        )
+        if (matchedBatch) {
+          activeGuideId.value = matchedBatch.guide_id
+        }
+      }
+
+      const firstBatch = data.batches.find((b) => b.guide_id === activeGuideId.value) || data.batches[0]
       selectedSpec.value = firstBatch?.content.spec_options[0]?.key || ''
       checkedUnboxingIds.value = []
-      loadVoucherBookmark(shortCode)
-      loadProgressBookmark(shortCode)
-      if (savedProgress.value && data.batches.some((b) => b.guide_id === savedProgress.value?.guideId)) {
+
+      loadProgressBookmark(data.short_code)
+      if (!opts?.batch && savedProgress.value && data.batches.some((b) => b.guide_id === savedProgress.value?.guideId)) {
         activeGuideId.value = savedProgress.value.guideId
         if (savedProgress.value.specKey) selectedSpec.value = savedProgress.value.specKey
         checkedUnboxingIds.value = savedProgress.value.checkedIds || []
       }
-      trackEvent('unboxing_install', 'QR_SCAN_VALID')
+
+      await syncClaimStatus()
+      if (!opts?.preview) {
+        trackH5Event(data.product_id, 'SCAN')
+      }
     } catch (err: unknown) {
       product.value = null
-      const msg = err instanceof Error ? err.message : 'Load failed'
-      if (msg.includes('403')) {
+      const status = (err as { status?: number })?.status
+      const errLang = lang.value
+      if (status === 403) {
         errorCode.value = 403
-        error.value = '该型号说明书刚完成修改，正在等待品牌方确认授权上线（可在 URL 追加 ?preview=1 预览草稿）。'
-      } else if (msg.includes('404')) {
+        error.value =
+          (err as { message?: string })?.message ||
+          (errLang === 'zh'
+            ? '该机型说明书正在审核发布中，请稍后再试。'
+            : errLang === 'de'
+              ? 'Diese Anleitung befindet sich noch in der Prüfung.'
+              : 'This product guide is currently under review. Please try again later.')
+      } else if (status === 404) {
         errorCode.value = 404
-        error.value = `未找到编码 "${shortCode}" 对应的产品售后通道，请核对机身贴纸二维码。`
+        error.value =
+          errLang === 'zh'
+            ? `未找到编码 "${modelId}" 对应的产品售后通道，请核对机身贴纸二维码。`
+            : errLang === 'de'
+              ? `Modellcode "${modelId}" nicht gefunden. Bitte QR-Etikett prüfen.`
+              : `No support channel found for model "${modelId}". Please verify the unit QR sticker.`
       } else {
         errorCode.value = 500
-        error.value = '网络繁忙，无法加载产品数据，请点击下方按钮重试。'
+        error.value =
+          errLang === 'zh'
+            ? '网络繁忙，无法加载产品数据，请点击下方按钮重试。'
+            : errLang === 'de'
+              ? 'Netzwerk ausgelastet. Bitte tippen Sie unten auf „Neu laden“.'
+              : 'Network busy. Tap Reload below to try again.'
       }
     } finally {
       loading.value = false
     }
-  }
-
-  async function refreshSessionToken(): Promise<string> {
-    if (!product.value) throw new Error('No product loaded')
-    const data = await apiResolveProduct(product.value.short_code, {
-      lang: lang.value,
-      compliance: complianceOverride.value,
-    })
-    product.value.session_token = data.session_token
-    setTelemetryToken(data.session_token)
-    return data.session_token
   }
 
   function setLanguage(newLang: LangCode) {
@@ -233,9 +271,7 @@ export const useGuideStore = defineStore('guide', () => {
   function selectBatch(guideId: string) {
     activeGuideId.value = guideId
     const batch = activeBatch.value
-    if (batch?.content.spec_options.length) {
-      selectedSpec.value = batch.content.spec_options[0].key
-    }
+    selectedSpec.value = batch?.content.spec_options[0]?.key || ''
   }
 
   function stepsForScene(scene: SceneMode): GuideStep[] {
@@ -258,17 +294,21 @@ export const useGuideStore = defineStore('guide', () => {
     selectedSpec,
     checkedUnboxingIds,
     voiceEnabled,
-    currentVoucher,
+    currentClaim,
+    subpageRightText,
     savedProgress,
     isAmazonPure,
+    hideExternalLinks,
+    showNoReturnNotice,
     demoFixturesEnabled,
+    deviceId,
     tText,
     initProduct,
-    refreshSessionToken,
     setLanguage,
     selectBatch,
     stepsForScene,
     saveStepProgress,
-    setCurrentVoucher,
+    setCurrentClaim,
+    syncClaimStatus,
   }
 })

@@ -1,0 +1,15 @@
+{
+  "modelId": "ro600",
+  "items": [
+    {
+      "batch": "RO-2026-CLIP",
+      "scanUrl": "http://localhost:5173/s/ro600?batch=RO-2026-CLIP",
+      "file": "D:\\akkk\\output\\qr\\ro600\\sticker_ro600_RO-2026-CLIP_50x30.svg"
+    },
+    {
+      "batch": "RO-2025-SCREW",
+      "scanUrl": "http://localhost:5173/s/ro600?batch=RO-2025-SCREW",
+      "file": "D:\\akkk\\output\\qr\\ro600\\sticker_ro600_RO-2025-SCREW_50x30.svg"
+    }
+  ]
+}

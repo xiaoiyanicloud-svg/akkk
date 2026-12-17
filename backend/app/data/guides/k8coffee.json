@@ -1,0 +1,301 @@
+{
+  "short_code": "k8coffee",
+  "region_profile": "cn",
+  "template_type": "water_v1",
+  "unit_return_loss": 320.0,
+  "brand_name": {
+    "zh": "极萃商用饮品",
+    "en": "极萃商用饮品",
+    "de": "极萃商用饮品"
+  },
+  "product_id": "k8coffee",
+  "model_code": "KF-200A",
+  "product_name": {
+    "zh": "半自动意式咖啡机",
+    "en": "半自动意式咖啡机",
+    "de": "半自动意式咖啡机"
+  },
+  "channel_compliance_profile": "STANDARD_DIRECT",
+  "sticker_config": {
+    "size": "50x30",
+    "anti_mix_tag": "KF-200A 专用 · 勿贴混",
+    "title": {
+      "zh": "开箱必扫 · 1分钟装机/排障 · 少件直发",
+      "en": "Setup Help / Error Fix / Parts Support",
+      "de": "1-Min Aufbauhilfe & Teile-Service"
+    }
+  },
+  "emergency_contact": {
+    "label": "官方售后技术支持",
+    "phone": "400-800-0000",
+    "email": "400-800-0000"
+  },
+  "content_confirmed_at": "2026-12-15T14:18:01Z",
+  "spares": [
+    {
+      "sku": "SP-K8COFFEE-SEAL",
+      "name_i18n": {
+        "zh": "专用密封圈/快接卡扣备件包",
+        "en": "Seal & Quick-Clip Kit"
+      },
+      "part_cost": 8.0,
+      "reorder_url": "https://example.com/oem-spare"
+    }
+  ],
+  "batches": [
+    {
+      "guide_id": "guide_k8coffee_v1",
+      "batch_code": "KF-200A-STD",
+      "version_no": 1,
+      "batch_label_i18n": {
+        "zh": "2026 主力款",
+        "en": "2026 Standard"
+      },
+      "batch_thumb_url": "/cdn/ro_batch_clip.webp",
+      "is_active": true,
+      "content_confirmed_by": "boss-demo-cli",
+      "content_confirmed_at": "2026-12-15T14:18:01Z",
+      "content": {
+        "schema_version": "1.2",
+        "supported_langs": [
+          "zh",
+          "en"
+        ],
+        "spec_options": [
+          {
+            "key": "std_in",
+            "label": {
+              "zh": "标准自来水直连款",
+              "en": "Standard Direct Line"
+            }
+          },
+          {
+            "key": "tank_in",
+            "label": {
+              "zh": "外置水箱款",
+              "en": "External Tank Variant"
+            }
+          }
+        ],
+        "unboxing_items": [
+          {
+            "id": "k8coffee_u1",
+            "name": {
+              "zh": "KF-200A 主机 ×1",
+              "en": "KF-200A Unit ×1"
+            },
+            "thumb_url": "/cdn/part_host.webp",
+            "spare_sku": null
+          },
+          {
+            "id": "k8coffee_u2",
+            "name": {
+              "zh": "专用密封圈/快接卡扣备件包",
+              "en": "Seal & Quick-Clip Kit"
+            },
+            "thumb_url": "/cdn/part_clip.webp",
+            "spare_sku": "SP-K8COFFEE-SEAL"
+          }
+        ],
+        "steps": [
+          {
+            "step_id": "k8coffee_s1",
+            "scene": "unboxing_install",
+            "apply_specs": [
+              "std_in",
+              "tank_in"
+            ],
+            "title": {
+              "zh": "第1步：排查【新机蒸汽管没排空气不出水】安装要点",
+              "en": "Step 1: Fix Setup Issue — 新机蒸汽管没排空气不出水"
+            },
+            "instruction": {
+              "zh": "对应型号 KF-200A：先拆除运输保护堵头/封条，按图对齐主接口推到底并听见咔哒锁定声。",
+              "en": "For KF-200A: remove shipping plugs and seat main connector past lock shoulder."
+            },
+            "pitfall_tip": {
+              "zh": "⚠️ 差评最高发：新机蒸汽管没排空气不出水 90% 因未排气或未推到底引起，无需退机。",
+              "en": "⚠️ Top return cause: 新机蒸汽管没排空气不出水 — almost always incomplete priming/seating."
+            },
+            "poster_url": "/cdn/ro_s2_diagram.webp",
+            "hotspots": [
+              {
+                "x_pct": 50.0,
+                "y_pct": 48.0,
+                "label": {
+                  "zh": "对齐推到底锁紧处",
+                  "en": "Push & Lock Here"
+                }
+              }
+            ],
+            "quick_faqs": [
+              {
+                "q": {
+                  "zh": "遇到「新机蒸汽管没排空气不出水」怎么办？",
+                  "en": "Why does '新机蒸汽管没排空气不出水' happen?"
+                },
+                "a": {
+                  "zh": "按本步提示排空气/重插到底并长按复位 3 秒，即可恢复正常工作。",
+                  "en": "Prime air / reseat connector firmly and hold RESET 3s."
+                }
+              },
+              {
+                "q": {
+                  "zh": "刚通电/通水有声音正常吗？",
+                  "en": "Is initial noise normal?"
+                },
+                "a": {
+                  "zh": "前 60 秒排空内部余气会有轻微声响，属正常现象。",
+                  "en": "Initial 60s priming sound is normal."
+                }
+              }
+            ],
+            "linked_fault_id": "k8coffee_f1"
+          },
+          {
+            "step_id": "k8coffee_s2",
+            "scene": "unboxing_install",
+            "apply_specs": [
+              "std_in",
+              "tank_in"
+            ],
+            "title": {
+              "zh": "第2步：防【手柄胶圈没压紧漏水】接口微距核验",
+              "en": "Step 2: Macro Photo Check (手柄胶圈没压紧漏水)"
+            },
+            "instruction": {
+              "zh": "用手机对准接口拍一张近照，AI 自动对照厂家标准图确认是否装到位或坏了小件。",
+              "en": "Snap one close-up of the joint so we verify proper fit vs defective clip."
+            },
+            "pitfall_tip": {
+              "zh": "⚠️ 若拍完确认为卡扣/垫圈缺失，直接领 4 位口令免费补寄，不用退整机。",
+              "en": "⚠️ If a clip or seal is damaged, get a 4-char code for free part dispatch."
+            },
+            "poster_url": "/cdn/ro_s2_diagram.webp",
+            "hotspots": [
+              {
+                "x_pct": 42.0,
+                "y_pct": 50.0,
+                "label": {
+                  "zh": "对准此处拍近照",
+                  "en": "Photo target"
+                }
+              }
+            ],
+            "quick_faqs": [
+              {
+                "q": {
+                  "zh": "还出现「手柄胶圈没压紧漏水」怎么办？",
+                  "en": "Still seeing '手柄胶圈没压紧漏水'?"
+                },
+                "a": {
+                  "zh": "点击下方【拍照核验】核对间隙；确属小件问题可直接免费补寄新配件。",
+                  "en": "Use Photo Check below to inspect gap or request free replacement part."
+                }
+              }
+            ],
+            "linked_fault_id": "k8coffee_f2",
+            "photo_check": {
+              "enabled": true,
+              "svg_mask_type": "tube_connector_horizontal",
+              "pass_ref_img_url": "/cdn/ro_s2_pass.webp",
+              "fail_ref_img_url": "/cdn/ro_s2_fail.webp",
+              "difference_highlight": {
+                "zh": "唯一观察点：正确=接口完全插到底且锁紧卡扣；错误=管口留缝或密封圈歪斜！",
+                "en": "Key Check: PASS = tube/seal fully seated and locked; FAIL = gap visible!"
+              },
+              "min_confidence": 0.8,
+              "physical_verify_tip": {
+                "zh": "外观检查通过 ✅ 请试机运行 10 秒确认接口无渗漏/松脱再完成收尾。",
+                "en": "Visual check passed ✅ Test run 10s to confirm tight seal."
+              },
+              "check_prompt": "Inspect KF-200A main connector/seal photo. Verify it matches PASS reference without gap or broken clip (SP-K8COFFEE-SEAL)."
+            }
+          },
+          {
+            "step_id": "k8coffee_ops",
+            "scene": "daily_operation",
+            "apply_specs": [
+              "std_in",
+              "tank_in"
+            ],
+            "title": {
+              "zh": "日常保养与解决【报错闪灯不知道怎么复位】",
+              "en": "Care & Maintenance (报错闪灯不知道怎么复位)"
+            },
+            "instruction": {
+              "zh": "定期清理滤网/更换耗材后，按规定长按复位键 3 秒清零提示灯。",
+              "en": "Clean/replace wear parts periodically and hold RESET 3s after service."
+            },
+            "pitfall_tip": {
+              "zh": "⚠️ 保留机身二维码贴纸，半年后保养/查故障随时再扫。",
+              "en": "⚠️ Keep QR sticker on body for future maintenance."
+            },
+            "poster_url": "/cdn/ro_s2_diagram.webp",
+            "hotspots": [],
+            "quick_faqs": [],
+            "consumable_reorder": {
+              "title": "KF-200A 原厂易损件/耗材直发",
+              "subtitle": "官方原厂直供，扫码一键补齐",
+              "cta": "查看原厂耗材配件",
+              "spare_sku": "SP-K8COFFEE-SEAL",
+              "url": "https://example.com/oem-consumables"
+            }
+          }
+        ],
+        "fault_cards": [
+          {
+            "fault_id": "k8coffee_f1",
+            "error_code": "ERR-01",
+            "led_anim_type": "red_solid",
+            "symptom_title": {
+              "zh": "新机蒸汽管没排空气不出水",
+              "en": "新机蒸汽管没排空气不出水"
+            },
+            "symptom_desc": {
+              "zh": "90% 属首次装机未排空气或开关未完全开启",
+              "en": "Usually priming/valve precheck needed"
+            },
+            "prechecks": [
+              {
+                "q": {
+                  "zh": "总电源/进水进油开关及运输保护塞是否均已确认打开或拔除？",
+                  "en": "Main switch open & shipping plugs removed?"
+                }
+              }
+            ],
+            "fix_steps_ref": [
+              "k8coffee_s1"
+            ],
+            "fallback_spare_sku": "SP-K8COFFEE-SEAL"
+          },
+          {
+            "fault_id": "k8coffee_f2",
+            "error_code": "ERR-02",
+            "led_anim_type": "red_fast_blink_3",
+            "symptom_title": {
+              "zh": "手柄胶圈没压紧漏水 / 报错闪灯不知道怎么复位",
+              "en": "手柄胶圈没压紧漏水 / 报错闪灯不知道怎么复位"
+            },
+            "symptom_desc": {
+              "zh": "接口卡扣间隙或小配件缺损引发保护报错",
+              "en": "Loose joint gap or missing small clip"
+            },
+            "prechecks": [
+              {
+                "q": {
+                  "zh": "是否已对照第2步拍照确认卡扣锁紧无间隙？",
+                  "en": "Confirmed collar locked with zero gap?"
+                }
+              }
+            ],
+            "fix_steps_ref": [
+              "k8coffee_s2"
+            ],
+            "fallback_spare_sku": "SP-K8COFFEE-SEAL"
+          }
+        ]
+      }
+    }
+  ]
+}

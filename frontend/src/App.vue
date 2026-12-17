@@ -1,89 +1,85 @@
 <template>
   <div class="min-h-screen bg-[#e5e7eb] flex justify-center">
     <div
-      class="w-full max-w-[430px] min-h-screen bg-[#f3f4f6] shadow-2xl flex flex-col relative overflow-x-hidden border-x border-slate-300/70"
+      class="w-full max-w-[430px] min-h-screen bg-[#F5F6F8] flex flex-col relative overflow-x-clip border-x border-[#EAECF0]"
     >
-      <!-- Authentic Consumer Hardware Support Header -->
+      <!-- Minimalist Frosted Glass Top Bar -->
       <header
         v-if="!isSystemRoute && store.product"
-        class="bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-3.5 py-2.5 sticky top-0 z-30 flex items-center justify-between gap-2"
+        class="bg-white/90 backdrop-blur-md border-b border-black/[0.06] px-4 sticky top-0 z-30 flex items-center justify-between gap-2"
+        :class="isPrimaryTabRoute ? 'h-11' : 'h-12'"
       >
-        <div class="flex items-center gap-2.5 min-w-0">
-          <button
-            v-if="route.name !== 'landing'"
-            type="button"
-            aria-label="Back to product home"
-            class="h-8 pl-2 pr-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 active:scale-95 transition flex items-center gap-0.5 text-slate-800 shrink-0"
-            @click="goProductHome"
-          >
-            <ChevronLeft class="w-4 h-4 text-slate-600" />
-            <span class="text-xs font-semibold">
-              {{ store.lang === 'zh' ? '主页' : store.lang === 'de' ? 'Start' : 'Home' }}
-            </span>
-          </button>
-          <div
-            v-else
-            class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-mono text-xs font-bold tracking-tight shrink-0 shadow-xs"
-          >
-            {{ brandInitial }}
-          </div>
-
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[11px] font-medium text-slate-500 truncate">
-                {{ route.name === 'landing' ? store.tText(store.product.brand_name) : subpageLabel }}
-              </span>
-              <span class="text-[10px] font-mono font-semibold px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 border border-slate-200 shrink-0">
-                {{ store.product.model_code }}
-              </span>
-              <ShieldCheck
-                v-if="store.isAmazonPure"
-                class="w-3.5 h-3.5 text-emerald-600 shrink-0"
-                :title="t('demo.amazonLockTag')"
-              />
+        <!-- Left: Restrained Brand Emblem + Title (Tab routes) OR Back Arrow + Title (Subpages) -->
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <template v-if="isPrimaryTabRoute">
+            <div
+              class="w-5 h-5 rounded-[6px] bg-[#111827] text-white flex items-center justify-center font-mono text-[9.5px] font-bold tracking-tight shrink-0"
+            >
+              {{ brandInitial }}
             </div>
-            <h1 class="text-[13px] font-bold text-slate-900 truncate leading-tight mt-0.5">
-              {{ store.tText(store.product.product_name) }}
+            <h1 class="min-w-0 flex-1 truncate text-[13px] font-semibold text-[#111827] tracking-[-0.01em] leading-tight">
+              {{ shortHeaderTitle }}
             </h1>
-          </div>
+          </template>
+
+          <template v-else>
+            <button
+              type="button"
+              aria-label="Back"
+              class="w-8 h-8 -ml-1.5 rounded-[10px] flex items-center justify-center text-[#111827] hover:bg-black/[0.04] active:scale-95 transition shrink-0"
+              @click="goBackFromSubpage"
+            >
+              <ArrowLeft class="w-4.5 h-4.5" />
+            </button>
+            <h1 class="text-[15px] font-bold text-[#111827] whitespace-nowrap leading-none">
+              {{ subpageLabel }}
+            </h1>
+          </template>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <!-- Saved 4-Char Voucher Quick Pill on Subpages -->
+        <!-- Right: Borderless Minimalist Language Capsule (Primary Tabs) OR Progress Number (Subpages) -->
+        <div v-if="isPrimaryTabRoute" ref="langMenuRef" class="relative shrink-0">
           <button
-            v-if="store.currentVoucher && route.name !== 'voucher'"
             type="button"
-            class="h-7 px-2 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-mono font-bold flex items-center gap-1 hover:bg-blue-100 transition"
-            @click="goVoucher"
+            aria-label="Switch language"
+            class="h-7 px-2.5 rounded-full bg-black/[0.04] hover:bg-black/[0.07] active:scale-[0.97] text-[#374151] text-[11px] font-semibold flex items-center gap-1 transition"
+            @click="langOpen = !langOpen"
           >
-            <Ticket class="w-3 h-3" />
-            <span>{{ store.currentVoucher.voucher_no }}</span>
+            <Globe class="w-3 h-3 text-[#6B7280]" />
+            <span>{{ langLabel(store.lang) }}</span>
+            <ChevronDown class="w-2.5 h-2.5 text-[#9CA3AF]" />
           </button>
 
-          <!-- Language Segmented Control -->
-          <div class="flex items-center bg-slate-100 border border-slate-200/90 p-0.5 rounded-lg">
+          <div
+            v-if="langOpen"
+            class="absolute right-0 mt-1.5 w-28 rounded-[12px] bg-white/95 backdrop-blur-md border border-black/[0.08] shadow-[0_8px_24px_rgba(17,24,39,0.08)] py-1 z-50"
+          >
             <button
               v-for="l in availableLangs"
               :key="l"
               type="button"
-              class="px-1.5 py-1 rounded-md text-[10px] font-mono font-bold uppercase transition"
-              :class="
-                store.lang === l
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-500 hover:text-slate-800'
-              "
-              @click="store.setLanguage(l)"
+              class="w-full px-3 py-2 text-left text-xs font-semibold flex items-center justify-between transition"
+              :class="store.lang === l ? 'text-[#2563EB] bg-blue-50/50' : 'text-[#111827] hover:bg-[#F5F6F8]'"
+              @click="selectLang(l)"
             >
-              {{ l === 'zh' ? '中' : l }}
+              <span>{{ langFullName(l) }}</span>
+              <span class="font-mono text-[10px] uppercase">{{ langLabel(l) }}</span>
             </button>
           </div>
         </div>
+
+        <span
+          v-else-if="store.subpageRightText"
+          class="text-xs font-mono font-semibold text-[#6B7280] tabular-nums shrink-0"
+        >
+          {{ store.subpageRightText }}
+        </span>
       </header>
 
       <!-- System Header for Demo Showcase Hub & Mobile Magic Confirm -->
       <header
         v-else-if="isSystemRoute"
-        class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30"
+        class="bg-[#111827] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30"
       >
         <div class="flex items-center gap-2">
           <Cpu class="w-4 h-4 text-amber-400" />
@@ -100,53 +96,148 @@
         </router-link>
       </header>
 
-      <!-- Route Content -->
-      <main class="flex-1 flex flex-col">
-        <div v-if="!isSystemRoute && store.loading && !store.product" class="p-3.5 space-y-3">
-          <div class="h-28 rounded-2xl bg-slate-200/75 animate-pulse" />
-          <div class="h-32 rounded-2xl bg-slate-200/75 animate-pulse" />
-          <div class="h-44 rounded-2xl bg-slate-200/75 animate-pulse" />
+      <!-- Route Content (>= 80px + safe-area bottom clearance on primary 4-Tab views) -->
+      <main class="flex-1 flex flex-col" :class="showBottomTabs ? 'pb-[calc(80px+env(safe-area-inset-bottom))]' : ''">
+        <div v-if="!isSystemRoute && store.loading && !store.product" class="space-y-4">
+          <div class="h-20 bg-white border-b border-black/[0.06] animate-pulse" />
+          <div class="px-4 space-y-4">
+            <div class="h-24 rounded-[14px] bg-slate-200/80 animate-pulse" />
+            <div class="h-48 rounded-[14px] bg-white/80 border border-black/[0.05] animate-pulse" />
+          </div>
         </div>
 
         <div
           v-else-if="!isSystemRoute && store.error"
-          class="p-5 m-4 ak-card rounded-2xl space-y-3 text-center"
+          class="p-5 m-4 ak-card rounded-[16px] space-y-3 text-center"
         >
           <div class="w-11 h-11 rounded-full bg-amber-50 border border-amber-200 mx-auto flex items-center justify-center">
             <AlertTriangle class="w-5 h-5 text-amber-600" />
           </div>
-          <div class="text-sm font-bold text-slate-900">
-            {{ store.errorCode === 403 ? '说明书正在审核发布中' : '页面加载异常' }}
+          <div class="text-sm font-bold text-[#111827]">
+            {{
+              store.errorCode === 403
+                ? (store.lang === 'zh' ? '说明书正在审核发布中' : store.lang === 'de' ? 'Anleitung wird geprüft' : 'Guide Pending Review')
+                : (store.lang === 'zh' ? '页面加载异常' : store.lang === 'de' ? 'Ladefehler' : 'Unable to Load Guide')
+            }}
           </div>
-          <p class="text-xs text-slate-500 leading-relaxed">{{ store.error }}</p>
-          <div class="flex gap-2 justify-center pt-1">
+          <p class="text-xs text-[#6B7280] leading-relaxed">{{ store.error }}</p>
+            <div class="flex gap-2 justify-center pt-1">
             <button
               type="button"
-              class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold"
+              class="px-4 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-semibold"
               @click="reloadCurrentProduct"
             >
-              重新加载
-            </button>
-            <button
-              v-if="store.errorCode === 403"
-              type="button"
-              class="px-4 py-2 rounded-xl border border-slate-300 bg-slate-50 text-slate-800 text-xs font-semibold"
-              @click="previewDraftProduct"
-            >
-              预览待发布草稿 (?preview=1)
+              {{ store.lang === 'zh' ? '重新加载' : store.lang === 'de' ? 'Neu laden' : 'Reload' }}
             </button>
           </div>
         </div>
 
         <router-view v-else />
       </main>
+
+      <!-- Fixed Bottom 4-Tab Navigation Bar (56px + safe-area-inset-bottom, frosted glass surface) -->
+      <nav
+        v-if="showBottomTabs"
+        aria-label="Primary tool navigation"
+        class="fixed bottom-0 inset-x-0 z-30 flex justify-center pointer-events-none"
+      >
+        <div
+          class="w-full max-w-[430px] bg-white/92 backdrop-blur-md border-t border-black/[0.06] pb-[env(safe-area-inset-bottom)] pointer-events-auto"
+        >
+          <div class="h-[56px] grid grid-cols-4">
+            <button
+              type="button"
+              class="flex flex-col items-center justify-center gap-1 transition active:scale-95"
+              :class="route.name === 'landing' ? 'text-[#2563EB]' : 'text-[#9CA3AF] hover:text-[#4B5563]'"
+              @click="switchTab('landing')"
+            >
+              <Wrench
+                :class="route.name === 'landing' ? 'w-[21px] h-[21px] stroke-[2.25]' : 'w-[19px] h-[19px] stroke-[1.6]'"
+              />
+              <span
+                class="leading-none tracking-tight"
+                :class="route.name === 'landing' ? 'text-[10.5px] font-semibold' : 'text-[10px] font-medium'"
+              >
+                {{ t('tabs.troubleshoot') }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="flex flex-col items-center justify-center gap-1 transition active:scale-95"
+              :class="route.name === 'ai' ? 'text-[#2563EB]' : 'text-[#9CA3AF] hover:text-[#4B5563]'"
+              @click="switchTab('ai')"
+            >
+              <Sparkles
+                :class="route.name === 'ai' ? 'w-[21px] h-[21px] stroke-[2.25]' : 'w-[19px] h-[19px] stroke-[1.6]'"
+              />
+              <span
+                class="leading-none tracking-tight"
+                :class="route.name === 'ai' ? 'text-[10.5px] font-semibold' : 'text-[10px] font-medium'"
+              >
+                {{ t('tabs.ai') }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="flex flex-col items-center justify-center gap-1 transition relative active:scale-95"
+              :class="route.name === 'parts' ? 'text-[#2563EB]' : 'text-[#9CA3AF] hover:text-[#4B5563]'"
+              @click="switchTab('parts')"
+            >
+              <div class="relative">
+                <PackageCheck
+                  :class="route.name === 'parts' ? 'w-[21px] h-[21px] stroke-[2.25]' : 'w-[19px] h-[19px] stroke-[1.6]'"
+                />
+                <span
+                  v-if="store.currentClaim && store.currentClaim.status !== 'VERIFIED' && route.name !== 'parts'"
+                  class="absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white"
+                />
+              </div>
+              <span
+                class="leading-none tracking-tight"
+                :class="route.name === 'parts' ? 'text-[10.5px] font-semibold' : 'text-[10px] font-medium'"
+              >
+                {{ t('tabs.parts') }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="flex flex-col items-center justify-center gap-1 transition active:scale-95"
+              :class="route.name === 'service' ? 'text-[#2563EB]' : 'text-[#9CA3AF] hover:text-[#4B5563]'"
+              @click="switchTab('service')"
+            >
+              <ShieldCheck
+                :class="route.name === 'service' ? 'w-[21px] h-[21px] stroke-[2.25]' : 'w-[19px] h-[19px] stroke-[1.6]'"
+              />
+              <span
+                class="leading-none tracking-tight"
+                :class="route.name === 'service' ? 'text-[10.5px] font-semibold' : 'text-[10px] font-medium'"
+              >
+                {{ t('tabs.service') }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, ChevronLeft, Cpu, ShieldCheck, Ticket } from 'lucide-vue-next'
-import { computed, watch, watchEffect } from 'vue'
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ChevronDown,
+  Cpu,
+  Globe,
+  PackageCheck,
+  ShieldCheck,
+  Sparkles,
+  Wrench,
+} from 'lucide-vue-next'
+import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from './stores/useGuideStore'
@@ -157,7 +248,17 @@ const router = useRouter()
 const store = useGuideStore()
 const { t } = useI18n()
 
+const langOpen = ref(false)
+const langMenuRef = ref<HTMLElement | null>(null)
+
 const isSystemRoute = computed(() => route.name === 'demo' || route.name === 'magic-confirm')
+const isPrimaryTabRoute = computed(() => {
+  const n = String(route.name || '')
+  return n === 'landing' || n === 'ai' || n === 'parts' || n === 'service'
+})
+const showBottomTabs = computed(
+  () => !isSystemRoute.value && !!store.product && isPrimaryTabRoute.value,
+)
 
 const activeCode = computed(() => (route.params.shortCode as string) || '')
 
@@ -166,24 +267,71 @@ const brandInitial = computed(() => {
   return name.slice(0, 2).toUpperCase()
 })
 
+const shortBrandName = computed(() => {
+  const raw = (store.tText(store.product?.brand_name) || '').trim()
+  if (!raw) return ''
+  if (raw.includes(' ')) {
+    return raw.split(/\s+/)[0]
+  }
+  const stripped = raw.replace(/(?:家用|厨下|户外|智能|科技|官方|旗舰|电气|设备|装备|净水|暖风).*$/, '')
+  const candidate = stripped.length >= 2 ? stripped : raw
+  return candidate.length > 4 ? candidate.slice(0, 4) : candidate
+})
+
+const shortHeaderTitle = computed(() => {
+  if (!store.product) return ''
+  const brand = shortBrandName.value
+  const model = store.product.model_code
+  return brand && model ? `${brand} · ${model}` : model || brand
+})
+
 const subpageLabel = computed(() => {
   const l = store.lang
   const rn = String(route.name || '')
-  if (rn === 'unboxing') return l === 'zh' ? '配件与环境核对' : l === 'de' ? 'Teile-Check' : 'Parts & Fit'
+  if (rn === 'unboxing') return l === 'zh' ? '新机开箱安装' : l === 'de' ? 'Teile-Check' : 'Setup Check'
   if (rn === 'steps') {
     const sc = String(route.params.scene || '')
-    if (sc === 'daily_operation') return l === 'zh' ? '日常使用与保养' : l === 'de' ? 'Betrieb & Pflege' : 'Care Guide'
-    return l === 'zh' ? '分步安装向导' : l === 'de' ? 'Aufbau-Schritte' : 'Guided Setup'
+    if (sc === 'daily_operation') return l === 'zh' ? '周期保养与换芯' : l === 'de' ? 'Pflege & Reset' : 'Routine Care'
+    return l === 'zh' ? '新机开箱安装' : l === 'de' ? 'Aufbau' : 'Guided Setup'
   }
-  if (rn === 'faults') return l === 'zh' ? '故障自查与补件' : l === 'de' ? 'Fehlerhilfe' : 'Troubleshooting'
-  if (rn === 'voucher') return l === 'zh' ? '官方补发凭证' : l === 'de' ? 'Service-Code' : 'Support Code'
-  return store.tText(store.product?.brand_name)
+  if (rn === 'faults') {
+    if (route.query.fault) return l === 'zh' ? '故障快查' : l === 'de' ? 'Fehlerhilfe' : 'Fault Guide'
+    return l === 'zh' ? '全部排障' : l === 'de' ? 'Alle Hilfen' : 'All Checks'
+  }
+  if (rn === 'voucher') return l === 'zh' ? '核销凭证' : l === 'de' ? 'Service-Beleg' : 'Support Ticket'
+  return shortHeaderTitle.value
 })
 
 const availableLangs = computed<LangCode[]>(() => {
   const langs = store.activeBatch?.content.supported_langs
   return langs && langs.length ? langs : ['zh', 'en']
 })
+
+function langLabel(l: LangCode) {
+  if (l === 'zh') return '中'
+  return l.toUpperCase()
+}
+
+function langFullName(l: LangCode) {
+  if (l === 'zh') return '中文'
+  if (l === 'de') return 'Deutsch'
+  return 'English'
+}
+
+function selectLang(l: LangCode) {
+  store.setLanguage(l)
+  langOpen.value = false
+}
+
+function onDocClick(e: MouseEvent) {
+  if (!langOpen.value) return
+  if (langMenuRef.value && !langMenuRef.value.contains(e.target as Node)) {
+    langOpen.value = false
+  }
+}
+
+onMounted(() => document.addEventListener('click', onDocClick))
+onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
 function preservedContextQuery() {
   const q: Record<string, string> = {}
@@ -199,21 +347,58 @@ function goProductHome() {
   router.push({ path: `/s/${store.product.short_code}`, query: preservedContextQuery() })
 }
 
-function goVoucher() {
-  if (!store.product) return
-  router.push({ path: `/s/${store.product.short_code}/voucher`, query: preservedContextQuery() })
+function goBackFromSubpage() {
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.history.state?.back === 'string' &&
+    window.history.state.back.startsWith('/s/')
+  ) {
+    router.back()
+    return
+  }
+  goProductHome()
 }
 
 watch(
-  [activeCode, isSystemRoute, () => route.query.preview, () => route.query.demo],
-  async ([code, sys, qPrev, qDemo]) => {
+  () => route.name,
+  (n) => {
+    if (n !== 'steps') {
+      store.subpageRightText = ''
+    }
+  },
+  { immediate: true },
+)
+
+function switchTab(target: 'landing' | 'ai' | 'parts' | 'service') {
+  if (!store.product) return
+  const base = `/s/${store.product.short_code}`
+  const path = target === 'landing' ? base : `${base}/${target}`
+  router.push({ path, query: preservedContextQuery() })
+}
+
+const lastLoadedKey = ref('')
+
+watch(
+  [activeCode, isSystemRoute, () => route.query.batch, () => route.query.demo, () => route.query.preview],
+  async ([code, sys, qBatch, qDemo, qPreview]) => {
     if (sys || !code) return
-    const preview = qPrev === '1' ? 1 : undefined
-    const demo = qDemo === '1' || qPrev === '1'
-    if (!store.product || store.product.short_code !== code) {
-      await store.initProduct(code, { preview, demo })
-    } else if (demo) {
-      store.demoFixturesEnabled = true
+    const batch = typeof qBatch === 'string' ? qBatch : undefined
+    const demo = qDemo === '1'
+    const preview = qPreview === '1'
+    const nextKey = `${code}|${preview ? 1 : 0}`
+    if (!store.product || store.product.short_code !== code || lastLoadedKey.value !== nextKey) {
+      lastLoadedKey.value = nextKey
+      await store.initProduct(code, { batch, demo, preview })
+    } else {
+      if (demo) store.demoFixturesEnabled = true
+      if (batch) {
+        const matched = store.product.batches.find(
+          (b) => b.batch_code.toLowerCase() === batch.trim().toLowerCase(),
+        )
+        if (matched && matched.guide_id !== store.activeGuideId) {
+          store.selectBatch(matched.guide_id)
+        }
+      }
     }
   },
   { immediate: true },
@@ -222,15 +407,10 @@ watch(
 function reloadCurrentProduct() {
   if (!activeCode.value) return
   store.initProduct(activeCode.value, {
-    preview: route.query.preview === '1' ? 1 : undefined,
-    demo: route.query.demo === '1' || route.query.preview === '1',
+    batch: typeof route.query.batch === 'string' ? route.query.batch : undefined,
+    demo: route.query.demo === '1',
+    preview: route.query.preview === '1',
   })
-}
-
-function previewDraftProduct() {
-  if (!activeCode.value) return
-  router.replace({ query: { ...route.query, preview: '1' } })
-  store.initProduct(activeCode.value, { preview: 1, demo: true })
 }
 
 watchEffect(() => {

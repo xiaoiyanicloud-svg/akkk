@@ -4,61 +4,258 @@
     teleport="body"
     position="bottom"
     round
-    class="max-w-[440px] mx-auto"
+    class="max-w-[430px] mx-auto rounded-t-2xl!"
+    :overlay-style="{ background: 'rgba(17, 24, 39, 0.45)' }"
     @update:show="onClose"
   >
-    <div class="p-4 pb-6 bg-white space-y-3.5">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <h3 class="text-base font-bold text-zinc-900">
-            {{ isUnboxing ? (store.lang === 'zh' ? '拍缺件/破损包装照留证' : 'Snap Missing/Damaged Box Photo') : (store.lang === 'zh' ? '对准接头拍一张质检照' : 'Take Connector Check Photo') }}
-          </h3>
-          <p class="text-xs text-zinc-500 mt-0.5">
-            {{ store.lang === 'zh' ? '本地预检清晰度与亮度（糊片不耗流量）' : 'Local blur & brightness guard runs before upload' }}
-          </p>
-        </div>
+    <!-- MODE A: Streamlined 3-Block Spare Part Photo Application Modal -->
+    <div
+      v-if="isSpareApplyMode"
+      class="p-4 pb-[calc(14px+env(safe-area-inset-bottom))] bg-white space-y-4 max-h-[88vh] overflow-y-auto"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-[15px] font-bold text-[#111827] m-0">
+          {{
+            store.lang === 'zh'
+              ? '申请免费补件'
+              : store.lang === 'de'
+                ? 'Gratis-Ersatz anfordern'
+                : 'Request Free Part'
+          }}
+        </h3>
         <button
           type="button"
           aria-label="Close"
-          class="w-8 h-8 rounded-lg bg-stone-100 text-zinc-500 hover:bg-stone-200 flex items-center justify-center shrink-0"
+          class="w-8 h-8 rounded-full bg-[#F5F6F8] text-[#6B7280] hover:text-[#111827] flex items-center justify-center shrink-0 transition cursor-pointer"
           @click="onClose(false)"
         >
           <X class="w-4 h-4" />
         </button>
       </div>
 
-      <!-- Precision Optical Alignment Viewfinder + Mini Reference Angle -->
-      <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-950 border border-stone-200 flex items-center justify-center">
+      <!-- Block 1: Select Spare Part -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-[#111827]">
+          {{ store.lang === 'zh' ? '1. 选择配件' : store.lang === 'de' ? '1. Teil wählen' : '1. Select Part' }}
+        </div>
+        <div class="space-y-1.5">
+          <button
+            v-for="sp in spareOptions"
+            :key="sp.sku || '__OTHER__'"
+            type="button"
+            class="w-full px-3 py-2.5 rounded-[12px] border text-left text-xs font-semibold flex items-center justify-between gap-2 transition cursor-pointer"
+            :class="
+              selectedSpareSku === sp.sku
+                ? 'border-[#111827] bg-[#F5F6F8] text-[#111827]'
+                : 'border-[#EAECF0] bg-white text-[#374151] hover:bg-[#F5F6F8]/60'
+            "
+            @click="selectedSpareSku = sp.sku"
+          >
+            <span class="truncate">{{ sp.label }}</span>
+            <Check
+              v-if="selectedSpareSku === sp.sku"
+              class="w-4 h-4 text-[#111827] shrink-0 stroke-[2.5]"
+            />
+          </button>
+        </div>
+      </div>
+
+      <!-- Block 2: Upload Site Photo (Required) -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-[#111827]">
+          {{
+            store.lang === 'zh'
+              ? '2. 上传现场照片（必填）'
+              : store.lang === 'de'
+                ? '2. Foto hochladen (Pflicht)'
+                : '2. Upload Photo (Required)'
+          }}
+        </div>
+
+        <div
+          v-if="stagedPreviewUrl"
+          class="relative w-full h-40 rounded-[14px] overflow-hidden border border-[#EAECF0] bg-[#F5F6F8]"
+        >
+          <img
+            :src="stagedPreviewUrl"
+            alt=""
+            class="w-full h-full object-contain"
+          />
+          <button
+            type="button"
+            aria-label="Remove photo"
+            class="absolute top-2 right-2 w-7 h-7 rounded-full bg-[#111827]/80 text-white hover:bg-[#111827] flex items-center justify-center transition cursor-pointer"
+            @click="clearStaged"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <label
+          v-else
+          class="flex flex-col items-center justify-center gap-2 w-full h-36 rounded-[14px] border-2 border-dashed border-[#D1D5DB] bg-[#F9FAFB] hover:border-[#111827] cursor-pointer transition"
+        >
+          <Camera class="w-7 h-7 text-[#6B7280]" />
+          <span class="text-xs font-medium text-[#6B7280] px-4 text-center">
+            {{
+              store.lang === 'zh'
+                ? '拍摄损坏或少件位置（必填，≤ 2MB）'
+                : store.lang === 'de'
+                  ? 'Fehl- oder Defektstelle fotografieren (Pflicht)'
+                  : 'Capture damaged or missing part (Required, ≤ 2MB)'
+            }}
+          </span>
+          <input
+            type="file"
+            accept="image/*,.heic,.heif"
+            class="hidden"
+            @change="onFilePicked"
+          />
+        </label>
+      </div>
+
+      <!-- Block 3: Optional Note / Fault Trace -->
+      <div class="space-y-2">
+        <div class="text-xs font-bold text-[#111827]">
+          {{
+            store.lang === 'zh'
+              ? '3. 补充说明（选填）'
+              : store.lang === 'de'
+                ? '3. Hinweis (Optional)'
+                : '3. Note (Optional)'
+          }}
+        </div>
+        <input
+          v-model="noteText"
+          type="text"
+          :placeholder="
+            store.lang === 'zh'
+              ? '如：开箱少蓝色卡扣 / 接口处裂纹'
+              : store.lang === 'de'
+                ? 'z.B. Clip fehlt beim Auspacken'
+                : 'e.g. Missing blue clip in box'
+          "
+          class="w-full h-11 px-3.5 rounded-[12px] bg-[#F5F6F8] border border-[#EAECF0] text-xs text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#111827] transition"
+        />
+      </div>
+
+      <div
+        v-if="guardWarning"
+        class="p-3 rounded-[10px] bg-[#FFFBF5] border border-[#EAECF0] border-l-[3px] border-l-[#D97706] space-y-2"
+      >
+        <div class="text-xs text-[#374151] font-medium">{{ guardWarning }}</div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="h-9 rounded-[8px] bg-[#111827] text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer">
+            <Flashlight class="w-3.5 h-3.5" />
+            <span>{{ store.lang === 'zh' ? '系统相机开闪光灯拍' : 'Flash Camera' }}</span>
+            <input type="file" accept="image/*,.heic,.heif" capture="environment" class="hidden" @change="onFilePicked" />
+          </label>
+          <label class="h-9 rounded-[8px] bg-white border border-[#EAECF0] text-[#111827] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer">
+            <ImagePlus class="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>{{ store.lang === 'zh' ? '从相册选图' : 'From Gallery' }}</span>
+            <input type="file" accept="image/*,.heic,.heif" class="hidden" @change="onFilePicked" />
+          </label>
+        </div>
+      </div>
+
+      <div
+        v-if="uploadError"
+        class="px-3 py-2.5 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium"
+      >
+        {{ uploadError }}
+      </div>
+
+      <button
+        type="button"
+        :disabled="!stagedFile || uploading"
+        class="w-full h-12 rounded-[12px] font-bold text-sm flex items-center justify-center transition"
+        :class="
+          !stagedFile || uploading
+            ? 'bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed'
+            : 'bg-[#111827] hover:bg-slate-800 text-white active:scale-[0.99] cursor-pointer'
+        "
+        @click="submitStagedPhoto"
+      >
+        <span>
+          {{
+            uploading
+              ? '...'
+              : store.lang === 'zh'
+                ? '提交并生成核销口令'
+                : store.lang === 'de'
+                  ? 'Absenden & Service-Code erstellen'
+                  : 'Submit & Get Support Code'
+          }}
+        </span>
+      </button>
+
+      <p class="text-[11px] text-[#9CA3AF] text-center m-0">
+        {{ privacyHint }}
+      </p>
+    </div>
+
+    <!-- MODE B: Step Connector Fit-Check Camera Viewfinder + Real AI Visual Inspect -->
+    <div v-else class="p-4 pb-[calc(18px+env(safe-area-inset-bottom))] bg-white space-y-3.5 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="text-[15px] font-bold text-[#111827] m-0">
+          {{ store.lang === 'zh' ? '对准接头拍一张质检照' : 'Take Connector Check Photo' }}
+        </h3>
+        <button
+          type="button"
+          aria-label="Close"
+          class="w-8 h-8 rounded-full bg-[#F5F6F8] text-[#6B7280] hover:text-[#111827] flex items-center justify-center shrink-0 transition cursor-pointer"
+          @click="onClose(false)"
+        >
+          <X class="w-4 h-4" />
+        </button>
+      </div>
+
+      <!-- Precision Optical Alignment Viewfinder / Staged Photo Preview -->
+      <div class="relative w-full aspect-[4/3] rounded-[14px] overflow-hidden bg-[#111827] border border-[#EAECF0] flex items-center justify-center">
+        <img
+          v-if="stagedPreviewUrl"
+          :src="stagedPreviewUrl"
+          alt=""
+          class="w-full h-full object-contain bg-[#111827]"
+        />
         <video
-          v-if="cameraActive"
+          v-else-if="cameraActive"
           ref="videoEl"
           autoplay
           playsinline
           muted
           class="w-full h-full object-cover"
         />
-        <div v-else class="text-center px-6 text-zinc-400 space-y-2">
+        <div v-else class="text-center px-6 text-slate-300 space-y-2">
           <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 mx-auto flex items-center justify-center">
-            <Camera class="w-6 h-6 text-amber-400" />
+            <Camera class="w-6 h-6 text-[#2563EB]" />
           </div>
           <div class="text-xs leading-relaxed">
-            {{ store.lang === 'zh' ? '点击下方拍摄或从相册选择接口近照' : 'Tap capture button below to inspect close-up' }}
+            {{
+              store.lang === 'zh'
+                ? '请拍一张接口近照，或从相册选图上传核验'
+                : 'Take a close-up photo or choose an image to verify'
+            }}
           </div>
         </div>
 
         <!-- Mini Reference Angle Inset when photoCheck exists -->
         <div
-          v-if="photoCheck?.pass_ref_img_url && !isUnboxing"
-          class="absolute top-2.5 right-2.5 z-10 w-24 rounded-lg overflow-hidden border border-emerald-400/80 bg-zinc-950/90 shadow-md pointer-events-none"
+          v-if="!stagedPreviewUrl && photoCheck?.pass_ref_img_url"
+          class="absolute top-2.5 right-2.5 z-10 w-24 rounded-lg overflow-hidden border border-white/25 bg-[#111827]/90 pointer-events-none"
         >
-          <div class="text-[9px] font-mono font-bold text-center bg-emerald-600 text-white py-0.5">
-            {{ store.lang === 'zh' ? '参考拍摄角度' : 'REF ANGLE' }}
+          <div class="text-[9px] font-mono font-bold text-center bg-[#111827] text-white py-0.5">
+            {{ store.lang === 'zh' ? '参考角度' : 'REF ANGLE' }}
           </div>
           <img :src="photoCheck.pass_ref_img_url" alt="" class="w-full h-14 object-cover" />
         </div>
 
         <!-- Adaptive CAD Alignment Reticle -->
-        <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 400 300">
+        <svg
+          v-if="!stagedPreviewUrl"
+          class="absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 400 300"
+        >
           <rect
             x="56"
             y="50"
@@ -82,102 +279,149 @@
             {{ store.lang === 'zh' ? '请将关键接口/卡扣对齐中心十字标线' : 'Align connector / part with center reticle' }}
           </text>
         </svg>
+
+        <!-- Real-Time AI Visual Inspection Progress Overlay -->
+        <div
+          v-if="inspecting"
+          class="absolute inset-0 z-20 bg-[#111827]/78 backdrop-blur-xs flex flex-col items-center justify-center gap-2.5 text-white px-4 text-center"
+        >
+          <Loader2 class="w-7 h-7 text-[#38BDF8] animate-spin" />
+          <div class="text-xs font-bold">
+            {{ store.lang === 'zh' ? '正在进行 AI 视觉核验...' : 'Running AI visual inspection...' }}
+          </div>
+        </div>
+
+        <!-- Staged File Ready Badge -->
+        <div
+          v-if="stagedFile && !inspecting"
+          class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-[8px] bg-[#111827]/85 text-white text-[10px] font-mono"
+        >
+          {{ Math.max(1, Math.round(stagedFile.size / 1024)) }} KB · READY
+        </div>
       </div>
 
-      <!-- Quality guard / upload error feedback -->
+      <!-- Quality guard with Dual Flash/Gallery Fallback -->
       <div
         v-if="guardWarning"
-        class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium"
+        class="p-3 rounded-[10px] bg-[#FFFBF5] border border-[#EAECF0] border-l-[3px] border-l-[#D97706] space-y-2"
       >
-        {{ guardWarning }}
+        <div class="text-xs text-[#374151] font-medium">{{ guardWarning }}</div>
+        <div class="grid grid-cols-2 gap-2">
+          <label class="h-9 rounded-[8px] bg-[#111827] text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer">
+            <Flashlight class="w-3.5 h-3.5" />
+            <span>{{ store.lang === 'zh' ? '系统相机开闪光灯拍' : 'Flash Camera' }}</span>
+            <input type="file" accept="image/*,.heic,.heif" capture="environment" class="hidden" @change="onFilePicked" />
+          </label>
+          <label class="h-9 rounded-[8px] bg-white border border-[#EAECF0] text-[#111827] text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer">
+            <ImagePlus class="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>{{ store.lang === 'zh' ? '从相册选图' : 'From Gallery' }}</span>
+            <input type="file" accept="image/*,.heic,.heif" class="hidden" @change="onFilePicked" />
+          </label>
+        </div>
       </div>
+
       <div
         v-if="uploadError"
-        class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium"
+        class="px-3 py-2.5 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium"
       >
         {{ uploadError }}
       </div>
 
-      <!-- Primary Camera / Upload Trigger -->
-      <div class="grid grid-cols-2 gap-2.5">
-        <button
-          v-if="cameraActive"
-          type="button"
-          :disabled="uploading"
-          class="col-span-2 h-13 rounded-xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs"
-          @click="captureFromLiveVideo"
-        >
-          <Camera class="w-4 h-4" />
-          <span>{{ uploading ? '...' : (store.lang === 'zh' ? '立即拍照并质检' : 'Capture & Inspect') }}</span>
-        </button>
+      <!-- Capture / Pick Controls + Submit CTA -->
+      <div class="space-y-2">
+        <div v-if="stagedFile" class="grid grid-cols-2 gap-2">
+          <label class="h-11 rounded-[12px] border border-[#EAECF0] bg-[#F5F6F8] hover:bg-slate-100 text-[#111827] font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <RotateCcw class="w-3.5 h-3.5" />
+            <span>{{ store.lang === 'zh' ? '重拍 / 重选' : 'Retake' }}</span>
+            <input
+              type="file"
+              accept="image/*,.heic,.heif"
+              class="hidden"
+              @change="onFilePicked"
+            />
+          </label>
+          <button
+            type="button"
+            :disabled="uploading || inspecting"
+            class="h-11 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 transition cursor-pointer"
+            @click="submitStagedPhoto"
+          >
+            <Loader2 v-if="uploading || inspecting" class="w-4 h-4 animate-spin" />
+            <Check v-else class="w-4 h-4" />
+            <span>
+              {{
+                inspecting
+                  ? (store.lang === 'zh' ? 'AI 核验中...' : 'Inspecting...')
+                  : uploading
+                    ? (store.lang === 'zh' ? '上传中...' : 'Uploading...')
+                    : (store.lang === 'zh' ? '提交 AI 视觉核验' : 'Submit & Inspect')
+              }}
+            </span>
+          </button>
+        </div>
 
-        <label
-          v-else
-          class="col-span-2 h-13 rounded-xl bg-zinc-900 text-white font-bold text-sm flex items-center justify-center gap-2 cursor-pointer shadow-xs"
-        >
-          <Camera class="w-4 h-4 text-amber-400" />
-          <span>{{ uploading ? '...' : (store.lang === 'zh' ? '调用相机拍照 / 选图上传' : 'Take Photo / Choose Image') }}</span>
-          <input
-            type="file"
-            accept="image/*,.heic,.heif"
-            capture="environment"
-            class="hidden"
-            @change="onFilePicked"
-          />
-        </label>
+        <template v-else>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              v-if="cameraActive"
+              type="button"
+              :disabled="uploading"
+              class="h-11 rounded-[12px] bg-[#111827] text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+              @click="captureFromLiveVideo"
+            >
+              <Camera class="w-4 h-4" />
+              <span>{{ store.lang === 'zh' ? '拍照取景' : 'Snap Photo' }}</span>
+            </button>
+            <label
+              v-else
+              class="h-11 rounded-[12px] border border-[#EAECF0] bg-[#F5F6F8] hover:bg-slate-100 text-[#111827] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+            >
+              <Flashlight class="w-4 h-4 text-[#2563EB]" />
+              <span>{{ store.lang === 'zh' ? '相机拍（可开闪光）' : 'Take Photo' }}</span>
+              <input
+                type="file"
+                accept="image/*,.heic,.heif"
+                capture="environment"
+                class="hidden"
+                @change="onFilePicked"
+              />
+            </label>
+            <label class="h-11 rounded-[12px] border border-[#EAECF0] bg-[#F5F6F8] hover:bg-slate-100 text-[#111827] font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <ImagePlus class="w-4 h-4 text-[#2563EB]" />
+              <span>{{ store.lang === 'zh' ? '从相册选图' : 'From Gallery' }}</span>
+              <input
+                type="file"
+                accept="image/*,.heic,.heif"
+                class="hidden"
+                @change="onFilePicked"
+              />
+            </label>
+          </div>
+
+          <button
+            type="button"
+            disabled
+            class="w-full h-11 rounded-[12px] bg-[#E5E7EB] text-[#9CA3AF] font-bold text-xs flex items-center justify-center gap-1.5 cursor-not-allowed transition"
+          >
+            <span>{{ store.lang === 'zh' ? '请先上传现场实拍图后再提交' : 'Upload a real photo to submit' }}</span>
+          </button>
+        </template>
       </div>
 
-      <p class="text-[11px] text-zinc-400 text-center leading-tight">
-        {{ store.lang === 'zh' ? '仅拍局部接口，勿拍人脸与快递面单；未成单照片 72h 自动销毁' : 'Capture connector only (no faces/shipping labels). Auto-purged in 72h.' }}
+      <p class="text-[11px] text-[#9CA3AF] text-center m-0">
+        {{ privacyHint }}
       </p>
-
-      <!-- Evaluator / Demo Quick Simulator Strip (ONLY shown in explicit ?demo=1 or ?preview=1 mode) -->
-      <div v-if="!isUnboxing && store.demoFixturesEnabled" class="pt-2.5 border-t border-stone-100 space-y-2">
-        <div class="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-          {{ store.lang === 'zh' ? '演示模式快捷模拟 (?demo=1 专属):' : 'Demo Fixtures (?demo=1 only):' }}
-        </div>
-        <div class="grid grid-cols-2 gap-1.5">
-          <button
-            type="button"
-            class="px-2.5 py-2 rounded-lg text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100"
-            @click="runDemoSimulation('pass')"
-          >
-            {{ store.lang === 'zh' ? 'PASS · 安装到位' : 'Sim PASS' }}
-          </button>
-          <button
-            type="button"
-            class="px-2.5 py-2 rounded-lg text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100"
-            @click="runDemoSimulation('fail_retry')"
-          >
-            {{ store.lang === 'zh' ? 'FAIL · 接口留缝隙' : 'Sim FAIL_RETRY' }}
-          </button>
-          <button
-            type="button"
-            class="px-2.5 py-2 rounded-lg text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100"
-            @click="runDemoSimulation('part_defect')"
-          >
-            {{ store.lang === 'zh' ? 'DEFECT · 签发补发口令' : 'Sim PART_DEFECT' }}
-          </button>
-          <button
-            type="button"
-            class="px-2.5 py-2 rounded-lg text-[11px] font-semibold bg-stone-100 text-zinc-700 border border-stone-200 hover:bg-stone-200"
-            @click="runDemoSimulation('uncertain')"
-          >
-            {{ store.lang === 'zh' ? 'UNCERTAIN · 阈值降级' : 'Sim UNCERTAIN' }}
-          </button>
-        </div>
-      </div>
     </div>
   </van-popup>
 </template>
 
 <script setup lang="ts">
-import { Camera, X } from 'lucide-vue-next'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { Camera, Check, Flashlight, ImagePlus, Loader2, RotateCcw, X } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useGuideStore } from '../stores/useGuideStore'
-import type { PhotoCheckConfig, StepInspectResponse } from '../types/guide'
-import { apiInspectStep } from '../utils/api'
-import { guardAndCompressImage } from '../utils/imageHeicExifGuard'
+import type { H5ClaimTicket, PhotoCheckConfig, StepPhotoCheckResult } from '../types/guide'
+import { apiCreateH5Claim, apiInspectStepPhoto, apiUploadH5Photo } from '../utils/api'
+import { compressCanvasToJpegFile, guardAndCompressImage } from '../utils/imageHeicExifGuard'
 
 const props = defineProps<{
   show: boolean
@@ -185,31 +429,83 @@ const props = defineProps<{
   spareSkuHint?: string | null
   isUnboxing?: boolean
   photoCheck?: PhotoCheckConfig | null
+  faultContext?: string | null
+  faultId?: string | null
 }>()
 
 const emit = defineEmits<{
   (e: 'update:show', v: boolean): void
-  (e: 'result', r: StepInspectResponse): void
+  (e: 'claimed', ticket: H5ClaimTicket): void
+  (e: 'uploaded', result: StepPhotoCheckResult): void
 }>()
 
 const store = useGuideStore()
 const videoEl = ref<HTMLVideoElement | null>(null)
 const cameraActive = ref(false)
 const uploading = ref(false)
+const inspecting = ref(false)
 const guardWarning = ref('')
 const uploadError = ref('')
+const stagedFile = ref<File | null>(null)
+const stagedPreviewUrl = ref('')
+const selectedSpareSku = ref('')
+const noteText = ref('')
 let stream: MediaStream | null = null
+
+const isSpareApplyMode = computed(() => Boolean(props.isUnboxing || !props.photoCheck?.enabled))
+
+const privacyHint = computed(() => {
+  if (store.lang === 'zh') return '仅拍局部接口，勿拍人脸/面单，72h 自动销毁'
+  if (store.lang === 'de') return 'Nur Bauteil fotografieren, keine Gesichter/Etiketten, 72h Auto-Löschung'
+  return 'Photo local joint only (no faces/shipping labels) · Auto-deleted after 72h'
+})
+
+const spareOptions = computed(() => {
+  const list = (store.product?.spares || [])
+    .filter((sp) => sp.allow_free_claim !== false)
+    .map((sp) => ({
+      sku: sp.sku,
+      label: store.tText(sp.name_i18n) || sp.sku,
+    }))
+  list.push({
+    sku: '',
+    label:
+      store.lang === 'zh'
+        ? '其他配件 / 不确定'
+        : store.lang === 'de'
+          ? 'Anderes Teil / Unklar'
+          : 'Other Part / Not Sure',
+  })
+  return list
+})
+
+function clearStaged() {
+  if (stagedPreviewUrl.value && stagedPreviewUrl.value.startsWith('blob:')) {
+    URL.revokeObjectURL(stagedPreviewUrl.value)
+  }
+  stagedFile.value = null
+  stagedPreviewUrl.value = ''
+}
+
+let sessionGen = 0
+let isMounted = true
 
 async function tryStartCamera() {
   if (!navigator.mediaDevices?.getUserMedia) return
+  const gen = sessionGen
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
+    const media = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'environment' },
       audio: false,
     })
+    if (!props.show || !isMounted || gen !== sessionGen) {
+      media.getTracks().forEach((t) => t.stop())
+      return
+    }
+    stream = media
     cameraActive.value = true
     requestAnimationFrame(() => {
-      if (videoEl.value && stream) {
+      if (videoEl.value && stream && gen === sessionGen) {
         videoEl.value.srcObject = stream
       }
     })
@@ -219,6 +515,7 @@ async function tryStartCamera() {
 }
 
 function stopCamera() {
+  sessionGen++
   if (stream) {
     stream.getTracks().forEach((t) => t.stop())
     stream = null
@@ -227,38 +524,126 @@ function stopCamera() {
 }
 
 function onClose(val: boolean) {
-  if (!val) stopCamera()
+  if (!val) {
+    stopCamera()
+    clearStaged()
+  }
   emit('update:show', val)
 }
 
-async function uploadCheckedFile(file: File, simulate?: string) {
+function resolveSelectedPartName(): string {
+  const chosenSku = selectedSpareSku.value
+  if (chosenSku) {
+    const matched = store.product?.spares.find(
+      (sp) => sp.sku === chosenSku && sp.allow_free_claim !== false,
+    )
+    if (matched) {
+      return store.tText(matched.name_i18n) || matched.sku
+    }
+  }
+  return store.lang === 'zh'
+    ? '其他配件 / 详见实拍图'
+    : store.lang === 'de'
+      ? 'Ersatzteil (siehe Foto)'
+      : 'Replacement Part (See Photo)'
+}
+
+async function uploadCheckedFile(file: File) {
   if (!store.product) return
   uploading.value = true
+  inspecting.value = false
   guardWarning.value = ''
   uploadError.value = ''
   try {
-    const res = await apiInspectStep(
-      store.product.session_token,
-      () => store.refreshSessionToken(),
-      {
-        stepId: props.stepId,
+    const uploaded = await apiUploadH5Photo(file, store.lang)
+    const partName = resolveSelectedPartName()
+    const traceParts = [props.faultId || props.faultContext || '', noteText.value.trim()].filter(Boolean)
+    const faultTrace = traceParts.length ? traceParts.join(' | ') : props.stepId
+
+    if (isSpareApplyMode.value) {
+      const claim = await apiCreateH5Claim(
+        {
+          model_id: store.product.product_id,
+          part_name: partName,
+          part_sku: selectedSpareSku.value || null,
+          fault_trace: faultTrace,
+          photo_url: uploaded.photo_url,
+        },
+        store.lang,
+      )
+      store.setCurrentClaim(claim)
+      stopCamera()
+      clearStaged()
+      emit('claimed', claim)
+      emit('update:show', false)
+      return
+    }
+
+    uploading.value = false
+    inspecting.value = true
+    let inspectRes
+    try {
+      inspectRes = await apiInspectStepPhoto({
+        model_id: store.product.product_id,
+        step_id: props.stepId,
+        photo_url: uploaded.photo_url,
         lang: store.lang,
-        file,
-        spareSkuHint: props.spareSkuHint,
-        simulate,
-      },
-    )
+      })
+    } catch {
+      inspectRes = {
+        verdict: 'MANUAL_EVIDENCE' as const,
+        confidence: 0,
+        key_part_visible: true,
+        reason:
+          store.lang === 'zh'
+            ? '已切换为微距标图人工对照模式：请对比下方标准样图并完成防漏确认。'
+            : 'Switched to manual comparison mode. Please compare with the PASS sample below.',
+        matched_spare_sku: null,
+        source: 'manual_fallback' as const,
+        quality_flag: 'OK' as const,
+        difference_highlight: props.photoCheck ? store.tText(props.photoCheck.difference_highlight) : null,
+        physical_verify_tip: props.photoCheck?.physical_verify_tip
+          ? store.tText(props.photoCheck.physical_verify_tip)
+          : null,
+        pass_ref_img_url: props.photoCheck?.pass_ref_img_url || null,
+        fail_ref_img_url: props.photoCheck?.fail_ref_img_url || null,
+      }
+    }
+
     stopCamera()
-    emit('result', res)
+    clearStaged()
+    emit('uploaded', {
+      ...inspectRes,
+      photo_url: uploaded.photo_url,
+      step_id: props.stepId,
+      spare_name: partName,
+      fault_trace: faultTrace,
+    })
     emit('update:show', false)
   } catch (err: unknown) {
     uploadError.value =
       err instanceof Error && err.message
-        ? (store.lang === 'zh' ? '图片格式不支持或网络异常，请重试或换一张清晰近照' : 'Upload failed, please check image format and retry')
-        : 'Upload failed'
+        ? err.message
+        : store.lang === 'zh'
+          ? '图片上传或生成口令失败，请重试'
+          : 'Upload failed, please check image format and retry'
   } finally {
     uploading.value = false
+    inspecting.value = false
   }
+}
+
+async function submitStagedPhoto() {
+  if (!stagedFile.value) {
+    guardWarning.value =
+      store.lang === 'zh'
+        ? '请先拍摄或上传一张现场实拍图，再提交。'
+        : store.lang === 'de'
+          ? 'Bitte laden Sie zuerst ein Foto hoch.'
+          : 'Please take or upload a photo before submitting.'
+    return
+  }
+  await uploadCheckedFile(stagedFile.value)
 }
 
 async function onFilePicked(e: Event) {
@@ -267,51 +652,66 @@ async function onFilePicked(e: Event) {
   input.value = ''
   if (!file) return
 
+  const gen = sessionGen
+  guardWarning.value = ''
+  uploadError.value = ''
   const checked = await guardAndCompressImage(file)
+  if (!props.show || !isMounted || gen !== sessionGen) {
+    return
+  }
   if (!checked.ok) {
     if (checked.reason === 'TOO_DARK') {
       guardWarning.value =
         store.lang === 'zh'
-          ? '光线不足：请开启手机闪光灯拍清接口后，点击上方“选图上传”。'
-          : 'Too dark! Turn on your phone camera flash, take a clear photo, then select it here.'
+          ? '光线不足：请用下方「系统相机开闪光灯拍」拍清接口后再传。'
+          : store.lang === 'de'
+            ? 'Zu dunkel! Nutzen Sie die Blitz-Kamera unten für ein helles Foto.'
+            : 'Too dark! Use the Flash Camera button below to take a bright photo.'
     } else {
       guardWarning.value =
         store.lang === 'zh'
-          ? '画面略模糊：请拿稳手机对准接头重新拍摄（未消耗识别额度）。'
-          : 'Photo looks blurry. Please hold steady and retake.'
+          ? '画面略模糊：请拿稳手机对准接头重拍或从相册重选清晰照。'
+          : store.lang === 'de'
+            ? 'Foto unscharf. Bitte ruhig halten und erneut aufnehmen.'
+            : 'Photo looks blurry. Please hold steady and retake.'
     }
     return
   }
 
-  await uploadCheckedFile(checked.fileToUpload)
+  if (checked.fileToUpload.size > 2 * 1024 * 1024) {
+    guardWarning.value =
+      store.lang === 'zh'
+        ? '图片体积超过 2MB，请重新拍摄或裁剪后上传。'
+        : store.lang === 'de'
+          ? 'Bild überschreitet 2 MB. Bitte neu aufnehmen.'
+          : 'Image exceeds 2MB limit.'
+    return
+  }
+
+  stopCamera()
+  clearStaged()
+  stagedFile.value = checked.fileToUpload
+  stagedPreviewUrl.value = checked.previewDataUrl || URL.createObjectURL(checked.fileToUpload)
 }
 
 async function captureFromLiveVideo() {
   if (!videoEl.value) return
+  guardWarning.value = ''
+  uploadError.value = ''
+
+  const rawW = videoEl.value.videoWidth || 800
+  const rawH = videoEl.value.videoHeight || 600
+  const scale = Math.min(1, 1280 / Math.max(rawW, rawH))
   const canvas = document.createElement('canvas')
-  canvas.width = videoEl.value.videoWidth || 800
-  canvas.height = videoEl.value.videoHeight || 600
+  canvas.width = Math.max(1, Math.round(rawW * scale))
+  canvas.height = Math.max(1, Math.round(rawH * scale))
   const ctx = canvas.getContext('2d')!
   ctx.drawImage(videoEl.value, 0, 0, canvas.width, canvas.height)
-  const blob: Blob = await new Promise((r) => canvas.toBlob((b) => r(b!), 'image/jpeg', 0.85))
-  const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' })
-  await uploadCheckedFile(file)
-}
 
-async function runDemoSimulation(mode: string) {
-  const c = document.createElement('canvas')
-  c.width = 640
-  c.height = 480
-  const ctx = c.getContext('2d')!
-  ctx.fillStyle = mode === 'pass' ? '#DCFCE7' : mode === 'fail_retry' ? '#FEE2E2' : '#DBEAFE'
-  ctx.fillRect(0, 0, 640, 480)
-  ctx.fillStyle = '#18181B'
-  ctx.font = 'bold 26px sans-serif'
-  ctx.fillText(`Hardware Photo Capture (${mode.toUpperCase()})`, 56, 220)
-  ctx.font = '18px monospace'
-  ctx.fillText(`Step: ${props.stepId}`, 56, 265)
-  const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), 'image/jpeg', 0.88))
-  await uploadCheckedFile(new File([blob], `sim_${mode}.jpg`, { type: 'image/jpeg' }), mode)
+  const { file, dataUrl } = await compressCanvasToJpegFile(canvas, 'capture.jpg')
+  clearStaged()
+  stagedFile.value = file
+  stagedPreviewUrl.value = dataUrl
 }
 
 watch(
@@ -319,10 +719,31 @@ watch(
   (val) => {
     guardWarning.value = ''
     uploadError.value = ''
-    if (val) tryStartCamera()
-    else stopCamera()
+    if (val) {
+      sessionGen++
+      clearStaged()
+      const eligibleSkus = new Set(spareOptions.value.map((o) => o.sku).filter(Boolean))
+      if (props.spareSkuHint === null) {
+        selectedSpareSku.value = ''
+      } else if (props.spareSkuHint && eligibleSkus.has(props.spareSkuHint)) {
+        selectedSpareSku.value = props.spareSkuHint
+      } else {
+        selectedSpareSku.value = spareOptions.value.find((o) => o.sku)?.sku || ''
+      }
+      noteText.value = ''
+      if (!isSpareApplyMode.value) {
+        tryStartCamera()
+      }
+    } else {
+      stopCamera()
+      clearStaged()
+    }
   },
 )
 
-onBeforeUnmount(() => stopCamera())
+onBeforeUnmount(() => {
+  isMounted = false
+  stopCamera()
+  clearStaged()
+})
 </script>

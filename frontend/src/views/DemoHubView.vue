@@ -1,113 +1,149 @@
 <template>
-  <div class="p-4 space-y-5 pb-12">
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-2">
-      <div class="inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+  <div class="flex-1 flex flex-col pb-10">
+    <!-- 1. Minimalist Platform Brand Declaration Header -->
+    <section class="bg-white px-4 py-5 border-b border-black/[0.06] space-y-2">
+      <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[#F5F6F8] text-[#2563EB] text-[10.5px] font-mono font-semibold">
         <QrCode class="w-3.5 h-3.5" />
-        <span>V5.2 LIVE DEMO HUB</span>
+        <span>AKKK · HARDWARE SUPPORT OS</span>
       </div>
-      <h2 class="text-base font-bold text-zinc-900">实机交互体验与管理后台入口</h2>
-      <p class="text-xs text-zinc-500 leading-relaxed">
-        C端扫码页面已剥离所有开发演示栏，纯享工业级硬件售后体验。可由此进入各真机样板、打印贴纸或 PC 商家工作台。
+      <h2 class="text-[19px] font-bold tracking-[-0.02em] text-[#111827] leading-snug m-0">
+        贴在机身上的 AI 安装与排障助手
+      </h2>
+      <p class="text-[12px] text-[#6B7280] leading-relaxed m-0">
+        1 机 1 码永久平面贴纸 · 分步安装与接缝自检 · 缺件 4 位口令直补，帮助制造品牌拦截不必要退货。
       </p>
-    </div>
+    </section>
 
-    <!-- Dynamic Product Sample Catalog from SQLite/PG -->
-    <div class="space-y-2.5">
-      <div class="flex items-center justify-between px-1">
-        <span class="text-xs font-semibold text-zinc-600 uppercase tracking-wider">可用真机扫码样板</span>
-        <span class="text-[11px] font-mono text-zinc-400">{{ items.length }} SKUs</span>
-      </div>
+    <div class="px-4 pt-4 space-y-5 flex-1">
+      <!-- 2. Live Product Sample Showcase -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-[12px] font-semibold text-[#6B7280] m-0">行业实机样板中心</h3>
+          <span class="text-[11px] font-mono text-[#9CA3AF] tabular-nums">{{ items.length }} 款样板</span>
+        </div>
 
-      <div v-if="loading" class="space-y-2.5">
-        <div class="h-24 rounded-2xl bg-stone-200 animate-pulse" />
-        <div class="h-24 rounded-2xl bg-stone-200 animate-pulse" />
-      </div>
+        <div v-if="loading" class="space-y-2.5">
+          <div class="h-32 rounded-[14px] bg-white border border-black/[0.06] animate-pulse" />
+          <div class="h-32 rounded-[14px] bg-white border border-black/[0.06] animate-pulse" />
+        </div>
 
-      <div
-        v-for="item in items"
-        :key="item.short_code"
-        class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3 hover:border-zinc-400 transition"
-      >
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-zinc-900 text-white">
-                {{ item.model_code }}
-              </span>
-              <span
-                class="text-[10px] font-semibold px-1.5 py-0.5 rounded border"
-                :class="item.compliance_profile === 'AMAZON_PURE_SUPPORT' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200'"
-              >
-                {{ item.compliance_profile === 'AMAZON_PURE_SUPPORT' ? 'Amazon 合规隔离' : '国内直连核销' }}
-              </span>
+        <div v-else-if="loadError" class="ak-grouped-list p-5 text-center space-y-2.5">
+          <div class="text-xs text-[#6B7280]">{{ loadError }}</div>
+          <button
+            type="button"
+            class="px-4 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-semibold cursor-pointer"
+            @click="fetchCatalog"
+          >
+            重新加载样板
+          </button>
+        </div>
+
+        <div v-else class="space-y-3">
+          <article
+            v-for="item in items"
+            :key="item.id"
+            class="ak-grouped-list p-4 space-y-3.5"
+          >
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="font-mono text-[11px] font-bold px-2 py-0.5 rounded-[6px] bg-[#111827] text-white shrink-0">
+                    {{ item.code }}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-[6px] bg-[#F5F6F8] text-[#6B7280] text-[10.5px] font-medium truncate">
+                    {{ inferCategoryLabel(item) }}
+                  </span>
+                </div>
+
+                <span
+                  class="shrink-0 text-[10.5px] font-semibold px-2 py-0.5 rounded-[6px]"
+                  :class="
+                    item.compliance_profile === 'AMAZON_PURE_SUPPORT'
+                      ? 'bg-[#F3F4F6] text-[#111827]'
+                      : 'bg-blue-50 text-[#2563EB]'
+                  "
+                >
+                  {{ item.compliance_profile === 'AMAZON_PURE_SUPPORT' ? '亚马逊纯净隔离' : '国内直连核销' }}
+                </span>
+              </div>
+
+              <h4 class="text-[15px] font-bold text-[#111827] leading-snug m-0 pt-0.5">
+                {{ item.name_i18n.zh || item.name_i18n.en }}
+              </h4>
+
+              <div class="flex items-center justify-between gap-2 text-[11.5px] text-[#6B7280]">
+                <span class="truncate">{{ item.merchant_name }}</span>
+                <span class="shrink-0 font-mono text-[#111827] font-semibold tabular-nums">
+                  单台止损 {{ currencySymbol(item.currency) }}{{ item.unit_save_cost }}
+                </span>
+              </div>
             </div>
-            <h3 class="text-sm font-bold text-zinc-900 mt-1.5 truncate">
-              {{ item.name_i18n.zh || item.name_i18n.en }}
-            </h3>
-            <p class="text-[11px] text-zinc-500">
-              {{ item.brand_name_i18n.zh || item.brand_name_i18n.en }} · 单台退货损失基准 {{ item.currency }} {{ item.unit_return_loss }}
-            </p>
+
+            <!-- Three Direct Entries -->
+            <div class="space-y-2 pt-1 border-t border-[#F1F3F5]">
+              <button
+                type="button"
+                class="w-full h-11 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.99] transition cursor-pointer"
+                @click="router.push(`/s/${item.id}`)"
+              >
+                <Smartphone class="w-3.5 h-3.5" />
+                <span>真实扫码体验</span>
+                <ArrowRight class="w-3.5 h-3.5" />
+              </button>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  class="h-9.5 rounded-[10px] border border-black/[0.08] bg-white hover:bg-[#F5F6F8] text-[#111827] text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  @click="router.push({ path: `/s/${item.id}`, query: demoExperienceQuery })"
+                >
+                  <Eye class="w-3.5 h-3.5 text-[#2563EB]" />
+                  <span>预览模式</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="h-9.5 rounded-[10px] border border-black/[0.08] bg-[#F5F6F8] hover:bg-black/[0.06] text-[#111827] text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  @click="openSticker(item)"
+                >
+                  <Printer class="w-3.5 h-3.5 text-[#6B7280]" />
+                  <span>印刷贴纸预览</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. Restrained Merchant Workbench Portal (Non-Prod Demo Notice) -->
+      <section class="space-y-1.5">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-[12px] font-semibold text-[#6B7280] m-0">商家端核销与省钱账本</h3>
+          <span class="text-[10.5px] text-[#9CA3AF]">非生产演示环境</span>
+        </div>
+
+        <div class="ak-grouped-list overflow-hidden divide-y divide-[#F1F3F5]">
+          <a
+            :href="adminPortalUrl"
+            target="_blank"
+            rel="noopener"
+            class="px-3.5 py-3 flex items-center justify-between gap-3 hover:bg-[#F9FAFB] transition"
+          >
+            <div class="min-w-0">
+              <div class="text-[13px] font-semibold text-[#111827]">打开 PC 商家工作台</div>
+              <div class="text-[11px] text-[#6B7280] mt-0.5 truncate">
+                10 秒输 4 位口令核销 · 真实财务三栏净省账本 · 贴纸部署
+              </div>
+            </div>
+            <ExternalLink class="w-4 h-4 text-[#2563EB] shrink-0" />
+          </a>
+
+          <div class="px-3.5 py-2.5 bg-[#F9FAFB]/70 text-[11px] text-[#6B7280] leading-relaxed">
+            <span class="font-medium text-[#111827]">体验账号（密码 akkk2026）：</span>
+            <span class="font-mono">purespring_boss / purespring_cs · nordheat_boss</span>
           </div>
         </div>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="flex-1 h-10 rounded-xl bg-zinc-900 text-white text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-zinc-800"
-            @click="router.push(`/s/${item.short_code}?demo=1`)"
-          >
-            <Smartphone class="w-3.5 h-3.5" />
-            <span>演示体验（含模拟核验）</span>
-            <ArrowRight class="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            class="h-10 px-3 rounded-xl border border-stone-300 bg-white text-zinc-700 text-xs font-semibold hover:bg-stone-50"
-            @click="router.push(`/s/${item.short_code}`)"
-          >
-            真实买家视角
-          </button>
-
-          <button
-            type="button"
-            class="h-10 px-3 rounded-xl border border-stone-300 bg-stone-50 text-zinc-700 text-xs font-semibold flex items-center gap-1 hover:bg-stone-100"
-            @click="openSticker(item)"
-          >
-            <Printer class="w-3.5 h-3.5" />
-            <span>SVG 贴纸</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Merchant & SuperAdmin Portals -->
-    <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-3">
-      <div class="text-xs font-semibold text-zinc-600 uppercase tracking-wider">B端工作台与超管运维</div>
-
-      <a
-        href="http://localhost:5174"
-        target="_blank"
-        class="w-full p-3.5 rounded-xl bg-blue-600 text-white flex items-center justify-between gap-2 hover:bg-blue-700 transition"
-      >
-        <div>
-          <div class="text-sm font-bold">商家 PC 核销与省钱账本后台 (Naive UI)</div>
-          <div class="text-[11px] text-blue-100 mt-0.5">演示账号：demo_cn / demo_global · 密码 akkk2026</div>
-        </div>
-        <ExternalLink class="w-4 h-4 shrink-0" />
-      </a>
-
-      <a
-        href="http://127.0.0.1:8000/sys-admin"
-        target="_blank"
-        class="w-full p-3 rounded-xl border border-stone-200 bg-stone-50 text-zinc-800 flex items-center justify-between gap-2 hover:bg-stone-100 transition"
-      >
-        <div>
-          <div class="text-xs font-bold">SQLAdmin 开源运维超管台 (7张数据表)</div>
-          <div class="text-[11px] text-zinc-500 mt-0.5">superadmin / akkk-admin-2026</div>
-        </div>
-        <ExternalLink class="w-4 h-4 text-zinc-400 shrink-0" />
-      </a>
+      </section>
     </div>
 
     <StickerPreviewModal
@@ -119,30 +155,61 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, ExternalLink, Printer, QrCode, Smartphone } from 'lucide-vue-next'
-import { onMounted, reactive, ref } from 'vue'
+import { ArrowRight, ExternalLink, Eye, Printer, QrCode, Smartphone } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import StickerPreviewModal from '../components/StickerPreviewModal.vue'
-import type { DemoCatalogItem } from '../types/guide'
-import { apiFetchDemoCatalog } from '../utils/api'
+import type { H5CatalogItem } from '../types/guide'
+import { apiFetchH5Catalog } from '../utils/api'
 
 const router = useRouter()
-const items = ref<DemoCatalogItem[]>([])
+const demoExperienceQuery = { demo: '1', preview: '1' }
+const items = ref<H5CatalogItem[]>([])
 const loading = ref(true)
+const loadError = ref('')
 const showStickerModal = ref(false)
 const stickerTarget = reactive({ code: '', compliance: 'STANDARD_DIRECT' })
 
-function openSticker(item: DemoCatalogItem) {
-  stickerTarget.code = item.short_code
+const adminPortalUrl = computed(() => {
+  const configured = String(import.meta.env.VITE_ADMIN_BASE_URL || '').trim()
+  if (configured) return configured
+  if (typeof window !== 'undefined' && ['5173', '4173'].includes(window.location.port)) {
+    return `${window.location.protocol}//${window.location.hostname}:5174`
+  }
+  return '/admin'
+})
+
+function inferCategoryLabel(item: H5CatalogItem): string {
+  const txt = `${item.code} ${item.name_i18n.zh || ''} ${item.name_i18n.en || ''}`.toLowerCase()
+  if (txt.includes('ro') || txt.includes('净水') || txt.includes('purifier')) return '厨下净水'
+  if (txt.includes('heater') || txt.includes('暖风') || txt.includes('5kw')) return '驻车柴暖'
+  if (txt.includes('coffee') || txt.includes('咖啡') || txt.includes('espresso')) return '商用咖啡'
+  return '机电设备'
+}
+
+function currencySymbol(currency: string): string {
+  if (currency === 'USD') return '$'
+  if (currency === 'EUR') return '€'
+  return '¥'
+}
+
+function openSticker(item: H5CatalogItem) {
+  stickerTarget.code = item.id
   stickerTarget.compliance = item.compliance_profile
   showStickerModal.value = true
 }
 
-onMounted(async () => {
+async function fetchCatalog() {
+  loading.value = true
+  loadError.value = ''
   try {
-    items.value = await apiFetchDemoCatalog()
+    items.value = await apiFetchH5Catalog()
+  } catch {
+    loadError.value = '样板目录加载失败，请检查后端服务是否正常运行'
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(fetchCatalog)
 </script>

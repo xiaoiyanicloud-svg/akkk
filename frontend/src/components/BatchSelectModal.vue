@@ -4,107 +4,182 @@
     teleport="body"
     round
     position="bottom"
-    class="max-w-[430px] mx-auto"
+    class="max-w-[430px] mx-auto rounded-t-2xl!"
+    :overlay-style="{ background: 'rgba(17, 24, 39, 0.45)' }"
     @update:show="$emit('update:show', $event)"
   >
-    <div class="p-4 pb-7 bg-white">
-      <div class="flex items-start justify-between gap-3 mb-4">
-        <div>
-          <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
-            {{ store.lang === 'zh' ? '防装错核对' : store.lang === 'de' ? 'BAUREIHEN-WAHL' : 'CONNECTOR MATCH' }}
-          </span>
-          <h3 class="text-base font-bold text-slate-900 mt-1">
+    <div class="p-4 pb-[calc(20px+env(safe-area-inset-bottom))] bg-white space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="text-[15px] font-bold text-[#111827] m-0">
             {{
               store.lang === 'zh'
-                ? '对照您手头机器的接口外观'
+                ? '切换接口款式（多批次对照）'
                 : store.lang === 'de'
-                  ? 'Wählen Sie Ihre Anschluss-Version'
-                  : 'Match Your Connector Version'
+                  ? 'Anschluss-Version wählen'
+                  : 'Switch Connector Version'
             }}
           </h3>
-          <p class="text-xs text-slate-500 mt-0.5">
+          <p class="text-xs text-[#6B7280] mt-0.5 mb-0 leading-relaxed">
             {{
               store.lang === 'zh'
-                ? '不同生产批次锁紧方式不同，点选一致的图示自动切换对应步骤'
+                ? '不同生产批次接头外观不同，点击缩略图可看高清特写，选定一致款即可切换对应步骤'
                 : store.lang === 'de'
-                  ? 'Passendes Bild antippen, um die exakte Anleitung zu laden'
-                  : 'Tap the matching connector below to load the exact steps'
+                  ? 'Bild zum Vergrößern antippen und passende Ausführung wählen'
+                  : 'Tap thumbnail to zoom in, then select your matching connector'
             }}
           </p>
         </div>
         <button
           type="button"
           aria-label="Close"
-          class="text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl w-8 h-8 flex items-center justify-center shrink-0"
+          class="w-8 h-8 rounded-full bg-[#F5F6F8] text-[#6B7280] hover:text-[#111827] flex items-center justify-center shrink-0 transition cursor-pointer"
           @click="$emit('update:show', false)"
         >
           <X class="w-4 h-4" />
         </button>
       </div>
 
-      <div class="grid grid-cols-1 gap-2.5">
-        <button
+      <div class="ak-grouped-list overflow-hidden divide-y divide-[#F1F3F5]">
+        <div
           v-for="b in store.product?.batches || []"
           :key="b.guide_id"
-          type="button"
-          class="flex items-center gap-3.5 p-3 rounded-2xl border text-left transition"
+          role="button"
+          tabindex="0"
+          class="w-full flex items-center gap-3 p-3 text-left transition cursor-pointer"
           :class="
             b.guide_id === store.activeGuideId
-              ? 'border-slate-900 bg-slate-50/90 ring-1 ring-slate-900 shadow-xs'
-              : 'border-slate-200 bg-white hover:border-slate-300'
+              ? 'bg-[#F5F6F8]'
+              : 'bg-white hover:bg-[#F9FAFB]'
           "
           @click="choose(b.guide_id)"
+          @keyup.enter="choose(b.guide_id)"
         >
-          <HardwarePartVisual
-            mode="batch"
-            :short-code="store.product?.short_code || ''"
-            :img-url="b.batch_thumb_url"
-            class="w-24 h-16 rounded-xl border border-slate-200 shrink-0"
-          />
-          <div class="flex-1 min-w-0">
-            <div class="inline-flex items-center gap-1.5">
-              <span class="text-[10px] font-mono font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
+          <!-- Enlarged Thumbnail + Click to Open HD Close-Up -->
+          <div
+            class="relative w-26 h-18 rounded-[10px] border border-black/[0.08] shrink-0 overflow-hidden bg-[#F8F9FA]"
+            @click.stop="previewBatch = b"
+          >
+            <HardwarePartVisual
+              mode="batch"
+              :short-code="store.product?.short_code || ''"
+              :img-url="b.batch_thumb_url"
+              class="w-full h-full"
+            />
+            <span
+              class="absolute bottom-1 right-1 w-5 h-5 rounded-full bg-white/92 border border-black/[0.08] text-[#111827] flex items-center justify-center"
+            >
+              <ZoomIn class="w-3 h-3" />
+            </span>
+          </div>
+
+          <div class="flex-1 min-w-0 space-y-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-mono text-[#6B7280]">
                 {{ b.batch_code }}
               </span>
               <span
                 v-if="b.guide_id === store.activeGuideId"
-                class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded"
+                class="px-1.5 py-0.5 rounded-[5px] bg-[#2563EB]/10 text-[#2563EB] text-[10px] font-semibold leading-none"
               >
-                {{ store.lang === 'zh' ? '当前已选' : 'ACTIVE' }}
+                {{ store.lang === 'zh' ? '当前使用中' : store.lang === 'de' ? 'Aktiv' : 'Current' }}
               </span>
             </div>
-            <div class="font-bold text-sm text-slate-900 leading-snug mt-1">
+            <div class="font-bold text-[13px] text-[#111827] leading-snug">
               {{ store.tText(b.batch_label_i18n) }}
             </div>
           </div>
+
           <span
-            class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border transition"
+            class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 border transition"
             :class="
               b.guide_id === store.activeGuideId
-                ? 'bg-slate-900 border-slate-900 text-white'
-                : 'border-slate-300 bg-white'
+                ? 'bg-[#111827] border-[#111827] text-white'
+                : 'border-[#D1D5DB] bg-white'
             "
           >
-            <Check v-if="b.guide_id === store.activeGuideId" class="w-3.5 h-3.5 stroke-[2.5]" />
+            <Check v-if="b.guide_id === store.activeGuideId" class="w-3 h-3 stroke-[2.5]" />
           </span>
+        </div>
+      </div>
+    </div>
+  </van-popup>
+
+  <!-- HD Connector Close-Up Popup -->
+  <van-popup
+    :show="Boolean(previewBatch)"
+    teleport="body"
+    position="center"
+    round
+    class="w-[92vw] max-w-[390px] rounded-[18px]! overflow-hidden bg-white"
+    :overlay-style="{ background: 'rgba(17, 24, 39, 0.56)' }"
+    @update:show="(v: boolean) => { if (!v) previewBatch = null }"
+  >
+    <div v-if="previewBatch" class="p-4 bg-white space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="text-[11px] font-mono text-[#6B7280]">{{ previewBatch.batch_code }}</div>
+          <h3 class="text-[15px] font-bold text-[#111827] mt-0.5 mb-0">
+            {{ store.tText(previewBatch.batch_label_i18n) }}
+          </h3>
+        </div>
+        <button
+          type="button"
+          aria-label="Close close-up"
+          class="w-7 h-7 rounded-full bg-[#F5F6F8] text-[#6B7280] hover:text-[#111827] flex items-center justify-center shrink-0 cursor-pointer"
+          @click="previewBatch = null"
+        >
+          <X class="w-4 h-4" />
         </button>
       </div>
+
+      <div class="w-full h-52 rounded-[14px] overflow-hidden border border-black/[0.08] bg-[#F5F6F8]">
+        <HardwarePartVisual
+          mode="batch"
+          :short-code="store.product?.short_code || ''"
+          :img-url="previewBatch.batch_thumb_url"
+          class="w-full h-full"
+        />
+      </div>
+
+      <button
+        type="button"
+        class="w-full h-11 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition"
+        @click="chooseFromPreview(previewBatch.guide_id)"
+      >
+        <Check class="w-4 h-4" />
+        <span>
+          {{
+            previewBatch.guide_id === store.activeGuideId
+              ? (store.lang === 'zh' ? '当前已选用此款式' : store.lang === 'de' ? 'Aktuell ausgewählt' : 'Currently Selected')
+              : (store.lang === 'zh' ? '确认使用此接口款式' : store.lang === 'de' ? 'Diese Version wählen' : 'Use This Connector Version')
+          }}
+        </span>
+      </button>
     </div>
   </van-popup>
 </template>
 
 <script setup lang="ts">
-import { Check, X } from 'lucide-vue-next'
+import { Check, X, ZoomIn } from 'lucide-vue-next'
+import { ref } from 'vue'
 import { useGuideStore } from '../stores/useGuideStore'
+import type { BatchSummary } from '../types/guide'
 import HardwarePartVisual from './HardwarePartVisual.vue'
 
 defineProps<{ show: boolean }>()
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void }>()
 
 const store = useGuideStore()
+const previewBatch = ref<BatchSummary | null>(null)
 
 function choose(guideId: string) {
   store.selectBatch(guideId)
   emit('update:show', false)
+}
+
+function chooseFromPreview(guideId: string) {
+  previewBatch.value = null
+  choose(guideId)
 }
 </script>

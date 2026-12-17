@@ -1,307 +1,192 @@
 <template>
-  <div v-if="store.product && store.activeBatch" class="p-3.5 space-y-3 flex-1 flex flex-col">
-    <!-- 1. Official Product Visual & Anti-Return Reassurance Hero Card -->
-    <section class="ak-card rounded-2xl overflow-hidden">
-      <!-- Top Trust Promise Strip -->
-      <div class="bg-emerald-50/90 border-b border-emerald-200/70 px-3.5 py-2 flex items-center gap-2">
-        <ShieldCheck class="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-        <span class="text-[11px] font-semibold text-emerald-950 leading-tight">
-          {{ t('landing.heroPromise') }}
-        </span>
-      </div>
-
-      <!-- Product Visual + Active Connector Version Row -->
-      <div class="p-3.5 flex items-center gap-3.5">
+  <div v-if="store.product && store.activeBatch" class="flex-1 flex flex-col">
+    <!-- Layer 1: Edge-to-Edge Device Identity Hero Surface (Directly under Top Bar, No Outer Card) -->
+    <section class="bg-white px-4 pt-4 pb-4 border-b border-black/[0.06]">
+      <div class="flex items-center gap-3.5">
         <HardwarePartVisual
           mode="hero"
           :short-code="store.product.short_code"
           :img-url="store.activeBatch.batch_thumb_url"
-          class="w-24 h-20 rounded-xl border border-slate-200/80 shrink-0"
+          class="w-[52px] h-[52px] rounded-[12px] border border-black/[0.06] bg-[#F8F9FA] shrink-0"
         />
 
-        <div class="flex-1 min-w-0 space-y-2">
-          <div class="space-y-0.5">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-bold uppercase tracking-wide text-blue-700 bg-blue-50 border border-blue-200/70 px-1.5 py-0.5 rounded">
-                {{ t('landing.heroBadge') }}
-              </span>
-            </div>
-            <div class="text-xs font-semibold text-slate-700 truncate pt-0.5">
-              {{ store.tText(store.activeBatch.batch_label_i18n) }}
-            </div>
-          </div>
+        <div class="flex-1 min-w-0">
+          <h2 class="text-[16px] font-bold tracking-[-0.015em] text-[#111827] leading-snug truncate m-0">
+            {{ store.tText(store.product.product_name) }}
+          </h2>
+          <p class="text-[12px] text-[#6B7280] mt-0.5 leading-snug truncate m-0">
+            {{ subtitleText }}
+          </p>
 
-          <!-- Inline Batch Switcher Trigger when multiple connector batches exist -->
           <button
             v-if="store.product.batches.length > 1"
             type="button"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-[11px] font-semibold text-slate-800 transition"
+            class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-medium text-[#2563EB] active:opacity-70 transition max-w-full"
             @click="showBatchModal = true"
           >
-            <Layers class="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span>{{ t('landing.batchBtn') }} ({{ store.product.batches.length }})</span>
+            <span class="truncate">{{ t('landing.batchShortBtn') }} · {{ store.activeBatch.batch_code }}</span>
+            <ChevronDown class="w-3 h-3 shrink-0" />
           </button>
-
-          <div v-else class="flex flex-wrap gap-1.5 text-[10px] font-medium text-slate-500">
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80">
-              {{ store.lang === 'zh' ? '10秒分步图解' : store.lang === 'de' ? 'Schritt-Skizzen' : 'Visual Steps' }}
-            </span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200/80">
-              {{ store.lang === 'zh' ? '拍照防漏自检' : store.lang === 'de' ? 'Foto-Prüfung' : 'Photo Fit Check' }}
-            </span>
-          </div>
         </div>
       </div>
     </section>
 
-    <!-- Continuity Alerts: Saved 4-Char Dispatch Code or 7-Day Step Bookmark -->
-    <div
-      v-if="store.currentVoucher"
-      class="bg-blue-600 text-white rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2.5 shadow-xs"
-    >
-      <div class="flex items-center gap-2 min-w-0">
-        <Ticket class="w-4 h-4 text-amber-300 shrink-0" />
-        <div class="min-w-0">
-          <div class="text-[11px] text-blue-100 leading-tight">
-            {{
-              store.lang === 'zh'
-                ? '已生成免费补发核销口令'
-                : store.lang === 'de'
-                  ? 'Gespeicherter Service-Code'
-                  : 'Active Part Support Code'
-            }}
-          </div>
-          <div class="text-sm font-mono font-black tracking-widest">{{ store.currentVoucher.voucher_no }}</div>
-        </div>
-      </div>
-      <button
-        type="button"
-        class="shrink-0 px-3 py-1.5 rounded-xl bg-white text-blue-700 text-xs font-bold shadow-xs"
-        @click="pushSub('/voucher')"
-      >
-        {{ store.lang === 'zh' ? '复制发客服' : store.lang === 'de' ? 'Öffnen' : 'Open Code' }}
-      </button>
-    </div>
-
-    <div
-      v-if="store.savedProgress"
-      class="bg-amber-50 border border-amber-300/80 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2"
-    >
-      <div class="flex items-center gap-2 text-xs font-bold text-amber-950 min-w-0">
-        <Clock class="w-4 h-4 text-amber-600 shrink-0" />
-        <span class="truncate">{{ t('landing.resumeTitle', { step: store.savedProgress.stepNum }) }}</span>
-      </div>
-      <button
-        type="button"
-        class="shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold flex items-center gap-1"
-        @click="resumeSaved"
-      >
-        <span>{{ t('landing.resumeBtn') }}</span>
-        <ArrowRight class="w-3.5 h-3.5" />
-      </button>
-    </div>
-
-    <!-- Degraded Mode Transparent Notice -->
+    <!-- Degraded Mode Notice (Subtle Hairline Strip) -->
     <div
       v-if="store.product.mode !== 'FULL_AI'"
-      class="bg-slate-200/70 border border-slate-300/70 rounded-xl px-3 py-2 text-[11px] text-slate-600 flex items-center justify-between gap-2"
+      class="px-4 py-2 bg-[#F9FAFB] border-b border-black/[0.05] text-[11px] text-[#6B7280]"
     >
-      <span>
-        {{
-          store.product.mode === 'EXPIRED_BASIC_TEXT'
-            ? (store.lang === 'zh' ? '基础图文保障模式（核心装机与故障卡永久可读）' : 'Basic Manual Guarantee Mode')
-            : (store.lang === 'zh' ? '官方人工优先核验模式已就绪' : 'Priority Manual Review Mode')
-        }}
-      </span>
+      {{
+        store.product.mode === 'EXPIRED_BASIC_TEXT'
+          ? (store.lang === 'zh' ? '基础图文保障模式（核心装机与故障卡永久可读）' : 'Basic Manual Guarantee Mode')
+          : (store.lang === 'zh' ? '官方人工优先核验模式已就绪' : 'Priority Manual Review Mode')
+      }}
     </div>
 
-    <!-- 2. PRIMARY CONVERSION TRACK A: First-Time Setup Wizard -->
-    <button
-      type="button"
-      class="w-full rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-left p-4 space-y-3 shadow-md active:scale-[0.99] transition"
-      @click="openScene('unboxing')"
-    >
-      <div class="flex items-start justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0">
-            <Wrench class="w-5 h-5 text-amber-400" />
-          </div>
-          <div class="min-w-0">
-            <div class="text-[16px] font-bold tracking-tight text-white">{{ t('landing.sceneInstall') }}</div>
-            <div class="text-[11px] font-mono text-amber-300 mt-0.5">
-              {{ t('landing.metaInfo', { count: installCount, mins: Math.max(2, installCount + 1) }) }}
+    <!-- Layer 2: Sole High-Contrast Dark Primary Action Focal Card (#111827) -->
+    <div class="px-4 pt-4">
+      <button
+        type="button"
+        class="w-full text-left rounded-[14px] bg-[#111827] hover:bg-[#1a2234] active:scale-[0.985] text-white px-4 py-4 flex items-center justify-between gap-3 transition cursor-pointer"
+        @click="handleInstallCta"
+      >
+        <div class="min-w-0 flex-1">
+          <template v-if="matchingSavedProgress">
+            <div class="text-[11px] text-white/65 font-mono truncate">
+              {{ t('landing.sceneInstallShort') }} · {{ t('landing.metaInfo', { count: installCount, mins: installMins }) }}
             </div>
-          </div>
+            <div class="mt-1 text-[16px] font-bold tracking-[-0.015em] text-white leading-snug">
+              {{ t('landing.continueStep', { step: matchingSavedProgress.stepNum }) }}
+            </div>
+          </template>
+          <template v-else>
+            <div class="text-[11px] text-white/65 font-mono">
+              {{ t('landing.metaInfo', { count: installCount, mins: installMins }) }}
+            </div>
+            <div class="mt-1 text-[16px] font-bold tracking-[-0.015em] text-white leading-snug">
+              {{ t('landing.sceneInstallShort') }}
+            </div>
+            <div class="mt-0.5 text-[12px] text-white/75">
+              {{ t('landing.startInstall', { mins: installMins }) }}
+            </div>
+          </template>
         </div>
-        <span class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-extrabold shadow-xs">
-          <span>{{ store.lang === 'zh' ? '去安装' : store.lang === 'de' ? 'Start' : 'Start' }}</span>
-          <ArrowRight class="w-3.5 h-3.5 stroke-[2.5]" />
+
+        <span class="w-8 h-8 rounded-full bg-white/12 flex items-center justify-center shrink-0">
+          <ArrowRight class="w-4 h-4 text-white stroke-[2.25]" />
         </span>
-      </div>
+      </button>
+    </div>
 
-      <!-- 3-Stage Visual Momentum Preview -->
-      <div class="grid grid-cols-3 gap-1.5 pt-0.5 text-[11px] text-slate-300">
-        <div class="bg-white/8 rounded-lg px-2 py-1.5 truncate">
-          <span class="text-amber-400 font-mono font-bold mr-1">01</span>
-          <span>{{ store.lang === 'zh' ? '核对配件' : store.lang === 'de' ? 'Teile' : 'Parts Fit' }}</span>
-        </div>
-        <div class="bg-white/8 rounded-lg px-2 py-1.5 truncate">
-          <span class="text-amber-400 font-mono font-bold mr-1">02</span>
-          <span>{{ store.lang === 'zh' ? '图解带练' : store.lang === 'de' ? 'Schritte' : 'Step Guide' }}</span>
-        </div>
-        <div class="bg-white/8 rounded-lg px-2 py-1.5 truncate">
-          <span class="text-amber-400 font-mono font-bold mr-1">03</span>
-          <span>{{ store.lang === 'zh' ? '拍照验漏' : store.lang === 'de' ? 'Foto-Check' : 'Fit Check' }}</span>
-        </div>
-      </div>
-    </button>
+    <!-- Layer 3: Common Errors & Quick Troubleshooting (Grouped List Layer, No Outer White Card) -->
+    <section class="px-4 pt-5 pb-3 space-y-2.5 flex-1">
+      <h3 class="px-1 text-[12px] font-semibold text-[#6B7280] tracking-wide m-0">
+        {{ t('landing.faultQuickTitle') }}
+      </h3>
 
-    <!-- 3. PRIMARY CONVERSION TRACK B: Zero-Typing Symptom & Error-Code Fast Rescue Hub -->
-    <section class="ak-card rounded-2xl p-3.5 space-y-3">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <h2 class="text-sm font-bold text-slate-900">{{ t('landing.rescueTitle') }}</h2>
-          </div>
-          <p class="text-[11px] text-slate-500 mt-0.5 leading-snug">{{ t('landing.rescueSub') }}</p>
-        </div>
-        <button
-          type="button"
-          class="shrink-0 text-[11px] font-semibold text-blue-700 hover:text-blue-800 flex items-center gap-0.5 pt-0.5"
-          @click="openScene('faults')"
-        >
-          <span>{{ t('landing.viewAllFaults') }}</span>
-          <ChevronRight class="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      <!-- Compact Instant Error / Keyword Filter -->
+      <!-- Standalone Pure-White Pill Search Bar directly on canvas -->
       <div class="relative">
-        <Search class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+        <Search class="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           v-model="searchQuery"
           type="text"
-          :placeholder="t('landing.searchPlaceholder')"
-          class="w-full pl-8.5 pr-7 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-slate-900 transition"
+          :placeholder="dynamicSearchPlaceholder"
+          class="w-full h-10 pl-10 pr-8 rounded-full bg-white border border-black/[0.07] text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#111827]/40 transition"
         />
         <button
           v-if="searchQuery"
           type="button"
-          class="absolute right-2.5 top-2 text-slate-400 hover:text-slate-700 text-xs font-bold"
+          aria-label="Clear search"
+          class="absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF] hover:text-[#111827] text-sm font-bold leading-none"
           @click="searchQuery = ''"
         >
           ×
         </button>
       </div>
 
-      <!-- 1-Tap Direct Hardware Symptom Cards (Eliminates Guesswork & Typing!) -->
-      <div class="space-y-2">
+      <!-- iOS Inset Grouped List (Refined LED dot + Light Monospace Error Code) -->
+      <div
+        v-if="visibleFaults.length"
+        class="ak-grouped-list overflow-hidden divide-y divide-[#F1F3F5]"
+      >
         <button
           v-for="fc in visibleFaults"
           :key="fc.fault_id"
           type="button"
-          class="w-full p-2.5 rounded-xl border border-slate-200/90 bg-slate-50/60 hover:bg-white hover:border-slate-400 active:scale-[0.99] transition text-left flex items-center gap-2.5"
+          class="w-full px-3.5 py-3 text-left flex items-center gap-3 active:bg-[#F5F6F8] transition cursor-pointer"
           @click="goFault(fc.fault_id)"
         >
-          <div class="w-14 h-11 rounded-lg bg-slate-900 flex flex-col items-center justify-center shrink-0 border border-slate-800">
-            <span class="w-2.5 h-2.5 rounded-full" :class="ledClass(fc.led_anim_type)" />
-            <span class="text-[10px] font-mono font-bold text-slate-200 mt-1 leading-none">{{ fc.error_code }}</span>
+          <div class="w-[56px] shrink-0 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0" :class="ledClass(fc.led_anim_type)" />
+            <span class="text-[11.5px] font-mono font-semibold text-[#374151] tracking-tight truncate">
+              {{ fc.error_code }}
+            </span>
           </div>
-          <div class="flex-1 min-w-0">
-            <div class="text-xs font-bold text-slate-900 truncate">{{ store.tText(fc.symptom_title) }}</div>
-            <div class="text-[11px] text-slate-500 truncate mt-0.5">{{ store.tText(fc.symptom_desc) }}</div>
-          </div>
-          <span class="shrink-0 text-[11px] font-semibold text-blue-700 bg-blue-50 border border-blue-200/70 px-2 py-1 rounded-lg">
-            {{ store.lang === 'zh' ? '秒查' : store.lang === 'de' ? 'Lösen' : 'Fix' }}
-          </span>
-        </button>
 
-        <div
-          v-if="searchQuery.trim() && !visibleFaults.length"
-          class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2"
-        >
-          <div class="text-xs text-slate-600">
-            {{ store.lang === 'zh' ? '未匹配到该报错码，可直接拍照生成售后诊断凭证' : 'No matching code — snap a photo for direct support' }}
+          <div class="flex-1 min-w-0">
+            <div class="text-[13.5px] font-semibold text-[#111827] leading-snug truncate">
+              {{ store.tText(fc.symptom_title) }}
+            </div>
+            <div class="text-[11.5px] text-[#6B7280] truncate mt-0.5">
+              {{ store.tText(fc.symptom_desc) }}
+            </div>
           </div>
+
+          <ChevronRight class="w-4 h-4 text-[#C4C9D2] shrink-0" />
+        </button>
+      </div>
+
+      <!-- Unmatched Query -> Redirect to Tab 2 AI Assistant / Tab 3 Parts -->
+      <div
+        v-else-if="searchQuery.trim()"
+        class="ak-grouped-list p-4 text-center space-y-2.5"
+      >
+        <div class="text-xs text-[#6B7280]">
+          {{ store.lang === 'zh' ? '未匹配到该报错码，可去 AI 助手提问或前往补件拍照' : 'No matching code — ask AI Assistant or claim a spare part' }}
+        </div>
+        <div class="flex justify-center gap-2">
           <button
             type="button"
-            class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold"
-            @click="openScene('faults')"
+            class="px-3.5 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-semibold"
+            @click="pushSub('/ai')"
           >
-            {{ store.lang === 'zh' ? '进入人工/拍照排障通道' : 'Open Photo Triage' }}
+            {{ store.lang === 'zh' ? '去「AI助手」提问' : 'Ask AI Assistant' }}
+          </button>
+          <button
+            type="button"
+            class="px-3.5 py-2 rounded-[10px] bg-white border border-black/[0.08] text-[#111827] text-xs font-semibold"
+            @click="pushSub('/parts')"
+          >
+            {{ store.lang === 'zh' ? '去「补件」拍照' : 'Claim Part' }}
           </button>
         </div>
+      </div>
 
-        <!-- 1-Tap Missing / Broken Part Free Replacement Shortcut -->
+      <!-- Lightweight View All Faults Text Link -->
+      <div class="pt-0.5 text-center">
         <button
           type="button"
-          class="w-full p-2.5 rounded-xl border border-amber-200/90 bg-amber-50/60 hover:bg-amber-50 active:scale-[0.99] transition text-left flex items-center justify-between gap-2.5"
-          @click="goMissingClaim"
+          class="inline-flex items-center gap-0.5 py-1.5 px-3 text-[12px] font-medium text-[#2563EB] active:opacity-70 transition"
+          @click="openScene('faults')"
         >
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 rounded-lg bg-amber-100 border border-amber-300/60 flex items-center justify-center shrink-0">
-              <PackageCheck class="w-4 h-4 text-amber-800" />
-            </div>
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-amber-950 truncate">{{ t('landing.missingQuickTitle') }}</div>
-              <div class="text-[11px] text-amber-800/90 truncate">{{ t('landing.missingQuickSub') }}</div>
-            </div>
-          </div>
-          <ChevronRight class="w-4 h-4 text-amber-700 shrink-0" />
+          <span>{{ t('landing.viewAllFaults') }}</span>
+          <ChevronRight class="w-3.5 h-3.5" />
         </button>
       </div>
     </section>
-
-    <!-- 4. Secondary Care & Official Support Row -->
-    <button
-      type="button"
-      class="w-full ak-card rounded-2xl p-3.5 text-left flex items-center justify-between gap-3 hover:border-slate-400 active:scale-[0.99] transition"
-      @click="openScene('daily_operation')"
-    >
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shrink-0">
-          <RefreshCw class="w-4 h-4 text-emerald-700" />
-        </div>
-        <div class="min-w-0">
-          <div class="text-xs font-bold text-slate-900">{{ t('landing.sceneOps') }}</div>
-          <div class="text-[11px] text-slate-500 truncate mt-0.5">{{ t('landing.sceneOpsSub') }}</div>
-        </div>
-      </div>
-      <span class="shrink-0 text-[10px] font-mono font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg border border-emerald-200/70">
-        {{ t('landing.metaInfo', { count: opsCount, mins: 2 }) }}
-      </span>
-    </button>
-
-    <div class="mt-auto">
-      <LegalFooter />
-    </div>
 
     <BatchSelectModal v-model:show="showBatchModal" />
   </div>
 </template>
 
 <script setup lang="ts">
-import {
-  ArrowRight,
-  ChevronRight,
-  Clock,
-  Layers,
-  PackageCheck,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Ticket,
-  Wrench,
-} from 'lucide-vue-next'
+import { ArrowRight, ChevronDown, ChevronRight, Search } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BatchSelectModal from '../components/BatchSelectModal.vue'
 import HardwarePartVisual from '../components/HardwarePartVisual.vue'
-import LegalFooter from '../components/LegalFooter.vue'
 import { useGuideStore } from '../stores/useGuideStore'
-import { trackEvent } from '../utils/telemetryQueue'
 
 const { t } = useI18n()
 const store = useGuideStore()
@@ -311,7 +196,23 @@ const searchQuery = ref('')
 const showBatchModal = ref(false)
 
 const installCount = computed(() => store.stepsForScene('unboxing_install').length)
-const opsCount = computed(() => store.stepsForScene('daily_operation').length)
+const installMins = computed(() => Math.max(3, installCount.value))
+
+const subtitleText = computed(() => {
+  if (store.showNoReturnNotice) return t('landing.heroPromiseShort')
+  if (store.lang === 'zh') return '官方分步装机与自助排障指南'
+  if (store.lang === 'de') return 'Offizielle Aufbau- & Servicehilfe'
+  return 'Official Setup & Support Guide'
+})
+
+const dynamicSearchPlaceholder = computed(() => {
+  const codes = (store.activeBatch?.content.fault_cards || [])
+    .map((fc) => fc.error_code)
+    .filter(Boolean)
+    .slice(0, 2)
+  if (!codes.length) return t('landing.searchPlaceholderGeneric')
+  return t('landing.searchPlaceholderWithCodes', { codes: codes.join(' / ') })
+})
 
 const visibleFaults = computed(() => {
   const all = store.activeBatch?.content.fault_cards || []
@@ -345,32 +246,33 @@ function ledClass(animType: string) {
   return 'led-red-solid'
 }
 
-function openScene(target: 'unboxing' | 'daily_operation' | 'faults') {
+function openScene(target: 'unboxing' | 'faults') {
   if (!store.product) return
   if (target === 'unboxing') {
-    trackEvent('unboxing_install', 'SCENE_SELECT')
     pushSub('/unboxing')
-  } else if (target === 'daily_operation') {
-    trackEvent('daily_operation', 'SCENE_SELECT')
-    pushSub('/steps/daily_operation')
   } else {
-    trackEvent('fault_diagnosis', 'SCENE_SELECT')
     pushSub('/faults')
   }
 }
 
+const matchingSavedProgress = computed(() =>
+  store.savedProgress && store.savedProgress.guideId === store.activeGuideId ? store.savedProgress : null,
+)
+
+function handleInstallCta() {
+  if (matchingSavedProgress.value) {
+    resumeSaved()
+  } else {
+    openScene('unboxing')
+  }
+}
+
 function goFault(faultId: string) {
-  trackEvent('fault_diagnosis', 'SCENE_SELECT')
   pushSub('/faults', { fault: faultId })
 }
 
-function goMissingClaim() {
-  trackEvent('unboxing_install', 'SCENE_SELECT')
-  pushSub('/unboxing', { claim: '1' })
-}
-
 function resumeSaved() {
-  if (!store.product || !store.savedProgress) return
-  pushSub('/steps/unboxing_install', { step: store.savedProgress.stepId })
+  if (!store.product || !matchingSavedProgress.value) return
+  pushSub('/steps/unboxing_install', { step: matchingSavedProgress.value.stepId })
 }
 </script>

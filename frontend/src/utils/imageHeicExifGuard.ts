@@ -7,11 +7,60 @@ export interface ImageGuardResult {
   previewDataUrl?: string
 }
 
+const MAX_UPLOAD_BYTES = 500 * 1024
+
+export async function compressCanvasToJpegFile(
+  sourceCanvas: HTMLCanvasElement,
+  filename: string,
+  maxBytes = MAX_UPLOAD_BYTES,
+): Promise<{ file: File; dataUrl: string }> {
+  let canvas = sourceCanvas
+  let qualityList = [0.82, 0.72, 0.6, 0.48, 0.38]
+
+  let bestBlob: Blob | null = null
+  let bestCanvas = canvas
+
+  for (let pass = 0; pass < 4; pass++) {
+    for (const q of qualityList) {
+      const blob: Blob | null = await new Promise((resolve) =>
+        canvas.toBlob((b) => resolve(b), 'image/jpeg', q),
+      )
+      if (!blob) continue
+      bestBlob = blob
+      bestCanvas = canvas
+      if (blob.size <= maxBytes) {
+        const outFile = new File([blob], filename, { type: 'image/jpeg' })
+        return { file: outFile, dataUrl: bestCanvas.toDataURL('image/jpeg', q) }
+      }
+    }
+    const nextW = Math.max(320, Math.round(canvas.width * 0.8))
+    const nextH = Math.max(240, Math.round(canvas.height * 0.8))
+    if (nextW === canvas.width && nextH === canvas.height) break
+    const resized = document.createElement('canvas')
+    resized.width = nextW
+    resized.height = nextH
+    const rCtx = resized.getContext('2d')!
+    rCtx.drawImage(canvas, 0, 0, nextW, nextH)
+    canvas = resized
+    qualityList = [0.72, 0.56, 0.42]
+  }
+
+  const finalBlob =
+    bestBlob ||
+    (await new Promise<Blob>((resolve) =>
+      bestCanvas.toBlob((b) => resolve(b || new Blob()), 'image/jpeg', 0.4),
+    ))
+  return {
+    file: new File([finalBlob], filename, { type: 'image/jpeg' }),
+    dataUrl: bestCanvas.toDataURL('image/jpeg', 0.5),
+  }
+}
+
 /**
  * 0-Token client-side photo quality guard:
  * 1) Automatically handles EXIF orientation via createImageBitmap({ imageOrientation: 'from-image' })
  * 2) Checks mean brightness (<38 = dark cabinet prompt) & Laplacian variance (<65 = blurry retake)
- * 3) Compresses to <=1280px JPEG (<250KB)
+ * 3) Compresses to <=1280px JPEG (<=500KB)
  * 4) If old WebView cannot decode .heic/.heif natively, passes original file straight through to backend pillow-heif
  */
 export async function guardAndCompressImage(file: File): Promise<ImageGuardResult> {
@@ -85,7 +134,7 @@ export async function guardAndCompressImage(file: File): Promise<ImageGuardResul
     return { ok: false, reason: 'TOO_BLURRY', luma: meanLuma, laplacianVar: lapVar, fileToUpload: file }
   }
 
-  // Compress to <= 1280px JPEG
+  // Compress to <= 1280px JPEG & <= 500KB
   const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height))
   const outW = Math.max(1, Math.round(bitmap.width * scale))
   const outH = Math.max(1, Math.round(bitmap.height * scale))
@@ -96,18 +145,14 @@ export async function guardAndCompressImage(file: File): Promise<ImageGuardResul
   outCtx.drawImage(bitmap, 0, 0, outW, outH)
   bitmap.close()
 
-  const blob: Blob = await new Promise((resolve) =>
-    outCanvas.toBlob((b) => resolve(b || file), 'image/jpeg', 0.82),
-  )
-  const compressed = new File([blob], file.name.replace(/\.\w+$/, '.jpg'), {
-    type: 'image/jpeg',
-  })
+  const outName = file.name.replace(/\.\w+$/, '.jpg') || 'upload.jpg'
+  const { file: compressed, dataUrl } = await compressCanvasToJpegFile(outCanvas, outName)
   return {
     ok: true,
     luma: meanLuma,
     laplacianVar: lapVar,
     fileToUpload: compressed,
-    previewDataUrl: outCanvas.toDataURL('image/jpeg', 0.82),
+    previewDataUrl: dataUrl,
   }
 }
 

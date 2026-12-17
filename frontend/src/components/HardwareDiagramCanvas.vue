@@ -133,7 +133,6 @@
       v-if="!vectorKey"
       :src="posterUrl"
       :alt="title"
-      crossorigin="anonymous"
       class="w-full h-full object-contain bg-slate-950"
     />
 
@@ -160,7 +159,7 @@
 
     <!-- Top-Left Active Callout Pill -->
     <div
-      v-if="hotspots.length"
+      v-if="!hideCallout && hotspots.length"
       class="absolute top-2.5 left-2.5 z-10 max-w-[65%] inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/15 text-[11px] font-medium text-slate-100"
     >
       <span class="shrink-0 inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-400 text-slate-950 font-mono text-[9px] font-extrabold">
@@ -172,7 +171,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { HotspotItem } from '../types/guide'
 
@@ -182,15 +181,28 @@ const props = withDefaults(
     posterUrl: string
     title?: string
     hotspots: HotspotItem[]
+    activeIndex?: number
+    hideCallout?: boolean
   }>(),
   {
     stepId: '',
     title: 'Hardware schematic',
+    activeIndex: 0,
+    hideCallout: false,
   },
 )
 
 const store = useGuideStore()
-const activeIndex = ref(0)
+const activeIndex = ref(props.activeIndex)
+
+watch(
+  () => props.activeIndex,
+  (val) => {
+    if (typeof val === 'number') {
+      activeIndex.value = val
+    }
+  },
+)
 
 const KNOWN_CAD = new Set([
   'ro_step_1',

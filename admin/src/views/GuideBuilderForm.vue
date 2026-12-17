@@ -1,378 +1,475 @@
 <template>
-  <div class="space-y-5 max-w-6xl">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-bold text-zinc-900 tracking-tight">多批次图文图纸、故障灯效卡 &amp; 备件基准管理</h1>
-        <p class="text-xs text-zinc-500 mt-0.5">
-          任何步骤/故障卡修改保存后，须点击【签发授权上线】更新 content_confirmed_at 才会对真实买家的扫一扫生效
-        </p>
+  <div class="flex-1 min-h-0 flex flex-col bg-[var(--ak-surface-canvas)] overflow-hidden">
+    <template v-if="loading && !workspace">
+      <header class="h-[52px] shrink-0 bg-white border-b border-[#E5E7EB] px-4 flex items-center">
+        <h1 class="text-[14px] font-semibold text-[#111827] m-0">机型编排</h1>
+      </header>
+      <div class="flex-1 flex items-center justify-center p-8 text-xs text-[#6B7280]">
+        正在加载机型与编排配置...
       </div>
-      <div class="flex items-center gap-2">
-        <n-button secondary size="small" :disabled="!activeProduct" @click="showNewBatchModal = true">
-          + 新增硬件批次
-        </n-button>
-        <n-button secondary size="small" @click="showNewSkuModal = true">+ 新增机型 SKU</n-button>
-      </div>
-    </div>
+    </template>
 
-    <div v-if="workspace" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <!-- Left Column: Product & Batch Selector -->
-      <div class="bg-white rounded-2xl border border-stone-200 p-4 space-y-4">
-        <div>
-          <div class="text-xs font-semibold text-zinc-500 mb-1.5">选择机型</div>
-          <n-select
-            v-model:value="selectedProductId"
-            :options="productOptions"
-            @update:value="onProductChange"
+    <template v-else-if="workspace">
+      <!-- 1. Single-Row 52px Unified Context Bar (+ Batch Manager Modal) -->
+      <div class="ak-toolbar-scroll ak-scroll shrink-0 w-full min-w-0 bg-white">
+        <GuideTopToolbar
+          :selected-product-id="selectedProductId"
+          :products="workspace.products"
+          :active-product="activeProduct"
+          :active-guide="activeGuide"
+          :batch-meta="editableBatchMeta"
+          :primary-short-code="primaryShortCode"
+          :h5-base-url="h5BaseUrl"
+          :saving="saving"
+          :is-dirty="isDirty"
+          :deleting-product="deletingProduct"
+          :has-editable-content="Boolean(editableContent)"
+          :outline-summary-label="mobileOutlineLabel"
+          :edit-lang="editLang"
+          :can-delete-current="canDeleteCurrentSelection"
+          @request-product-change="requestProductChange"
+          @open-new-sku="showNewSkuModal = true"
+          @open-ai-import="showAiImportModal = true"
+          @request-select-guide="requestSelectGuide"
+          @open-new-batch="showNewBatchModal = true"
+          @upload-batch-thumb="onUploadBatchThumb"
+          @toggle-batch-status="handleToggleBatchStatus"
+          @request-delete-batch="requestDeleteBatch"
+          @request-delete-product="requestDeleteProduct"
+          @open-preview-drawer="showPreviewDrawer = true"
+          @open-outline-drawer="showMobileOutlineDrawer = true"
+          @save-draft="saveAllDraft"
+          @open-authorize="openAuthorizeModal"
+          @update:edit-lang="editLang = $event"
+          @delete-current="requestDeleteCurrentSelection"
+        />
+      </div>
+
+      <!-- 2. Three-Column Locked-Viewport Workbench -->
+      <div
+        v-if="activeGuide && editableContent"
+        class="flex-1 min-h-0 flex overflow-hidden"
+      >
+        <!-- Left Pane: 216px Structure Outline + Activated AI Audit Card -->
+        <GuideOutlineSidebar
+          :content="editableContent"
+          :spares="commercialForm.spares"
+          :commercial-form="commercialForm"
+          :cross-border-mode="isCrossBorderMode"
+          :selection="selection"
+          @select="selection = $event"
+          @add-step="addNewStep"
+          @duplicate-step="duplicateStep"
+          @move-step="moveStep"
+          @add-fault="addFaultCard"
+          @duplicate-fault="duplicateFaultCard"
+          @add-spare="addSparePart"
+          @audit-action="handleAuditAction"
+        />
+
+        <!-- Center Pane: Focused Desktop SaaS Editor -->
+        <GuideItemEditor
+          v-model:edit-lang="editLang"
+          :product-id="activeProduct?.id"
+          :model-name="activeProduct?.name_i18n?.zh || activeProduct?.model_code"
+          :content="editableContent"
+          :commercial-form="commercialForm"
+          :selection="selection"
+          :currency="activeProduct?.currency || 'CNY'"
+          :template-type="activeProduct?.template_type || 'water_v1'"
+          :brand-name="brandName"
+          :open-advanced-tick="openAdvancedTick"
+          :open-recommend-parts-tick="openRecommendPartsTick"
+          :audit-pulse="auditPulse"
+          @delete-step="requestDeleteStep"
+          @delete-fault="requestDeleteFault"
+          @delete-spare="requestDeleteSpare"
+          @add-step="addNewStep"
+          @add-fault="addFaultCard"
+          @add-spare="addSparePart"
+          @select-spare="selection = { kind: 'spare', index: $event }"
+        />
+
+        <!-- Right Pane: 308px Real-Time Phone Preview (Permanent on >= 1080px) -->
+        <aside
+          class="hidden min-[1080px]:flex w-[308px] shrink-0 border-l border-[#E5E7EB] bg-[var(--ak-surface-canvas)] items-center justify-center p-2.5 overflow-hidden"
+        >
+          <GuideLivePreview
+            v-model:edit-lang="editLang"
+            :product="activeProduct"
+            :active-guide="previewActiveGuide"
+            :content="editableContent"
+            :commercial-form="commercialForm"
+            :selection="selection"
+            :brand-name="brandName"
+            :cross-border-mode="isCrossBorderMode"
           />
-        </div>
+        </aside>
+      </div>
 
-        <div v-if="activeProduct">
-          <div class="text-xs font-semibold text-zinc-500 mb-1.5">版本/批次 ({{ activeProduct.guides.length }})</div>
-          <div class="space-y-2">
+      <div
+        v-else
+        class="flex-1 flex items-center justify-center p-8 text-xs text-[#6B7280]"
+      >
+        暂无可编排的机型或批次，请先点击左上角「新建机型」
+      </div>
+    </template>
+
+    <!-- Mobile / Narrow Screen Left Slide-Out Outline Drawer (< 768px) -->
+    <div
+      v-if="showMobileOutlineDrawer && activeGuide && editableContent"
+      role="dialog"
+      aria-modal="true"
+      class="fixed inset-0 z-50 md:hidden bg-black/45 flex justify-start"
+      @click.self="showMobileOutlineDrawer = false"
+    >
+      <div class="w-[min(82vw,300px)] h-full bg-white border-r border-[#E5E7EB] shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
+        <div class="h-12 shrink-0 px-3.5 border-b border-[#E5E7EB] flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-[#111827] truncate">编排目录</span>
+          <div class="flex items-center gap-1.5 shrink-0">
             <button
-              v-for="g in activeProduct.guides"
-              :key="g.id"
               type="button"
-              class="w-full p-3 rounded-xl border text-left transition"
-              :class="selectedGuideId === g.id ? 'border-zinc-900 bg-stone-50' : 'border-stone-200 bg-white'"
-              @click="selectGuide(g)"
+              @click="openNewSkuFromOutlineDrawer"
+              class="h-7 px-2 rounded-md border border-[#E5E7EB] bg-[#F5F6F8] text-[11px] font-medium text-[#111827] inline-flex items-center gap-1 cursor-pointer"
             >
-              <div class="flex items-center justify-between">
-                <span class="font-mono text-xs font-bold">{{ g.batch_code }} (v{{ g.version_no }})</span>
-                <n-tag :type="g.content_confirmed_at ? 'success' : 'warning'" size="tiny">
-                  {{ g.content_confirmed_at ? '已授权上线' : '待老板授权' }}
-                </n-tag>
-              </div>
-              <div class="text-xs text-zinc-600 mt-1">{{ g.batch_label_i18n.zh || g.batch_label_i18n.en }}</div>
+              <Plus class="w-3 h-3" />
+              <span>新建机型</span>
+            </button>
+            <button
+              type="button"
+              aria-label="关闭目录"
+              @click="showMobileOutlineDrawer = false"
+              class="w-8 h-8 rounded-lg text-[#6B7280] hover:text-[#111827] flex items-center justify-center cursor-pointer"
+            >
+              <X class="w-4 h-4" />
             </button>
           </div>
         </div>
-
-        <div v-if="activeGuide" class="pt-3 border-t border-stone-200 space-y-2">
-          <n-input v-model:value="authorizerName" size="small" placeholder="授权人姓名 (如 张总)" />
-          <n-button type="primary" block size="medium" @click="authorizeCurrentGuide">
-            签发授权上线 ({{ activeGuide.batch_code }})
-          </n-button>
-          <a
-            v-if="primaryShortCode"
-            :href="`http://localhost:5173/s/${primaryShortCode}?preview=1`"
-            target="_blank"
-            class="block w-full text-center py-2 rounded-lg border border-stone-300 bg-stone-50 text-xs font-semibold text-zinc-700 hover:bg-stone-100"
-          >
-            预览草稿效果 (?preview=1)
-          </a>
-        </div>
-      </div>
-
-      <!-- Right 2 Columns: Full 3-Tab Content & Commercial Authoring Studio -->
-      <div v-if="activeGuide && editableContent" class="lg:col-span-2 bg-white rounded-2xl border border-stone-200 p-5">
-        <n-tabs v-model:value="activeTab" type="line" animated>
-          <!-- TAB 1: Steps, Hotspots, Quick FAQs & Reference Photos -->
-          <n-tab-pane name="steps" :tab="`安装与保养步骤 (${editableContent.steps?.length || 0})`">
-            <div class="space-y-4 pt-2">
-              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <n-select v-model:value="selectedStepIdx" size="small" class="w-56" :options="stepOptions" />
-                  <n-button size="small" secondary @click="addNewStep">+ 新增步骤</n-button>
-                  <n-button
-                    size="small"
-                    tertiary
-                    type="error"
-                    :disabled="editableContent.steps.length <= 1"
-                    @click="removeCurrentStep"
-                  >
-                    删除此步
-                  </n-button>
-                </div>
-                <n-button type="primary" size="small" :loading="saving" @click="saveGuideContent">
-                  保存步骤与故障卡草稿
-                </n-button>
-              </div>
-
-              <div v-if="currentStep" class="space-y-4">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                  <div>
-                    <div class="text-xs font-semibold text-zinc-500 mb-1">步骤所属场景</div>
-                    <n-select v-model:value="currentStep.scene" :options="sceneOpts" />
-                  </div>
-                  <div>
-                    <div class="text-xs font-semibold text-zinc-500 mb-1">步骤标题 (中文)</div>
-                    <n-input v-model:value="currentStep.title.zh" />
-                  </div>
-                  <div>
-                    <div class="text-xs font-semibold text-zinc-500 mb-1">Step Title (EN)</div>
-                    <n-input v-model:value="currentStep.title.en" />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <div class="text-xs font-semibold text-zinc-500 mb-1">操作说明 (中文)</div>
-                    <n-input v-model:value="currentStep.instruction.zh" type="textarea" :rows="2" />
-                  </div>
-                  <div>
-                    <div class="text-xs font-semibold text-zinc-500 mb-1">避坑提示 (Pitfall Warning)</div>
-                    <n-input v-model:value="pitfallZh" type="textarea" :rows="2" />
-                  </div>
-                </div>
-
-                <div>
-                  <div class="text-xs font-semibold text-zinc-500 mb-1">10秒微视频地址 (.mp4 可选，留空则显示矢量/图纸)</div>
-                  <n-input v-model:value="currentStep.video_url" placeholder="https://cdn.example.com/step1.mp4 (可选)" />
-                </div>
-
-                <!-- Click-on-Diagram Hotspot Picker -->
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-zinc-600">
-                      点击下方图纸任意位置可直接校准热区坐标 ({ x_pct, y_pct })
-                    </span>
-                    <label class="text-xs font-semibold text-blue-600 cursor-pointer underline">
-                      上传替换主图纸 (自动转 WebP)
-                      <input type="file" accept="image/*" class="hidden" @change="onUploadStepPoster" />
-                    </label>
-                  </div>
-
-                  <div
-                    class="relative w-full h-56 rounded-xl overflow-hidden border border-stone-300 bg-zinc-950 cursor-crosshair select-none"
-                    @click="onPickHotspot"
-                  >
-                    <img :src="currentStep.poster_url" alt="" class="w-full h-full object-contain" />
-                    <div
-                      v-for="(hs, idx) in currentStep.hotspots"
-                      :key="idx"
-                      class="absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none"
-                      :style="{ left: `${hs.x_pct}%`, top: `${hs.y_pct}%` }"
-                    >
-                      <div class="w-8 h-8 rounded-full border-2 border-amber-400 bg-amber-400/25" />
-                      <span class="block text-[10px] font-mono bg-amber-400 text-zinc-950 px-1.5 rounded font-bold mt-0.5 whitespace-nowrap">
-                        {{ hs.x_pct.toFixed(1) }}%, {{ hs.y_pct.toFixed(1) }}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- 0-Token Step Quick FAQ Editor -->
-                <div class="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-zinc-800">步内 0-Token 预设高频胶囊问答 ({{ currentStep.quick_faqs?.length || 0 }})</span>
-                    <n-button size="tiny" secondary @click="addQuickFaq">+ 添加胶囊问答</n-button>
-                  </div>
-                  <div
-                    v-for="(fq, fIdx) in currentStep.quick_faqs || []"
-                    :key="fIdx"
-                    class="p-2.5 rounded-lg bg-white border border-stone-200 space-y-2"
-                  >
-                    <div class="flex items-center gap-2">
-                      <n-input v-model:value="fq.q.zh" size="small" placeholder="常见问题问句 (如：管子插不进去？)" />
-                      <n-button size="tiny" tertiary type="error" @click="currentStep.quick_faqs.splice(fIdx, 1)">移除</n-button>
-                    </div>
-                    <n-input v-model:value="fq.a.zh" size="small" placeholder="秒回精准解答 (0 Token 消耗)" />
-                  </div>
-                </div>
-
-                <!-- Photo Check Config + PASS/FAIL Macro Upload -->
-                <div v-if="currentStep.photo_check" class="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-zinc-800">AI 拍照质检核心差异点 &amp; 厂区正误标样图</span>
-                    <n-tag size="tiny" :type="currentStep.photo_check.enabled ? 'success' : 'default'">
-                      {{ currentStep.photo_check.enabled ? '已启用拍照核验' : '未启用' }}
-                    </n-tag>
-                  </div>
-                  <n-input
-                    v-model:value="currentStep.photo_check.difference_highlight.zh"
-                    placeholder="如：正确=黑线完全入卡；错误=留缝3mm"
-                  />
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div class="p-2.5 rounded-lg bg-white border border-stone-200 flex items-center gap-3">
-                      <img :src="currentStep.photo_check.pass_ref_img_url" alt="PASS" class="w-16 h-12 rounded object-cover bg-zinc-950 shrink-0" />
-                      <div class="text-xs space-y-1">
-                        <div class="font-semibold text-emerald-700">PASS 标准正确示例图</div>
-                        <label class="text-blue-600 cursor-pointer underline">
-                          上传替换正确照
-                          <input type="file" accept="image/*" class="hidden" @change="onUploadRefPhoto($event, 'pass')" />
-                        </label>
-                      </div>
-                    </div>
-                    <div class="p-2.5 rounded-lg bg-white border border-stone-200 flex items-center gap-3">
-                      <img :src="currentStep.photo_check.fail_ref_img_url" alt="FAIL" class="w-16 h-12 rounded object-cover bg-zinc-950 shrink-0" />
-                      <div class="text-xs space-y-1">
-                        <div class="font-semibold text-red-700">FAIL 常见错误示例图</div>
-                        <label class="text-blue-600 cursor-pointer underline">
-                          上传替换错误照
-                          <input type="file" accept="image/*" class="hidden" @change="onUploadRefPhoto($event, 'fail')" />
-                        </label>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </n-tab-pane>
-
-          <!-- TAB 2: Fault Cards Authoring -->
-          <n-tab-pane name="faults" :tab="`故障灯效排查卡 (${editableContent.fault_cards?.length || 0})`">
-            <div class="space-y-4 pt-2">
-              <div class="flex items-center justify-between border-b border-stone-100 pb-3">
-                <n-button size="small" secondary @click="addFaultCard">+ 新增闪灯/报错卡</n-button>
-                <n-button type="primary" size="small" :loading="saving" @click="saveGuideContent">
-                  保存故障卡草稿
-                </n-button>
-              </div>
-
-              <div
-                v-for="(fc, fcIdx) in editableContent.fault_cards || []"
-                :key="fc.fault_id"
-                class="p-4 rounded-xl bg-stone-50 border border-stone-200 space-y-3"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 flex-1">
-                    <n-input v-model:value="fc.error_code" size="small" style="width: 110px" placeholder="错误码 E08" />
-                    <n-select v-model:value="fc.led_anim_type" size="small" style="width: 160px" :options="ledOptions" />
-                    <n-input v-model:value="fc.symptom_title.zh" size="small" placeholder="故障现象标题" />
-                  </div>
-                  <n-button size="tiny" tertiary type="error" @click="editableContent.fault_cards.splice(fcIdx, 1)">
-                    删除
-                  </n-button>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  <n-input v-model:value="fc.symptom_desc.zh" size="small" placeholder="高发假故障原因说明" />
-                  <n-input v-model:value="fc.fallback_spare_sku" size="small" placeholder="兜底补发备件 SKU (如 SP-CLIP-06)" />
-                </div>
-
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between text-[11px] font-semibold text-zinc-600">
-                    <span>前置自检勾选问题 (拦下 30% 忘开开关假故障)</span>
-                    <button
-                      type="button"
-                      class="text-blue-600 underline"
-                      @click="fc.prechecks.push({ q: { zh: '是否已确认电源/水阀开关打开？', en: 'Power/valve switch ON?' }, expected_answer: 'yes' })"
-                    >
-                      + 加一条核对项
-                    </button>
-                  </div>
-                  <div v-for="(pq, pqIdx) in fc.prechecks || []" :key="pqIdx" class="flex items-center gap-2">
-                    <n-input v-model:value="pq.q.zh" size="small" />
-                    <n-button size="tiny" tertiary type="error" @click="fc.prechecks.splice(pqIdx, 1)">删</n-button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </n-tab-pane>
-
-          <!-- TAB 3: Product Return Loss Benchmark & Spares Ledger Settings -->
-          <n-tab-pane name="spares" tab="退货损失尺子 &amp; 备件清单">
-            <div v-if="activeProduct" class="space-y-4 pt-2">
-              <div class="p-4 rounded-xl bg-stone-50 border border-stone-200 grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div>
-                  <div class="text-xs font-semibold text-zinc-600 mb-1">
-                    单台整机退货 / 师傅上门平均损失 ({{ activeProduct.currency }})
-                  </div>
-                  <n-input-number v-model:value="commercialForm.unit_return_loss" :min="1" style="width: 100%" />
-                </div>
-                <div>
-                  <div class="text-xs font-semibold text-zinc-600 mb-1">口径签字确认人（写入老板对账单）</div>
-                  <n-input v-model:value="commercialForm.loss_confirmed_by" placeholder="如：张总（开户确认）" />
-                </div>
-              </div>
-
-              <div class="space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-zinc-800">售后补发小配件 SKU &amp; 成本（净止损 = 退货损失 - 配件成本）</span>
-                  <n-button size="tiny" secondary @click="addSparePart">+ 添加配件 SKU</n-button>
-                </div>
-
-                <div
-                  v-for="(sp, sIdx) in commercialForm.spares"
-                  :key="sIdx"
-                  class="p-3 rounded-xl bg-white border border-stone-200 grid grid-cols-1 md:grid-cols-4 gap-2 items-center"
-                >
-                  <n-input v-model:value="sp.sku" size="small" placeholder="SKU 编码" />
-                  <n-input v-model:value="sp.name_i18n.zh" size="small" placeholder="配件中文名称" />
-                  <n-input-number v-model:value="sp.part_cost" size="small" :min="0" placeholder="成本价" style="width: 100%" />
-                  <div class="flex items-center gap-1.5">
-                    <n-input v-model:value="sp.reorder_url" size="small" placeholder="复购链接 (亚马逊模式自动剥离)" />
-                    <n-button size="tiny" tertiary type="error" @click="commercialForm.spares.splice(sIdx, 1)">删</n-button>
-                  </div>
-                </div>
-              </div>
-
-              <n-button type="primary" :loading="savingProduct" @click="saveCommercialSettings">
-                保存退货损失基准与备件 SKU
-              </n-button>
-            </div>
-          </n-tab-pane>
-        </n-tabs>
+        <GuideOutlineSidebar
+          drawer-mode
+          :content="editableContent"
+          :spares="commercialForm.spares"
+          :commercial-form="commercialForm"
+          :cross-border-mode="isCrossBorderMode"
+          :selection="selection"
+          @select="onMobileOutlineSelect"
+          @add-step="onMobileOutlineAddStep"
+          @duplicate-step="onMobileOutlineDuplicateStep"
+          @move-step="moveStep"
+          @add-fault="onMobileOutlineAddFault"
+          @duplicate-fault="onMobileOutlineDuplicateFault"
+          @add-spare="onMobileOutlineAddSpare"
+          @audit-action="onMobileOutlineAuditAction"
+        />
       </div>
     </div>
 
-    <!-- New Product SKU Modal -->
-    <n-modal v-model:show="showNewSkuModal" preset="card" title="新增机型 SKU" style="width: 480px">
-      <div class="space-y-3">
-        <n-input v-model:value="newProd.model_code" placeholder="机型编码 (如 KF-300)" />
-        <n-input v-model:value="newProd.short_code" placeholder="二维码短链码 (仅英文数字, 如 kf300)" />
-        <n-input v-model:value="newProd.name_zh" placeholder="产品名称 (如 半自动商用咖啡机)" />
-        <n-input-number v-model:value="newProd.unit_return_loss" :min="10" placeholder="单次退货/上门损失基准" style="width: 100%" />
-        <n-select v-model:value="newProd.compliance" :options="complianceOpts" />
-        <n-button type="primary" block :loading="creatingProd" @click="createNewProduct">立即创建初始样板</n-button>
+    <!-- Narrow/Half-Screen Slide-Over Phone Preview Drawer (< 1080px) -->
+    <div
+      v-if="showPreviewDrawer && activeGuide && editableContent"
+      class="fixed inset-0 z-50 min-[1080px]:hidden bg-black/50 flex justify-end"
+      @click.self="showPreviewDrawer = false"
+    >
+      <div class="w-full max-w-[360px] h-full bg-[var(--ak-surface-canvas)] border-l border-[#E5E7EB] flex flex-col">
+        <div class="h-12 shrink-0 bg-white border-b border-[#E5E7EB] px-4 flex items-center justify-between">
+          <span class="text-xs font-bold text-[#111827]">H5 手机端实时预览</span>
+          <button
+            type="button"
+            @click="showPreviewDrawer = false"
+            class="w-7 h-7 rounded-[7px] text-[#6B7280] hover:text-[#111827] hover:bg-[#F3F4F6] flex items-center justify-center cursor-pointer"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+        <div class="flex-1 min-h-0 p-3 flex items-center justify-center overflow-hidden">
+          <GuideLivePreview
+            v-model:edit-lang="editLang"
+            :product="activeProduct"
+            :active-guide="previewActiveGuide"
+            :content="editableContent"
+            :commercial-form="commercialForm"
+            :selection="selection"
+            :brand-name="brandName"
+            :cross-border-mode="isCrossBorderMode"
+          />
+        </div>
       </div>
-    </n-modal>
+    </div>
 
-    <!-- New Hardware Batch Modal -->
-    <n-modal v-model:show="showNewBatchModal" preset="card" title="为当前机型新增硬件批次" style="width: 460px">
-      <div class="space-y-3">
-        <n-input v-model:value="newBatch.code" placeholder="批次代码 (如 2026-V2)" />
-        <n-input v-model:value="newBatch.labelZh" placeholder="给买家看的批次特征描述 (如 2026改款·金属快接)" />
-        <n-button type="primary" block :loading="creatingBatch" @click="createNewBatch">复制当前结构新建批次</n-button>
+    <!-- Existing Release / New SKU / New Batch Modals -->
+    <GuideModals
+      v-model:show-authorize-modal="showAuthorizeModal"
+      v-model:show-new-sku-modal="showNewSkuModal"
+      v-model:show-new-batch-modal="showNewBatchModal"
+      v-model:authorizer-name="authorizerName"
+      v-model:authorize-agreed="authorizeAgreed"
+      :active-guide="activeGuide"
+      :authorizing="authorizing"
+      :publish-summary="publishSummary"
+      :creating-prod="creatingProd"
+      :new-prod="newProd"
+      :creating-batch="creatingBatch"
+      :new-batch="newBatch"
+      @authorize="authorizeCurrentGuide"
+      @create-product="createNewProduct"
+      @create-batch="createNewBatch"
+    />
+
+    <!-- Existing AI Manual & Reviews Import Modal -->
+    <GuideAiImportModal
+      v-if="activeProduct"
+      v-model:show="showAiImportModal"
+      :product-id="activeProduct.id"
+      :model-code="activeProduct.model_code"
+      :product-name="activeProduct.name_i18n.zh || activeProduct.name_i18n.en || activeProduct.model_code"
+      :template-type="activeProduct.template_type === 'mech_v1' ? 'mech_v1' : 'water_v1'"
+      :region-profile="workspace?.tenant.cross_border_mode ? 'global' : 'cn'"
+      :current-counts="currentCounts"
+      @apply="applyAiImport"
+    />
+
+    <!-- 3-Way Unsaved Changes Confirmation Modal -->
+    <div
+      v-if="showUnsavedModal"
+      class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      @click.self="cancelUnsavedAction"
+    >
+      <div class="w-full max-w-md bg-white rounded-xl border border-[#EAECF0] p-5 space-y-4 shadow-xl">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+            <AlertTriangle class="w-5 h-5" />
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-[#111827] m-0">当前有未保存的编辑草稿</h3>
+            <p class="text-xs text-[#6B7280] leading-5 mt-1 m-0">
+              切换机型/批次或离开当前页面前，是否先保存草稿？未保存修改将丢失。
+            </p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            class="h-8.5 px-3 rounded-lg border border-[#EAECF0] text-xs font-medium text-[#6B7280] hover:text-[#111827] cursor-pointer"
+            @click="cancelUnsavedAction"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            class="h-8.5 px-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-medium text-[#B91C1C] cursor-pointer"
+            @click="discardAndContinue"
+          >
+            放弃修改
+          </button>
+          <button
+            type="button"
+            :disabled="saving"
+            class="h-8.5 px-3.5 rounded-lg bg-[#111827] hover:bg-[#1F2937] disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+            @click="saveAndContinue"
+          >
+            {{ saving ? '保存中...' : '保存并继续' }}
+          </button>
+        </div>
       </div>
-    </n-modal>
+    </div>
+
+    <!-- Unified Delete Confirmation Modal -->
+    <div
+      v-if="deleteConfirmState"
+      class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      @click.self="deleteConfirmState = null"
+    >
+      <div class="w-full max-w-sm bg-white rounded-xl border border-[#EAECF0] p-5 space-y-4 shadow-xl">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-full bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0">
+            <Trash2 class="w-4.5 h-4.5" />
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-sm font-bold text-[#111827] m-0">{{ deleteConfirmState.title }}</h3>
+            <p class="text-xs text-[#6B7280] leading-5 mt-1 m-0">{{ deleteConfirmState.desc }}</p>
+          </div>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button
+            type="button"
+            :disabled="deletingProduct"
+            class="h-8.5 px-3 rounded-lg border border-[#EAECF0] text-xs font-medium text-[#6B7280] hover:text-[#111827] cursor-pointer"
+            @click="deleteConfirmState = null"
+          >
+            取消
+          </button>
+          <button
+            type="button"
+            :disabled="deletingProduct"
+            class="h-8.5 px-3.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
+            @click="confirmPendingDelete"
+          >
+            {{ deletingProduct ? '处理中...' : '确认删除' }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { NButton, NInput, NInputNumber, NModal, NSelect, NTabPane, NTabs, NTag, useMessage } from 'naive-ui'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import type { ChannelComplianceProfile, WorkspaceGuide, WorkspaceResponse } from '../types'
+import { AlertTriangle, Plus, Trash2, X } from 'lucide-vue-next'
+import { useMessage } from 'naive-ui'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
+import GuideAiImportModal from '../components/guide/GuideAiImportModal.vue'
+import GuideItemEditor from '../components/guide/GuideItemEditor.vue'
+import GuideLivePreview from '../components/guide/GuideLivePreview.vue'
+import GuideModals from '../components/guide/GuideModals.vue'
+import GuideOutlineSidebar, { type AuditActionType } from '../components/guide/GuideOutlineSidebar.vue'
+import GuideTopToolbar from '../components/guide/GuideTopToolbar.vue'
+import type {
+  AuditPulseEvent,
+  CommercialFormState,
+  GuideEditLang,
+  OutlineSelection,
+  PublishSummary,
+} from '../components/guide/types'
+import { useAuthStore } from '../stores/useAuthStore'
+import type { AiManualParseResponse, ChannelComplianceProfile, WorkspaceGuide, WorkspaceResponse } from '../types'
 import {
   apiAuthorizeGuide,
   apiCreateProduct,
+  apiDeleteGuideBatch,
+  apiDeleteProduct,
   apiGetWorkspace,
   apiSaveGuide,
+  apiToggleGuideBatchStatus,
   apiUpdateProduct,
   apiUploadMedia,
 } from '../utils/api'
 
 const message = useMessage()
+const auth = useAuthStore()
+const route = useRoute()
+const h5BaseUrl = (import.meta.env.VITE_H5_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
+
+const loading = ref(false)
 const workspace = ref<WorkspaceResponse | null>(null)
 const selectedProductId = ref('')
 const selectedGuideId = ref('')
-const selectedStepIdx = ref(0)
-const activeTab = ref('steps')
 const editableContent = ref<Record<string, any> | null>(null)
+const editableBatchMeta = reactive({
+  batch_code: '',
+  batch_thumb_url: '',
+  batch_label_i18n: { zh: '', en: '' },
+})
+
+function syncBatchMeta(g: WorkspaceGuide | null) {
+  editableBatchMeta.batch_code = g?.batch_code || ''
+  editableBatchMeta.batch_thumb_url = g?.batch_thumb_url || ''
+  editableBatchMeta.batch_label_i18n = {
+    zh: g?.batch_label_i18n?.zh || '',
+    en: g?.batch_label_i18n?.en || '',
+  }
+}
+
+const previewActiveGuide = computed<WorkspaceGuide | null>(() => {
+  if (!activeGuide.value) return null
+  return {
+    ...activeGuide.value,
+    batch_code: editableBatchMeta.batch_code,
+    batch_thumb_url: editableBatchMeta.batch_thumb_url,
+    batch_label_i18n: {
+      zh: editableBatchMeta.batch_label_i18n.zh,
+      en: editableBatchMeta.batch_label_i18n.en,
+    },
+  }
+})
+
+const selection = ref<OutlineSelection>({ kind: 'step', index: 0 })
+const editLang = ref<GuideEditLang>('zh')
+const showPreviewDrawer = ref(false)
+const showMobileOutlineDrawer = ref(false)
+const openAdvancedTick = ref(0)
+const openRecommendPartsTick = ref(0)
+const auditPulse = ref<AuditPulseEvent>({ target: 'photo_check', tick: 0 })
+
+const cleanSnapshot = ref('')
+const showUnsavedModal = ref(false)
+const pendingNavAction = ref<
+  | { kind: 'product'; productId: string }
+  | { kind: 'guide'; guide: WorkspaceGuide }
+  | { kind: 'route' }
+  | null
+>(null)
+let pendingRouteResolve: ((allow: boolean) => void) | null = null
+
+const deletingProduct = ref(false)
+const deleteConfirmState = ref<{
+  kind: 'step' | 'fault' | 'spare' | 'batch' | 'product'
+  index?: number
+  guide?: WorkspaceGuide
+  title: string
+  desc: string
+} | null>(null)
+
 const authorizerName = ref('张总')
+const authorizeAgreed = ref(false)
 const saving = ref(false)
-const savingProduct = ref(false)
+const authorizing = ref(false)
+const showAuthorizeModal = ref(false)
 const showNewSkuModal = ref(false)
 const creatingProd = ref(false)
 const showNewBatchModal = ref(false)
 const creatingBatch = ref(false)
+const showAiImportModal = ref(false)
 
-const commercialForm = reactive<{
-  unit_return_loss: number
-  loss_confirmed_by: string
-  spares: any[]
-}>({
+function defaultCommitments(templateType: string) {
+  const isMech = templateType === 'mech_v1'
+  return [
+    {
+      title: { zh: '小件损坏免费直补', en: 'Free Small-Part Replacement' },
+      desc: {
+        zh: '开箱少件或运输小件破损，拍照生成口令即可免费补寄，免寄整机。',
+        en: 'Missing or damaged small parts are dispatched free with a photo code — no full return.',
+      },
+    },
+    {
+      title: { zh: '免拆整机退换指导', en: 'No-Return Troubleshooting First' },
+      desc: {
+        zh: isMech
+          ? '优先提供油路/电路自查与图文复位方案，减少不必要拆卸与退换耗时。'
+          : '优先提供水路自查与图文复位方案，减少不必要的拆装与退换耗时。',
+        en: 'Step-by-step checks and visual resets help resolve issues without repacking the unit.',
+      },
+    },
+    {
+      title: { zh: '官方质保支持', en: 'Official Warranty Support' },
+      desc: {
+        zh: '机身专属二维码通道长期有效，随时查阅安装指南与售后技术支持。',
+        en: 'Your unit QR support channel remains accessible for setup, care, and technical help.',
+      },
+    },
+  ]
+}
+
+const commercialForm = reactive<CommercialFormState>({
   unit_return_loss: 300,
   loss_confirmed_by: '',
   spares: [],
+  emergency_contact: {
+    label: '官方售后技术专线',
+    phone: '',
+    email: '',
+    note: '',
+  },
+  service_commitments: defaultCommitments('water_v1'),
+  safety_notice_preset: 'water',
+  safety_notice_custom: { zh: '', en: '' },
 })
 
 const newProd = reactive({
   model_code: '',
   short_code: '',
   name_zh: '',
+  template_type: 'water_v1' as 'water_v1' | 'mech_v1',
+  currency: 'CNY' as 'CNY' | 'USD',
   unit_return_loss: 320,
   compliance: 'STANDARD_DIRECT' as ChannelComplianceProfile,
 })
@@ -382,100 +479,309 @@ const newBatch = reactive({
   labelZh: '',
 })
 
-const complianceOpts = [
-  { label: '国内/直连合规 (允许耗材复购)', value: 'STANDARD_DIRECT' },
-  { label: '亚马逊纯售后合规 (物理剥离外链)', value: 'AMAZON_PURE_SUPPORT' },
-]
-
-const sceneOpts = [
-  { label: '新机开箱安装 (unboxing_install)', value: 'unboxing_install' },
-  { label: '日常使用保养 (daily_operation)', value: 'daily_operation' },
-]
-
-const ledOptions = [
-  { label: '红灯常亮 (red_solid)', value: 'red_solid' },
-  { label: '红灯快闪3下 (red_fast_blink_3)', value: 'red_fast_blink_3' },
-  { label: '红绿交替闪 (red_green_alt)', value: 'red_green_alt' },
-]
-
-const productOptions = computed(() =>
-  (workspace.value?.products || []).map((p) => ({
-    label: `${p.model_code} · ${p.name_i18n.zh || p.name_i18n.en}`,
-    value: p.id,
-  })),
-)
-
 const activeProduct = computed(
   () => workspace.value?.products.find((p) => p.id === selectedProductId.value) || null,
 )
-
 const primaryShortCode = computed(() => activeProduct.value?.channels?.[0]?.short_code || '')
-
 const activeGuide = computed(
   () => activeProduct.value?.guides.find((g) => g.id === selectedGuideId.value) || null,
 )
-
-const stepOptions = computed(() =>
-  (editableContent.value?.steps || []).map((st: any, idx: number) => ({
-    label: `Step ${idx + 1}: ${st.title?.zh || st.title?.en || st.step_id}`,
-    value: idx,
-  })),
+const brandName = computed(
+  () => activeProduct.value?.brand_name_i18n?.zh || workspace.value?.tenant.name || '品牌官方',
+)
+const isCrossBorderMode = computed(() =>
+  Boolean(
+    workspace.value?.tenant?.cross_border_mode ||
+      activeProduct.value?.channels?.some((c) => c.channel_compliance_profile === 'AMAZON_PURE_SUPPORT'),
+  ),
 )
 
-const currentStep = computed(() => editableContent.value?.steps?.[selectedStepIdx.value] || null)
+function serializeSnapshot(): string {
+  return JSON.stringify({
+    productId: selectedProductId.value,
+    guideId: selectedGuideId.value,
+    batchCode: editableBatchMeta.batch_code || '',
+    batchLabel: editableBatchMeta.batch_label_i18n || {},
+    batchThumb: editableBatchMeta.batch_thumb_url || '',
+    content: editableContent.value || null,
+    commercial: {
+      unit_return_loss: commercialForm.unit_return_loss,
+      loss_confirmed_by: commercialForm.loss_confirmed_by,
+      spares: commercialForm.spares,
+      emergency_contact: commercialForm.emergency_contact,
+      service_commitments: commercialForm.service_commitments,
+      safety_notice_preset: commercialForm.safety_notice_preset,
+      safety_notice_custom: commercialForm.safety_notice_custom,
+    },
+  })
+}
 
-const pitfallZh = computed({
-  get: () => currentStep.value?.pitfall_tip?.zh || '',
-  set: (v: string) => {
-    if (!currentStep.value) return
-    if (!currentStep.value.pitfall_tip) currentStep.value.pitfall_tip = { zh: '', en: '' }
-    currentStep.value.pitfall_tip.zh = v
-  },
+const isDirty = computed(() => {
+  if (!cleanSnapshot.value || !editableContent.value) return false
+  return serializeSnapshot() !== cleanSnapshot.value
 })
+
+function markClean() {
+  void nextTick(() => {
+    cleanSnapshot.value = serializeSnapshot()
+  })
+}
+
+const currentCounts = computed(() => ({
+  steps: editableContent.value?.steps?.length || 0,
+  faults: editableContent.value?.fault_cards?.length || 0,
+  spares: commercialForm.spares.length,
+}))
+
+const publishSummary = computed<PublishSummary>(() => {
+  const stList = editableContent.value?.steps || []
+  const fcList = editableContent.value?.fault_cards || []
+  const spList = commercialForm.spares || []
+  const ec = commercialForm.emergency_contact
+
+  const checks = [
+    {
+      label: '开启关键步拍照核验',
+      ok: stList.some((s: any) => s.scene !== 'daily_operation' && Boolean(s.photo_check?.enabled)),
+    },
+    {
+      label: fcList.length ? '故障卡关联步骤/配件' : '至少配置1张故障卡',
+      ok: fcList.length > 0 && fcList.every((f: any) => Boolean(f.fix_steps_ref?.[0] || f.fallback_spare_sku)),
+    },
+    {
+      label: isCrossBorderMode.value ? '填写跨境售后邮箱' : '填写官方紧急电话',
+      ok: isCrossBorderMode.value ? Boolean(ec?.email?.trim()) : Boolean(ec?.phone?.trim()),
+    },
+    {
+      label: '配1个免费补件小件',
+      ok: spList.some((sp: any) => sp.allow_free_claim !== false),
+    },
+    {
+      label: '完善英文出海翻译',
+      ok:
+        !isCrossBorderMode.value ||
+        (stList.every((s: any) => Boolean(s.title?.en?.trim() && s.instruction?.en?.trim())) &&
+          fcList.every((f: any) => Boolean(f.symptom_title?.en?.trim()))),
+    },
+  ]
+
+  const passed = checks.filter((c) => c.ok).length
+  return {
+    stepsCount: stList.length,
+    faultsCount: fcList.length,
+    sparesCount: spList.length,
+    passedAuditCount: passed,
+    totalAuditCount: checks.length,
+    failedAuditLabels: checks.filter((c) => !c.ok).map((c) => c.label),
+  }
+})
+
+const mobileOutlineLabel = computed(() => {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  if (selection.value.kind === 'step') {
+    const total = editableContent.value?.steps?.length || 0
+    return `步骤 ${pad(selection.value.index + 1)}/${pad(Math.max(total, 1))}`
+  }
+  if (selection.value.kind === 'fault') {
+    const total = editableContent.value?.fault_cards?.length || 0
+    return `故障 ${pad(selection.value.index + 1)}/${pad(Math.max(total, 1))}`
+  }
+  if (selection.value.kind === 'spare') {
+    const total = commercialForm.spares.length
+    return `配件 ${pad(selection.value.index + 1)}/${pad(Math.max(total, 1))}`
+  }
+  return '售后设置'
+})
+
+const canDeleteCurrentSelection = computed(() => {
+  if (selection.value.kind === 'step') {
+    return (editableContent.value?.steps?.length || 0) > 1
+  }
+  if (selection.value.kind === 'fault') {
+    return Boolean(editableContent.value?.fault_cards?.[selection.value.index])
+  }
+  if (selection.value.kind === 'spare') {
+    return Boolean(commercialForm.spares[selection.value.index])
+  }
+  return false
+})
+
+function requestDeleteCurrentSelection() {
+  if (selection.value.kind === 'step') requestDeleteStep(selection.value.index)
+  else if (selection.value.kind === 'fault') requestDeleteFault(selection.value.index)
+  else if (selection.value.kind === 'spare') requestDeleteSpare(selection.value.index)
+}
+
+function openNewSkuFromOutlineDrawer() {
+  showMobileOutlineDrawer.value = false
+  showNewSkuModal.value = true
+}
+
+function onMobileOutlineSelect(sel: OutlineSelection) {
+  selection.value = sel
+  showMobileOutlineDrawer.value = false
+}
+
+function onMobileOutlineAddStep() {
+  addNewStep()
+  showMobileOutlineDrawer.value = false
+}
+
+function onMobileOutlineDuplicateStep(idx: number) {
+  duplicateStep(idx)
+  showMobileOutlineDrawer.value = false
+}
+
+function onMobileOutlineAddFault() {
+  addFaultCard()
+  showMobileOutlineDrawer.value = false
+}
+
+function onMobileOutlineDuplicateFault(idx: number) {
+  duplicateFaultCard(idx)
+  showMobileOutlineDrawer.value = false
+}
+
+function onMobileOutlineAddSpare() {
+  addSparePart()
+  showMobileOutlineDrawer.value = false
+}
+
+function onMobileOutlineAuditAction(action: AuditActionType) {
+  handleAuditAction(action)
+  showMobileOutlineDrawer.value = false
+}
+
+function handleAuditAction(action: AuditActionType) {
+  if (!editableContent.value) return
+  const steps = editableContent.value.steps || []
+  const faults = editableContent.value.fault_cards || []
+
+  if (action === 'enable_photo_check') {
+    const targetIdx = steps.length > 1 ? 1 : 0
+    selection.value = steps.length ? { kind: 'step', index: targetIdx } : { kind: 'settings' }
+    openAdvancedTick.value += 1
+    auditPulse.value = { target: 'photo_check', tick: auditPulse.value.tick + 1 }
+    return
+  }
+  if (action === 'add_fault') {
+    addFaultCard()
+    auditPulse.value = { target: 'fault_links', tick: auditPulse.value.tick + 1 }
+    return
+  }
+  if (action === 'fix_unlinked_fault') {
+    const idx = faults.findIndex((f: any) => !f.fix_steps_ref?.[0] && !f.fallback_spare_sku)
+    selection.value = { kind: 'fault', index: idx >= 0 ? idx : 0 }
+    openAdvancedTick.value += 1
+    auditPulse.value = { target: 'fault_links', tick: auditPulse.value.tick + 1 }
+    return
+  }
+  if (action === 'config_contact') {
+    selection.value = { kind: 'settings' }
+    auditPulse.value = { target: 'contact', tick: auditPulse.value.tick + 1 }
+    return
+  }
+  if (action === 'recommend_spares') {
+    selection.value = { kind: 'spare', index: 0 }
+    openRecommendPartsTick.value += 1
+    auditPulse.value = { target: 'spares', tick: auditPulse.value.tick + 1 }
+    return
+  }
+  if (action === 'translate_en') {
+    editLang.value = 'en'
+    const stepMissingEn = steps.findIndex((s: any) => !s.title?.en?.trim() || !s.instruction?.en?.trim())
+    if (stepMissingEn >= 0) {
+      selection.value = { kind: 'step', index: stepMissingEn }
+      auditPulse.value = { target: 'translate_en', tick: auditPulse.value.tick + 1 }
+      return
+    }
+    const faultMissingEn = faults.findIndex((f: any) => !f.symptom_title?.en?.trim())
+    if (faultMissingEn >= 0) {
+      selection.value = { kind: 'fault', index: faultMissingEn }
+      auditPulse.value = { target: 'translate_en', tick: auditPulse.value.tick + 1 }
+    }
+  }
+}
+
+function clampSelection() {
+  const cur = selection.value
+  if (cur.kind === 'step') {
+    const len = editableContent.value?.steps?.length || 0
+    if (!len) selection.value = { kind: 'settings' }
+    else if (cur.index >= len) selection.value = { kind: 'step', index: len - 1 }
+  } else if (cur.kind === 'fault') {
+    const len = editableContent.value?.fault_cards?.length || 0
+    if (!len) selection.value = (editableContent.value?.steps?.length || 0) ? { kind: 'step', index: 0 } : { kind: 'settings' }
+    else if (cur.index >= len) selection.value = { kind: 'fault', index: len - 1 }
+  } else if (cur.kind === 'spare') {
+    const len = commercialForm.spares.length
+    if (!len) selection.value = { kind: 'settings' }
+    else if (cur.index >= len) selection.value = { kind: 'spare', index: len - 1 }
+  }
+}
 
 function syncCommercialForm() {
   if (!activeProduct.value) return
   commercialForm.unit_return_loss = activeProduct.value.unit_return_loss
   commercialForm.loss_confirmed_by = activeProduct.value.loss_confirmed_by || ''
-  commercialForm.spares = JSON.parse(JSON.stringify(activeProduct.value.spares_json || []))
+  commercialForm.spares = JSON.parse(JSON.stringify(activeProduct.value.spares || [])).map((sp: any) => ({
+    ...sp,
+    image_url: sp.image_url || '',
+    spec_desc: typeof sp.spec_desc === 'object' && sp.spec_desc ? sp.spec_desc : { zh: '', en: '' },
+    allow_free_claim: sp.allow_free_claim !== false,
+  }))
+  const ec = activeProduct.value.emergency_contact || {}
+  commercialForm.emergency_contact = {
+    label: ec.label || '官方售后技术专线',
+    phone: ec.phone || '',
+    email: ec.email || '',
+    note: ec.note || '',
+  }
+  const existingCommits = activeProduct.value.service_commitments
+  commercialForm.service_commitments =
+    existingCommits && existingCommits.length
+      ? JSON.parse(JSON.stringify(existingCommits))
+      : defaultCommitments(activeProduct.value.template_type || 'water_v1')
+  commercialForm.safety_notice_preset =
+    activeProduct.value.safety_notice_preset ||
+    (activeProduct.value.template_type === 'mech_v1' ? 'mech' : 'water')
+  commercialForm.safety_notice_custom = {
+    zh: activeProduct.value.safety_notice_custom?.zh || '',
+    en: activeProduct.value.safety_notice_custom?.en || '',
+  }
 }
 
 function selectGuide(g: WorkspaceGuide) {
   selectedGuideId.value = g.id
+  syncBatchMeta(g)
   editableContent.value = JSON.parse(JSON.stringify(g.content))
-  selectedStepIdx.value = 0
+  clampSelection()
 }
 
 function onProductChange() {
   syncCommercialForm()
   const g = activeProduct.value?.guides[0]
-  if (g) selectGuide(g)
-}
-
-watch(activeProduct, (p) => {
-  if (p) {
-    syncCommercialForm()
-    if (p.guides.length && !p.guides.some((g) => g.id === selectedGuideId.value)) {
-      selectGuide(p.guides[0])
-    }
-  }
-})
-
-async function loadWorkspace() {
-  workspace.value = await apiGetWorkspace()
-  if (workspace.value.products.length && !selectedProductId.value) {
-    selectedProductId.value = workspace.value.products[0].id
-    onProductChange()
+  if (g) {
+    selectedGuideId.value = g.id
+    syncBatchMeta(g)
+    editableContent.value = JSON.parse(JSON.stringify(g.content))
   } else {
-    syncCommercialForm()
-    if (activeGuide.value) selectGuide(activeGuide.value)
+    selectedGuideId.value = ''
+    syncBatchMeta(null)
+    editableContent.value = null
   }
+  selection.value = editableContent.value?.steps?.length ? { kind: 'step', index: 0 } : { kind: 'settings' }
 }
+
+// ---- Outline Item CRUD Helpers ----
 
 function addNewStep() {
   if (!editableContent.value) return
-  const n = (editableContent.value.steps?.length || 0) + 1
+  if (!editableContent.value.steps) editableContent.value.steps = []
+  const n = editableContent.value.steps.length + 1
   const specKeys = (editableContent.value.spec_options || []).map((s: any) => s.key)
+  const defaultPoster =
+    activeProduct.value?.template_type === 'mech_v1' ? '/cdn/h1_s2_diagram.webp' : '/cdn/ro_s2_diagram.webp'
   editableContent.value.steps.push({
     step_id: `step_custom_${Date.now()}`,
     scene: 'unboxing_install',
@@ -484,27 +790,46 @@ function addNewStep() {
     instruction: { zh: '请填写具体的关键安装动作与观察要求。', en: 'Enter detailed step instructions.' },
     pitfall_tip: { zh: '请勿带电带压操作接口。', en: 'Disconnect power and pressure before servicing.' },
     video_url: null,
-    poster_url: '/cdn/ro_s2_diagram.webp',
+    poster_url: defaultPoster,
     voice_url: {},
-    hotspots: [{ x_pct: 50, y_pct: 50, label: { zh: '操作关注点', en: 'Target Point' } }],
+    hotspots: [{ x_pct: 50, y_pct: 50, label: { zh: '操作关注点', en: 'Key Point' } }],
     quick_faqs: [],
+    linked_fault_id: null,
+    photo_check: null,
   })
-  selectedStepIdx.value = editableContent.value.steps.length - 1
+  selection.value = { kind: 'step', index: editableContent.value.steps.length - 1 }
 }
 
-function removeCurrentStep() {
-  if (!editableContent.value || editableContent.value.steps.length <= 1) return
-  editableContent.value.steps.splice(selectedStepIdx.value, 1)
-  selectedStepIdx.value = Math.max(0, selectedStepIdx.value - 1)
+function moveStep({ index, delta }: { index: number; delta: number }) {
+  const steps = editableContent.value?.steps
+  if (!steps) return
+  const target = index + delta
+  if (target < 0 || target >= steps.length) return
+  const [moved] = steps.splice(index, 1)
+  steps.splice(target, 0, moved)
+  if (selection.value.kind === 'step' && selection.value.index === index) {
+    selection.value = { kind: 'step', index: target }
+  }
 }
 
-function addQuickFaq() {
-  if (!currentStep.value) return
-  if (!currentStep.value.quick_faqs) currentStep.value.quick_faqs = []
-  currentStep.value.quick_faqs.push({
-    q: { zh: '常见操作卡点？', en: 'Common setup question?' },
-    a: { zh: '请按图纸检查是否完全到位。', en: 'Verify connector is fully seated.' },
-  })
+function duplicateStep(index: number) {
+  const steps = editableContent.value?.steps
+  if (!steps || !steps[index]) return
+  const clone = JSON.parse(JSON.stringify(steps[index]))
+  clone.step_id = `step_copy_${Date.now()}`
+  if (!clone.title || typeof clone.title !== 'object') clone.title = { zh: '', en: '' }
+  clone.title.zh = `${clone.title.zh || '步骤'} (副本)`
+  if (clone.title.en) clone.title.en = `${clone.title.en} (Copy)`
+  steps.splice(index + 1, 0, clone)
+  selection.value = { kind: 'step', index: index + 1 }
+  message.success('已复制该步骤')
+}
+
+function removeStep(index: number) {
+  const steps = editableContent.value?.steps
+  if (!steps || steps.length <= 1) return
+  steps.splice(index, 1)
+  selection.value = { kind: 'step', index: Math.max(0, Math.min(index, steps.length - 1)) }
 }
 
 function addFaultCard() {
@@ -520,6 +845,31 @@ function addFaultCard() {
     fix_steps_ref: editableContent.value.steps?.length ? [editableContent.value.steps[0].step_id] : [],
     fallback_spare_sku: commercialForm.spares?.[0]?.sku || null,
   })
+  selection.value = { kind: 'fault', index: editableContent.value.fault_cards.length - 1 }
+}
+
+function duplicateFaultCard(index: number) {
+  const faults = editableContent.value?.fault_cards
+  if (!faults || !faults[index]) return
+  const clone = JSON.parse(JSON.stringify(faults[index]))
+  clone.fault_id = `fault_copy_${Date.now()}`
+  if (!clone.symptom_title || typeof clone.symptom_title !== 'object') clone.symptom_title = { zh: '', en: '' }
+  clone.symptom_title.zh = `${clone.symptom_title.zh || '故障卡'} (副本)`
+  if (clone.symptom_title.en) clone.symptom_title.en = `${clone.symptom_title.en} (Copy)`
+  faults.splice(index + 1, 0, clone)
+  selection.value = { kind: 'fault', index: index + 1 }
+  message.success('已复制该故障排查卡')
+}
+
+function removeFaultCard(index: number) {
+  const faults = editableContent.value?.fault_cards
+  if (!faults) return
+  faults.splice(index, 1)
+  if (faults.length) {
+    selection.value = { kind: 'fault', index: Math.max(0, Math.min(index, faults.length - 1)) }
+  } else {
+    selection.value = editableContent.value?.steps?.length ? { kind: 'step', index: 0 } : { kind: 'settings' }
+  }
 }
 
 function addSparePart() {
@@ -528,124 +878,589 @@ function addSparePart() {
     name_i18n: { zh: '易损小配件', en: 'Spare Part' },
     part_cost: 5.0,
     reorder_url: null,
+    image_url: '',
+    spec_desc: { zh: '', en: '' },
+    allow_free_claim: true,
   })
+  selection.value = { kind: 'spare', index: commercialForm.spares.length - 1 }
 }
 
-function onPickHotspot(e: MouseEvent) {
-  if (!currentStep.value) return
-  const target = e.currentTarget as HTMLElement
-  const rect = target.getBoundingClientRect()
-  const x = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100))
-  const y = Math.max(2, Math.min(98, ((e.clientY - rect.top) / rect.height) * 100))
-  if (!currentStep.value.hotspots?.length) {
-    currentStep.value.hotspots = [{ x_pct: x, y_pct: y, label: { zh: '关键部位', en: 'Key Point' } }]
+function removeSparePart(index: number) {
+  commercialForm.spares.splice(index, 1)
+  if (commercialForm.spares.length) {
+    selection.value = { kind: 'spare', index: Math.max(0, Math.min(index, commercialForm.spares.length - 1)) }
   } else {
-    currentStep.value.hotspots[0].x_pct = Number(x.toFixed(1))
-    currentStep.value.hotspots[0].y_pct = Number(y.toFixed(1))
+    selection.value = { kind: 'settings' }
   }
 }
 
-async function onUploadStepPoster(e: Event) {
+// ---- Delete & Unsaved Navigation Guards ----
+
+function requestDeleteStep(index: number) {
+  const steps = editableContent.value?.steps || []
+  if (steps.length <= 1) return
+  const title = steps[index]?.title?.zh || steps[index]?.title?.en || `步骤 ${index + 1}`
+  deleteConfirmState.value = {
+    kind: 'step',
+    index,
+    title: `删除步骤「${title}」？`,
+    desc: '删除后该步骤及关联热点配置将移除，保存草稿后生效。',
+  }
+}
+
+function requestDeleteFault(index: number) {
+  const fc = editableContent.value?.fault_cards?.[index]
+  const title = fc?.symptom_title?.zh || fc?.error_code || '故障卡'
+  deleteConfirmState.value = {
+    kind: 'fault',
+    index,
+    title: `删除故障卡「${title}」？`,
+    desc: '删除后该闪灯报错排查卡将移除，建议先核对是否有安装步骤关联了此卡。',
+  }
+}
+
+function requestDeleteSpare(index: number) {
+  const sp = commercialForm.spares[index]
+  const title = sp?.name_i18n?.zh || sp?.sku || '配件'
+  deleteConfirmState.value = {
+    kind: 'spare',
+    index,
+    title: `删除配件「${title}」？`,
+    desc: '删除后买家补件与服务页将不再展示该 SKU。',
+  }
+}
+
+function requestDeleteBatch(g: WorkspaceGuide) {
+  deleteConfirmState.value = {
+    kind: 'batch',
+    guide: g,
+    title: `删除硬件批次「${g.batch_code}」？`,
+    desc: '删除后该批次的所有草稿与版本配置将永久移除，不可恢复。',
+  }
+}
+
+function requestDeleteProduct() {
+  if (!activeProduct.value) return
+  deleteConfirmState.value = {
+    kind: 'product',
+    title: `删除测试机型「${activeProduct.value.model_code}」？`,
+    desc: '仅允许清理尚未产生已核销补件账单的测试机型；若已有核销记录系统将自动拒绝删除。',
+  }
+}
+
+async function confirmPendingDelete() {
+  const pending = deleteConfirmState.value
+  if (!pending) return
+
+  if (pending.kind === 'step' && typeof pending.index === 'number') {
+    removeStep(pending.index)
+    deleteConfirmState.value = null
+    return
+  }
+  if (pending.kind === 'fault' && typeof pending.index === 'number') {
+    removeFaultCard(pending.index)
+    deleteConfirmState.value = null
+    return
+  }
+  if (pending.kind === 'spare' && typeof pending.index === 'number') {
+    removeSparePart(pending.index)
+    deleteConfirmState.value = null
+    return
+  }
+  if (pending.kind === 'batch' && pending.guide) {
+    deletingProduct.value = true
+    try {
+      await apiDeleteGuideBatch(pending.guide.id)
+      deleteConfirmState.value = null
+      message.success(`已删除批次 ${pending.guide.batch_code}`)
+      if (selectedGuideId.value === pending.guide.id) {
+        selectedGuideId.value = ''
+        await loadWorkspace()
+      } else if (activeProduct.value) {
+        activeProduct.value.guides = activeProduct.value.guides.filter((g) => g.id !== pending.guide!.id)
+      }
+    } catch (err: any) {
+      message.error(err?.message || '删除批次失败')
+    } finally {
+      deletingProduct.value = false
+    }
+    return
+  }
+  if (pending.kind === 'product' && activeProduct.value) {
+    deletingProduct.value = true
+    try {
+      const deletedCode = activeProduct.value.model_code
+      await apiDeleteProduct(activeProduct.value.id)
+      deleteConfirmState.value = null
+      selectedProductId.value = ''
+      selectedGuideId.value = ''
+      cleanSnapshot.value = ''
+      message.success(`已安全清理测试机型 ${deletedCode}`)
+      await loadWorkspace()
+    } catch (err: any) {
+      message.error(err?.message || '删除机型失败')
+    } finally {
+      deletingProduct.value = false
+    }
+  }
+}
+
+async function handleToggleBatchStatus({ guide, isActive }: { guide: WorkspaceGuide; isActive: boolean }) {
+  try {
+    await apiToggleGuideBatchStatus(guide.id, isActive)
+    guide.is_active = isActive
+    message.success(isActive ? `已启用批次 ${guide.batch_code}` : `已停用批次 ${guide.batch_code}`)
+  } catch (err: any) {
+    message.error(err?.message || '更新批次状态失败')
+  }
+}
+
+function commitProductSwitch(nextId: string) {
+  selectedProductId.value = nextId
+  onProductChange()
+  markClean()
+}
+
+function commitGuideSwitch(g: WorkspaceGuide) {
+  selectGuide(g)
+  markClean()
+}
+
+function requestProductChange(nextId: string) {
+  if (!nextId || nextId === selectedProductId.value) return
+  if (isDirty.value) {
+    pendingNavAction.value = { kind: 'product', productId: nextId }
+    showUnsavedModal.value = true
+    return
+  }
+  commitProductSwitch(nextId)
+}
+
+function requestSelectGuide(g: WorkspaceGuide) {
+  if (g.id === selectedGuideId.value) return
+  if (isDirty.value) {
+    pendingNavAction.value = { kind: 'guide', guide: g }
+    showUnsavedModal.value = true
+    return
+  }
+  commitGuideSwitch(g)
+}
+
+function cancelUnsavedAction() {
+  showUnsavedModal.value = false
+  pendingNavAction.value = null
+  if (pendingRouteResolve) {
+    pendingRouteResolve(false)
+    pendingRouteResolve = null
+  }
+}
+
+async function saveAndContinue() {
+  const ok = await saveAllDraft()
+  if (!ok) return
+  const action = pendingNavAction.value
+  showUnsavedModal.value = false
+  pendingNavAction.value = null
+  if (action?.kind === 'product') {
+    commitProductSwitch(action.productId)
+  } else if (action?.kind === 'guide') {
+    commitGuideSwitch(action.guide)
+  } else if (action?.kind === 'route' && pendingRouteResolve) {
+    pendingRouteResolve(true)
+    pendingRouteResolve = null
+  }
+}
+
+function discardAndContinue() {
+  const action = pendingNavAction.value
+  showUnsavedModal.value = false
+  pendingNavAction.value = null
+  if (action?.kind === 'product') {
+    commitProductSwitch(action.productId)
+  } else if (action?.kind === 'guide') {
+    commitGuideSwitch(action.guide)
+  } else if (action?.kind === 'route' && pendingRouteResolve) {
+    cleanSnapshot.value = ''
+    pendingRouteResolve(true)
+    pendingRouteResolve = null
+  }
+}
+
+// ---- Batch Thumb Upload & AI Import ----
+
+async function onUploadBatchThumb(e: Event) {
+  if (!activeGuide.value) return
   const input = e.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file || !currentStep.value) return
+  if (!file) return
   try {
     const res = await apiUploadMedia(file)
-    currentStep.value.poster_url = res.url
-    message.success('图纸上传并压缩为 WebP 成功')
+    editableBatchMeta.batch_thumb_url = res.url
+    message.success('款式缩略图已上传，请点击顶部「保存草稿」生效')
   } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '上传失败')
+    message.error(err instanceof Error ? err.message : '图片上传失败')
   }
 }
 
-async function onUploadRefPhoto(e: Event, kind: 'pass' | 'fail') {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || !currentStep.value?.photo_check) return
-  try {
-    const res = await apiUploadMedia(file)
-    if (kind === 'pass') currentStep.value.photo_check.pass_ref_img_url = res.url
-    else currentStep.value.photo_check.fail_ref_img_url = res.url
-    message.success(`${kind.toUpperCase()} 标准样图上传成功`)
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '上传失败')
+function applyAiImport({
+  mode,
+  result,
+  selectedCategories,
+}: {
+  mode: 'overwrite' | 'merge'
+  result: AiManualParseResponse
+  selectedCategories?: { steps: boolean; faults: boolean; spares: boolean }
+}) {
+  if (!editableContent.value) return
+  const parsedContent = JSON.parse(JSON.stringify(result.content || {}))
+  const parsedSpares = JSON.parse(JSON.stringify(result.spares || []))
+  const selCats = selectedCategories || {
+    steps: (parsedContent.steps || []).length > 0,
+    faults: (parsedContent.fault_cards || []).length > 0,
+    spares: parsedSpares.length > 0,
+  }
+  if (result.emergency_contact) {
+    if (result.emergency_contact.label && (mode === 'overwrite' || !commercialForm.emergency_contact.label.trim())) {
+      commercialForm.emergency_contact.label = result.emergency_contact.label
+    }
+    if (result.emergency_contact.phone && (mode === 'overwrite' || !commercialForm.emergency_contact.phone.trim())) {
+      commercialForm.emergency_contact.phone = result.emergency_contact.phone
+    }
+    if (result.emergency_contact.email && (mode === 'overwrite' || !commercialForm.emergency_contact.email.trim())) {
+      commercialForm.emergency_contact.email = result.emergency_contact.email
+    }
+    if (result.emergency_contact.note && (mode === 'overwrite' || !commercialForm.emergency_contact.note.trim())) {
+      commercialForm.emergency_contact.note = result.emergency_contact.note
+    }
+  }
+  if (result.service_commitments?.length && mode === 'overwrite') {
+    commercialForm.service_commitments = JSON.parse(JSON.stringify(result.service_commitments))
+  }
+  if (result.safety_notice_preset && mode === 'overwrite') {
+    commercialForm.safety_notice_preset = result.safety_notice_preset
+  }
+  if (result.safety_notice_custom && (mode === 'overwrite' || !commercialForm.safety_notice_custom.zh?.trim())) {
+    commercialForm.safety_notice_custom = {
+      zh: result.safety_notice_custom.zh || commercialForm.safety_notice_custom.zh || '',
+      en: result.safety_notice_custom.en || commercialForm.safety_notice_custom.en || '',
+    }
+  }
+
+  if (mode === 'overwrite') {
+    const prev = editableContent.value
+    editableContent.value = {
+      ...parsedContent,
+      steps: selCats.steps ? parsedContent.steps || [] : prev.steps || [],
+      fault_cards: selCats.faults ? parsedContent.fault_cards || [] : prev.fault_cards || [],
+      unboxing_items:
+        (parsedContent.unboxing_items || []).length > 0 ? parsedContent.unboxing_items : prev.unboxing_items || [],
+      spec_options: (parsedContent.spec_options || []).length > 0 ? parsedContent.spec_options : prev.spec_options || [],
+    }
+    if (selCats.spares && parsedSpares.length) {
+      commercialForm.spares = parsedSpares
+    }
+    selection.value = editableContent.value?.steps?.length ? { kind: 'step', index: 0 } : { kind: 'settings' }
+    message.success('已按所选分类覆盖写入 AI 解析结果，请微调后点击「保存草稿」并发布上线')
+    return
+  }
+
+  const cur = editableContent.value
+  const existingStepIds = new Set((cur.steps || []).map((s: any) => s.step_id))
+  const existingFaultIds = new Set((cur.fault_cards || []).map((f: any) => f.fault_id))
+  const stamp = Date.now()
+  const stepIdRemap = new Map<string, string>()
+  const faultIdRemap = new Map<string, string>()
+
+  const incomingSteps: any[] = parsedContent.steps || []
+  incomingSteps.forEach((st: any, sIdx: number) => {
+    const origId = String(st.step_id || `step_ai_${sIdx + 1}`)
+    let nextId = origId
+    if (existingStepIds.has(nextId)) {
+      nextId = `${origId}_ai_${stamp}_${sIdx}`
+      stepIdRemap.set(origId, nextId)
+    }
+    st.step_id = nextId
+    existingStepIds.add(nextId)
+  })
+
+  const incomingFaults: any[] = parsedContent.fault_cards || []
+  incomingFaults.forEach((fc: any, fIdx: number) => {
+    const origId = String(fc.fault_id || `fault_ai_${fIdx + 1}`)
+    let nextId = origId
+    if (existingFaultIds.has(nextId)) {
+      nextId = `${origId}_ai_${stamp}_${fIdx}`
+      faultIdRemap.set(origId, nextId)
+    }
+    fc.fault_id = nextId
+    existingFaultIds.add(nextId)
+  })
+
+  for (const st of incomingSteps) {
+    if (st.linked_fault_id && faultIdRemap.has(st.linked_fault_id)) {
+      st.linked_fault_id = faultIdRemap.get(st.linked_fault_id)
+    }
+    cur.steps = [...(cur.steps || []), st]
+  }
+  for (const fc of incomingFaults) {
+    if (Array.isArray(fc.fix_steps_ref)) {
+      fc.fix_steps_ref = fc.fix_steps_ref.map((sid: string) => stepIdRemap.get(sid) || sid)
+    }
+    cur.fault_cards = [...(cur.fault_cards || []), fc]
+  }
+  const existingUnboxIds = new Set((cur.unboxing_items || []).map((u: any) => u.id))
+  for (const ub of parsedContent.unboxing_items || []) {
+    if (!existingUnboxIds.has(ub.id)) {
+      cur.unboxing_items = [...(cur.unboxing_items || []), ub]
+      existingUnboxIds.add(ub.id)
+    }
+  }
+  const existingSpecKeys = new Set((cur.spec_options || []).map((sp: any) => sp.key))
+  for (const sp of parsedContent.spec_options || []) {
+    if (!existingSpecKeys.has(sp.key)) {
+      cur.spec_options = [...(cur.spec_options || []), sp]
+      existingSpecKeys.add(sp.key)
+    }
+  }
+  const existingSkus = new Set(commercialForm.spares.map((s: any) => s.sku))
+  for (const sp of parsedSpares) {
+    if (!existingSkus.has(sp.sku)) {
+      commercialForm.spares.push(sp)
+      existingSkus.add(sp.sku)
+    }
+  }
+  clampSelection()
+  message.success('已将 AI 解析内容合并追加至当前配置，请微调后点击「保存草稿」')
+}
+
+watch(activeProduct, (p) => {
+  if (p) {
+    syncCommercialForm()
+    if (p.guides.length && !p.guides.some((g) => g.id === selectedGuideId.value)) {
+      selectGuide(p.guides[0])
+    }
+  }
+})
+
+function applyRouteDrilldown() {
+  if (!workspace.value?.products?.length) return
+
+  const qProd = typeof route.query.product === 'string' ? route.query.product.trim() : ''
+  if (qProd) {
+    const matched = workspace.value.products.find(
+      (p) => p.id === qProd || p.model_code.toLowerCase() === qProd.toLowerCase(),
+    )
+    if (matched && selectedProductId.value !== matched.id) {
+      selectedProductId.value = matched.id
+      onProductChange()
+    }
+  }
+
+  const qLang = typeof route.query.lang === 'string' ? route.query.lang.trim().toLowerCase() : ''
+  if (qLang === 'en' || qLang === 'zh') {
+    editLang.value = qLang
+  }
+
+  const qFault = typeof route.query.fault === 'string' ? route.query.fault.trim() : ''
+  if (qFault && activeProduct.value) {
+    const needle = qFault.toLowerCase()
+    const matchIndexIn = (cards: any[] | undefined) =>
+      (cards || []).findIndex(
+        (f: any) =>
+          String(f?.fault_id || '').trim().toLowerCase() === needle ||
+          String(f?.error_code || '').trim().toLowerCase() === needle,
+      )
+
+    let idx = matchIndexIn(editableContent.value?.fault_cards)
+    if (idx < 0) {
+      for (const g of activeProduct.value.guides || []) {
+        const foundIdx = matchIndexIn(g.content?.fault_cards)
+        if (foundIdx >= 0) {
+          selectGuide(g)
+          idx = foundIdx
+          break
+        }
+      }
+    }
+    if (idx >= 0) {
+      selection.value = { kind: 'fault', index: idx }
+      const matchedFault = editableContent.value?.fault_cards?.[idx]
+      const faultTitle =
+        matchedFault?.symptom_title?.zh || matchedFault?.symptom_title?.en || matchedFault?.error_code || qFault
+      message.info(`已自动定位报错卡：${faultTitle}`)
+      return
+    }
+  }
+
+  const qSection = typeof route.query.section === 'string' ? route.query.section.trim().toLowerCase() : ''
+  const rawSpareIdx = typeof route.query.spareIdx === 'string' ? Number.parseInt(route.query.spareIdx, 10) : Number.NaN
+  if (qSection === 'spares') {
+    if (Number.isFinite(rawSpareIdx) && rawSpareIdx >= 0 && rawSpareIdx < commercialForm.spares.length) {
+      selection.value = { kind: 'spare', index: rawSpareIdx }
+    } else {
+      selection.value = commercialForm.spares.length ? { kind: 'spare', index: 0 } : { kind: 'settings' }
+    }
+  } else if (qSection === 'settings') {
+    selection.value = { kind: 'settings' }
+  }
+  if (qProd || qFault || qSection) {
+    markClean()
   }
 }
 
-async function saveGuideContent() {
-  if (!activeProduct.value || !activeGuide.value || !editableContent.value) return
+watch(
+  () => [route.query.product, route.query.fault, route.query.section, route.query.spareIdx, route.query.lang],
+  () => {
+    if (workspace.value) {
+      applyRouteDrilldown()
+    }
+  },
+)
+
+// ---- Persistence & Release ----
+
+async function loadWorkspace() {
+  loading.value = true
+  try {
+    workspace.value = await apiGetWorkspace()
+    if (workspace.value.products.length && !selectedProductId.value) {
+      selectedProductId.value = workspace.value.products[0].id
+      onProductChange()
+    } else {
+      syncCommercialForm()
+      if (activeGuide.value) selectGuide(activeGuide.value)
+    }
+    applyRouteDrilldown()
+    markClean()
+  } catch (err: any) {
+    message.error(err?.message || '加载机型工作区失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+async function saveAllDraft(): Promise<boolean> {
+  if (saving.value || !activeProduct.value || !activeGuide.value || !editableContent.value) return false
   saving.value = true
   try {
+    const ecPayload: Record<string, string> = {
+      label: commercialForm.emergency_contact.label.trim() || '官方售后技术专线',
+    }
+    if (commercialForm.emergency_contact.phone.trim()) {
+      ecPayload.phone = commercialForm.emergency_contact.phone.trim()
+    }
+    if (commercialForm.emergency_contact.email.trim()) {
+      ecPayload.email = commercialForm.emergency_contact.email.trim()
+    }
+    if (commercialForm.emergency_contact.note.trim()) {
+      ecPayload.note = commercialForm.emergency_contact.note.trim()
+    }
+
+    const normalizedUnitLoss = Number.isFinite(Number(commercialForm.unit_return_loss))
+      ? Math.max(0, Number(commercialForm.unit_return_loss))
+      : 0
+    commercialForm.unit_return_loss = normalizedUnitLoss
+
+    for (const sp of commercialForm.spares) {
+      const rawCost = Number(sp.part_cost)
+      sp.part_cost = Number.isFinite(rawCost) && rawCost >= 0 ? rawCost : 0
+    }
+
+    if (Array.isArray(editableContent.value.steps)) {
+      for (const st of editableContent.value.steps) {
+        const rawVal = st?.estimated_mins
+        if (rawVal === '' || rawVal === null || rawVal === undefined) {
+          st.estimated_mins = null
+        } else {
+          const parsedMins = Math.round(Number(rawVal))
+          st.estimated_mins = Number.isFinite(parsedMins) && parsedMins >= 0 ? parsedMins : null
+        }
+      }
+    }
+
+    await apiUpdateProduct(activeProduct.value.id, {
+      unit_return_loss: normalizedUnitLoss,
+      loss_confirmed_by: commercialForm.loss_confirmed_by || null,
+      spares: commercialForm.spares,
+      emergency_contact: ecPayload,
+      service_commitments: commercialForm.service_commitments,
+      safety_notice_preset: commercialForm.safety_notice_preset,
+      safety_notice_custom: commercialForm.safety_notice_custom,
+    })
+
+    const nextBatchCode = editableBatchMeta.batch_code.trim() || activeGuide.value.batch_code
     await apiSaveGuide(activeGuide.value.id, {
       product_id: activeProduct.value.id,
-      batch_code: activeGuide.value.batch_code,
-      batch_label_i18n: activeGuide.value.batch_label_i18n,
-      batch_thumb_url: activeGuide.value.batch_thumb_url,
+      batch_code: nextBatchCode,
+      batch_label_i18n: {
+        zh: editableBatchMeta.batch_label_i18n.zh,
+        en: editableBatchMeta.batch_label_i18n.en,
+      },
+      batch_thumb_url: editableBatchMeta.batch_thumb_url,
       content: editableContent.value,
     })
-    message.success('内容草稿已保存，请点击左侧【签发授权上线】生效！')
+
+    message.success('草稿（含步骤、配件与服务设置）已保存，点击右上角「发布上线」对买家生效')
     await loadWorkspace()
+    return true
   } catch (err: unknown) {
     message.error(err instanceof Error ? err.message : '保存失败')
+    return false
   } finally {
     saving.value = false
   }
 }
 
-async function saveCommercialSettings() {
-  if (!activeProduct.value) return
-  savingProduct.value = true
-  try {
-    await apiUpdateProduct(activeProduct.value.id, {
-      unit_return_loss: commercialForm.unit_return_loss,
-      loss_confirmed_by: commercialForm.loss_confirmed_by || null,
-      spares: commercialForm.spares,
-      emergency_contact: activeProduct.value.emergency_contact,
-    })
-    message.success('退货损失基准与备件成本 SKU 已保存！')
-    await loadWorkspace()
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '保存失败')
-  } finally {
-    savingProduct.value = false
-  }
+function openAuthorizeModal() {
+  authorizeAgreed.value = false
+  showAuthorizeModal.value = true
 }
 
 async function authorizeCurrentGuide() {
-  if (!activeGuide.value) return
+  if (!activeGuide.value || !authorizeAgreed.value || !authorizerName.value.trim()) return
+  if (isDirty.value) {
+    const saved = await saveAllDraft()
+    if (!saved) return
+  }
+  authorizing.value = true
   try {
-    await apiAuthorizeGuide(activeGuide.value.id, authorizerName.value || '值班负责人')
-    message.success('已签发上线授权，终端扫码即时拉取最新内容！')
+    await apiAuthorizeGuide(activeGuide.value.id, authorizerName.value.trim() || '值班负责人')
+    showAuthorizeModal.value = false
+    message.success('已发布上线，扫码买家即时拉取最新内容')
     await loadWorkspace()
   } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '授权失败')
+    message.error(err instanceof Error ? err.message : '发布失败')
+  } finally {
+    authorizing.value = false
   }
 }
 
 async function createNewProduct() {
-  if (!newProd.model_code || !newProd.short_code || !newProd.name_zh) {
-    message.warning('请填写完整的机型编码、短码和产品名称')
+  if (!newProd.model_code.trim() || !newProd.short_code.trim() || !newProd.name_zh.trim()) {
+    message.warning('请填写完整的机型编码、短链标识和产品名称')
     return
   }
   creatingProd.value = true
   try {
     const res = await apiCreateProduct({
-      model_code: newProd.model_code,
-      short_code: newProd.short_code,
-      name_i18n: { zh: newProd.name_zh, en: newProd.model_code },
+      model_code: newProd.model_code.trim(),
+      short_code: newProd.short_code.trim(),
+      name_i18n: { zh: newProd.name_zh.trim(), en: newProd.model_code.trim() },
       brand_name_i18n: { zh: workspace.value?.tenant.name || 'OEM', en: 'OEM' },
-      template_type: 'water_v1',
-      currency: 'CNY',
-      unit_return_loss: newProd.unit_return_loss,
+      template_type: newProd.template_type,
+      currency: newProd.currency,
+      unit_return_loss: Number(newProd.unit_return_loss) || 300,
       channel_compliance_profile: newProd.compliance,
     })
     showNewSkuModal.value = false
-    message.success(`创建 SKU 成功 (${res.short_code})`)
+    newProd.model_code = ''
+    newProd.short_code = ''
+    newProd.name_zh = ''
+    message.success(`创建机型成功 (${res.short_code})，已处于待发布草稿状态`)
     await loadWorkspace()
     selectedProductId.value = res.product_id
     onProductChange()
+    markClean()
   } catch (err: unknown) {
     message.error(err instanceof Error ? err.message : '创建失败')
   } finally {
@@ -655,7 +1470,7 @@ async function createNewProduct() {
 
 async function createNewBatch() {
   if (!activeProduct.value || !editableContent.value || !newBatch.code.trim() || !newBatch.labelZh.trim()) {
-    message.warning('请填写批次编码与批次外观说明')
+    message.warning('请填写批次代码与外观识别描述')
     return
   }
   creatingBatch.value = true
@@ -664,15 +1479,18 @@ async function createNewBatch() {
       product_id: activeProduct.value.id,
       batch_code: newBatch.code.trim(),
       batch_label_i18n: { zh: newBatch.labelZh.trim(), en: newBatch.code.trim() },
-      batch_thumb_url: '/cdn/ro_batch_clip.webp',
+      batch_thumb_url:
+        activeProduct.value.template_type === 'mech_v1' ? '/cdn/h1_batch_std.webp' : '/cdn/ro_batch_clip.webp',
       content: editableContent.value,
     })
     showNewBatchModal.value = false
     newBatch.code = ''
     newBatch.labelZh = ''
-    message.success('新硬件批次草稿创建成功，请核对后点【签发授权上线】')
+    message.success('新硬件批次草稿已创建，请核对后点击「发布上线」')
     await loadWorkspace()
     selectedGuideId.value = res.guide_id
+    if (activeGuide.value) selectGuide(activeGuide.value)
+    markClean()
   } catch (err: unknown) {
     message.error(err instanceof Error ? err.message : '新建批次失败')
   } finally {
@@ -680,5 +1498,58 @@ async function createNewBatch() {
   }
 }
 
-onMounted(loadWorkspace)
+function onGlobalKeydown(e: KeyboardEvent) {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault()
+    void saveAllDraft()
+    return
+  }
+  if (e.key === 'Escape') {
+    if (deleteConfirmState.value) {
+      deleteConfirmState.value = null
+      return
+    }
+    if (showUnsavedModal.value) {
+      cancelUnsavedAction()
+      return
+    }
+    if (showMobileOutlineDrawer.value) {
+      showMobileOutlineDrawer.value = false
+      return
+    }
+    if (showPreviewDrawer.value) {
+      showPreviewDrawer.value = false
+    }
+  }
+}
+
+function onBeforeUnload(e: BeforeUnloadEvent) {
+  if (!isDirty.value) return
+  e.preventDefault()
+  e.returnValue = ''
+}
+
+onBeforeRouteLeave(() => {
+  if (!isDirty.value) return true
+  return new Promise<boolean>((resolve) => {
+    pendingRouteResolve = resolve
+    pendingNavAction.value = { kind: 'route' }
+    showUnsavedModal.value = true
+  })
+})
+
+onMounted(() => {
+  window.addEventListener('keydown', onGlobalKeydown)
+  window.addEventListener('beforeunload', onBeforeUnload)
+  void loadWorkspace()
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', onGlobalKeydown)
+  window.removeEventListener('beforeunload', onBeforeUnload)
+  if (pendingRouteResolve) {
+    pendingRouteResolve(false)
+    pendingRouteResolve = null
+  }
+})
 </script>

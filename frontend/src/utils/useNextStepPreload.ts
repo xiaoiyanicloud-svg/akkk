@@ -13,7 +13,6 @@ export function preloadNextStep(steps: GuideStep[], currentIndex: number, lang: 
   if (next.poster_url && !preloaded.has(next.poster_url)) {
     preloaded.add(next.poster_url)
     const img = new Image()
-    img.crossOrigin = 'anonymous'
     img.src = next.poster_url
   }
 

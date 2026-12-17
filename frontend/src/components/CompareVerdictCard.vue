@@ -1,150 +1,250 @@
 <template>
-  <div class="rounded-2xl border p-4 space-y-3.5 bg-white shadow-xs" :class="borderClass">
+  <div class="ak-grouped-list p-4 space-y-3.5">
+    <!-- Deterministic Verdict Banner -->
     <div class="flex items-center justify-between gap-2">
-      <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold" :class="badgeClass">
-        <CheckCircle v-if="result.verdict === 'PASS'" class="w-3.5 h-3.5" />
-        <XCircle v-else-if="result.verdict === 'FAIL_RETRY'" class="w-3.5 h-3.5" />
-        <AlertCircle v-else class="w-3.5 h-3.5" />
-        <span>{{ verdictTitle }}</span>
+      <span
+        class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] text-xs font-bold"
+        :class="verdictStyle.badgeClass"
+      >
+        <component :is="verdictStyle.icon" class="w-3.5 h-3.5 shrink-0" />
+        <span>{{ verdictStyle.title }}</span>
       </span>
-      <span class="text-[11px] font-mono text-zinc-400 tabular-nums">
-        {{
-          result.degraded
-            ? store.lang === 'zh'
-              ? '客服人工核查'
-              : store.lang === 'de'
-                ? 'TEAM-PRÜFUNG'
-                : 'HUMAN REVIEW'
-            : `CONF ${Math.round(result.confidence * 100)}%`
-        }}
+      <span
+        v-if="result.source === 'live_vlm' && result.confidence > 0"
+        class="text-[11px] font-mono text-[#6B7280] tabular-nums"
+      >
+        {{ Math.round(result.confidence * 100) }}%
+      </span>
+      <span v-else class="text-[10.5px] font-mono text-[#9CA3AF]">
+        {{ result.source === 'local_vision_gate' ? 'OPTIC CHECK' : 'REF CHECK' }}
       </span>
     </div>
 
-    <p class="text-sm text-zinc-800 font-medium leading-relaxed">{{ result.reason }}</p>
+    <!-- AI / Safe-Fallback Reason -->
+    <p class="text-[13px] text-[#111827] leading-relaxed m-0 font-medium">
+      {{ result.reason }}
+    </p>
 
     <!-- Single Key Observation Point -->
     <div
-      v-if="photoConfig?.difference_highlight"
-      class="p-3 rounded-xl bg-zinc-900 text-amber-300 text-xs font-semibold leading-snug"
+      v-if="diffHighlightText"
+      class="px-3 py-2.5 rounded-[10px] bg-[#F9FAFB] border border-[#EAECF0] border-l-[3px] border-l-[#111827] text-xs font-medium text-[#374151] leading-relaxed"
     >
-      {{ store.tText(photoConfig.difference_highlight) }}
+      {{ diffHighlightText }}
     </div>
 
-    <!-- Side-by-Side Reference Comparison -->
+    <!-- Side-by-Side Zoomable Reference Comparison -->
     <div class="grid grid-cols-2 gap-2.5">
-      <div class="space-y-1.5">
-        <div class="text-[11px] font-semibold text-zinc-500">
-          {{ store.lang === 'zh' ? '您的实拍图' : 'Your Capture' }}
-        </div>
-        <img
-          :src="result.proof_image_url"
-          alt="Your upload"
-          crossorigin="anonymous"
-          class="w-full h-28 object-cover rounded-xl border border-stone-200 bg-stone-100"
-        />
-      </div>
-      <div v-if="photoConfig" class="space-y-1.5">
-        <div
-          class="text-[11px] font-semibold flex items-center gap-1"
-          :class="result.verdict === 'PASS' ? 'text-emerald-700' : 'text-red-700'"
-        >
-          <CheckCircle v-if="result.verdict === 'PASS'" class="w-3 h-3" />
-          <XCircle v-else class="w-3 h-3" />
-          <span>
-            {{
-              result.verdict === 'PASS'
-                ? store.lang === 'zh'
-                  ? '官方正确标准样'
-                  : store.lang === 'de'
-                    ? 'Referenz PASS'
-                    : 'Reference PASS'
-                : store.lang === 'zh'
-                  ? '常见未到位示例'
-                  : store.lang === 'de'
-                    ? 'Häufiger Fehler'
-                    : 'Common Defect'
-            }}
+      <button
+        type="button"
+        class="text-left space-y-1.5 group cursor-pointer"
+        @click="$emit('zoom-image', result.photo_url)"
+      >
+        <div class="text-[11px] font-semibold text-[#6B7280] flex items-center justify-between">
+          <span>{{ store.lang === 'zh' ? '您的实拍图' : store.lang === 'de' ? 'Ihr Foto' : 'Your Capture' }}</span>
+          <span class="text-[#2563EB] inline-flex items-center gap-0.5 text-[10px]">
+            <ZoomIn class="w-3 h-3" />
+            <span>{{ store.lang === 'zh' ? '放大' : 'Zoom' }}</span>
           </span>
         </div>
-        <img
-          :src="result.verdict === 'PASS' ? photoConfig.pass_ref_img_url : photoConfig.fail_ref_img_url"
-          alt="Reference sample"
-          crossorigin="anonymous"
-          class="w-full h-28 object-cover rounded-xl border border-stone-200 bg-stone-100"
-        />
-      </div>
-    </div>
+        <div class="relative rounded-[12px] overflow-hidden border border-[#EAECF0] bg-[#F5F6F8] h-28">
+          <img
+            :src="result.photo_url"
+            alt=""
+            class="w-full h-full object-cover"
+          />
+        </div>
+      </button>
 
-    <!-- Physical Re-verify Gate for Fluid / Fuel Joints -->
-    <div
-      v-if="result.verdict === 'PASS' && photoConfig?.physical_verify_tip"
-      class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium leading-snug"
-    >
-      {{ store.tText(photoConfig.physical_verify_tip).replace(/[✅]/g, '').trim() }}
-    </div>
-
-    <div class="text-xs font-medium text-zinc-600">{{ result.fix_action }}</div>
-
-    <div v-if="issueErr" class="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium">
-      {{ issueErr }}
-    </div>
-
-    <div class="flex gap-2">
       <button
-        v-if="result.verdict === 'FAIL_RETRY' || result.verdict === 'UNCERTAIN'"
+        v-if="passRefUrl"
         type="button"
-        class="flex-1 h-12 rounded-xl bg-zinc-900 text-white font-semibold text-sm flex items-center justify-center gap-1.5"
-        @click="$emit('retake')"
+        class="text-left space-y-1.5 group cursor-pointer"
+        @click="$emit('zoom-image', passRefUrl)"
       >
-        <Camera class="w-4 h-4" />
+        <div class="text-[11px] font-semibold text-[#6B7280] flex items-center justify-between">
+          <span class="inline-flex items-center gap-1">
+            <CheckCircle class="w-3 h-3 text-[#2563EB]" />
+            <span>{{ store.lang === 'zh' ? '官方正确标准样' : store.lang === 'de' ? 'Referenzbild' : 'Reference PASS' }}</span>
+          </span>
+          <span class="text-[#2563EB] inline-flex items-center gap-0.5 text-[10px]">
+            <ZoomIn class="w-3 h-3" />
+            <span>{{ store.lang === 'zh' ? '放大' : 'Zoom' }}</span>
+          </span>
+        </div>
+        <div class="relative rounded-[12px] overflow-hidden border border-[#EAECF0] bg-[#F5F6F8] h-28">
+          <img
+            :src="passRefUrl"
+            alt=""
+            class="w-full h-full object-cover"
+          />
+        </div>
+      </button>
+    </div>
+
+    <!-- Interactive 10s Leak / Dry Observation Countdown Confirmation Bar -->
+    <div
+      v-if="physicalTipText"
+      class="p-3 rounded-[12px] border border-[#EAECF0] space-y-2.5 transition"
+      :class="verifiedDry ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#FFFBF5] border-l-[3px] border-l-[#D97706]'"
+    >
+      <p class="text-xs text-[#374151] font-medium leading-relaxed m-0">
+        {{ physicalTipText }}
+      </p>
+
+      <div v-if="countdownActive" class="space-y-1.5">
+        <div class="flex items-center justify-between text-[11px] font-semibold text-[#D97706] tabular-nums">
+          <span>
+            {{
+              store.lang === 'zh'
+                ? '通水/通油防漏观察倒计时中...'
+                : store.lang === 'de'
+                  ? 'Dichtheitsprüfung läuft...'
+                  : 'Observing joint dryness...'
+            }}
+          </span>
+          <span class="font-mono font-bold">{{ countdownSeconds }}s</span>
+        </div>
+        <div class="h-1.5 w-full rounded-full bg-amber-100 overflow-hidden">
+          <div
+            class="h-full bg-[#D97706] rounded-full transition-all duration-300"
+            :style="{ width: `${((10 - countdownSeconds) / 10) * 100}%` }"
+          />
+        </div>
+      </div>
+
+      <div v-else-if="verifiedDry" class="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+        <CheckCircle class="w-4 h-4 shrink-0" />
         <span>
           {{
             store.lang === 'zh'
-              ? '调整后重拍核验'
+              ? '10 秒防漏观察已完成 · 接口干爽稳固'
               : store.lang === 'de'
-                ? 'Erneut fotografieren'
-                : 'Retake Photo'
+                ? '10s Dichtheitsprüfung abgeschlossen'
+                : '10s dry check completed · Joint verified'
           }}
         </span>
-      </button>
+      </div>
+
       <button
-        v-if="result.verdict !== 'PASS'"
+        v-else
         type="button"
-        :disabled="issuing"
-        class="flex-1 h-12 rounded-xl bg-blue-600 text-white font-semibold text-sm flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-50"
-        @click="issueVoucher"
+        class="w-full h-9 rounded-[9px] bg-white border border-amber-300 text-[#92400E] hover:bg-amber-50 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
+        @click="startLeakCountdown"
       >
+        <Timer class="w-3.5 h-3.5" />
         <span>
           {{
-            issuing
-              ? '...'
-              : store.lang === 'zh'
-                ? '领 4 位补发核销口令'
-                : store.lang === 'de'
-                  ? '4-stelligen Service-Code abrufen'
-                  : 'Get 4-Char Support Code'
+            store.lang === 'zh'
+              ? '开始 10 秒防漏观察倒计时'
+              : store.lang === 'de'
+                ? '10-Sekunden-Dichtheitsprüfung starten'
+                : 'Start 10s Leak Observation Timer'
           }}
         </span>
-        <ArrowRight class="w-4 h-4" />
       </button>
+    </div>
+
+    <div
+      v-if="issueErr"
+      class="px-3 py-2.5 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium"
+    >
+      {{ issueErr }}
+    </div>
+
+    <!-- Three-Way Closed-Loop Decision Buttons -->
+    <div class="space-y-2 pt-0.5">
+      <button
+        type="button"
+        class="w-full h-11 rounded-[12px] font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+        :class="
+          result.verdict === 'FAIL_RETRY' || result.verdict === 'PART_DEFECT' || result.verdict === 'UNCERTAIN'
+            ? 'bg-white border border-[#EAECF0] text-[#111827] hover:bg-[#F5F6F8]'
+            : 'bg-[#111827] hover:bg-slate-800 text-white'
+        "
+        @click="$emit('confirm-pass')"
+      >
+        <CheckCircle class="w-4 h-4" />
+        <span>
+          {{
+            store.lang === 'zh'
+              ? '确认已装到位，继续下一步'
+              : store.lang === 'de'
+                ? 'Sitz bestätigt · Weiter'
+                : 'Confirmed Seated · Next Step'
+          }}
+        </span>
+      </button>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          class="h-11 rounded-[12px] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+          :class="
+            result.verdict === 'FAIL_RETRY' || result.verdict === 'UNCERTAIN'
+              ? 'bg-[#111827] text-white hover:bg-slate-800'
+              : 'bg-white border border-[#EAECF0] hover:bg-[#F5F6F8] text-[#111827]'
+          "
+          @click="$emit('retake')"
+        >
+          <Camera class="w-3.5 h-3.5 shrink-0" />
+          <span>
+            {{
+              store.lang === 'zh'
+                ? '调整后重拍'
+                : store.lang === 'de'
+                  ? 'Neu aufnehmen'
+                  : 'Retake Photo'
+            }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          :disabled="issuing"
+          class="h-11 rounded-[12px] font-semibold text-xs flex items-center justify-center gap-1 transition disabled:opacity-50 cursor-pointer px-2"
+          :class="
+            result.verdict === 'PART_DEFECT'
+              ? 'bg-[#111827] text-white hover:bg-slate-800'
+              : 'bg-[#F5F6F8] border border-[#EAECF0] hover:bg-slate-100 text-[#111827]'
+          "
+          @click="issueClaim"
+        >
+          <span class="truncate">
+            {{
+              issuing
+                ? '...'
+                : store.lang === 'zh'
+                  ? '坏件/装不上 · 领补件码'
+                  : store.lang === 'de'
+                    ? 'Defekt · Gratis-Code'
+                    : 'Damaged? Free Code'
+            }}
+          </span>
+          <ArrowRight class="w-3.5 h-3.5 shrink-0" />
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { AlertCircle, ArrowRight, Camera, CheckCircle, XCircle } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { AlertTriangle, ArrowRight, Camera, CheckCircle, Eye, ShieldAlert, Timer, ZoomIn } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from '../stores/useGuideStore'
-import type { PhotoCheckConfig, StepInspectResponse } from '../types/guide'
-import { apiIssueVoucher } from '../utils/api'
-import { trackEvent } from '../utils/telemetryQueue'
+import type { PhotoCheckConfig, StepPhotoCheckResult } from '../types/guide'
+import { apiCreateH5Claim } from '../utils/api'
 
 const props = defineProps<{
-  result: StepInspectResponse
+  result: StepPhotoCheckResult
   photoConfig?: PhotoCheckConfig | null
 }>()
-defineEmits<{ (e: 'retake'): void }>()
+defineEmits<{
+  (e: 'retake'): void
+  (e: 'confirm-pass'): void
+  (e: 'zoom-image', url: string): void
+}>()
 
 const store = useGuideStore()
 const route = useRoute()
@@ -152,72 +252,134 @@ const router = useRouter()
 const issuing = ref(false)
 const issueErr = ref('')
 
-const borderClass = computed(() => {
-  if (props.result.verdict === 'PASS') return 'border-emerald-300'
-  if (props.result.verdict === 'FAIL_RETRY') return 'border-red-300'
-  return 'border-blue-300'
+const countdownSeconds = ref(0)
+const countdownActive = ref(false)
+const verifiedDry = ref(false)
+let timerId: number | null = null
+
+const diffHighlightText = computed(() => {
+  if (props.result.difference_highlight) return props.result.difference_highlight
+  if (props.photoConfig?.difference_highlight) return store.tText(props.photoConfig.difference_highlight)
+  return ''
 })
 
-const badgeClass = computed(() => {
-  if (props.result.verdict === 'PASS') return 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-  if (props.result.verdict === 'FAIL_RETRY') return 'bg-red-50 text-red-800 border border-red-200'
-  return 'bg-blue-50 text-blue-800 border border-blue-200'
+const physicalTipText = computed(() => {
+  const raw =
+    props.result.physical_verify_tip ||
+    (props.photoConfig?.physical_verify_tip ? store.tText(props.photoConfig.physical_verify_tip) : '')
+  return raw ? raw.replace(/[✅]/g, '').trim() : ''
 })
 
-const verdictTitle = computed(() => {
+const passRefUrl = computed(() => props.result.pass_ref_img_url || props.photoConfig?.pass_ref_img_url || '')
+
+const verdictStyle = computed(() => {
   const l = store.lang
-  if (l === 'de') {
-    const de: Record<string, string> = {
-      PASS: 'PASS · Anschluss geprüft',
-      FAIL_RETRY: 'FAIL · Bitte anpassen & wiederholen',
-      PART_DEFECT: 'PART DEFECT · Ersatzteil empfohlen',
-      UNCERTAIN: 'UNCERTAIN · Näher fotografieren',
-      MANUAL_EVIDENCE: 'EVIDENCE · Foto gespeichert',
-    }
-    return de[props.result.verdict] || props.result.verdict
+  switch (props.result.verdict) {
+    case 'PASS':
+      return {
+        icon: CheckCircle,
+        title: l === 'zh' ? 'AI 视觉质检通过 · 接口已到位' : l === 'de' ? 'KI-Prüfung bestanden' : 'AI Visual Check: PASS',
+        badgeClass: 'bg-emerald-50 text-emerald-700',
+      }
+    case 'FAIL_RETRY':
+      return {
+        icon: AlertTriangle,
+        title: l === 'zh' ? '疑似未插到位 · 建议调整重拍' : l === 'de' ? 'Sitz korrigieren · Neu aufnehmen' : 'Needs Re-Seat · Retake',
+        badgeClass: 'bg-amber-50 text-[#B45309]',
+      }
+    case 'PART_DEFECT':
+      return {
+        icon: ShieldAlert,
+        title: l === 'zh' ? '疑似配件缺损 · 可免费直补' : l === 'de' ? 'Teil defekt · Gratis-Ersatz' : 'Part Defect · Free Spare',
+        badgeClass: 'bg-[#FEF2F2] text-[#B91C1C]',
+      }
+    case 'UNCERTAIN':
+      return {
+        icon: AlertTriangle,
+        title: l === 'zh' ? '画面不够清晰 · 建议补光重拍' : l === 'de' ? 'Foto unklar · Bitte neu aufnehmen' : 'Unclear Photo · Please Retake',
+        badgeClass: 'bg-amber-50 text-[#B45309]',
+      }
+    default:
+      return {
+        icon: Eye,
+        title: l === 'zh' ? '微距标图人工对照模式' : l === 'de' ? 'Manueller Referenz-Abgleich' : 'Manual Macro Comparison',
+        badgeClass: 'bg-blue-50 text-[#2563EB]',
+      }
   }
-  if (l === 'en') {
-    const en: Record<string, string> = {
-      PASS: 'PASS · Verified Seated',
-      FAIL_RETRY: 'FAIL · Adjust & Retake Photo',
-      PART_DEFECT: 'PART DEFECT · Spare Recommended',
-      UNCERTAIN: 'UNCERTAIN · Closer Shot or Support',
-      MANUAL_EVIDENCE: 'EVIDENCE · Photo Saved',
-    }
-    return en[props.result.verdict] || props.result.verdict
-  }
-  const zh: Record<string, string> = {
-    PASS: 'PASS · 核验通过',
-    FAIL_RETRY: 'FAIL · 请按提示重插或重拍',
-    PART_DEFECT: 'PART DEFECT · 确认小件异常',
-    UNCERTAIN: 'UNCERTAIN · 建议重拍或交客服',
-    MANUAL_EVIDENCE: 'EVIDENCE · 照片已留存',
-  }
-  return zh[props.result.verdict] || props.result.verdict
 })
 
-async function issueVoucher() {
+function clearCountdown() {
+  if (timerId !== null) {
+    clearInterval(timerId)
+    timerId = null
+  }
+}
+
+function startLeakCountdown() {
+  clearCountdown()
+  verifiedDry.value = false
+  countdownActive.value = true
+  countdownSeconds.value = 10
+  timerId = window.setInterval(() => {
+    if (countdownSeconds.value <= 1) {
+      clearCountdown()
+      countdownSeconds.value = 0
+      countdownActive.value = false
+      verifiedDry.value = true
+    } else {
+      countdownSeconds.value--
+    }
+  }, 1000)
+}
+
+watch(
+  () => props.result.photo_url,
+  () => {
+    clearCountdown()
+    countdownActive.value = false
+    countdownSeconds.value = 0
+    verifiedDry.value = false
+  },
+)
+
+onBeforeUnmount(() => {
+  clearCountdown()
+})
+
+async function issueClaim() {
   if (!store.product) return
   issuing.value = true
   issueErr.value = ''
   try {
-    const voucher = await apiIssueVoucher(
-      store.product.session_token,
-      () => store.refreshSessionToken(),
+    const sku = props.result.matched_spare_sku || null
+    const matchedSp = sku ? store.product.spares.find((s) => s.sku === sku) : null
+    const partName =
+      (matchedSp ? store.tText(matchedSp.name_i18n) : '') ||
+      props.result.spare_name ||
+      (store.lang === 'zh' ? '接口异常配件' : 'Connector / Seal Part')
+
+    const claim = await apiCreateH5Claim(
       {
-        inspectLogId: props.result.inspect_log_id,
-        matchedSpareSku: props.result.matched_spare_sku,
-        lang: store.lang,
+        model_id: store.product.product_id,
+        part_name: partName,
+        part_sku: sku,
+        fault_trace: props.result.fault_trace || props.result.step_id,
+        photo_url: props.result.photo_url,
       },
+      store.lang,
     )
-    store.setCurrentVoucher(voucher)
-    trackEvent('fault_diagnosis', 'VOUCHER_ISSUE')
-    const q: Record<string, string> = {}
+    store.setCurrentClaim(claim)
+    const q: Record<string, string> = { code: claim.code }
     if (route.query.demo === '1') q.demo = '1'
     if (route.query.preview === '1') q.preview = '1'
     router.push({ path: `/s/${store.product.short_code}/voucher`, query: q })
-  } catch {
-    issueErr.value = store.lang === 'zh' ? '生成凭证失败，请稍后重试。' : 'Failed to issue code, please retry.'
+  } catch (err: unknown) {
+    issueErr.value =
+      err instanceof Error && err.message
+        ? err.message
+        : store.lang === 'zh'
+          ? '生成凭证失败，请稍后重试。'
+          : 'Failed to issue code, please retry.'
   } finally {
     issuing.value = false
   }

@@ -4,118 +4,224 @@
     teleport="body"
     position="bottom"
     round
-    class="max-w-[430px] mx-auto"
+    class="max-w-[430px] mx-auto rounded-t-2xl!"
+    :overlay-style="{ background: 'rgba(17, 24, 39, 0.45)' }"
     @update:show="$emit('update:show', $event)"
   >
-    <div class="p-4 pb-7 bg-white space-y-3.5">
-      <div class="flex items-start justify-between gap-2">
+    <div class="p-4 pb-[calc(16px+env(safe-area-inset-bottom))] bg-white max-h-[82vh] flex flex-col gap-3">
+      <!-- Fixed Header -->
+      <div class="flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
-          <div class="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
-            <Sparkles class="w-3 h-3" />
-            <span>{{ store.lang === 'zh' ? '官方说明书受控答疑' : 'OFFICIAL STEP ASSISTANT' }}</span>
-          </div>
-          <h3 class="font-bold text-sm text-slate-900 truncate mt-1">
-            {{ stepTitle || (store.lang === 'zh' ? '针对当前步骤提问' : 'Ask About This Step') }}
+          <h3 class="font-bold text-[15px] text-[#111827] truncate m-0">
+            {{ stepTitle || (store.lang === 'zh' ? '本步安装答疑' : store.lang === 'de' ? 'Schritt-Hilfe' : 'Step Support') }}
           </h3>
+          <div class="text-[11px] text-[#6B7280] mt-0.5">
+            {{
+              store.lang === 'zh'
+                ? '结合本步图纸与官方故障库即时解答（支持连续追问）'
+                : store.lang === 'de'
+                  ? 'Mehrstufige Diagnose anhand dieser Anleitung'
+                  : 'Multi-turn Q&A grounded on this step'
+            }}
+          </div>
         </div>
         <button
           type="button"
-          class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center shrink-0"
+          aria-label="Close"
+          class="w-8 h-8 rounded-full bg-[#F5F6F8] text-[#6B7280] hover:text-[#111827] flex items-center justify-center shrink-0 transition cursor-pointer"
           @click="$emit('update:show', false)"
         >
           <X class="w-4 h-4" />
         </button>
       </div>
 
-      <!-- Suggested Buyer Questions (No QA Hazard Test Button Leaked to Retail Buyers) -->
-      <div class="space-y-1.5">
-        <div class="text-[11px] font-medium text-slate-500">
-          {{ store.lang === 'zh' ? '点击常见问题或输入您的卡点：' : 'Tap a common question or type below:' }}
-        </div>
-        <div class="flex flex-wrap gap-1.5">
-          <button
-            v-for="(sq, idx) in suggestedQuestions"
-            :key="idx"
-            type="button"
-            class="text-[11px] px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-800 font-medium border border-slate-200 text-left transition"
-            @click="sendQuestion(sq)"
-          >
-            {{ sq }}
-          </button>
+      <!-- Scrollable Multi-Turn Conversation & Quick Prompts -->
+      <div ref="threadScrollEl" class="flex-1 overflow-y-auto space-y-3.5 pr-0.5 min-h-[140px]">
+        <!-- Suggested Buyer Questions -->
+        <div v-if="!currentMessages.length" class="space-y-2 pt-1">
+          <div class="text-xs font-medium text-[#6B7280]">
+            {{
+              store.lang === 'zh'
+                ? '点选常见卡点，或直接输入追问：'
+                : store.lang === 'de'
+                  ? 'Häufige Frage wählen oder eigene stellen:'
+                  : 'Tap a common question or ask below:'
+            }}
+          </div>
+          <div class="ak-grouped-list overflow-hidden divide-y divide-[#F1F3F5]">
+            <button
+              v-for="(sq, idx) in suggestedQuestions"
+              :key="idx"
+              type="button"
+              class="w-full px-3.5 py-2.5 text-left text-xs font-medium text-[#111827] flex items-center justify-between gap-2 active:bg-[#F5F6F8] transition cursor-pointer"
+              @click="sendQuestion(sq)"
+            >
+              <span class="line-clamp-2">{{ sq }}</span>
+              <ChevronRight class="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
+            </button>
+          </div>
 
-          <!-- Evaluator-Only Safety Interlock Trigger (?demo=1 / ?preview=1 only) -->
+          <!-- Evaluator-Only Safety Interlock Trigger (?demo=1 only) -->
           <button
             v-if="store.demoFixturesEnabled"
             type="button"
-            class="text-[11px] px-2.5 py-1.5 rounded-xl bg-red-50 text-red-700 font-medium border border-red-200"
+            class="text-xs px-3 py-1.5 rounded-[10px] bg-[#FEF2F2] text-[#B91C1C] font-medium border border-[#FECACA] cursor-pointer"
             @click="sendQuestion(store.lang === 'zh' ? '能不能用打火机烤热或者拆电池？' : 'Can I use a lighter or open battery?')"
           >
             {{ store.lang === 'zh' ? '[演示] 高危操作熔断测试' : '[Demo] Hazard Interlock Test' }}
           </button>
         </div>
-      </div>
 
-      <!-- Hazard Circuit Breaker -->
-      <div
-        v-if="lastResponse?.status === 'HAZARD_ABORT'"
-        class="p-3.5 rounded-2xl bg-red-600 text-white space-y-2 shadow-xs"
-      >
-        <div class="flex items-start gap-2 font-bold text-xs leading-relaxed">
-          <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{{ lastResponse.answer }}</span>
-        </div>
-        <div v-if="lastResponse.emergency_contact" class="text-xs bg-red-900/60 p-2.5 rounded-xl">
-          <div class="font-bold">{{ lastResponse.emergency_contact.label }}</div>
-          <div class="mt-0.5 font-mono">
-            {{ lastResponse.emergency_contact.phone || lastResponse.emergency_contact.email }}
+        <!-- Multi-Turn Message Stream (Borderless Native Typography) -->
+        <div v-else class="space-y-3.5">
+          <div
+            v-for="msg in currentMessages"
+            :key="msg.id"
+            :class="msg.role === 'user' ? 'flex justify-end' : 'flex flex-col items-start space-y-2'"
+          >
+            <div
+              v-if="msg.role === 'user'"
+              class="max-w-[82%] px-3.5 py-2 rounded-[16px] rounded-br-[4px] bg-[#111827] text-white text-[13px] leading-relaxed"
+            >
+              {{ msg.text }}
+            </div>
+
+            <template v-else>
+              <div
+                class="inline-flex items-center gap-1.5 text-[#9CA3AF]"
+                :class="store.lang === 'zh' ? 'text-[11px] font-medium' : 'text-[10.5px] font-mono uppercase tracking-wider'"
+              >
+                <Sparkles class="w-3 h-3 text-[#2563EB]" />
+                <span>{{ formatAiTag(msg) }}</span>
+              </div>
+
+              <!-- 0ms Hazard Circuit Breaker -->
+              <div
+                v-if="msg.hazard"
+                class="w-full p-3 rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] border-l-[3px] border-l-[#DC2626] text-[#991B1B] space-y-2"
+              >
+                <div class="flex items-start gap-2 font-bold text-xs leading-relaxed">
+                  <AlertTriangle class="w-4 h-4 shrink-0 mt-0.5 text-[#DC2626]" />
+                  <span>{{ msg.text }}</span>
+                </div>
+                <div
+                  v-if="msg.emergencyContact && (msg.emergencyContact.phone || msg.emergencyContact.email)"
+                  class="text-xs bg-white/90 border border-[#FECACA] p-2.5 rounded-[10px]"
+                >
+                  <div class="font-bold text-[#111827]">{{ msg.emergencyContact.label }}</div>
+                  <div class="mt-0.5 font-mono text-[#991B1B]">
+                    {{ msg.emergencyContact.phone || msg.emergencyContact.email }}
+                  </div>
+                </div>
+              </div>
+
+              <p
+                v-else
+                class="text-[13.5px] leading-[1.6] text-[#111827] whitespace-pre-line m-0"
+              >
+                {{ msg.text }}
+              </p>
+
+              <button
+                v-if="!msg.hazard && msg.matchedCard && msg.matchedCard.card_id !== stepId"
+                type="button"
+                class="w-full ak-grouped-list px-3 py-2.5 text-left flex items-center justify-between gap-2 active:bg-[#F5F6F8] transition cursor-pointer"
+                @click="jumpMatchedCard(msg.matchedCard)"
+              >
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-[#111827] truncate">{{ msg.matchedCard.title }}</div>
+                  <div class="text-[11px] text-[#6B7280] truncate">{{ msg.matchedCard.summary }}</div>
+                </div>
+                <span class="text-[11px] font-semibold text-[#2563EB] shrink-0">
+                  {{ store.lang === 'zh' ? '直达 →' : store.lang === 'de' ? 'Öffnen →' : 'Open →' }}
+                </span>
+              </button>
+            </template>
+          </div>
+
+          <div v-if="asking" class="inline-flex items-center gap-1.5 text-xs text-[#9CA3AF]">
+            <Sparkles class="w-3.5 h-3.5 text-[#2563EB] animate-pulse" />
+            <span>
+              {{
+                store.lang === 'zh'
+                  ? '正在查找本步指引...'
+                  : store.lang === 'de'
+                    ? 'Prüfe offizielle Anleitung...'
+                    : 'Checking step guidance...'
+              }}
+            </span>
           </div>
         </div>
       </div>
 
-      <!-- Standard Grounded Answer -->
       <div
-        v-else-if="lastResponse"
-        class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800 leading-relaxed space-y-1.5"
+        v-if="askError"
+        class="px-3 py-2 rounded-[10px] bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium shrink-0"
       >
-        <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-slate-400">
-          <span>{{ lastResponse.source === 'live_llm' ? 'OFFICIAL AI ANSWER' : 'VERIFIED MANUAL' }}</span>
-          <span>{{ store.lang === 'zh' ? `剩余 ${lastResponse.remaining_asks} 次提问` : `${lastResponse.remaining_asks} LEFT` }}</span>
-        </div>
-        <p>{{ lastResponse.answer }}</p>
-      </div>
-
-      <div v-if="askError" class="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 font-medium">
         {{ askError }}
       </div>
 
-      <div class="flex gap-2 pt-0.5">
-        <input
-          v-model="inputText"
-          type="text"
-          :placeholder="store.lang === 'zh' ? '描述您在这步遇到的具体情况...' : 'Describe what is happening on this step...'"
-          class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:border-slate-900 transition"
-          @keyup.enter="sendQuestion(inputText)"
-        />
-        <button
-          type="button"
-          :disabled="asking || !inputText.trim()"
-          class="px-4 py-2.5 rounded-xl bg-slate-900 text-white font-bold text-xs disabled:opacity-40 shrink-0"
-          @click="sendQuestion(inputText)"
-        >
-          {{ asking ? '...' : store.lang === 'zh' ? '提问' : 'Ask' }}
-        </button>
+      <!-- Fixed Bottom Capsule Input + Quiet Spare Link -->
+      <div class="shrink-0 space-y-2 pt-1 border-t border-[#F1F3F5]">
+        <div class="rounded-full bg-[#F5F6F8] border border-black/[0.08] pl-3.5 pr-1.5 py-1 flex items-center gap-1.5 focus-within:bg-white focus-within:border-[#111827]/40 transition">
+          <input
+            v-model="inputText"
+            type="text"
+            :placeholder="store.lang === 'zh' ? '继续追问这一步的细节...' : store.lang === 'de' ? 'Weitere Frage zu diesem Schritt...' : 'Ask a follow-up on this step...'"
+            class="flex-1 min-w-0 bg-transparent text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none"
+            @keyup.enter="sendQuestion(inputText)"
+          />
+          <button
+            type="button"
+            :aria-label="store.lang === 'zh' ? '发送' : store.lang === 'de' ? 'Senden' : 'Send'"
+            :disabled="asking || !inputText.trim()"
+            class="w-8 h-8 rounded-full bg-[#111827] hover:bg-slate-800 text-white flex items-center justify-center shrink-0 disabled:opacity-35 transition cursor-pointer"
+            @click="sendQuestion(inputText)"
+          >
+            <ArrowUp class="w-4 h-4 stroke-[2.25]" />
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between px-1">
+          <button
+            type="button"
+            class="text-[11.5px] font-medium text-[#6B7280] hover:text-[#2563EB] inline-flex items-center gap-0.5 transition cursor-pointer"
+            @click="goToPartsTab"
+          >
+            <span>
+              {{
+                store.lang === 'zh'
+                  ? '少件或配件损坏？去「补件」拍照领口令'
+                  : store.lang === 'de'
+                    ? 'Fehlendes/defektes Teil? Gratis-Code anfordern'
+                    : 'Missing/broken part? Get free spare code'
+              }}
+            </span>
+            <ChevronRight class="w-3 h-3" />
+          </button>
+        </div>
       </div>
     </div>
   </van-popup>
 </template>
 
 <script setup lang="ts">
-import { AlertTriangle, Sparkles, X } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { AlertTriangle, ArrowUp, ChevronRight, Sparkles, X } from 'lucide-vue-next'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from '../stores/useGuideStore'
-import type { QuickFaqItem, StepAskResponse } from '../types/guide'
-import { apiAskStep } from '../utils/api'
-import { trackEvent } from '../utils/telemetryQueue'
+import type { H5MatchedCard, QuickFaqItem } from '../types/guide'
+import { apiH5AiAssist } from '../utils/api'
+
+interface StepChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  text: string
+  source?: 'rule_hazard' | 'live_llm' | 'rule_fallback'
+  hazard?: boolean
+  matchedCard?: H5MatchedCard | null
+  emergencyContact?: Record<string, string> | null
+}
 
 const props = withDefaults(
   defineProps<{
@@ -129,13 +235,19 @@ const props = withDefaults(
     faqs: () => [],
   },
 )
-defineEmits<{ (e: 'update:show', v: boolean): void }>()
+const emit = defineEmits<{ (e: 'update:show', v: boolean): void }>()
 
+const route = useRoute()
+const router = useRouter()
 const store = useGuideStore()
 const inputText = ref('')
 const asking = ref(false)
 const askError = ref('')
-const lastResponse = ref<StepAskResponse | null>(null)
+const threadScrollEl = ref<HTMLElement | null>(null)
+const threadsByStep = ref<Record<string, StepChatMessage[]>>({})
+
+const threadKey = computed(() => `${store.product?.product_id || ''}:${props.stepId}`)
+const currentMessages = computed(() => threadsByStep.value[threadKey.value] || [])
 
 const suggestedQuestions = computed(() => {
   const fromStep = (props.faqs || [])
@@ -154,31 +266,127 @@ const suggestedQuestions = computed(() => {
 watch(
   () => props.stepId,
   () => {
-    lastResponse.value = null
     inputText.value = ''
     askError.value = ''
   },
 )
 
+function formatAiTag(msg: StepChatMessage): string {
+  const l = store.lang
+  if (msg.hazard || msg.source === 'rule_hazard') {
+    if (l === 'zh') return '安全熔断警示'
+    if (l === 'de') return 'SICHERHEITSHINWEIS'
+    return 'SAFETY STOP'
+  }
+  if (msg.source === 'live_llm') {
+    if (l === 'zh') return '官方说明书助手'
+    if (l === 'de') return 'Offizieller KI-Assistent'
+    return 'Official Manual AI'
+  }
+  if (l === 'zh') return '官方智能分诊'
+  if (l === 'de') return 'Offizielle Diagnose'
+  return 'Official Triage'
+}
+
+async function scrollThreadBottom() {
+  await nextTick()
+  if (threadScrollEl.value) {
+    threadScrollEl.value.scrollTop = threadScrollEl.value.scrollHeight
+  }
+}
+
 async function sendQuestion(q: string) {
   const clean = q.trim()
-  if (!clean || !store.product) return
-  inputText.value = clean
+  if (!clean || !store.product || asking.value) return
+  const key = threadKey.value
+  const sid = props.stepId
+  if (!threadsByStep.value[key]) {
+    threadsByStep.value[key] = []
+  }
+
+  const msgs = threadsByStep.value[key]
+  let lastSafeUserText = ''
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    if (msgs[i].role === 'user') {
+      const nextReply = msgs[i + 1]
+      if (!nextReply || !nextReply.hazard) {
+        lastSafeUserText = msgs[i].text
+      }
+      break
+    }
+  }
+  const queryPayload = lastSafeUserText
+    ? store.lang === 'zh'
+      ? `${clean}（上下文：${lastSafeUserText}）`
+      : store.lang === 'de'
+        ? `${clean} (Kontext: ${lastSafeUserText})`
+        : `${clean} (Context: ${lastSafeUserText})`
+    : clean
+
+  threadsByStep.value[key].push({
+    id: `u_${Date.now()}`,
+    role: 'user',
+    text: clean,
+  })
+  inputText.value = ''
   asking.value = true
   askError.value = ''
-  trackEvent('unboxing_install', 'ASK_AI_SUBMIT', props.stepId)
+  await scrollThreadBottom()
+
   try {
-    lastResponse.value = await apiAskStep(
-      store.product.session_token,
-      () => store.refreshSessionToken(),
-      props.stepId,
-      clean,
-      store.lang,
-    )
+    const res = await apiH5AiAssist({
+      model_id: store.product.product_id,
+      question: queryPayload,
+      step_id: sid,
+      lang: store.lang,
+    })
+    threadsByStep.value[key].push({
+      id: `a_${Date.now()}`,
+      role: 'assistant',
+      text: res.answer,
+      source: res.source,
+      hazard: res.status === 'HAZARD_ABORT',
+      matchedCard: res.matched_card || null,
+      emergencyContact: res.emergency_contact || null,
+    })
+    await scrollThreadBottom()
   } catch {
-    askError.value = store.lang === 'zh' ? '网络开小差，请稍后再试或按步骤核对。' : 'Network busy, please retry.'
+    askError.value =
+      store.lang === 'zh'
+        ? '网络开小差，请稍后再试或按步骤核对。'
+        : store.lang === 'de'
+          ? 'Netzwerk ausgelastet. Bitte erneut versuchen.'
+          : 'Network busy, please retry.'
   } finally {
     asking.value = false
   }
+}
+
+function contextQuery(extra?: Record<string, string>) {
+  const q: Record<string, string> = { ...(extra || {}) }
+  if (route.query.demo === '1') q.demo = '1'
+  if (route.query.preview === '1') q.preview = '1'
+  return q
+}
+
+function goToPartsTab() {
+  if (!store.product) return
+  emit('update:show', false)
+  router.push({ path: `/s/${store.product.short_code}/parts`, query: contextQuery() })
+}
+
+function jumpMatchedCard(card: H5MatchedCard) {
+  if (!store.product) return
+  emit('update:show', false)
+  if (card.card_type === 'spare_claim') {
+    router.push({ path: `/s/${store.product.short_code}/parts`, query: contextQuery() })
+    return
+  }
+  if (card.card_type === 'fault_card') {
+    router.push({ path: `/s/${store.product.short_code}/faults`, query: contextQuery({ fault: card.card_id }) })
+    return
+  }
+  const targetScene = card.card_type === 'daily_operation' ? 'daily_operation' : 'unboxing_install'
+  router.push({ path: `/s/${store.product.short_code}/steps/${targetScene}`, query: contextQuery({ step: card.card_id }) })
 }
 </script>

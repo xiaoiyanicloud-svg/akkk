@@ -1,15 +1,13 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import type { LoginResponse } from '../types'
+import type { LoginResponse, MerchantInfoDTO, MerchantUserDTO } from '../types'
 
-const STORAGE_KEY = 'akkk_merchant_auth_v1'
+const STORAGE_KEY = 'akkk_merchant_auth_v2'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref('')
-  const tenantId = ref('')
-  const tenantName = ref('')
-  const regionProfile = ref('cn')
-  const planTier = ref('')
+  const user = ref<MerchantUserDTO | null>(null)
+  const merchant = ref<MerchantInfoDTO | null>(null)
 
   function loadFromStorage() {
     try {
@@ -17,10 +15,8 @@ export const useAuthStore = defineStore('auth', () => {
       if (!raw) return
       const parsed = JSON.parse(raw)
       token.value = parsed.token || ''
-      tenantId.value = parsed.tenantId || ''
-      tenantName.value = parsed.tenantName || ''
-      regionProfile.value = parsed.regionProfile || 'cn'
-      planTier.value = parsed.planTier || ''
+      user.value = parsed.user || null
+      merchant.value = parsed.merchant || null
     } catch {
       clearAuth()
     }
@@ -28,42 +24,53 @@ export const useAuthStore = defineStore('auth', () => {
 
   loadFromStorage()
 
-  const isAuthenticated = computed(() => Boolean(token.value))
+  const isAuthenticated = computed(() => Boolean(token.value && user.value && merchant.value))
+  const isOwner = computed(() => user.value?.role === 'owner')
 
-  function setSession(res: LoginResponse) {
-    token.value = res.access_token
-    tenantId.value = res.tenant_id
-    tenantName.value = res.tenant_name
-    regionProfile.value = res.region_profile
-    planTier.value = res.plan_tier
+  function persist() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         token: token.value,
-        tenantId: tenantId.value,
-        tenantName: tenantName.value,
-        regionProfile: regionProfile.value,
-        planTier: planTier.value,
+        user: user.value,
+        merchant: merchant.value,
       }),
     )
   }
 
+  function setSession(res: LoginResponse) {
+    token.value = res.access_token
+    user.value = res.user
+    merchant.value = res.merchant
+    persist()
+  }
+
+  function updateMerchant(nextMerchant: MerchantInfoDTO) {
+    merchant.value = nextMerchant
+    persist()
+  }
+
+  function updateToken(nextToken: string) {
+    token.value = nextToken
+    persist()
+  }
+
   function clearAuth() {
     token.value = ''
-    tenantId.value = ''
-    tenantName.value = ''
-    planTier.value = ''
+    user.value = null
+    merchant.value = null
     localStorage.removeItem(STORAGE_KEY)
   }
 
   return {
     token,
-    tenantId,
-    tenantName,
-    regionProfile,
-    planTier,
+    user,
+    merchant,
     isAuthenticated,
+    isOwner,
     setSession,
+    updateMerchant,
+    updateToken,
     clearAuth,
   }
 })

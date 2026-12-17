@@ -4,21 +4,29 @@
 
 :root {
   --ak-ink: #111827;
-  --ak-muted: #52525b;
-  --ak-canvas: #f3f4f6;
+  --ak-muted: #6b7280;
+  --ak-canvas: #f5f6f8;
   --ak-paper: #ffffff;
-  --ak-hairline: #e5e7eb;
-  --ak-accent: #1d4ed8;
+  --ak-hairline: #eaecf0;
+  --ak-hairline-subtle: #f1f3f5;
+  --ak-accent: #2563eb;
   --ak-signal: #d97706;
 }
 
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   background-color: #e5e7eb;
   color: var(--ak-ink);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
 }
 
 .tabular-nums {
@@ -33,17 +41,24 @@ html, body {
   scrollbar-width: none;
 }
 
-/* Tactile hardware surface card with crisp hairline and subtle elevation */
+/* Industrial minimalist surface card: crisp 1px border, zero heavy shadow */
 .ak-card {
   background-color: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.95);
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px -4px rgba(15, 23, 42, 0.03);
+  border: 1px solid #eaecf0;
+  box-shadow: none;
+}
+
+/* iOS Inset Grouped List surface */
+.ak-grouped-list {
+  background-color: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(17, 24, 39, 0.06);
 }
 
 /* Perforated ticket side notches for official dispatch voucher */
 .ak-ticket-divider {
   position: relative;
-  border-top: 1.5px dashed #d6d3d1;
+  border-top: 1.5px dashed #EAECF0;
 }
 .ak-ticket-divider::before,
 .ak-ticket-divider::after {
@@ -53,8 +68,8 @@ html, body {
   width: 16px;
   height: 16px;
   border-radius: 9999px;
-  background-color: #f3f4f6;
-  border: 1px solid #d4d4d8;
+  background-color: #f5f6f8;
+  border: 1px solid #EAECF0;
 }
 .ak-ticket-divider::before {
   left: -25px;
@@ -74,19 +89,19 @@ html, body {
 
 /* Blinking LED indicator animations for screenless hardware troubleshooting */
 @keyframes ak-blink-fast-3 {
-  0%, 10%, 22%, 34%, 46%, 100% { opacity: 0.22; transform: scale(0.92); }
-  5%, 16%, 28%, 40% { opacity: 1; transform: scale(1.12); box-shadow: 0 0 12px rgba(239, 68, 68, 0.85); }
+  0%, 10%, 22%, 34%, 46%, 100% { opacity: 0.25; transform: scale(0.92); }
+  5%, 16%, 28%, 40% { opacity: 1; transform: scale(1.1); box-shadow: 0 0 6px rgba(239, 68, 68, 0.75); }
 }
 
 @keyframes ak-blink-alt {
-  0%, 49% { background-color: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.8); }
-  50%, 100% { background-color: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.8); }
+  0%, 49% { background-color: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.7); }
+  50%, 100% { background-color: #10b981; box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
 }
 
 @keyframes ak-pulse-ring {
-  0% { transform: translate(-50%, -50%) scale(0.88); opacity: 0.95; }
-  70% { transform: translate(-50%, -50%) scale(1.32); opacity: 0.2; }
-  100% { transform: translate(-50%, -50%) scale(0.88); opacity: 0.95; }
+  0% { transform: scale(0.88); opacity: 0.95; }
+  70% { transform: scale(1.32); opacity: 0.2; }
+  100% { transform: scale(0.88); opacity: 0.95; }
 }
 
 .led-red-fast-3 {
@@ -96,7 +111,7 @@ html, body {
 
 .led-red-solid {
   background-color: #ef4444;
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
 }
 
 .led-red-green-alt {

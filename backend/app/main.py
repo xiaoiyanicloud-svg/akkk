@@ -9,14 +9,14 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 
 from app.admin_console import setup_sqladmin
-from app.api.v1.magic_confirm_routes import router as magic_router
-from app.api.v1.merchant_routes import router as merchant_router
-from app.api.v1.public_routes import router as public_router
+from app.api.h5_routes import router as h5_router
+from app.api.merchant_routes import router as merchant_router
+from app.api.v1.merchant_routes import router as v1_merchant_router
 from app.core.config import GENERATED_CDN_DIR, UPLOAD_DIR, settings
 from app.core.database import AsyncSessionLocal, init_db_tables
 from app.data.generate_demo_assets import ensure_demo_assets
-from app.data.seed import seed_initial_tenants_and_guides
-from app.services.maintenance_svc import purge_expired_inspect_images
+from app.services.maintenance_svc import purge_expired_unbound_uploads, run_scheduled_weekly_reports
+from app.services.seed_svc import seed_default_merchants_if_empty
 
 
 class StaticCorsHeaderMiddleware(BaseHTTPMiddleware):
@@ -30,14 +30,20 @@ class StaticCorsHeaderMiddleware(BaseHTTPMiddleware):
         return response
 
 
-async def _hourly_privacy_purge_loop() -> None:
+async def _periodic_photo_cleanup_loop() -> None:
     while True:
-        try:
+        await asyncio.sleep(6 * 3600)
+        with suppress(Exception):
             async with AsyncSessionLocal() as db:
-                await purge_expired_inspect_images(db)
-        except Exception:
-            pass
-        await asyncio.sleep(3600)
+                await purge_expired_unbound_uploads(db, retention_hours=72)
+
+
+async def _weekly_report_scheduler_loop() -> None:
+    while True:
+        await asyncio.sleep(1800)
+        with suppress(Exception):
+            async with AsyncSessionLocal() as db:
+                await run_scheduled_weekly_reports(db)
 
 
 @asynccontextmanager
@@ -45,21 +51,24 @@ async def lifespan(_app: FastAPI):
     ensure_demo_assets()
     await init_db_tables()
     async with AsyncSessionLocal() as db:
-        await seed_initial_tenants_and_guides(db)
-    purge_task = asyncio.create_task(_hourly_privacy_purge_loop())
+        await seed_default_merchants_if_empty(db)
+        with suppress(Exception):
+            await purge_expired_unbound_uploads(db, retention_hours=72)
+    cleanup_task = asyncio.create_task(_periodic_photo_cleanup_loop())
+    weekly_task = asyncio.create_task(_weekly_report_scheduler_loop())
     try:
         yield
     finally:
-        purge_task.cancel()
+        cleanup_task.cancel()
+        weekly_task.cancel()
         with suppress(asyncio.CancelledError):
-            await purge_task
+            await cleanup_task
+        with suppress(asyncio.CancelledError):
+            await weekly_task
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.app_name, lifespan=lifespan)
-
-    # Mount open-source SQLAdmin enterprise console at /sys-admin
-    setup_sqladmin(app)
 
     origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
     app.add_middleware(
@@ -68,13 +77,15 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
-        expose_headers=["X-AK-DID", "Content-Disposition"],
+        expose_headers=["Content-Disposition"],
     )
     app.add_middleware(StaticCorsHeaderMiddleware)
 
-    app.include_router(public_router)
-    app.include_router(magic_router)
+    app.include_router(h5_router)
     app.include_router(merchant_router)
+    app.include_router(v1_merchant_router)
+
+    setup_sqladmin(app)
 
     app.mount("/cdn", StaticFiles(directory=str(GENERATED_CDN_DIR)), name="cdn")
     app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")

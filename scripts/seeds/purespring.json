@@ -1,0 +1,602 @@
+{
+  "merchant": {
+    "id": "merchant_purespring",
+    "name": "净泉家用净水科技",
+    "unit_save_cost": 300.0,
+    "currency": "CNY",
+    "cross_border_mode": false
+  },
+  "users": [
+    {
+      "id": "usr_ps_owner",
+      "username": "purespring_boss",
+      "password": "akkk2026",
+      "role": "owner"
+    },
+    {
+      "id": "usr_ps_cs",
+      "username": "purespring_cs",
+      "password": "akkk2026",
+      "role": "cs"
+    }
+  ],
+  "models": [
+    {
+      "id": "ro600",
+      "code": "RO-600G",
+      "config_json": {
+        "short_code": "ro600",
+        "region_profile": "cn",
+        "brand_name": {
+          "zh": "净泉家用厨下净水",
+          "en": "PureSpring RO Systems",
+          "de": "PureSpring RO Systeme"
+        },
+        "product_id": "prod_ro600",
+        "model_code": "RO-600G",
+        "product_name": {
+          "zh": "RO-600G 厨下无桶大通量净水器",
+          "en": "RO-600G Tankless Under-Sink Water Purifier",
+          "de": "RO-600G Untertisch-Osmoseanlage"
+        },
+        "channel_compliance_profile": "STANDARD_DIRECT",
+        "sticker_config": {
+          "size": "50x30",
+          "anti_mix_tag": "RO-600G 专用 · 勿贴混",
+          "title": {
+            "zh": "开箱必扫 · 1分钟装机/排障 · 少件直发",
+            "en": "Scan: 1-Min Setup, Care & Parts Support",
+            "de": "Scannen: 1-Min-Aufbau & Teile-Service"
+          }
+        },
+        "emergency_contact": {
+          "label": "官方紧急售后专线",
+          "phone": "400-800-6001",
+          "note": "检测到强电/主阀安全风险，请立即停止动手操作并拨打厂家技术专线。"
+        },
+        "content_confirmed_at": "2026-12-15T00:00:00Z",
+        "spares": [
+          {
+            "sku": "SP-CLIP-06",
+            "name_i18n": {
+              "zh": "3分蓝色C型防漏卡扣(6个装)",
+              "en": "Blue 3/8 C-Clips (6-Pack)",
+              "de": "Blaue Sicherungsclips (6x)"
+            },
+            "part_cost": 4.5,
+            "reorder_url": "https://example.com/shop/clip-06"
+          },
+          {
+            "sku": "SP-VALVE-03",
+            "name_i18n": {
+              "zh": "铜质三通进水球阀",
+              "en": "Brass 3-Way Feed Valve",
+              "de": "3-Wege-Speiseventil"
+            },
+            "part_cost": 16.0,
+            "reorder_url": "https://example.com/shop/valve-03"
+          },
+          {
+            "sku": "SP-RO-FILTER1",
+            "name_i18n": {
+              "zh": "官方原装 PPC 复合前置滤芯",
+              "en": "Official PPC Composite Filter",
+              "de": "Offizieller PPC-Vorfilter"
+            },
+            "part_cost": 89.0,
+            "reorder_url": "https://example.com/shop/ppc-filter-1"
+          }
+        ],
+        "batches": [
+          {
+            "guide_id": "guide_ro_2026_clip",
+            "batch_code": "RO-2026-CLIP",
+            "batch_label_i18n": {
+              "zh": "2026新款 · 白色快接配蓝色C型卡扣",
+              "en": "2026 Model · White Push-Fit + Blue C-Clip",
+              "de": "2026 Modell · Schnellkupplung + Blauer Clip"
+            },
+            "batch_thumb_url": "/cdn/ro_batch_clip.webp",
+            "content": {
+              "schema_version": "1.2",
+              "supported_langs": [
+                "zh",
+                "en",
+                "de"
+              ],
+              "spec_options": [
+                {
+                  "key": "left_sink",
+                  "label": {
+                    "zh": "水龙头在台盆左侧（短管走线）",
+                    "en": "Faucet on Left Side",
+                    "de": "Wasserhahn links"
+                  }
+                },
+                {
+                  "key": "right_sink",
+                  "label": {
+                    "zh": "水龙头在台盆右侧（长管绕后）",
+                    "en": "Faucet on Right Side",
+                    "de": "Wasserhahn rechts"
+                  }
+                }
+              ],
+              "unboxing_items": [
+                {
+                  "id": "u1",
+                  "name": {
+                    "zh": "RO-600G 主机 ×1",
+                    "en": "Main Unit ×1",
+                    "de": "Hauptgerät ×1"
+                  },
+                  "thumb_url": "/cdn/part_host.webp",
+                  "spare_sku": null
+                },
+                {
+                  "id": "u2",
+                  "name": {
+                    "zh": "3分PE白色进水管 ×1",
+                    "en": "3/8 PE Feed Tube ×1",
+                    "de": "3/8 PE-Schlauch ×1"
+                  },
+                  "thumb_url": "/cdn/part_tube.webp",
+                  "spare_sku": "SP-CLIP-06"
+                },
+                {
+                  "id": "u3",
+                  "name": {
+                    "zh": "蓝色防漏C型卡扣 ×6",
+                    "en": "Blue C-Lock Clips ×6",
+                    "de": "Blaue Clips ×6"
+                  },
+                  "thumb_url": "/cdn/part_clip.webp",
+                  "spare_sku": "SP-CLIP-06"
+                },
+                {
+                  "id": "u4",
+                  "name": {
+                    "zh": "铜质三通球阀 ×1",
+                    "en": "Brass 3-Way Valve ×1",
+                    "de": "3-Wege-Ventil ×1"
+                  },
+                  "thumb_url": "/cdn/part_valve.webp",
+                  "spare_sku": "SP-VALVE-03"
+                }
+              ],
+              "steps": [
+                {
+                  "step_id": "ro_step_1",
+                  "scene": "unboxing_install",
+                  "apply_specs": [
+                    "left_sink",
+                    "right_sink"
+                  ],
+                  "title": {
+                    "zh": "第1步：关闭冷水角阀，顺时针缠生料带拧紧三通球阀",
+                    "en": "Step 1: Shut Cold Valve & Seal 3-Way Brass Tee",
+                    "de": "Schritt 1: Kaltwasser schließen & T-Ventil montieren"
+                  },
+                  "instruction": {
+                    "zh": "先关紧墙面冷水角阀并放空余水；外丝处顺时针缠12圈生料带，用扳手拧紧三通球阀（先关闭蓝色小开关）。",
+                    "en": "Close wall cold valve first. Wrap PTFE tape 12 turns clockwise and tighten the 3-way valve.",
+                    "de": "Eckventil schließen, Gewinde 12x im Uhrzeigersinn umwickeln und festziehen."
+                  },
+                  "pitfall_tip": {
+                    "zh": "⚠️ 逆时针缠生料带拧螺母会脱扣渗水！蓝色小手柄竖向为开、横向为关。",
+                    "en": "⚠️ Always wrap clockwise so tightening does not loosen the tape!",
+                    "de": "⚠️ Immer im Uhrzeigersinn wickeln!"
+                  },
+                  "poster_url": "/cdn/ro_s1_diagram.webp",
+                  "hotspots": [
+                    {
+                      "x_pct": 50.0,
+                      "y_pct": 44.0,
+                      "label": {
+                        "zh": "生料带顺时针缠12圈处",
+                        "en": "Wrap 12x PTFE here",
+                        "de": "Dichtband hier wickeln"
+                      }
+                    }
+                  ],
+                  "quick_faqs": [
+                    {
+                      "q": {
+                        "zh": "旧角阀生锈拧不动怎么办？",
+                        "en": "Old wall valve is stuck?",
+                        "de": "Eckventil klemmt?"
+                      },
+                      "a": {
+                        "zh": "切勿硬掰墙内水管！关闭全屋总水阀后，点下方联系客服免费补寄加长转接垫片或找物业关闭进户总阀。",
+                        "en": "Do not force rusted wall pipes! Shut main home water valve first.",
+                        "de": "Nicht mit Gewalt drehen — Haupthahn schließen."
+                      }
+                    },
+                    {
+                      "q": {
+                        "zh": "装完三通有微弱渗水怎么办？",
+                        "en": "Slow drip at brass tee?",
+                        "de": "Leichter Tropfen am Ventil?"
+                      },
+                      "a": {
+                        "zh": "关紧总水后拆下三通，确认内部黑色硅胶垫片没有掉出并补缠 4 圈生料带重拧即可。",
+                        "en": "Shut water, check the black rubber gasket inside, add 4 tape turns and retighten.",
+                        "de": "Dichtung prüfen und 4 Lagen Dichtband ergänzen."
+                      }
+                    }
+                  ],
+                  "linked_fault_id": "ro_fault_leak"
+                },
+                {
+                  "step_id": "ro_step_2",
+                  "scene": "unboxing_install",
+                  "apply_specs": [
+                    "left_sink",
+                    "right_sink"
+                  ],
+                  "title": {
+                    "zh": "第2步：白色PE管狠插到底（18mm），必须卡入蓝色C型锁扣",
+                    "en": "Step 2: Push Tube 18mm Deep & Snap Blue C-Clip",
+                    "de": "Schritt 2: Schlauch 18mm eindrücken & Clip einsetzen"
+                  },
+                  "instruction": {
+                    "zh": "把管口垂直顶入主机“进水口”约18mm直到完全越过卡簧线，随后把蓝色C型防漏卡扣塞入缝隙。",
+                    "en": "Push tube straight 18mm deep past the mark line, then insert the blue C-clip behind the collet.",
+                    "de": "Schlauch bis zur Markierung eindrücken und blauen C-Clip einsetzen."
+                  },
+                  "pitfall_tip": {
+                    "zh": "⚠️ 高频退货第1名：很多用户只插了第一道胶圈，通水泵加压后直接崩管漏水！请拍一张接口照帮您核验。",
+                    "en": "⚠️ #1 Return Trap: Half-inserted tubes pop out under pump pressure. Take a quick check photo!",
+                    "de": "⚠️ Häufigster Fehler: Nicht ganz eingesteckte Schläuche lösen sich unter Druck!"
+                  },
+                  "poster_url": "/cdn/ro_s2_diagram.webp",
+                  "hotspots": [
+                    {
+                      "x_pct": 33.0,
+                      "y_pct": 48.0,
+                      "label": {
+                        "zh": "必须卡进蓝色C型防漏扣",
+                        "en": "Snap blue C-clip here",
+                        "de": "Blauer Clip hier"
+                      }
+                    }
+                  ],
+                  "quick_faqs": [
+                    {
+                      "q": {
+                        "zh": "感觉插不动了，怎么判断有没有到底？",
+                        "en": "Hard to push — is it deep enough?",
+                        "de": "Schwer einzudrücken — tief genug?"
+                      },
+                      "a": {
+                        "zh": "第一段阻力只是过了防尘圈，用大拇指顶住再稍微用力“咯噔”一下进去8mm才算到底。也可直接点下方【拍照质检】让AI帮看。",
+                        "en": "First click is only outer seal; push firmly another 8mm past internal O-ring.",
+                        "de": "Kräftig noch ca. 8 mm weiter drücken bis zum Anschlag."
+                      }
+                    },
+                    {
+                      "q": {
+                        "zh": "插错了怎么把PE管拔出来？",
+                        "en": "How to remove a wrongly plugged tube?",
+                        "de": "Wie ziehe ich den Schlauch heraus?"
+                      },
+                      "a": {
+                        "zh": "先拔掉蓝色C型卡扣，用指甲向下按死白色快接活动圆环，再往外拉管子即可轻松拔出（切勿直接硬拽）。",
+                        "en": "Remove blue clip, press the white collar ring IN firmly while pulling the tube out.",
+                        "de": "Clip entfernen, weißen Ring gedrückt halten und Schlauch herausziehen."
+                      }
+                    }
+                  ],
+                  "linked_fault_id": "ro_fault_leak",
+                  "photo_check": {
+                    "enabled": true,
+                    "svg_mask_type": "tube_connector_horizontal",
+                    "pass_ref_img_url": "/cdn/ro_s2_pass.webp",
+                    "fail_ref_img_url": "/cdn/ro_s2_fail.webp",
+                    "difference_highlight": {
+                      "zh": "唯一观察点：正确=管身刻度线完全吃进接头且有蓝色卡扣；错误=留出缝隙或没卡蓝色锁扣！",
+                      "en": "Key Check: PASS = zero gap + blue C-clip snapped in; FAIL = mark gap exposed or clip missing!",
+                      "de": "Prüfpunkt: PASS = kein Spalt + blauer Clip sitzt!"
+                    },
+                    "min_confidence": 0.8,
+                    "physical_verify_tip": {
+                      "zh": "卡扣位置正确 ✅ 请先微开冷水进水阀，用手摸接口观察 10 秒确认完全干爽再推回柜内。",
+                      "en": "Clip seated ✅ Slightly open feed valve and touch joint for 10s to verify zero dampness.",
+                      "de": "Sitz korrekt ✅ Ventil leicht öffnen und 10 Sekunden trocken prüfen."
+                    },
+                    "check_prompt": "检查厨下净水器白色PE管与快接接头：正确为管身完全插到底部且卡入蓝色C型防漏卡扣；若管口留缝未插到底判 FAIL_RETRY；若快接塑料母座断裂缺失判 PART_DEFECT 并匹配 SP-CLIP-06。"
+                  }
+                },
+                {
+                  "step_id": "ro_step_3",
+                  "scene": "unboxing_install",
+                  "apply_specs": [
+                    "left_sink",
+                    "right_sink"
+                  ],
+                  "title": {
+                    "zh": "第3步：通水排空气冲洗3分钟（别被黑灰水吓到）",
+                    "en": "Step 3: Flush Air & Carbon Dust for 3 Mins",
+                    "de": "Schritt 3: 3 Min. Luft & Aktivkohlestaub spülen"
+                  },
+                  "instruction": {
+                    "zh": "打开三通阀与台面净水龙头，插电后前60秒会噗噗喷气或流黑灰炭粉水，持续放水3分钟直到清澈透亮。",
+                    "en": "Open valve & faucet, plug in power. Expect air sputtering & dark carbon water for the first 60s; flush 3 mins until clear.",
+                    "de": "Ventil öffnen, Stecker einstecken. 3 Minuten spülen bis klares Wasser läuft."
+                  },
+                  "pitfall_tip": {
+                    "zh": "⚠️ 第1天刚接通水“不出水且机器亮红灯”99%是管路空气未排净，切勿直接退机！",
+                    "en": "⚠️ No water + red light in minute 1 is 99% trapped air — simply hold RESET 3s and flush again.",
+                    "de": "⚠️ Kein Wasser in Minute 1 ist fast immer eingeschlossene Luft."
+                  },
+                  "poster_url": "/cdn/ro_s3_diagram.webp",
+                  "hotspots": [],
+                  "quick_faqs": [
+                    {
+                      "q": {
+                        "zh": "流出来的水是白色乳状正常吗？",
+                        "en": "Water looks milky white?",
+                        "de": "Wasser ist milchig trüb?"
+                      },
+                      "a": {
+                        "zh": "完全正常！这是新机器管内微小气泡所致，接一杯静置30秒气泡消散即变清澈。",
+                        "en": "Normal! Micro-bubbles clear up after sitting 30s in a glass.",
+                        "de": "Normal! Mikro-Luftblasen verschwinden nach 30 Sek."
+                      }
+                    },
+                    {
+                      "q": {
+                        "zh": "刚插电红灯长亮滴水不出？",
+                        "en": "Red solid light & zero water?",
+                        "de": "Rotes Dauerlicht ohne Wasser?"
+                      },
+                      "a": {
+                        "zh": "请先拔掉水龙头前段起泡器，并长按面板【冲洗/复位】键3秒强制排空气一次即可。",
+                        "en": "Hold Flush/Reset button 3s to purge air from the RO pump.",
+                        "de": "Spül-/Reset-Taste 3 Sek. gedrückt halten."
+                      }
+                    }
+                  ],
+                  "linked_fault_id": "ro_fault_air_lock"
+                },
+                {
+                  "step_id": "ro_ops_1",
+                  "scene": "daily_operation",
+                  "apply_specs": [
+                    "left_sink",
+                    "right_sink"
+                  ],
+                  "title": {
+                    "zh": "日常保养：半年换1号PPC滤芯 + 长按复位清零",
+                    "en": "Care: Replace #1 PPC Filter & Hold RESET 3s",
+                    "de": "Pflege: PPC-Filter wechseln & 3s RESET"
+                  },
+                  "instruction": {
+                    "zh": "无需关水阀，逆时针旋转90°即可拔出旧1号滤芯，新滤芯顺时针拧紧后，通电状态下长按面板【复位】键3秒听到滴两声即完成。",
+                    "en": "Twist old #1 cartridge 90 deg CCW to pull out. Lock new cartridge CW, then hold RESET 3s until double beep.",
+                    "de": "Alte Patrone 90° gegen Uhrzeiger drehen, neue einsetzen und RESET 3 Sek. halten."
+                  },
+                  "pitfall_tip": {
+                    "zh": "⚠️ 换完新芯后面板还在闪红灯？是因为忘了长按【复位】3秒清零计数器。",
+                    "en": "⚠️ Still blinking red after new filter? Hold RESET 3s to zero the filter timer.",
+                    "de": "⚠️ Blinkt nach Filterwechsel weiter? RESET 3s halten!"
+                  },
+                  "poster_url": "/cdn/ro_ops_filter.webp",
+                  "hotspots": [],
+                  "quick_faqs": [
+                    {
+                      "q": {
+                        "zh": "滤芯卡死拧不下来怎么办？",
+                        "en": "Old filter stuck tight?",
+                        "de": "Filter lässt sich schwer drehen?"
+                      },
+                      "a": {
+                        "zh": "先拔掉电源，打开台面水龙头泄压3秒再拧，单手瞬间就能拧下来。",
+                        "en": "Unplug power and open faucet 3s to release internal pressure, then twist easily.",
+                        "de": "Netzstecker ziehen, Hahn 3s öffnen (Druck ablassen), dann drehen."
+                      }
+                    }
+                  ],
+                  "consumable_reorder": {
+                    "title": "半年到期？一键选购官方原装 #1 PPC 滤芯",
+                    "subtitle": "原厂密封直发 · 换完按教程 3 秒复位即恢复净水",
+                    "cta": "查看官方原厂滤芯",
+                    "spare_sku": "SP-RO-FILTER1",
+                    "url": "https://example.com/shop/ppc-filter-1"
+                  }
+                }
+              ],
+              "fault_cards": [
+                {
+                  "fault_id": "ro_fault_air_lock",
+                  "error_code": "AIR-01",
+                  "led_anim_type": "red_solid",
+                  "symptom_title": {
+                    "zh": "通水后机器红灯常亮 / 制水极慢或不出水",
+                    "en": "Red Solid LED / Zero Water Flow",
+                    "de": "Rote Dauer-LED / Kein Wasserfluss"
+                  },
+                  "symptom_desc": {
+                    "zh": "90% 为新机水泵气堵或进水三通小开关未拧开",
+                    "en": "90% air-locked pump or closed 3-way feed lever",
+                    "de": "90% Lufteinschluss oder geschlossenes Eckventil"
+                  },
+                  "prechecks": [
+                    {
+                      "q": {
+                        "zh": "墙下三通蓝色小开关是否与管路保持平行（打开状态）？",
+                        "en": "Is the 3-way blue handle aligned parallel with the tube (OPEN)?"
+                      }
+                    },
+                    {
+                      "q": {
+                        "zh": "1号/2号滤芯顶部的红色防尘堵头是否均已拔掉？",
+                        "en": "Did you remove shipping silicone plugs from all filters?"
+                      }
+                    }
+                  ],
+                  "fix_steps_ref": [
+                    "ro_step_3"
+                  ],
+                  "fallback_spare_sku": "SP-VALVE-03"
+                },
+                {
+                  "fault_id": "ro_fault_filter_expired",
+                  "error_code": "FLT-01",
+                  "led_anim_type": "red_green_alt",
+                  "symptom_title": {
+                    "zh": "指示灯红绿交替快闪（或换芯后仍报警）",
+                    "en": "Red/Green Alternating Blink",
+                    "de": "Rot/Grün wechselndes Blinken"
+                  },
+                  "symptom_desc": {
+                    "zh": "滤芯寿命到期提醒，换新滤芯或长按复位键 3 秒即可",
+                    "en": "Filter lifespan alert — replace filter or hold RESET 3s",
+                    "de": "Filterwechsel erforderlich oder RESET 3s halten"
+                  },
+                  "prechecks": [
+                    {
+                      "q": {
+                        "zh": "是否已按面板【选择/复位】键持续超过 3 秒直到蜂鸣器响两声？",
+                        "en": "Held RESET button for 3+ full seconds until double beep?"
+                      }
+                    }
+                  ],
+                  "fix_steps_ref": [
+                    "ro_ops_1"
+                  ],
+                  "fallback_spare_sku": "SP-RO-FILTER1"
+                },
+                {
+                  "fault_id": "ro_fault_leak",
+                  "error_code": "E04",
+                  "led_anim_type": "red_fast_blink_3",
+                  "symptom_title": {
+                    "zh": "面板报 E04 / 红灯连闪3下并自动断水停机",
+                    "en": "Error E04 / Red Blink 3x (Leak Stop)",
+                    "de": "Fehler E04 / Rot 3x Blinken (Leckschutz)"
+                  },
+                  "symptom_desc": {
+                    "zh": "底盘漏水保护触发（通常为第2步接头管子未插到底滴水）",
+                    "en": "Base tray moisture sensor tripped (usually loose push-fit tube)",
+                    "de": "Wassersensor im Boden ausgelöst"
+                  },
+                  "prechecks": [
+                    {
+                      "q": {
+                        "zh": "请用干纸巾擦干底盘水浸传感器海绵并检查第2步PE管是否卡上蓝色C扣？",
+                        "en": "Wiped bottom tray sensor dry & confirmed blue C-clip is snapped?"
+                      }
+                    }
+                  ],
+                  "fix_steps_ref": [
+                    "ro_step_2"
+                  ],
+                  "fallback_spare_sku": "SP-CLIP-06"
+                }
+              ]
+            }
+          },
+          {
+            "guide_id": "guide_ro_2025_screw",
+            "batch_code": "RO-2025-SCREW",
+            "batch_label_i18n": {
+              "zh": "2025老款 · 蓝色六角锁紧螺母接头",
+              "en": "2025 Model · Blue Hex Compression Nut",
+              "de": "2025 Modell · Blaue Sechskantmutter"
+            },
+            "batch_thumb_url": "/cdn/ro_batch_screw.webp",
+            "content": {
+              "schema_version": "1.2",
+              "supported_langs": [
+                "zh",
+                "en"
+              ],
+              "spec_options": [
+                {
+                  "key": "left_sink",
+                  "label": {
+                    "zh": "标准通用款",
+                    "en": "Standard Universal"
+                  }
+                }
+              ],
+              "unboxing_items": [
+                {
+                  "id": "o1",
+                  "name": {
+                    "zh": "RO-600G 主机(2025款)",
+                    "en": "RO-600G Host (2025)"
+                  },
+                  "thumb_url": "/cdn/part_host.webp",
+                  "spare_sku": null
+                },
+                {
+                  "id": "o2",
+                  "name": {
+                    "zh": "蓝色锁紧螺母备件包",
+                    "en": "Hex Nut Pack"
+                  },
+                  "thumb_url": "/cdn/part_clip.webp",
+                  "spare_sku": "SP-CLIP-06"
+                }
+              ],
+              "steps": [
+                {
+                  "step_id": "ro_old_1",
+                  "scene": "unboxing_install",
+                  "apply_specs": [
+                    "left_sink"
+                  ],
+                  "title": {
+                    "zh": "老款螺母接线：先套螺母后顶紧白管再拧紧",
+                    "en": "Legacy Hex Nut: Slide Nut Over Tube Then Tighten"
+                  },
+                  "instruction": {
+                    "zh": "2025老款无需蓝色C型卡扣，将管子穿过蓝色六角螺母顶紧接头凸台，用扳手拧紧半圈至手拧不动。",
+                    "en": "Slide blue nut onto tube, push onto barb, tighten wrench half turn."
+                  },
+                  "pitfall_tip": {
+                    "zh": "⚠️ 2025款无C型卡扣，切勿强行塞卡扣损坏螺纹。",
+                    "en": "⚠️ 2025 model uses compression nut instead of C-clips."
+                  },
+                  "poster_url": "/cdn/ro_batch_screw.webp",
+                  "hotspots": [],
+                  "quick_faqs": [],
+                  "linked_fault_id": "ro_old_leak"
+                }
+              ],
+              "fault_cards": [
+                {
+                  "fault_id": "ro_old_leak",
+                  "error_code": "E04",
+                  "led_anim_type": "red_fast_blink_3",
+                  "symptom_title": {
+                    "zh": "螺母处滴水报 E04",
+                    "en": "Hex Nut Drip E04"
+                  },
+                  "symptom_desc": {
+                    "zh": "管口剪斜或螺母未拧正",
+                    "en": "Angled cut on tube or cross-threaded nut"
+                  },
+                  "prechecks": [
+                    {
+                      "q": {
+                        "zh": "管口是否平整且压平贴合白色垫片？",
+                        "en": "Is tube cut square and seated?"
+                      }
+                    }
+                  ],
+                  "fix_steps_ref": [
+                    "ro_old_1"
+                  ],
+                  "fallback_spare_sku": "SP-CLIP-06"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
