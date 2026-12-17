@@ -1,13 +1,62 @@
 <template>
-  <div class="space-y-4">
-    <!-- Top Segmented Pill Navigation -->
-    <nav class="inline-flex items-center bg-[#EAECEF]/85 p-1 rounded-[12px] gap-1 max-w-full overflow-x-auto ak-no-scrollbar" aria-label="部署子菜单">
+  <div class="space-y-2.5 min-[600px]:space-y-4">
+    <!-- Mobile Top 3-Equal Underline Tabs (< 600px, zero scrollbar) -->
+    <nav
+      class="min-[600px]:hidden -mx-3 -mt-3 mb-2.5 h-10 bg-white border-b border-[#ECEEF2] grid grid-cols-3 px-2 select-none"
+      aria-label="部署子菜单"
+    >
+      <button
+        type="button"
+        class="relative h-full text-[13px] transition cursor-pointer whitespace-nowrap inline-flex items-center justify-center"
+        :class="activeTab === 'sticker' ? 'text-[#1D2129] font-semibold' : 'text-[#86909C] font-medium'"
+        @click="activeTab = 'sticker'"
+      >
+        <span>热敏贴纸</span>
+        <span
+          v-if="activeTab === 'sticker'"
+          class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-[#111827]"
+        />
+      </button>
+      <button
+        type="button"
+        class="relative h-full text-[13px] transition cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1"
+        :class="activeTab === 'alert_compliance' ? 'text-[#1D2129] font-semibold' : 'text-[#86909C] font-medium'"
+        @click="activeTab = 'alert_compliance'"
+      >
+        <span>告警合规</span>
+        <span
+          v-if="complianceMode === 'AMAZON_PURE_SUPPORT' && amazonWarnCount > 0"
+          class="ak-num inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full bg-[#D97706] text-white text-[10px] font-bold leading-none"
+        >
+          {{ amazonWarnCount }}
+        </span>
+        <span
+          v-if="activeTab === 'alert_compliance'"
+          class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-[#111827]"
+        />
+      </button>
+      <button
+        type="button"
+        class="relative h-full text-[13px] transition cursor-pointer whitespace-nowrap inline-flex items-center justify-center"
+        :class="activeTab === 'backup' ? 'text-[#1D2129] font-semibold' : 'text-[#86909C] font-medium'"
+        @click="activeTab = 'backup'"
+      >
+        <span>离线包</span>
+        <span
+          v-if="activeTab === 'backup'"
+          class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-[#111827]"
+        />
+      </button>
+    </nav>
+
+    <!-- Desktop & Half-Screen Segmented Pill Navigation (>= 600px) -->
+    <nav class="hidden min-[600px]:inline-flex items-center bg-[#EAECEF]/85 p-1 rounded-[12px] gap-1 max-w-full overflow-x-auto ak-no-scrollbar" aria-label="部署子菜单">
       <button
         type="button"
         class="px-3.5 py-1.5 rounded-[9px] text-xs transition cursor-pointer whitespace-nowrap"
         :class="
           activeTab === 'sticker'
-            ? 'bg-white text-[#111827] font-semibold shadow-xs'
+            ? 'bg-white text-[#111827] font-semibold'
             : 'text-[#6B7280] font-medium hover:text-[#111827]'
         "
         @click="activeTab = 'sticker'"
@@ -19,7 +68,7 @@
         class="px-3.5 py-1.5 rounded-[9px] text-xs transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5"
         :class="
           activeTab === 'alert_compliance'
-            ? 'bg-white text-[#111827] font-semibold shadow-xs'
+            ? 'bg-white text-[#111827] font-semibold'
             : 'text-[#6B7280] font-medium hover:text-[#111827]'
         "
         @click="activeTab = 'alert_compliance'"
@@ -27,7 +76,7 @@
         <span>群告警与合规</span>
         <span
           v-if="complianceMode === 'AMAZON_PURE_SUPPORT' && amazonWarnCount > 0"
-          class="inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-[#D97706] text-white text-[10px] font-semibold tabular-nums"
+          class="ak-num inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-[#D97706] text-white text-[10px] font-semibold"
         >
           {{ amazonWarnCount }}
         </span>
@@ -37,7 +86,7 @@
         class="px-3.5 py-1.5 rounded-[9px] text-xs transition cursor-pointer whitespace-nowrap"
         :class="
           activeTab === 'backup'
-            ? 'bg-white text-[#111827] font-semibold shadow-xs'
+            ? 'bg-white text-[#111827] font-semibold'
             : 'text-[#6B7280] font-medium hover:text-[#111827]'
         "
         @click="activeTab = 'backup'"
@@ -50,30 +99,30 @@
       正在加载数据...
     </div>
 
-    <!-- TAB 1: Thermal Sticker Print (Separated Preview Card & Parameter Card) -->
+    <!-- TAB 1: Thermal Sticker Print (Preview Pinned First on Mobile, Flat Parameter Card Below) -->
     <section v-else-if="workspace && activeTab === 'sticker'">
       <div v-if="!selectedProduct || !selectedChannel" class="ak-panel py-12 px-5 text-center text-xs text-[#6B7280]">
         当前商户暂无机型，请先在「机型编排」创建产品
       </div>
 
-      <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-[600px]:gap-4 items-start">
         <!-- Parameter Card (order-2 on <1024px so preview appears first on mobile) -->
-        <div class="order-2 lg:order-1 lg:col-span-5 ak-panel divide-y divide-[#F3F4F6] overflow-hidden min-w-0">
-          <!-- Group 1: Model & Batch -->
-          <div class="p-4 min-[600px]:p-5 space-y-3.5">
-            <div class="text-[11px] font-semibold text-[#6B7280] tracking-wide">产品与批次</div>
+        <div class="order-2 lg:order-1 lg:col-span-5 ak-panel divide-y divide-[#F2F3F5] overflow-hidden min-w-0">
+          <!-- Group 1: Model & Batch (Single-Line .ak-select + Single ChevronDown) -->
+          <div class="p-3.5 min-[600px]:p-5 space-y-3">
+            <div class="text-[11px] font-semibold text-[#86909C] tracking-wide">产品与批次</div>
 
             <div>
-              <label class="block text-xs font-medium text-[#374151] mb-1.5">选择机型</label>
-              <div class="relative flex items-center h-10 min-[600px]:h-9.5 rounded-[10px] border border-[#E5E7EB] bg-white focus-within:border-[#2563EB] transition">
-                <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13px] font-medium text-[#111827] pointer-events-none select-none">
+              <label class="block text-xs font-medium text-[#4E5969] mb-1.5">选择机型</label>
+              <div class="relative flex items-center w-full h-10 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#111827] transition">
+                <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] font-medium text-[#1D2129] pointer-events-none select-none">
                   {{ selectedProductDisplayLabel }}
                 </span>
-                <ChevronDown class="w-4 h-4 text-[#6B7280] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                 <select
                   v-model="selectedProductId"
                   aria-label="选择机型"
-                  class="appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   @change="onSelectProduct"
                 >
                   <option v-for="p in workspace.products" :key="p.id" :value="p.id">
@@ -84,16 +133,16 @@
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-[#374151] mb-1.5">硬件批次</label>
-              <div class="relative flex items-center h-10 min-[600px]:h-9.5 rounded-[10px] border border-[#E5E7EB] bg-white focus-within:border-[#2563EB] transition">
-                <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13px] text-[#111827] pointer-events-none select-none">
+              <label class="block text-xs font-medium text-[#4E5969] mb-1.5">硬件批次</label>
+              <div class="relative flex items-center w-full h-10 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#111827] transition">
+                <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] font-medium text-[#1D2129] pointer-events-none select-none">
                   {{ selectedBatchDisplayLabel }}
                 </span>
-                <ChevronDown class="w-4 h-4 text-[#6B7280] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                 <select
                   v-model="selectedBatchCode"
                   aria-label="硬件批次"
-                  class="appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                  class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 >
                   <option v-for="g in selectedProduct.guides" :key="g.id" :value="g.batch_code">
                     {{ g.batch_code }} · {{ g.batch_label_i18n.zh || g.batch_label_i18n.en }}
@@ -103,114 +152,152 @@
             </div>
           </div>
 
-          <!-- Group 2: Sticker Dimensions -->
-          <div class="p-4 min-[600px]:p-5 space-y-3">
-            <div class="text-[11px] font-semibold text-[#6B7280] tracking-wide">贴纸规格</div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <label
-                class="flex items-center gap-2 p-2.5 rounded-[10px] border cursor-pointer transition text-xs font-medium"
+          <!-- Group 2: Sticker Dimensions (Compact 2-Column Side-by-Side Capsules) -->
+          <div class="p-3.5 min-[600px]:p-5 space-y-2.5">
+            <div class="text-[11px] font-semibold text-[#86909C] tracking-wide">贴纸规格</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                class="h-9 px-2.5 rounded-[8px] border text-[12.5px] ak-num flex items-center justify-center transition cursor-pointer whitespace-nowrap"
                 :class="
                   stickerSize === '50x30'
-                    ? 'border-[#111827] bg-[#F9FAFB] text-[#111827]'
-                    : 'border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#111827]'
+                    ? 'border-[#111827] bg-[#111827] text-white font-semibold'
+                    : 'border-[#E5E6EB] bg-[#F7F8FA] text-[#4E5969] font-medium hover:text-[#1D2129]'
                 "
+                @click="stickerSize = '50x30'"
               >
-                <input v-model="stickerSize" type="radio" value="50x30" class="accent-[#111827] shrink-0" />
-                <span class="truncate">50×30mm（机身）</span>
-              </label>
-              <label
-                class="flex items-center gap-2 p-2.5 rounded-[10px] border cursor-pointer transition text-xs font-medium"
+                50×30mm 机身
+              </button>
+              <button
+                type="button"
+                class="h-9 px-2.5 rounded-[8px] border text-[12.5px] ak-num flex items-center justify-center transition cursor-pointer whitespace-nowrap"
                 :class="
                   stickerSize === '60x40'
-                    ? 'border-[#111827] bg-[#F9FAFB] text-[#111827]'
-                    : 'border-[#E5E7EB] bg-white text-[#6B7280] hover:text-[#111827]'
+                    ? 'border-[#111827] bg-[#111827] text-white font-semibold'
+                    : 'border-[#E5E6EB] bg-[#F7F8FA] text-[#4E5969] font-medium hover:text-[#1D2129]'
                 "
+                @click="stickerSize = '60x40'"
               >
-                <input v-model="stickerSize" type="radio" value="60x40" class="accent-[#111827] shrink-0" />
-                <span class="truncate">60×40mm（外箱）</span>
-              </label>
+                60×40mm 外箱
+              </button>
             </div>
           </div>
 
-          <!-- Group 3: Tagline & Batch Option -->
-          <div class="p-4 min-[600px]:p-5 space-y-3">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <div class="flex items-center gap-1.5">
-                <label for="ak-sticker-tagline-input" class="text-[11px] font-semibold text-[#6B7280] tracking-wide">
+          <!-- Group 3: Tagline & Batch Option (Qianniu iOS Capsule Switches) -->
+          <div class="p-3.5 min-[600px]:p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <label for="ak-sticker-tagline-input" class="text-[12.5px] font-semibold text-[#1D2129]">
                   引导短句
                 </label>
                 <span
-                  v-if="isTaglineDirty"
-                  class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#FFFBEB] border border-[#FDE68A] text-[10px] font-semibold text-[#B45309]"
+                  v-if="enableTagline && isTaglineDirty"
+                  class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FFF7E8] text-[10px] font-semibold text-[#D46B08]"
                 >
                   未保存
                 </span>
               </div>
 
-              <button
-                type="button"
-                :disabled="savingTagline"
-                class="text-xs font-medium transition cursor-pointer disabled:opacity-50"
-                :class="
-                  isTaglineDirty
-                    ? 'px-2.5 py-1 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold'
-                    : 'text-[#2563EB] hover:underline'
-                "
-                @click="saveDefaultTagline"
-              >
-                {{ savingTagline ? '保存中...' : '设为默认' }}
-              </button>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <button
+                  v-if="enableTagline"
+                  type="button"
+                  :disabled="savingTagline"
+                  class="text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                  :class="
+                    isTaglineDirty
+                      ? 'px-2.5 py-1 rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold'
+                      : 'text-[#2563EB] hover:underline'
+                  "
+                  @click="saveDefaultTagline"
+                >
+                  {{ savingTagline ? '保存中...' : '设为默认' }}
+                </button>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-label="自定义引导短句"
+                  :aria-checked="enableTagline"
+                  class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                  :class="enableTagline ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                  @click="enableTagline = !enableTagline"
+                >
+                  <span
+                    class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                    :class="enableTagline ? 'translate-x-[18px]' : 'translate-x-0'"
+                  />
+                </button>
+              </div>
             </div>
 
             <input
+              v-if="enableTagline"
               id="ak-sticker-tagline-input"
               ref="taglineInputRef"
               v-model="taglineInput"
               type="text"
               maxlength="42"
               placeholder="如：扫码看3步安装 · 少件免费直补"
-              class="w-full h-10 min-[600px]:h-9.5 px-3 rounded-[10px] border bg-white text-[15px] min-[600px]:text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB] transition"
-              :class="isTaglineDirty ? 'border-[#F59E0B]' : 'border-[#E5E7EB]'"
+              class="w-full h-10 min-[600px]:h-9.5 px-3 rounded-[8px] border bg-[#F7F8FA] focus:bg-white text-[14px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
+              :class="isTaglineDirty ? 'border-[#F59E0B]' : 'border-[#E5E6EB]'"
             />
 
-            <label class="flex items-center gap-2 pt-0.5 cursor-pointer text-xs text-[#374151]">
-              <input v-model="showBatchOnSticker" type="checkbox" class="w-4 h-4 accent-[#111827] shrink-0" />
-              <span>贴纸附带批次号（{{ selectedBatchCode || '无' }}）</span>
-            </label>
+            <div class="flex items-center justify-between gap-3 pt-1 border-t border-[#F2F3F5]">
+              <div class="min-w-0">
+                <span class="text-[12.5px] font-medium text-[#1D2129]">附带批次号</span>
+                <span class="ml-1.5 ak-num text-[11px] text-[#86909C]">
+                  {{ selectedBatchCode || '无' }}
+                </span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-label="贴纸附带批次号"
+                :aria-checked="showBatchOnSticker"
+                class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                :class="showBatchOnSticker ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                @click="showBatchOnSticker = !showBatchOnSticker"
+              >
+                <span
+                  class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                  :class="showBatchOnSticker ? 'translate-x-[18px]' : 'translate-x-0'"
+                />
+              </button>
+            </div>
           </div>
 
           <!-- Group 4: Collapsible Production Spec Guide -->
-          <div class="bg-[#F9FAFB]/70">
+          <div class="bg-[#F7F8FA]/70">
             <button
               type="button"
-              class="w-full px-4 min-[600px]:px-5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#F3F4F6]/60 transition"
+              class="w-full px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-2 text-left cursor-pointer hover:bg-[#F2F3F5]/60 transition"
               @click="showSpecGuide = !showSpecGuide"
             >
-              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111827]">
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D2129]">
                 <ShieldCheck class="w-4 h-4 text-[#2563EB]" />
                 <span>产线贴标规格参考</span>
               </span>
-              <ChevronUp v-if="showSpecGuide" class="w-4 h-4 text-[#6B7280] shrink-0" />
-              <ChevronDown v-else class="w-4 h-4 text-[#6B7280] shrink-0" />
+              <ChevronUp v-if="showSpecGuide" class="w-4 h-4 text-[#86909C] shrink-0" />
+              <ChevronDown v-else class="w-4 h-4 text-[#86909C] shrink-0" />
             </button>
 
-            <div v-if="showSpecGuide" class="px-4 min-[600px]:px-5 pb-4 pt-0.5 text-[11px] text-[#374151] space-y-2 leading-5">
+            <div v-if="showSpecGuide" class="px-3.5 min-[600px]:px-5 pb-4 pt-0.5 text-[11px] text-[#4E5969] space-y-2 leading-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                <div class="rounded-[8px] border border-[#E5E7EB] bg-white px-2.5 py-1.5">
-                  <span class="text-[#6B7280]">标准规格：</span>
-                  <span class="font-medium text-[#111827]">50×30mm</span>（机身主贴）
+                <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
+                  <span class="text-[#86909C]">标准规格：</span>
+                  <span class="font-medium text-[#1D2129] ak-num">50×30mm</span>（机身主贴）
                 </div>
-                <div class="rounded-[8px] border border-[#E5E7EB] bg-white px-2.5 py-1.5">
-                  <span class="text-[#6B7280]">工业材质：</span>
-                  <span class="font-medium text-[#111827]">耐 -30℃~120℃ 哑银 PET</span>
+                <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
+                  <span class="text-[#86909C]">工业材质：</span>
+                  <span class="font-medium text-[#1D2129]">耐 -30℃~120℃ 哑银 PET</span>
                 </div>
-                <div class="rounded-[8px] border border-[#E5E7EB] bg-white px-2.5 py-1.5">
-                  <span class="text-[#6B7280]">卷筒芯径：</span>
-                  <span class="font-medium text-[#111827]">40mm / 76mm 卷芯</span>
+                <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
+                  <span class="text-[#86909C]">卷筒芯径：</span>
+                  <span class="font-medium text-[#1D2129] ak-num">40mm / 76mm 卷芯</span>
                 </div>
-                <div class="rounded-[8px] border border-[#E5E7EB] bg-white px-2.5 py-1.5">
-                  <span class="text-[#6B7280]">碳带要求：</span>
-                  <span class="font-medium text-[#111827]">全树脂耐油抗刮碳带</span>
+                <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
+                  <span class="text-[#86909C]">碳带要求：</span>
+                  <span class="font-medium text-[#1D2129]">全树脂耐油抗刮碳带</span>
                 </div>
               </div>
               <div class="rounded-[8px] border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1.5 text-[#92400E]">
@@ -220,15 +307,15 @@
           </div>
         </div>
 
-        <!-- Preview & Export Card (order-1 on <1024px) -->
+        <!-- Preview & Export Card (order-1 on <1024px so finished sticker appears FIRST on mobile) -->
         <div class="order-1 lg:order-2 lg:col-span-7 ak-panel overflow-hidden flex flex-col justify-between min-w-0">
-          <!-- Clean Single-Row Preview Header with Quick Short-Link Actions -->
-          <div class="px-4 min-[600px]:px-5 py-3 border-b border-[#F3F4F6] flex items-center justify-between gap-2">
+          <!-- Desktop Preview Header (>= 600px) -->
+          <div class="hidden min-[600px]:flex px-5 py-3 border-b border-[#ECEEF2] items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#111827] truncate">
+              <span class="text-xs font-semibold text-[#1D2129] truncate ak-num">
                 1:1 打样预览 · {{ stickerSize === '60x40' ? '60×40mm' : '50×30mm' }}
               </span>
-              <span class="hidden sm:inline text-[11px] text-[#9CA3AF]">
+              <span class="text-[11px] text-[#86909C]">
                 302 短链换域不报废
               </span>
             </div>
@@ -237,18 +324,18 @@
               <button
                 type="button"
                 :title="`复制 302 短链：${entryShortUrl}`"
-                class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[11px] font-medium text-[#374151] inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E6EB] bg-white hover:bg-[#F7F8FA] text-[11px] font-medium text-[#4E5969] inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
                 @click="copyEntryUrl"
               >
                 <Check v-if="copiedShortUrl" class="w-3 h-3 text-[#059669]" />
-                <Copy v-else class="w-3 h-3 text-[#6B7280]" />
+                <Copy v-else class="w-3 h-3 text-[#86909C]" />
                 <span>{{ copiedShortUrl ? '已复制' : '复制短链' }}</span>
               </button>
               <a
                 :href="entryShortUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[11px] font-medium text-[#2563EB] inline-flex items-center gap-1 no-underline transition whitespace-nowrap"
+                class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E6EB] bg-white hover:bg-[#F7F8FA] text-[11px] font-medium text-[#2563EB] inline-flex items-center gap-1 no-underline transition whitespace-nowrap"
               >
                 <ExternalLink class="w-3 h-3" />
                 <span>扫码预览</span>
@@ -256,10 +343,11 @@
             </div>
           </div>
 
-          <div class="ak-blueprint-mat p-4 sm:p-6 flex flex-col items-center justify-center gap-3 min-h-[200px] min-[600px]:min-h-[280px]">
+          <!-- Light Dot-Matrix Proof Canvas -->
+          <div class="ak-blueprint-mat px-3.5 py-3 min-[600px]:p-6 flex flex-col items-center justify-center gap-2 min-h-[180px] min-[600px]:min-h-[280px]">
             <!-- Strict millimeter aspect ratio container -->
             <div
-              class="relative w-full max-w-[390px] bg-white rounded-[10px] border border-[#D1D5DB] p-2.5 min-[600px]:p-3 flex items-center justify-center shadow-2xs"
+              class="relative w-full max-w-[290px] min-[600px]:max-w-[390px] bg-white rounded-[8px] border border-[#D1D5DB] p-2 min-[600px]:p-3 flex items-center justify-center"
               :class="stickerSize === '60x40' ? 'aspect-[3/2]' : 'aspect-[5/3]'"
             >
               <img
@@ -279,11 +367,39 @@
             </div>
           </div>
 
-          <!-- Docked Export Action Bar -->
-          <div class="border-t border-[#F3F4F6] bg-white px-4 min-[600px]:px-5 py-3 min-[600px]:py-3.5 grid grid-cols-3 min-[600px]:flex min-[600px]:flex-wrap items-center gap-2">
+          <!-- Mobile Single-Row 302 Short Link + Copy Strip (< 600px) -->
+          <div class="min-[600px]:hidden px-3 py-2 bg-[#F7F8FA] border-t border-[#ECEEF2] flex items-center justify-between gap-2 min-w-0">
+            <span class="ak-num text-[10px] font-semibold text-[#86909C] bg-white border border-[#ECEEF2] px-1.5 py-0.5 rounded shrink-0">
+              302 短链
+            </span>
+            <span class="ak-num text-[11.5px] text-[#1D2129] truncate min-w-0 flex-1">
+              {{ entryShortUrl }}
+            </span>
+            <button
+              type="button"
+              class="h-7 px-2.5 rounded-[6px] border border-[#E5E6EB] bg-white active:bg-[#F4F5F7] text-[11px] font-semibold text-[#2563EB] inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
+              @click="copyEntryUrl"
+            >
+              <Check v-if="copiedShortUrl" class="w-3 h-3 text-[#059669]" />
+              <Copy v-else class="w-3 h-3" />
+              <span>{{ copiedShortUrl ? '已复制' : '一键复制' }}</span>
+            </button>
+            <a
+              :href="entryShortUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="扫码预览"
+              class="w-7 h-7 rounded-[6px] border border-[#E5E6EB] bg-white text-[#4E5969] inline-flex items-center justify-center shrink-0"
+            >
+              <ExternalLink class="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <!-- Docked Export Action Bar (Tight 3 Actions Below) -->
+          <div class="border-t border-[#ECEEF2] bg-white px-3 min-[600px]:px-5 py-2.5 min-[600px]:py-3.5 grid grid-cols-3 min-[600px]:flex min-[600px]:flex-wrap items-center gap-2">
               <button
                 type="button"
-                class="h-9.5 min-[600px]:h-9 px-2 min-[600px]:px-3.5 rounded-[8px] bg-[#111827] hover:bg-[#1F2937] text-white text-[11px] min-[600px]:text-xs font-semibold inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
+                class="h-9 px-2 min-[600px]:px-3.5 rounded-[8px] bg-[#111827] hover:bg-[#1F2937] text-white text-[11.5px] min-[600px]:text-xs font-semibold inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
                 @click="downloadStickerSvg"
               >
                 <Download class="w-3.5 h-3.5 shrink-0" />
@@ -294,29 +410,29 @@
               <button
                 type="button"
                 :disabled="exportingPng"
-                class="h-9.5 min-[600px]:h-9 px-2 min-[600px]:px-3.5 rounded-[8px] bg-white hover:bg-[#F9FAFB] border border-[#E5E7EB] disabled:opacity-50 text-[#111827] text-[11px] min-[600px]:text-xs font-medium inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
+                class="h-9 px-2 min-[600px]:px-3.5 rounded-[8px] bg-white hover:bg-[#F7F8FA] border border-[#E5E6EB] disabled:opacity-50 text-[#1D2129] text-[11.5px] min-[600px]:text-xs font-medium ak-num inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
                 @click="downloadStickerPng300Dpi"
               >
-                <ImageDown class="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
+                <ImageDown class="w-3.5 h-3.5 text-[#86909C] shrink-0" />
                 <span class="hidden min-[600px]:inline">{{ exportingPng ? '生成中...' : '下载高清 PNG (300DPI)' }}</span>
-                <span class="min-[600px]:hidden">{{ exportingPng ? '生成中' : '高清 PNG' }}</span>
+                <span class="min-[600px]:hidden">{{ exportingPng ? '生成中' : 'PNG 300DPI' }}</span>
               </button>
 
               <button
                 type="button"
-                class="h-9.5 min-[600px]:h-9 px-2 min-[600px]:px-3 rounded-[8px] bg-white hover:bg-[#F9FAFB] border border-[#E5E7EB] text-[#111827] text-[11px] min-[600px]:text-xs font-medium inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
+                class="h-9 px-2 min-[600px]:px-3 rounded-[8px] bg-white hover:bg-[#F7F8FA] border border-[#E5E6EB] text-[#1D2129] text-[11.5px] min-[600px]:text-xs font-medium inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
                 @click="printThermalSticker"
               >
-                <Printer class="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
+                <Printer class="w-3.5 h-3.5 text-[#86909C] shrink-0" />
                 <span class="hidden min-[600px]:inline">直接打印（热敏机）</span>
-                <span class="min-[600px]:hidden">热敏打印</span>
+                <span class="min-[600px]:hidden">打印</span>
               </button>
 
               <button
-                v-if="selectedProduct.guides.length > 0"
+                v-if="selectedProduct.guides.length > 1"
                 type="button"
                 :disabled="batchDownloading"
-                class="col-span-3 h-9 px-3 rounded-[8px] bg-[#F9FAFB] hover:bg-[#F3F4F6] border border-[#E5E7EB] disabled:opacity-50 text-[#2563EB] text-xs font-medium inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                class="col-span-3 h-8.5 min-[600px]:h-9 px-3 rounded-[8px] bg-[#F7F8FA] hover:bg-[#F2F3F5] border border-[#ECEEF2] disabled:opacity-50 text-[#2563EB] text-[11.5px] min-[600px]:text-xs font-medium ak-num inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 @click="downloadAllBatchesSvg"
               >
                 <FolderDown class="w-3.5 h-3.5" />
@@ -334,47 +450,49 @@
     </section>
 
     <!-- TAB 2: Group Alerts & Channel Compliance -->
-    <section v-else-if="workspace && activeTab === 'alert_compliance'" class="space-y-4">
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <section v-else-if="workspace && activeTab === 'alert_compliance'" class="space-y-2.5 min-[600px]:space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 min-[600px]:gap-4">
         <!-- Panel A: WeCom / Feishu Webhook -->
         <div class="ak-panel overflow-hidden flex flex-col justify-between">
           <div>
-            <div class="px-5 py-3.5 border-b border-[#E5E7EB]">
-              <h2 class="text-[13px] font-semibold text-[#111827] m-0">企微 / 飞书群机器人告警</h2>
+            <div class="px-3.5 min-[600px]:px-5 py-3 border-b border-[#ECEEF2]">
+              <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">企微 / 飞书群机器人告警</h2>
             </div>
 
-            <div class="p-5 space-y-4">
+            <div class="p-3.5 min-[600px]:p-5 space-y-3.5">
               <div>
-                <label class="block text-xs font-medium text-[#374151] mb-1.5">机器人平台</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">机器人平台</label>
                 <div class="grid grid-cols-2 gap-2">
-                  <label
-                    class="flex items-center gap-2 p-2.5 rounded-[8px] border cursor-pointer text-xs font-medium transition"
+                  <button
+                    type="button"
+                    class="h-9 px-3 rounded-[8px] border text-xs flex items-center justify-center transition cursor-pointer"
                     :class="
                       webhookPlatform === 'wecom'
-                        ? 'border-[#111827] bg-[#F9FAFB] text-[#111827]'
-                        : 'border-[#E5E7EB] bg-white text-[#6B7280]'
+                        ? 'border-[#111827] bg-[#111827] text-white font-semibold'
+                        : 'border-[#E5E6EB] bg-[#F7F8FA] text-[#4E5969] font-medium'
                     "
+                    @click="webhookPlatform = 'wecom'"
                   >
-                    <input v-model="webhookPlatform" type="radio" value="wecom" class="accent-[#111827]" />
-                    <span>企业微信</span>
-                  </label>
-                  <label
-                    class="flex items-center gap-2 p-2.5 rounded-[8px] border cursor-pointer text-xs font-medium transition"
+                    企业微信
+                  </button>
+                  <button
+                    type="button"
+                    class="h-9 px-3 rounded-[8px] border text-xs flex items-center justify-center transition cursor-pointer"
                     :class="
                       webhookPlatform === 'feishu'
-                        ? 'border-[#111827] bg-[#F9FAFB] text-[#111827]'
-                        : 'border-[#E5E7EB] bg-white text-[#6B7280]'
+                        ? 'border-[#111827] bg-[#111827] text-white font-semibold'
+                        : 'border-[#E5E6EB] bg-[#F7F8FA] text-[#4E5969] font-medium'
                     "
+                    @click="webhookPlatform = 'feishu'"
                   >
-                    <input v-model="webhookPlatform" type="radio" value="feishu" class="accent-[#111827]" />
-                    <span>飞书</span>
-                  </label>
+                    飞书
+                  </button>
                 </div>
               </div>
 
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <label class="text-xs font-medium text-[#374151]">Webhook 地址</label>
+                  <label class="text-xs font-medium text-[#4E5969]">Webhook 地址</label>
                   <button
                     type="button"
                     class="text-[11px] font-medium text-[#2563EB] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
@@ -392,50 +510,76 @@
                   :placeholder="webhookPlatform === 'feishu'
                     ? 'https://open.feishu.cn/open-apis/bot/v2/hook/...'
                     : 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...'"
-                  class="w-full h-9.5 px-3 rounded-[8px] border border-[#E5E7EB] bg-white text-xs text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-10 min-[600px]:h-9.5 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-xs text-[#1D2129] placeholder-[#86909C] focus:outline-none focus:border-[#111827] transition"
                 />
 
                 <!-- Collapsible 3-step Webhook Guide -->
                 <div
                   v-if="showWebhookGuide"
-                  class="rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] px-3.5 py-2.5 text-[11px] text-[#374151] leading-5 space-y-1"
+                  class="rounded-[8px] border border-[#ECEEF2] bg-[#F7F8FA] px-3.5 py-2.5 text-[11px] text-[#4E5969] leading-5 space-y-1"
                 >
                   <template v-if="webhookPlatform === 'wecom'">
-                    <div class="font-semibold text-[#111827]">企业微信群机器人配置 3 步：</div>
+                    <div class="font-semibold text-[#1D2129]">企业微信群机器人配置 3 步：</div>
                     <div>1. 打开售后/仓库群聊右上角「…」→ 点击「添加群机器人」；</div>
                     <div>2. 新建机器人并命名为「AKKK 补件核销告警」；</div>
-                    <div>3. 复制生成的 <code class="font-mono text-[#111827]">qyapi.weixin.qq.com/...key=xxx</code> 粘贴至上方输入框，点击「保存并发送测试消息」。</div>
+                    <div>3. 复制生成的 <code class="ak-num text-[#1D2129]">qyapi.weixin.qq.com/...key=xxx</code> 粘贴至上方输入框，点击「保存并发送测试消息」。</div>
                   </template>
                   <template v-else>
-                    <div class="font-semibold text-[#111827]">飞书群机器人配置 3 步：</div>
+                    <div class="font-semibold text-[#1D2129]">飞书群机器人配置 3 步：</div>
                     <div>1. 打开飞书群右上角「设置」→「群机器人」→「添加机器人」；</div>
                     <div>2. 选择「自定义机器人」，命名为「AKKK 售后告警」；</div>
-                    <div>3. 复制 Webhook 地址 <code class="font-mono text-[#111827]">open.feishu.cn/open-apis/bot/v2/hook/...</code> 粘贴至上方并测试发送（若启用签名校验请保持关键词白名单包含「AKKK」）。</div>
+                    <div>3. 复制 Webhook 地址 <code class="ak-num text-[#1D2129]">open.feishu.cn/open-apis/bot/v2/hook/...</code> 粘贴至上方并测试发送（若启用签名校验请保持关键词白名单包含「AKKK」）。</div>
                   </template>
                 </div>
               </div>
 
               <div>
-                <div class="text-xs font-medium text-[#374151] mb-1">触发时机</div>
-                <div class="divide-y divide-[#F3F4F6] border-t border-b border-[#F3F4F6]">
-                  <label class="flex items-center gap-2.5 py-2.5 text-xs text-[#111827] cursor-pointer">
-                    <input v-model="triggerClaimCreated" type="checkbox" class="w-4 h-4 accent-[#111827]" />
-                    <span>买家提交免费补件核销单时推送</span>
-                  </label>
-                  <label class="flex items-center gap-2.5 py-2.5 text-xs text-[#111827] cursor-pointer">
-                    <input v-model="triggerHighRiskFault" type="checkbox" class="w-4 h-4 accent-[#111827]" />
-                    <span>出现高频高危操作报错熔断时推送</span>
-                  </label>
+                <div class="text-xs font-medium text-[#4E5969] mb-1">触发时机</div>
+                <div class="divide-y divide-[#F2F3F5] border-t border-b border-[#F2F3F5]">
+                  <div class="flex items-center justify-between gap-3 py-2.5">
+                    <span class="text-xs text-[#1D2129]">买家提交免费补件核销单时推送</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="买家提交免费补件核销单时推送"
+                      :aria-checked="triggerClaimCreated"
+                      class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                      :class="triggerClaimCreated ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="triggerClaimCreated = !triggerClaimCreated"
+                    >
+                      <span
+                        class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                        :class="triggerClaimCreated ? 'translate-x-[18px]' : 'translate-x-0'"
+                      />
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between gap-3 py-2.5">
+                    <span class="text-xs text-[#1D2129]">出现高频高危操作报错熔断时推送</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="出现高频高危操作报错熔断时推送"
+                      :aria-checked="triggerHighRiskFault"
+                      class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                      :class="triggerHighRiskFault ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="triggerHighRiskFault = !triggerHighRiskFault"
+                    >
+                      <span
+                        class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                        :class="triggerHighRiskFault ? 'translate-x-[18px]' : 'translate-x-0'"
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-[#374151] mb-1.5">值班主管微信号（选填）</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">值班主管微信号（选填）</label>
                 <input
                   v-model="contactWechat"
                   type="text"
                   placeholder="留档备用"
-                  class="w-full h-9.5 px-3 rounded-[8px] border border-[#E5E7EB] bg-white text-xs text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-10 min-[600px]:h-9.5 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-xs text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                 />
               </div>
 
@@ -452,7 +596,7 @@
                 <div class="font-semibold flex flex-wrap items-center justify-between gap-2">
                   <span>{{ webhookFeedback.ok ? '推送成功' : '推送失败（真实回执）' }}</span>
                   <div class="flex items-center gap-2">
-                    <span class="font-mono text-[11px] tabular-nums">
+                    <span class="ak-num text-[11px]">
                       HTTP {{ webhookFeedback.http_status ?? 'ERR' }} · code={{ webhookFeedback.provider_code }}
                     </span>
                     <button
@@ -469,13 +613,13 @@
                 <div class="break-all">{{ webhookFeedback.provider_message }}</div>
                 <pre
                   v-if="webhookFeedback.raw_response"
-                  class="mt-1 p-2 rounded-[6px] bg-white/70 border border-black/10 text-[11px] font-mono whitespace-pre-wrap break-all m-0"
+                  class="mt-1 p-2 rounded-[6px] bg-white/70 border border-black/10 text-[11px] ak-num whitespace-pre-wrap break-all m-0"
                 >{{ webhookFeedback.raw_response }}</pre>
               </div>
             </div>
           </div>
 
-          <div class="px-5 py-3.5 border-t border-[#E5E7EB] bg-[#F9FAFB] flex flex-wrap items-center gap-2">
+          <div class="px-3.5 min-[600px]:px-5 py-3 border-t border-[#ECEEF2] bg-[#F7F8FA] flex flex-wrap items-center gap-2">
             <button
               type="button"
               :disabled="testingHook"
@@ -488,7 +632,7 @@
             <button
               type="button"
               :disabled="savingWebhook"
-              class="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#F3F4F6] border border-[#E5E7EB] disabled:opacity-50 text-[#111827] text-xs font-medium transition cursor-pointer"
+              class="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#F2F3F5] border border-[#E5E6EB] disabled:opacity-50 text-[#1D2129] text-xs font-medium transition cursor-pointer"
               @click="saveWebhookOnly"
             >
               {{ savingWebhook ? '保存中...' : '仅保存配置' }}
@@ -499,64 +643,117 @@
         <!-- Panel B: Channel Compliance Policy -->
         <div class="ak-panel overflow-hidden flex flex-col justify-between">
           <div>
-            <div class="px-5 py-3.5 border-b border-[#E5E7EB]">
-              <h2 class="text-[13px] font-semibold text-[#111827] m-0">渠道合规策略（实时联动手机 H5）</h2>
+            <div class="px-3.5 min-[600px]:px-5 py-3 border-b border-[#ECEEF2]">
+              <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">渠道合规策略（实时联动手机 H5）</h2>
             </div>
 
-            <div class="p-5 space-y-4">
-              <div class="space-y-2.5">
-                <label
-                  class="flex items-start gap-3 p-3.5 rounded-[8px] border cursor-pointer transition"
+            <div class="p-3.5 min-[600px]:p-5 space-y-3.5">
+              <div class="space-y-2">
+                <button
+                  type="button"
+                  class="w-full text-left flex items-start justify-between gap-3 p-3 rounded-[10px] border cursor-pointer transition"
                   :class="
                     complianceMode === 'STANDARD_DIRECT'
-                      ? 'border-[#111827] bg-[#F9FAFB]'
-                      : 'border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]'
+                      ? 'border-[#111827] bg-[#F7F8FA]'
+                      : 'border-[#ECEEF2] bg-white hover:bg-[#F7F8FA]'
                   "
+                  @click="selectComplianceMode('STANDARD_DIRECT')"
                 >
-                  <input v-model="complianceMode" type="radio" value="STANDARD_DIRECT" class="mt-0.5 accent-[#111827]" @change="onComplianceModePreset" />
-                  <div>
-                    <div class="text-xs font-semibold text-[#111827]">国内电商模式</div>
-                    <div class="text-[11px] text-[#6B7280] mt-0.5">保留原厂耗材复购链接与国内下单引导，默认中文优先</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-[#1D2129]">国内电商模式</div>
+                    <div class="text-[11px] text-[#86909C] mt-0.5">保留原厂耗材复购链接与国内下单引导，默认中文优先</div>
                   </div>
-                </label>
+                  <span
+                    class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
+                    :class="complianceMode === 'STANDARD_DIRECT' ? 'border-[#111827] bg-[#111827] text-white' : 'border-[#D1D5DB] bg-white text-transparent'"
+                  >
+                    <Check class="w-2.5 h-2.5" :stroke-width="3" />
+                  </span>
+                </button>
 
-                <label
-                  class="flex items-start gap-3 p-3.5 rounded-[8px] border cursor-pointer transition"
+                <button
+                  type="button"
+                  class="w-full text-left flex items-start justify-between gap-3 p-3 rounded-[10px] border cursor-pointer transition"
                   :class="
                     complianceMode === 'AMAZON_PURE_SUPPORT'
-                      ? 'border-[#111827] bg-[#F9FAFB]'
-                      : 'border-[#E5E7EB] bg-white hover:bg-[#F9FAFB]'
+                      ? 'border-[#111827] bg-[#F7F8FA]'
+                      : 'border-[#ECEEF2] bg-white hover:bg-[#F7F8FA]'
                   "
+                  @click="selectComplianceMode('AMAZON_PURE_SUPPORT')"
                 >
-                  <input v-model="complianceMode" type="radio" value="AMAZON_PURE_SUPPORT" class="mt-0.5 accent-[#111827]" @change="onComplianceModePreset" />
-                  <div>
-                    <div class="text-xs font-semibold text-[#111827]">跨境平台模式（亚马逊纯净支持）</div>
-                    <div class="text-[11px] text-[#6B7280] mt-0.5">剥离外链与引流入口，贴纸禁用好评/返现词，强制英文兜底</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold text-[#1D2129]">跨境平台模式（亚马逊纯净支持）</div>
+                    <div class="text-[11px] text-[#86909C] mt-0.5">剥离外链与引流入口，贴纸禁用好评/返现词，强制英文兜底</div>
                   </div>
-                </label>
+                  <span
+                    class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
+                    :class="complianceMode === 'AMAZON_PURE_SUPPORT' ? 'border-[#111827] bg-[#111827] text-white' : 'border-[#D1D5DB] bg-white text-transparent'"
+                  >
+                    <Check class="w-2.5 h-2.5" :stroke-width="3" />
+                  </span>
+                </button>
               </div>
 
               <div>
-                <div class="text-xs font-medium text-[#374151] mb-1">细项联动开关</div>
-                <div class="divide-y divide-[#F3F4F6] border-t border-b border-[#F3F4F6]">
-                  <label class="flex items-center gap-2.5 py-2.5 text-xs text-[#111827] cursor-pointer">
-                    <input v-model="hideExternalLinks" type="checkbox" class="w-4 h-4 accent-[#111827]" />
-                    <span>隐藏私人微信与商城外链引导</span>
-                  </label>
-                  <label class="flex items-center gap-2.5 py-2.5 text-xs text-[#111827] cursor-pointer">
-                    <input v-model="forceMultilang" type="checkbox" class="w-4 h-4 accent-[#111827]" />
-                    <span>强制开启多语言切换（中 / 英 / 德）</span>
-                  </label>
-                  <label class="flex items-center gap-2.5 py-2.5 text-xs text-[#111827] cursor-pointer">
-                    <input v-model="showNoReturnNotice" type="checkbox" class="w-4 h-4 accent-[#111827]" />
-                    <span>展示「凭核销码免费直补、免退整机」声明</span>
-                  </label>
+                <div class="text-xs font-medium text-[#4E5969] mb-1">细项联动开关</div>
+                <div class="divide-y divide-[#F2F3F5] border-t border-b border-[#F2F3F5]">
+                  <div class="flex items-center justify-between gap-3 py-2.5">
+                    <span class="text-xs text-[#1D2129]">隐藏私人微信与商城外链引导</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="隐藏私人微信与商城外链引导"
+                      :aria-checked="hideExternalLinks"
+                      class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                      :class="hideExternalLinks ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="hideExternalLinks = !hideExternalLinks"
+                    >
+                      <span
+                        class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                        :class="hideExternalLinks ? 'translate-x-[18px]' : 'translate-x-0'"
+                      />
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between gap-3 py-2.5">
+                    <span class="text-xs text-[#1D2129]">强制开启多语言切换（中 / 英 / 德）</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="强制开启多语言切换"
+                      :aria-checked="forceMultilang"
+                      class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                      :class="forceMultilang ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="forceMultilang = !forceMultilang"
+                    >
+                      <span
+                        class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                        :class="forceMultilang ? 'translate-x-[18px]' : 'translate-x-0'"
+                      />
+                    </button>
+                  </div>
+                  <div class="flex items-center justify-between gap-3 py-2.5">
+                    <span class="text-xs text-[#1D2129]">展示「凭核销码免费直补、免退整机」声明</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="展示凭核销码免费直补声明"
+                      :aria-checked="showNoReturnNotice"
+                      class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                      :class="showNoReturnNotice ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="showNoReturnNotice = !showNoReturnNotice"
+                    >
+                      <span
+                        class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                        :class="showNoReturnNotice ? 'translate-x-[18px]' : 'translate-x-0'"
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="px-5 py-3.5 border-t border-[#E5E7EB] bg-[#F9FAFB] flex flex-wrap items-center justify-between gap-2">
+          <div class="px-3.5 min-[600px]:px-5 py-3 border-t border-[#ECEEF2] bg-[#F7F8FA] flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               :disabled="savingCompliance"
@@ -566,35 +763,35 @@
               {{ savingCompliance ? '保存中...' : '保存合规策略并即时生效' }}
             </button>
 
-            <span v-if="complianceMode !== 'AMAZON_PURE_SUPPORT'" class="text-[11px] text-[#6B7280]">
+            <span v-if="complianceMode !== 'AMAZON_PURE_SUPPORT'" class="text-[11px] text-[#86909C]">
               切至「跨境平台模式」将自动开启亚马逊合规全量体检
             </span>
           </div>
         </div>
       </div>
 
-      <!-- Amazon Pure Support Full Pre-Flight Compliance Audit Panel -->
+      <!-- Amazon Pure Support Full Pre-Flight Compliance Audit Panel (Compact Single-Row Layout) -->
       <div
         v-if="complianceMode === 'AMAZON_PURE_SUPPORT'"
         class="ak-panel overflow-hidden"
       >
-        <div class="px-5 py-3.5 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-2 bg-[#F9FAFB]">
+        <div class="px-3.5 min-[600px]:px-5 py-3 border-b border-[#ECEEF2] flex flex-wrap items-center justify-between gap-2 bg-[#F7F8FA]">
           <div class="flex items-center gap-2 min-w-0">
             <ShieldCheck class="w-4 h-4 shrink-0" :class="amazonWarnCount === 0 ? 'text-[#059669]' : 'text-[#D97706]'" />
-            <h3 class="text-[13px] font-semibold text-[#111827] m-0">
+            <h3 class="text-[13px] font-semibold text-[#1D2129] m-0 ak-num">
               亚马逊纯净模式预检（{{ workspace.products.length }} 款机型）
             </h3>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <span
-              class="px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
-              :class="amazonWarnCount === 0 ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFFBEB] text-[#B45309]'"
+              class="px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ak-num"
+              :class="amazonWarnCount === 0 ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFF7E8] text-[#D46B08]'"
             >
               {{ amazonWarnCount === 0 ? '4 项全部通过' : `${amazonWarnCount} 项待优化` }}
             </span>
             <button
               type="button"
-              class="text-[11px] font-medium text-[#6B7280] hover:text-[#111827] cursor-pointer"
+              class="text-[11px] font-medium text-[#4E5969] hover:text-[#1D2129] cursor-pointer"
               @click="showComplianceDetails = !showComplianceDetails"
             >
               {{ showComplianceDetails ? '收起说明' : '展开说明' }}
@@ -602,115 +799,116 @@
           </div>
         </div>
 
-        <div class="divide-y divide-[#F3F4F6] bg-white">
+        <div class="divide-y divide-[#F2F3F5] bg-white">
           <div
             v-for="check in amazonPreflightChecks"
             :key="check.key"
-            class="px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+            class="px-3.5 min-[600px]:px-5 py-2.5 space-y-1"
           >
-            <div class="flex items-start gap-2.5 min-w-0">
-              <CheckCircle2
-                v-if="check.passed"
-                class="w-4 h-4 text-[#059669] shrink-0 mt-0.5"
-              />
-              <AlertTriangle
-                v-else
-                class="w-4 h-4 text-[#D97706] shrink-0 mt-0.5"
-              />
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="text-xs font-semibold text-[#111827]">{{ check.title }}</span>
-                  <span
-                    class="px-1.5 py-0.5 rounded text-[10px] font-semibold"
-                    :class="check.passed ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFFBEB] text-[#B45309]'"
-                  >
-                    {{ check.passed ? '通过' : '待处理' }}
-                  </span>
-                </div>
-                <p
-                  v-if="!check.passed || showComplianceDetails"
-                  class="text-[11px] text-[#6B7280] mt-0.5 m-0 leading-5 break-words"
+            <div class="flex items-center justify-between gap-2 min-w-0">
+              <div class="flex items-center gap-2 min-w-0 flex-1">
+                <CheckCircle2
+                  v-if="check.passed"
+                  class="w-4 h-4 text-[#059669] shrink-0"
+                />
+                <AlertTriangle
+                  v-else
+                  class="w-4 h-4 text-[#D97706] shrink-0"
+                />
+                <span class="text-xs font-semibold text-[#1D2129] truncate">{{ check.title }}</span>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span
+                  class="px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap"
+                  :class="check.passed ? 'bg-[#ECFDF5] text-[#059669]' : 'bg-[#FFF7E8] text-[#D46B08]'"
                 >
-                  {{ check.detail }}
-                </p>
+                  {{ check.passed ? '通过' : '待处理' }}
+                </span>
+                <button
+                  v-if="!check.passed && check.actionLabel"
+                  type="button"
+                  class="h-7 px-2 rounded-[6px] border border-[#E5E6EB] bg-[#F7F8FA] hover:bg-[#F2F3F5] text-[11px] font-medium text-[#2563EB] inline-flex items-center gap-0.5 transition cursor-pointer whitespace-nowrap"
+                  @click="check.onFix()"
+                >
+                  <span>{{ check.actionLabel }}</span>
+                  <ChevronRight class="w-3 h-3" />
+                </button>
               </div>
             </div>
 
-            <button
-              v-if="!check.passed && check.actionLabel"
-              type="button"
-              class="h-8 px-3 rounded-[7px] border border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F3F4F6] text-xs font-medium text-[#2563EB] inline-flex items-center gap-1 transition cursor-pointer shrink-0 self-start sm:self-center whitespace-nowrap"
-              @click="check.onFix()"
+            <p
+              v-if="showComplianceDetails"
+              class="text-[11px] text-[#86909C] pl-6 m-0 leading-4 break-words"
             >
-              <span>{{ check.actionLabel }}</span>
-              <ChevronRight class="w-3.5 h-3.5" />
-            </button>
+              {{ check.detail }}
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: Offline Escape Backup -->
+    <!-- TAB 3: Offline Escape Backup (Flat Hairline Grouped Cards on Mobile) -->
     <section v-else-if="workspace && activeTab === 'backup'" class="ak-panel overflow-hidden">
       <!-- Integrated 3-Column Hairline Metric Strip -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#E5E7EB] border-b border-[#E5E7EB]">
-        <div class="px-4 sm:px-5 py-3 sm:py-4 flex sm:block items-center justify-between gap-2">
-          <div class="text-xs text-[#6B7280]">包含机型数量</div>
-          <div class="sm:mt-1.5 font-mono text-base sm:text-xl font-bold text-[#111827] tabular-nums">
+      <div class="grid grid-cols-3 divide-x divide-[#ECEEF2] border-b border-[#ECEEF2]">
+        <div class="px-3 sm:px-5 py-3 sm:py-4">
+          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">包含机型</div>
+          <div class="mt-1 ak-num text-[15px] sm:text-xl font-bold text-[#1D2129]">
             {{ backupModelsCount }} 款
           </div>
         </div>
-        <div class="px-4 sm:px-5 py-3 sm:py-4 flex sm:block items-center justify-between gap-2">
-          <div class="text-xs text-[#6B7280]">上次打包时间</div>
-          <div class="sm:mt-1.5 font-mono text-xs sm:text-sm font-semibold text-[#111827] tabular-nums">
+        <div class="px-3 sm:px-5 py-3 sm:py-4">
+          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">上次打包</div>
+          <div class="mt-1 ak-num text-[12px] sm:text-sm font-semibold text-[#1D2129] truncate">
             {{ lastBackup ? formatDateTime(lastBackup.generated_at) : '尚未打包' }}
           </div>
         </div>
-        <div class="px-4 sm:px-5 py-3 sm:py-4 flex sm:block items-center justify-between gap-2">
-          <div class="text-xs text-[#6B7280]">上次文件大小</div>
-          <div class="sm:mt-1.5 font-mono text-xs sm:text-sm font-semibold text-[#111827] tabular-nums">
+        <div class="px-3 sm:px-5 py-3 sm:py-4">
+          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">文件大小</div>
+          <div class="mt-1 ak-num text-[12px] sm:text-sm font-semibold text-[#1D2129] truncate">
             {{ lastBackup ? formatBytes(lastBackup.size_bytes) : '—' }}
           </div>
         </div>
       </div>
 
-      <!-- Mobile Card List (< 600px) -->
-      <div class="min-[600px]:hidden divide-y divide-[#E5E7EB] bg-white">
+      <!-- Mobile Flat Hairline Grouped Card List (< 600px) -->
+      <div class="min-[600px]:hidden divide-y divide-[#F2F3F5] bg-white">
         <div v-for="p in workspace.products" :key="p.id">
           <button
             type="button"
-            class="w-full text-left px-4 py-3.5 flex items-center justify-between gap-3 active:bg-[#F9FAFB] cursor-pointer"
+            class="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 active:bg-[#F7F8FA] cursor-pointer"
             @click="toggleExpandProduct(p.id)"
           >
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="font-mono text-xs font-bold text-[#111827] shrink-0">{{ p.model_code }}</span>
-                <span class="text-xs font-medium text-[#374151] truncate">{{ p.name_i18n.zh || p.name_i18n.en }}</span>
+                <span class="ak-num text-[13px] font-bold text-[#1D2129] shrink-0">{{ p.model_code }}</span>
+                <span class="text-xs font-medium text-[#4E5969] truncate">{{ p.name_i18n.zh || p.name_i18n.en }}</span>
               </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#6B7280] tabular-nums">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#86909C] ak-num">
                 <span>{{ p.guides.length }} 批次</span>
                 <span>{{ countSteps(p) }} 步骤</span>
                 <span>{{ countFaults(p) }} 故障</span>
                 <span>{{ p.spares.length }} 配件</span>
               </div>
             </div>
-            <ChevronDown v-if="isProductExpanded(p.id)" class="w-4 h-4 text-[#6B7280] shrink-0" />
-            <ChevronRight v-else class="w-4 h-4 text-[#9CA3AF] shrink-0" />
+            <ChevronDown v-if="isProductExpanded(p.id)" class="w-4 h-4 text-[#86909C] shrink-0" />
+            <ChevronRight v-else class="w-4 h-4 text-[#C9CDD4] shrink-0" />
           </button>
 
           <div
             v-if="isProductExpanded(p.id)"
-            class="px-4 pb-3.5 pt-2 bg-[#F9FAFB] border-t border-[#F3F4F6] space-y-2"
+            class="px-3.5 pb-3 pt-2 bg-[#F7F8FA] border-t border-[#ECEEF2] space-y-2"
           >
             <div
               v-for="g in p.guides"
               :key="g.id"
-              class="rounded-[8px] border border-[#E5E7EB] bg-white p-3 space-y-1.5"
+              class="rounded-[8px] border border-[#ECEEF2] bg-white p-2.5 space-y-1"
             >
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="font-mono text-xs font-semibold text-[#111827] truncate">{{ g.batch_code }}</span>
-                  <span class="font-mono text-[11px] text-[#6B7280]">v{{ g.version_no }}</span>
+                  <span class="ak-num text-xs font-semibold text-[#1D2129] truncate">{{ g.batch_code }}</span>
+                  <span class="ak-num text-[11px] text-[#86909C]">v{{ g.version_no }}</span>
                 </div>
                 <span
                   class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0"
@@ -719,12 +917,12 @@
                   {{ guideAuthStatusLabel(g) }}
                 </span>
               </div>
-              <div v-if="g.batch_label_i18n?.zh || g.batch_label_i18n?.en" class="text-[11px] text-[#6B7280] truncate">
+              <div v-if="g.batch_label_i18n?.zh || g.batch_label_i18n?.en" class="text-[11px] text-[#86909C] truncate">
                 {{ g.batch_label_i18n?.zh || g.batch_label_i18n?.en }}
               </div>
-              <div class="flex items-center justify-between gap-2 text-[11px] text-[#6B7280] tabular-nums">
+              <div class="flex items-center justify-between gap-2 text-[11px] text-[#86909C] ak-num">
                 <span>步骤 {{ g.content?.steps?.length || 0 }} · 故障 {{ g.content?.fault_cards?.length || 0 }}</span>
-                <span class="font-medium text-[#111827]">素材 {{ countGuideImages(g) }} 张</span>
+                <span class="font-medium text-[#1D2129]">素材 {{ countGuideImages(g) }} 张</span>
               </div>
             </div>
           </div>
@@ -755,16 +953,16 @@
                   <ChevronDown v-if="isProductExpanded(p.id)" class="w-3.5 h-3.5" />
                   <ChevronRight v-else class="w-3.5 h-3.5" />
                 </td>
-                <td class="py-2.5 px-4 font-mono font-semibold text-[#111827] whitespace-nowrap">
+                <td class="py-2.5 px-4 ak-num font-semibold text-[#111827] whitespace-nowrap">
                   {{ p.model_code }}
                 </td>
                 <td class="py-2.5 px-4 text-[#111827]">
                   {{ p.name_i18n.zh || p.name_i18n.en }}
                 </td>
-                <td class="py-2.5 px-4 tabular-nums">{{ p.guides.length }}</td>
-                <td class="py-2.5 px-4 tabular-nums">{{ countSteps(p) }}</td>
-                <td class="py-2.5 px-4 tabular-nums">{{ countFaults(p) }}</td>
-                <td class="py-2.5 px-4 tabular-nums">{{ p.spares.length }}</td>
+                <td class="py-2.5 px-4 ak-num">{{ p.guides.length }}</td>
+                <td class="py-2.5 px-4 ak-num">{{ countSteps(p) }}</td>
+                <td class="py-2.5 px-4 ak-num">{{ countFaults(p) }}</td>
+                <td class="py-2.5 px-4 ak-num">{{ p.spares.length }}</td>
               </tr>
 
               <!-- Expanded Batch Details Row -->
@@ -788,11 +986,11 @@
                       <tbody class="divide-y divide-[#F3F4F6]">
                         <tr v-for="g in p.guides" :key="g.id">
                           <td class="py-2 px-3 text-[#111827] font-medium">
-                            <span class="font-mono font-semibold">{{ g.batch_code }}</span>
+                            <span class="ak-num font-semibold">{{ g.batch_code }}</span>
                             <span class="text-[#6B7280] ml-1.5">{{ g.batch_label_i18n?.zh || g.batch_label_i18n?.en || '' }}</span>
                           </td>
-                          <td class="py-2 px-3 font-mono text-[#6B7280]">v{{ g.version_no }}</td>
-                          <td class="py-2 px-3">
+                          <td class="py-2 px-3 ak-num text-[#6B7280]">v{{ g.version_no }}</td>
+                          <td class="py-2 px-3 whitespace-nowrap">
                             <span
                               class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-medium"
                               :class="guideAuthBadgeClass(g)"
@@ -803,9 +1001,9 @@
                               ({{ g.content_confirmed_by }} · {{ formatDateTime(g.content_confirmed_at || '') }})
                             </span>
                           </td>
-                          <td class="py-2 px-3 tabular-nums">{{ g.content?.steps?.length || 0 }}</td>
-                          <td class="py-2 px-3 tabular-nums">{{ g.content?.fault_cards?.length || 0 }}</td>
-                          <td class="py-2 px-3 tabular-nums font-medium text-[#111827]">{{ countGuideImages(g) }} 张</td>
+                          <td class="py-2 px-3 ak-num">{{ g.content?.steps?.length || 0 }}</td>
+                          <td class="py-2 px-3 ak-num">{{ g.content?.fault_cards?.length || 0 }}</td>
+                          <td class="py-2 px-3 ak-num font-medium text-[#111827]">{{ countGuideImages(g) }} 张</td>
                         </tr>
                       </tbody>
                     </table>
@@ -818,35 +1016,35 @@
       </div>
 
       <!-- 3-Step Offline Usage Instructions Strip -->
-      <div class="border-t border-[#E5E7EB] bg-[#F9FAFB]/60 px-5 py-3.5">
-        <div class="text-[11px] font-semibold text-[#6B7280] mb-2">断网应急使用 3 步指引</div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-xs">
-          <div class="rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-2">
-            <span class="font-mono font-bold text-[#111827]">01.</span>
-            <span class="font-medium text-[#111827] ml-1">下载并解压离线包</span>
-            <p class="text-[11px] text-[#6B7280] mt-0.5 m-0">
-              含全量 <code class="font-mono">data.json</code> 与图纸压缩存档，建议每月留档一次。
+      <div class="border-t border-[#ECEEF2] bg-[#F7F8FA]/60 px-3.5 min-[600px]:px-5 py-3.5">
+        <div class="text-[11px] font-semibold text-[#86909C] mb-2">断网应急使用 3 步指引</div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+          <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
+            <span class="ak-num font-bold text-[#1D2129]">01.</span>
+            <span class="font-medium text-[#1D2129] ml-1">下载并解压离线包</span>
+            <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
+              含全量 <code class="ak-num">data.json</code> 与图纸压缩存档，建议每月留档一次。
             </p>
           </div>
-          <div class="rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-2">
-            <span class="font-mono font-bold text-[#111827]">02.</span>
-            <span class="font-medium text-[#111827] ml-1">双击 <code class="font-mono">index.html</code></span>
-            <p class="text-[11px] text-[#6B7280] mt-0.5 m-0">
+          <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
+            <span class="ak-num font-bold text-[#1D2129]">02.</span>
+            <span class="font-medium text-[#1D2129] ml-1">双击 <code class="ak-num">index.html</code></span>
+            <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
               无公网环境下用浏览器本地直接打开，即可按机型/批次翻阅安装与排障图解。
             </p>
           </div>
-          <div class="rounded-[8px] border border-[#E5E7EB] bg-white px-3 py-2">
-            <span class="font-mono font-bold text-[#111827]">03.</span>
-            <span class="font-medium text-[#111827] ml-1">取用 <code class="font-mono">stickers/</code> 矢量贴纸</span>
-            <p class="text-[11px] text-[#6B7280] mt-0.5 m-0">
+          <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
+            <span class="ak-num font-bold text-[#1D2129]">03.</span>
+            <span class="font-medium text-[#1D2129] ml-1">取用 <code class="ak-num">stickers/</code> 矢量贴纸</span>
+            <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
               内含全机型印刷级 SVG 源文件，可直接交付印厂或产线热敏机补打。
             </p>
           </div>
         </div>
       </div>
 
-      <div class="px-5 py-3.5 border-t border-[#E5E7EB] bg-[#F9FAFB] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p class="text-xs text-[#6B7280] m-0">
+      <div class="px-3.5 min-[600px]:px-5 py-3.5 border-t border-[#ECEEF2] bg-[#F7F8FA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p class="text-xs text-[#86909C] m-0">
           {{ backupStatusHint }}
         </p>
 
@@ -928,6 +1126,7 @@ const taglineInput = ref('')
 const debouncedTagline = ref('')
 const savedTagline = ref('')
 const taglineInputRef = ref<HTMLInputElement | null>(null)
+const enableTagline = ref(true)
 const showBatchOnSticker = ref(true)
 const showSpecGuide = ref(false)
 const savingTagline = ref(false)
@@ -1015,7 +1214,8 @@ function buildStickerSvgUrl(taglineText: string, extra?: Record<string, string>)
     ...(extra || {}),
   })
   if (selectedBatchCode.value) params.set('batch', selectedBatchCode.value)
-  if (taglineText.trim()) params.set('tagline', taglineText.trim())
+  const trimmedTagline = enableTagline.value ? taglineText.trim() : ''
+  if (trimmedTagline) params.set('tagline', trimmedTagline)
   return `/api/v1/sticker/${encodeURIComponent(selectedChannel.value.short_code)}.svg?${params.toString()}`
 }
 
@@ -1563,6 +1763,11 @@ async function copyWebhookReceipt() {
   } catch {
     message.warning('复制受限，请手动复制')
   }
+}
+
+function selectComplianceMode(mode: ChannelComplianceProfile) {
+  complianceMode.value = mode
+  onComplianceModePreset()
 }
 
 function onComplianceModePreset() {

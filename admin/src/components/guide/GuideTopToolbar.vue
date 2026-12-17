@@ -16,7 +16,7 @@
         <select
           :value="selectedProductId"
           aria-label="选择机型"
-          class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
           @change="onSelectProduct($event)"
         >
           <option v-for="p in products" :key="p.id" :value="p.id">
@@ -44,7 +44,7 @@
         :title="activeGuide ? `管理硬件批次与款式 · 当前：${activeGuide.batch_code}` : '管理硬件批次与款式'"
       >
         <Layers class="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
-        <span class="hidden min-[860px]:inline font-mono font-semibold max-w-[96px] truncate">{{ activeGuide?.batch_code || '默认批次' }}</span>
+        <span class="hidden min-[860px]:inline ak-num font-semibold max-w-[96px] truncate">{{ activeGuide?.batch_code || '默认批次' }}</span>
         <span class="text-[#6B7280] tabular-nums">({{ activeProduct.guides.length }})</span>
       </button>
 
@@ -130,20 +130,18 @@
     </header>
 
     <!-- Mobile & Narrow Viewport Compact 2-Row Toolbar (< 768px, zero scroll / zero clipping) -->
-    <div class="md:hidden w-full">
-      <!-- Row 1 (48px): Product Capsule + Save + Publish -->
-      <div class="h-[48px] px-3 flex items-center justify-between gap-2">
-        <div
-          class="relative flex-1 min-w-0 inline-flex items-center h-9 rounded-lg border border-[#E5E7EB] bg-[#F5F6F8] focus-within:bg-white focus-within:border-[#2563EB] transition"
-        >
-          <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-2.5 pr-7 text-[13px] font-semibold text-[#111827] pointer-events-none select-none">
+    <div class="md:hidden w-full max-w-full min-w-0">
+      <!-- Row 1 (52px): Product Capsule + Save + Publish -->
+      <div class="h-[52px] px-3 flex items-center justify-between gap-2 w-full max-w-full min-w-0">
+        <div class="relative flex-1 min-w-0 flex items-center h-10 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#111827] transition">
+          <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] font-medium text-[#1D2129] pointer-events-none select-none">
             {{ activeProductLabel }}
           </span>
-          <ChevronDown class="w-3.5 h-3.5 text-[#6B7280] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+          <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
           <select
             :value="selectedProductId"
             aria-label="选择机型"
-            class="appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+            class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
             @change="onSelectProduct($event)"
           >
             <option v-for="p in products" :key="p.id" :value="p.id">
@@ -158,14 +156,14 @@
             title="保存草稿"
             :disabled="saving"
             @click="$emit('save-draft')"
-            class="h-9 px-2.5 rounded-lg border bg-white active:bg-[#F5F6F8] disabled:opacity-50 text-xs font-semibold text-[#111827] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
-            :class="isDirty ? 'border-[#2563EB]/60' : 'border-[#E5E7EB]'"
+            class="h-9 px-2.5 rounded-[8px] border bg-white active:bg-[#F7F8FA] disabled:opacity-50 text-xs font-semibold text-[#1D2129] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+            :class="isDirty ? 'border-[#2563EB]/60' : 'border-[#E5E6EB]'"
           >
             <span
               v-if="isDirty && !saving"
               class="w-2 h-2 rounded-full bg-[#2563EB] shrink-0"
             />
-            <Save v-else class="w-3.5 h-3.5 text-[#6B7280]" />
+            <Save v-else class="w-3.5 h-3.5 text-[#86909C]" />
             <span>{{ saving ? '...' : '保存' }}</span>
           </button>
 
@@ -173,7 +171,7 @@
             type="button"
             title="发布上线"
             @click="$emit('open-authorize')"
-            class="h-9 px-3 rounded-lg bg-[#111827] active:bg-[#1F2937] text-white text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+            class="h-9 px-3 rounded-[8px] bg-[#111827] active:bg-[#1F2937] text-white text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
           >
             <Rocket class="w-3.5 h-3.5" />
             <span>发布</span>
@@ -184,7 +182,7 @@
           v-else
           type="button"
           @click="$emit('open-new-sku')"
-          class="h-9 px-3 rounded-lg bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
+          class="h-9 px-3 rounded-[8px] bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
         >
           <Plus class="w-3.5 h-3.5" />
           <span>新建机型</span>
@@ -194,33 +192,33 @@
       <!-- Row 2 (40px): Unified 2-Layer Mobile Bar -> Outline + Lang Toggle + Preview + More Menu (···) -->
       <div
         v-if="activeProduct"
-        class="h-[42px] px-3 bg-[#F9FAFB] border-t border-[#F3F4F6] flex items-center justify-between gap-2 relative"
+        class="h-[40px] px-3 bg-[#F7F8FA] border-t border-[#ECEEF2] flex items-center justify-between gap-2 w-full max-w-full min-w-0 relative"
       >
         <button
           type="button"
           @click="$emit('open-outline-drawer')"
-          class="min-w-0 h-8 px-2 -ml-1 rounded-lg hover:bg-white active:bg-[#F3F4F6] inline-flex items-center gap-1.5 text-[12px] font-medium text-[#111827] cursor-pointer"
+          class="min-w-0 h-8 px-2 -ml-1 rounded-[8px] hover:bg-white active:bg-[#F4F5F7] inline-flex items-center gap-1.5 text-[12px] font-medium text-[#1D2129] cursor-pointer"
         >
-          <Menu class="w-3.5 h-3.5 text-[#374151] shrink-0" />
+          <Menu class="w-3.5 h-3.5 text-[#4E5969] shrink-0" />
           <span class="truncate">{{ outlineSummaryLabel || '目录 · 步骤' }}</span>
         </button>
 
         <div class="flex items-center gap-1.5 shrink-0">
           <!-- Compact Language Toggle -->
-          <div class="inline-flex items-center bg-white p-0.5 rounded-lg border border-[#E5E7EB]">
+          <div class="inline-flex items-center bg-white p-0.5 rounded-[8px] border border-[#E5E6EB]">
             <button
               type="button"
               @click="$emit('update:editLang', 'zh')"
-              class="h-6 px-2 rounded-md text-[11px] font-semibold transition cursor-pointer"
-              :class="editLang === 'zh' ? 'bg-[#111827] text-white' : 'text-[#6B7280]'"
+              class="h-6 px-2 rounded-[6px] text-[11px] font-semibold transition cursor-pointer"
+              :class="editLang === 'zh' ? 'bg-[#111827] text-white' : 'text-[#86909C]'"
             >
               中
             </button>
             <button
               type="button"
               @click="$emit('update:editLang', 'en')"
-              class="h-6 px-2 rounded-md text-[11px] font-semibold transition cursor-pointer"
-              :class="editLang === 'en' ? 'bg-[#111827] text-white' : 'text-[#6B7280]'"
+              class="h-6 px-2 rounded-[6px] text-[11px] font-semibold transition cursor-pointer"
+              :class="editLang === 'en' ? 'bg-[#111827] text-white' : 'text-[#86909C]'"
             >
               EN
             </button>
@@ -230,7 +228,7 @@
             v-if="activeGuide"
             type="button"
             @click="$emit('open-preview-drawer')"
-            class="h-7.5 px-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[11px] font-medium text-[#111827] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+            class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E6EB] bg-white text-[11px] font-medium text-[#1D2129] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
           >
             <Smartphone class="w-3 h-3 text-[#2563EB]" />
             <span>预览</span>
@@ -242,14 +240,14 @@
               type="button"
               aria-label="更多操作"
               @click="showMoreMenu = !showMoreMenu"
-              class="w-8 h-7.5 rounded-lg border border-[#E5E7EB] bg-white text-[#374151] inline-flex items-center justify-center cursor-pointer"
+              class="w-8 h-7.5 rounded-[8px] border border-[#E5E6EB] bg-white text-[#4E5969] inline-flex items-center justify-center cursor-pointer"
             >
               <MoreHorizontal class="w-4 h-4" />
             </button>
 
             <div
               v-if="showMoreMenu"
-              class="absolute right-0 mt-1.5 w-44 rounded-xl bg-white border border-[#E5E7EB] shadow-lg py-1 z-40"
+              class="absolute right-0 mt-1.5 w-44 rounded-[10px] bg-white border border-[#ECEEF2] shadow-sm py-1 z-40"
             >
               <button
                 type="button"
@@ -346,7 +344,7 @@
                     class="w-2 h-2 rounded-full shrink-0"
                     :class="g.content_confirmed_at ? 'bg-[#10B981]' : 'bg-[#F59E0B]'"
                   />
-                  <span class="font-mono text-xs font-bold text-[#111827] shrink-0">{{ g.batch_code }}</span>
+                  <span class="ak-num text-xs font-bold text-[#111827] shrink-0">{{ g.batch_code }}</span>
                   <span class="text-xs text-[#6B7280] truncate">
                     {{ g.batch_label_i18n?.zh || g.batch_label_i18n?.en || '未填写副标题' }}
                   </span>
@@ -397,7 +395,7 @@
                 <input
                   v-model="batchMeta.batch_code"
                   type="text"
-                  class="w-full h-9 px-2.5 rounded-lg border border-[#EAECF0] bg-white font-mono text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-9 px-2.5 rounded-lg border border-[#EAECF0] bg-white ak-num text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
               <div>

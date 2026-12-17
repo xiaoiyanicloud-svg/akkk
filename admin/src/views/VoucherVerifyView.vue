@@ -37,108 +37,98 @@
     <!-- 1A. Mobile Ultra-Clean 2-Layer List Header (< 600px & list mode only) -->
     <div
       v-if="mobileView === 'list'"
-      class="min-[600px]:hidden shrink-0 bg-white border-b border-[#E5E7EB] px-3 py-2.5 space-y-2"
+      class="min-[600px]:hidden shrink-0 bg-white"
     >
-      <!-- Layer 1: Unified Smart Search Bar + Filter Drawer Toggle -->
-      <form class="flex items-center gap-2" @submit.prevent="handleMobileSearchSubmit">
-        <div class="relative flex-1 min-w-0">
-          <Search class="w-4 h-4 text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            v-model="mobileSearchInput"
-            type="text"
-            maxlength="32"
-            placeholder="输入 4 位口令直查，或搜配件/单号"
-            class="w-full h-10 pl-9 pr-8 rounded-[10px] border border-[#E5E7EB] bg-[#F5F6F8] focus:bg-white text-[16px] font-normal text-[#111827] placeholder:text-[13px] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition"
-            @input="onMobileSearchInput"
-            @paste="onMobileSearchPaste"
-          />
-          <button
-            v-if="mobileSearchInput"
-            type="button"
-            aria-label="清空搜索"
-            class="w-7 h-7 rounded-full text-[#9CA3AF] hover:text-[#374151] flex items-center justify-center absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
-            @click="clearMobileSearch"
+      <!-- Layer 1: Single-Row Capsule Search Bar + Compact Model Filter Icon -->
+      <div class="px-3.5 py-2 bg-white">
+        <form class="flex items-center gap-2" @submit.prevent="handleMobileSearchSubmit">
+          <div class="relative flex-1 min-w-0 h-9 bg-[#F4F5F7] rounded-[8px] flex items-center focus-within:bg-white focus-within:ring-1 focus-within:ring-[#111827] transition">
+            <Search class="w-4 h-4 text-[#86909C] ml-3 shrink-0 pointer-events-none" />
+            <input
+              v-model="mobileSearchInput"
+              type="text"
+              maxlength="32"
+              placeholder="输 4 位口令直查，或搜配件/单号"
+              class="w-full h-full pl-2 pr-8 bg-transparent border-0 text-[16px] font-normal text-[#1D2129] placeholder:text-[13px] placeholder-[#86909C] focus:outline-none"
+              @input="onMobileSearchInput"
+              @paste="onMobileSearchPaste"
+            />
+            <button
+              v-if="mobileSearchInput"
+              type="button"
+              aria-label="清空搜索"
+              class="w-7 h-7 rounded-full text-[#86909C] hover:text-[#1D2129] flex items-center justify-center absolute right-1 top-1/2 -translate-y-1/2 cursor-pointer"
+              @click="clearMobileSearch"
+            >
+              <X class="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div
+            class="relative w-9 h-9 rounded-[8px] inline-flex items-center justify-center shrink-0 transition"
+            :class="modelFilter ? 'bg-[#EFF6FF] text-[#2563EB]' : 'bg-[#F4F5F7] text-[#4E5969]'"
           >
-            <X class="w-3.5 h-3.5" />
-          </button>
-        </div>
-
-        <button
-          type="button"
-          aria-label="按机型筛选"
-          class="w-10 h-10 rounded-[10px] border inline-flex items-center justify-center shrink-0 transition cursor-pointer relative"
-          :class="
-            modelFilter || showMobileModelFilter
-              ? 'border-[#2563EB] bg-[#EFF6FF] text-[#2563EB]'
-              : 'border-[#E5E7EB] bg-white text-[#374151]'
-          "
-          @click="showMobileModelFilter = !showMobileModelFilter"
-        >
-          <SlidersHorizontal class="w-4 h-4" />
-          <span
-            v-if="modelFilter"
-            class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#2563EB]"
-          />
-        </button>
-      </form>
-
-      <!-- Collapsible Single-Row Custom Model Select (< 600px) -->
-      <div
-        v-if="showMobileModelFilter"
-        class="relative flex items-center h-10 rounded-[10px] border border-[#E5E7EB] bg-[#F9FAFB] focus-within:border-[#2563EB] transition"
-      >
-        <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13px] font-medium text-[#111827] pointer-events-none select-none">
-          {{ selectedModelFilterLabel }}
-        </span>
-        <ChevronDown class="w-4 h-4 text-[#6B7280] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
-        <select
-          v-model="modelFilter"
-          aria-label="按机型筛选"
-          class="appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          @change="onModelFilterChange"
-        >
-          <option value="">全部机型</option>
-          <option v-for="m in modelOptions" :key="m.id" :value="m.id">
-            {{ m.code }} · {{ m.name }}
-          </option>
-        </select>
+            <SlidersHorizontal class="w-4 h-4 pointer-events-none" />
+            <span
+              v-if="modelFilter"
+              class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#2563EB] pointer-events-none"
+            />
+            <select
+              v-model="modelFilter"
+              aria-label="按机型筛选"
+              class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+              @change="onModelFilterChange"
+            >
+              <option value="">全部机型</option>
+              <option v-for="m in modelOptions" :key="m.id" :value="m.id">
+                {{ m.code }} · {{ m.name }}
+              </option>
+            </select>
+          </div>
+        </form>
       </div>
 
-      <!-- Layer 2: Full-Width 4-Equal Segmented Status Tabs -->
-      <div class="grid grid-cols-4 w-full bg-[#F3F4F6] p-0.5 rounded-[10px]">
-        <button
-          v-for="opt in statusFilters"
-          :key="opt.value"
-          type="button"
-          class="h-9 px-1 rounded-[8px] text-[12px] transition cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1"
-          :class="statusFilter === opt.value
-            ? 'bg-white text-[#111827] font-semibold shadow-2xs'
-            : 'text-[#6B7280] font-medium'"
-          @click="changeStatusFilter(opt.value)"
-        >
-          <span>{{ opt.label }}</span>
-          <span
-            v-if="opt.value === 'PENDING'"
-            class="inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full text-[10px] font-semibold tabular-nums"
-            :class="summary.pending > 0
-              ? 'bg-[#D97706] text-white'
-              : 'bg-[#E5E7EB] text-[#6B7280]'"
+      <!-- Layer 2: Full-Width 4-Equal Underline Status Tabs -->
+      <div class="px-3.5 bg-white border-b border-[#ECEEF2]">
+        <div class="grid grid-cols-4 w-full">
+          <button
+            v-for="opt in statusFilters"
+            :key="opt.value"
+            type="button"
+            class="relative pt-1 pb-2 text-[13px] transition cursor-pointer whitespace-nowrap inline-flex items-center justify-center gap-1"
+            :class="statusFilter === opt.value
+              ? 'text-[#1D2129] font-semibold'
+              : 'text-[#86909C] font-medium'"
+            @click="changeStatusFilter(opt.value)"
           >
-            {{ summary.pending }}
-          </span>
-          <span
-            v-else-if="opt.value === 'ALL' && summary.total > 0"
-            class="text-[10px] tabular-nums text-[#9CA3AF]"
-          >
-            {{ summary.total }}
-          </span>
-          <span
-            v-else-if="opt.value === 'STILL_RETURNED' && summary.still_returned > 0"
-            class="text-[10px] tabular-nums text-[#6B7280]"
-          >
-            {{ summary.still_returned }}
-          </span>
-        </button>
+            <span>{{ opt.label }}</span>
+            <span
+              v-if="opt.value === 'PENDING'"
+              class="ak-num inline-flex items-center justify-center min-w-[16px] h-[15px] px-1 rounded-full text-[10px] font-bold leading-none"
+              :class="displaySummary.pending > 0
+                ? 'bg-[#D97706] text-white'
+                : 'bg-[#F2F3F5] text-[#86909C]'"
+            >
+              {{ displaySummary.pending }}
+            </span>
+            <span
+              v-else-if="opt.value === 'ALL' && displaySummary.total > 0"
+              class="ak-num text-[11px] text-[#86909C]"
+            >
+              {{ displaySummary.total }}
+            </span>
+            <span
+              v-else-if="opt.value === 'STILL_RETURNED' && displaySummary.still_returned > 0"
+              class="ak-num text-[11px] text-[#86909C]"
+            >
+              {{ displaySummary.still_returned }}
+            </span>
+            <span
+              v-if="statusFilter === opt.value"
+              class="absolute bottom-0 left-1/2 -translate-x-1/2 w-7 h-[2px] bg-[#111827]"
+            />
+          </button>
+        </div>
       </div>
     </div>
 
@@ -159,12 +149,12 @@
             type="text"
             maxlength="16"
             placeholder="输入或粘贴 4 位口令（如 A309）回车即查"
-            class="w-full h-11 min-[600px]:h-8.5 pl-9 min-[600px]:pl-8.5 pr-3 min-[600px]:pr-9 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] focus:bg-white text-[16px] min-[600px]:text-[13px] font-mono font-bold tracking-wider uppercase text-[#111827] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-sm min-[600px]:placeholder:text-xs placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition"
+            class="w-full h-11 min-[600px]:h-8.5 pl-9 min-[600px]:pl-8.5 pr-3 min-[600px]:pr-9 rounded-[8px] border border-[#E5E7EB] bg-[#F9FAFB] focus:bg-white text-[16px] min-[600px]:text-[13px] ak-num font-bold tracking-wider uppercase text-[#111827] placeholder:font-sans placeholder:font-normal placeholder:tracking-normal placeholder:text-sm min-[600px]:placeholder:text-xs placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition"
             @paste="onPasteCode"
           />
           <kbd
             v-if="!codeInput"
-            class="hidden sm:inline-flex items-center justify-center h-5 px-1.5 rounded border border-[#E5E7EB] bg-white text-[10px] font-mono text-[#9CA3AF] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+            class="hidden sm:inline-flex items-center justify-center h-5 px-1.5 rounded border border-[#E5E7EB] bg-white text-[10px] ak-num text-[#9CA3AF] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
           >
             /
           </kbd>
@@ -194,24 +184,24 @@
             <span>{{ opt.label }}</span>
             <span
               v-if="opt.value === 'PENDING'"
-              class="inline-flex items-center justify-center min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-semibold tabular-nums"
-              :class="summary.pending > 0
+              class="ak-num inline-flex items-center justify-center min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-semibold"
+              :class="displaySummary.pending > 0
                 ? 'bg-[#D97706] text-white'
                 : 'bg-[#E5E7EB] text-[#6B7280]'"
             >
-              {{ summary.pending }}
+              {{ displaySummary.pending }}
             </span>
             <span
-              v-else-if="opt.value === 'ALL' && summary.total > 0"
-              class="text-[10px] tabular-nums text-[#9CA3AF]"
+              v-else-if="opt.value === 'ALL' && displaySummary.total > 0"
+              class="ak-num text-[10px] text-[#9CA3AF]"
             >
-              {{ summary.total }}
+              {{ displaySummary.total }}
             </span>
             <span
-              v-else-if="opt.value === 'STILL_RETURNED' && summary.still_returned > 0"
-              class="text-[10px] tabular-nums text-[#6B7280]"
+              v-else-if="opt.value === 'STILL_RETURNED' && displaySummary.still_returned > 0"
+              class="ak-num text-[10px] text-[#6B7280]"
             >
-              {{ summary.still_returned }}
+              {{ displaySummary.still_returned }}
             </span>
           </button>
         </div>
@@ -276,17 +266,23 @@
         >
           <!-- Filter Bar: Model Select + Keyword Search (>= 600px only, < 600px uses unified top search) -->
           <div class="hidden min-[600px]:grid px-3 py-2 border-b border-[#E5E7EB] bg-white/80 grid-cols-2 gap-1.5 shrink-0">
-            <select
-              v-model="modelFilter"
-              aria-label="按机型筛选"
-              class="h-10 min-[600px]:h-7.5 px-2.5 min-[600px]:px-2 rounded-[8px] min-[600px]:rounded-[6px] border border-[#E5E7EB] bg-white text-[16px] min-[600px]:text-[12px] text-[#374151] focus:outline-none focus:border-[#2563EB] min-w-0 truncate"
-              @change="onModelFilterChange"
-            >
-              <option value="">全部机型</option>
-              <option v-for="m in modelOptions" :key="m.id" :value="m.id">
-                {{ m.code }} · {{ m.name }}
-              </option>
-            </select>
+            <div class="relative min-w-0 flex items-center h-10 min-[600px]:h-7.5 rounded-[8px] min-[600px]:rounded-[6px] border border-[#E5E7EB] bg-white focus-within:border-[#2563EB] transition">
+              <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-2.5 min-[600px]:pl-2 pr-6 text-[16px] min-[600px]:text-[12px] text-[#374151] pointer-events-none select-none">
+                {{ selectedModelFilterLabel }}
+              </span>
+              <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
+              <select
+                v-model="modelFilter"
+                aria-label="按机型筛选"
+                class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                @change="onModelFilterChange"
+              >
+                <option value="">全部机型</option>
+                <option v-for="m in modelOptions" :key="m.id" :value="m.id">
+                  {{ m.code }} · {{ m.name }}
+                </option>
+              </select>
+            </div>
             <div class="relative min-w-0">
               <input
                 v-model="keywordInput"
@@ -307,58 +303,69 @@
           </div>
 
           <!-- Scrollable Queue Items -->
-          <div ref="queueListRef" class="flex-1 min-h-0 overflow-y-auto ak-scroll divide-y divide-[#E5E7EB] bg-white min-[600px]:bg-transparent">
+          <div ref="queueListRef" class="flex-1 min-h-0 overflow-y-auto ak-scroll divide-y divide-[#F2F3F5] min-[600px]:divide-[#ECEEF2] bg-white min-[600px]:bg-transparent">
             <button
               v-for="item in claimsList"
               :key="item.id"
               :data-claim-code="item.code"
               type="button"
-              class="w-full text-left px-3.5 py-3 min-[600px]:px-3.5 min-[600px]:py-2.5 transition cursor-pointer active:bg-[#F3F4F6]"
+              class="w-full text-left px-4 py-3 min-[600px]:px-3.5 min-[600px]:py-2.5 transition cursor-pointer active:bg-[#F7F8FA]"
               :class="activeClaim?.code === item.code
-                ? 'bg-[#F9FAFB] min-[600px]:bg-[#EFF6FF] min-[600px]:border-l-2 min-[600px]:border-l-[#2563EB]'
+                ? 'bg-white min-[600px]:bg-[#EFF6FF] min-[600px]:border-l-2 min-[600px]:border-l-[#2563EB]'
                 : 'hover:bg-[#F3F4F6]/80 min-[600px]:border-l-2 min-[600px]:border-l-transparent'"
               @click="selectClaim(item, { openMobileDetail: true })"
             >
-              <!-- Mobile Native List Row Layout (< 600px) -->
-              <div class="flex min-[600px]:hidden items-center justify-between gap-3 w-full">
-                <div class="min-w-0 flex-1 space-y-0.5">
+              <!-- Mobile Native Qianniu Ticket Row Layout (< 600px) -->
+              <div class="block min-[600px]:hidden w-full">
+                <!-- Row 1: Code + Model Tag (Left) | Light Status Text + Arrow (Right) -->
+                <div class="flex items-center justify-between gap-2 min-w-0">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="font-mono text-[14px] font-bold text-[#111827] tracking-wider shrink-0">
+                    <span class="ak-num text-[15px] font-bold text-[#1D2129] shrink-0">
                       {{ item.code }}
                     </span>
-                    <span class="text-[11px] font-mono text-[#6B7280] bg-[#F3F4F6] px-1.5 py-0.5 rounded truncate">
+                    <span class="ak-num text-[11px] text-[#86909C] bg-[#F4F5F7] px-1.5 py-0.5 rounded truncate">
                       {{ item.model_code }}
                     </span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
                     <span
-                      v-if="(item.dup_claim_count ?? 0) > 0"
-                      class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-medium shrink-0"
+                      class="text-[12px] whitespace-nowrap"
+                      :class="mobileStatusTextClass(item)"
                     >
-                      <ShieldAlert class="w-2.5 h-2.5" />
-                      ×{{ (item.dup_claim_count || 0) + 1 }}
+                      {{ queueStatusLabel(item) }}
                     </span>
-                  </div>
-                  <div class="text-[13px] font-medium text-[#374151] truncate">
-                    {{ item.part_name }}
-                  </div>
-                  <div
-                    v-if="item.remark"
-                    class="text-[11px] font-mono text-[#9CA3AF] truncate"
-                  >
-                    {{ item.remark }}
+                    <ChevronRight class="w-3.5 h-3.5 text-[#C9CDD4] shrink-0" />
                   </div>
                 </div>
 
-                <div class="flex flex-col items-end gap-1 shrink-0">
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap"
-                    :class="queueStatusBadgeClass(item)"
-                  >
-                    {{ queueStatusLabel(item) }}
+                <!-- Row 2: Part Name (Left) | Short Timestamp (Right) -->
+                <div class="mt-1 flex items-center justify-between gap-3 min-w-0">
+                  <span class="text-[13px] text-[#4E5969] truncate min-w-0 flex-1">
+                    {{ item.part_name }}
                   </span>
-                  <div class="flex items-center gap-0.5 text-[11px] text-[#9CA3AF] tabular-nums">
-                    <span>{{ formatShortTime(item.created_at) }}</span>
-                    <ChevronRight class="w-3.5 h-3.5 text-[#C4C9D2]" />
-                  </div>
+                  <span class="ak-num text-[11px] text-[#86909C] shrink-0">
+                    {{ formatShortTime(item.created_at) }}
+                  </span>
+                </div>
+
+                <!-- Row 3 (Optional): Left-Aligned Tracking Badge & Duplicate Warning -->
+                <div
+                  v-if="item.remark?.trim() || (item.dup_claim_count ?? 0) > 0"
+                  class="mt-1.5 flex flex-wrap items-center gap-1.5 min-w-0"
+                >
+                  <span
+                    v-if="item.remark?.trim()"
+                    class="ak-num inline-flex items-center px-1.5 py-0.5 rounded-[4px] bg-[#EFF6FF] text-[#2563EB] text-[11px] font-medium max-w-full truncate"
+                  >
+                    单号 {{ item.remark.trim() }}
+                  </span>
+                  <span
+                    v-if="(item.dup_claim_count ?? 0) > 0"
+                    class="ak-num inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[4px] bg-[#FFF7E8] text-[#D46B08] text-[11px] font-medium shrink-0"
+                  >
+                    <ShieldAlert class="w-3 h-3 shrink-0" />
+                    <span>30天重复申领 ×{{ (item.dup_claim_count || 0) + 1 }}</span>
+                  </span>
                 </div>
               </div>
 
@@ -366,10 +373,10 @@
               <div class="hidden min-[600px]:flex flex-col gap-1 w-full">
                 <div class="flex items-center justify-between gap-2">
                   <div class="flex items-center gap-1.5 min-w-0">
-                    <span class="font-mono text-[13px] font-bold text-[#111827] tracking-wider shrink-0">
+                    <span class="ak-num text-[13px] font-bold text-[#111827] tracking-wider shrink-0">
                       {{ item.code }}
                     </span>
-                    <span class="text-[11px] font-mono text-[#6B7280] bg-white border border-[#E5E7EB] px-1.5 py-0.5 rounded truncate">
+                    <span class="text-[11px] ak-num text-[#6B7280] bg-white border border-[#E5E7EB] px-1.5 py-0.5 rounded truncate">
                       {{ item.model_code }}
                     </span>
                   </div>
@@ -383,7 +390,7 @@
 
                 <div class="flex items-center justify-between gap-2 text-xs">
                   <span class="text-[#374151] font-medium truncate">{{ item.part_name }}</span>
-                  <span class="text-[11px] text-[#9CA3AF] tabular-nums shrink-0">
+                  <span class="text-[11px] text-[#9CA3AF] ak-num shrink-0">
                     {{ formatShortTime(item.created_at) }}
                   </span>
                 </div>
@@ -401,7 +408,7 @@
                   </span>
                   <span
                     v-if="item.remark"
-                    class="text-[11px] text-[#6B7280] truncate font-mono ml-auto"
+                    class="text-[11px] text-[#6B7280] truncate ak-num ml-auto"
                   >
                     {{ item.remark }}
                   </span>
@@ -455,7 +462,7 @@
             <span>返回工单队列</span>
           </button>
           <div v-if="activeClaim" class="flex items-center gap-1.5 shrink-0">
-            <span class="font-mono text-xs font-bold tracking-wider text-[#111827]">{{ activeClaim.code }}</span>
+            <span class="ak-num text-xs font-bold tracking-wider text-[#111827]">{{ activeClaim.code }}</span>
             <span
               class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium"
               :class="queueStatusBadgeClass(activeClaim)"
@@ -577,7 +584,7 @@
             <!-- Header Strip: Code + Copy Code + Status + Courier Remark Copy -->
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E5E7EB]">
               <div class="flex items-center gap-2 min-w-0 flex-wrap">
-                <span class="font-mono text-2xl font-bold tracking-widest text-[#111827]">
+                <span class="ak-num text-2xl font-bold tracking-widest text-[#111827]">
                   {{ activeClaim.code }}
                 </span>
                 <button
@@ -608,7 +615,7 @@
                   class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] border border-[#E5E7EB] bg-[#F9FAFB] text-xs text-[#374151]"
                 >
                   <span class="text-[#6B7280]">单号/备注:</span>
-                  <span class="font-mono font-semibold text-[#111827] max-w-[150px] truncate">
+                  <span class="ak-num font-semibold text-[#111827] max-w-[150px] truncate">
                     {{ activeClaim.remark }}
                   </span>
                   <button
@@ -633,7 +640,7 @@
                   <span>{{ activeClaim.product_name }}</span>
                   <span
                     v-if="showSeparateModelCode(activeClaim.product_name, activeClaim.model_code)"
-                    class="text-xs font-mono text-[#6B7280]"
+                    class="text-xs ak-num text-[#6B7280]"
                   >
                     ({{ activeClaim.model_code }})
                   </span>
@@ -651,7 +658,7 @@
                   <span class="font-medium text-[#111827]">{{ formatFaultTrace(activeClaim.fault_trace).label }}</span>
                   <span
                     v-if="formatFaultTrace(activeClaim.fault_trace).rawCode"
-                    class="ml-1.5 font-mono text-[11px] text-[#9CA3AF]"
+                    class="ml-1.5 ak-num text-[11px] text-[#9CA3AF]"
                   >
                     ({{ formatFaultTrace(activeClaim.fault_trace).rawCode }})
                   </span>
@@ -659,7 +666,7 @@
               </div>
               <div class="min-w-0">
                 <dt class="text-[11px] font-medium text-[#6B7280]">工单编号</dt>
-                <dd class="mt-0.5 font-mono text-xs text-[#6B7280] truncate m-0">
+                <dd class="mt-0.5 ak-num text-xs text-[#6B7280] truncate m-0">
                   {{ activeClaim.id }}
                 </dd>
               </div>
@@ -861,9 +868,9 @@
           <Search class="w-8 h-8 mb-2 opacity-40" />
           <p class="text-sm font-medium text-[#6B7280] m-0">输入 4 位口令或从左侧队列选择工单</p>
           <p class="text-xs text-[#9CA3AF] mt-1 m-0">
-            快捷键：<kbd class="px-1.5 py-0.5 rounded border border-[#E5E7EB] bg-[#F9FAFB] font-mono">/</kbd> 或
-            <kbd class="px-1.5 py-0.5 rounded border border-[#E5E7EB] bg-[#F9FAFB] font-mono">Ctrl+K</kbd> 快速聚焦查询，
-            <kbd class="px-1.5 py-0.5 rounded border border-[#E5E7EB] bg-[#F9FAFB] font-mono">↑ ↓</kbd> 切换工单
+            快捷键：<kbd class="px-1.5 py-0.5 rounded border border-[#E5E7EB] bg-[#F9FAFB] ak-num">/</kbd> 或
+            <kbd class="px-1.5 py-0.5 rounded border border-[#E5E7EB] bg-[#F9FAFB] ak-num">Ctrl+K</kbd> 快速聚焦查询，
+            <kbd class="px-1.5 py-0.5 rounded border border-[#E5E7EB] bg-[#F9FAFB] ak-num">↑ ↓</kbd> 切换工单
           </p>
         </div>
       </section>
@@ -881,7 +888,7 @@
           <span class="text-xs font-semibold truncate">
             核验实拍图{{ activeClaim ? ` · ${activeClaim.code}` : '' }}
           </span>
-          <span class="text-[11px] font-mono text-white/60 tabular-nums hidden sm:inline">
+          <span class="text-[11px] ak-num text-white/60 hidden sm:inline">
             {{ Math.round(lightboxZoom * 100) }}% · {{ ((lightboxRotation % 360) + 360) % 360 }}°
           </span>
         </div>
@@ -913,7 +920,7 @@
               v-for="scale in [1, 1.5, 2]"
               :key="scale"
               type="button"
-              class="h-10 min-w-[42px] min-[600px]:h-7 min-[600px]:min-w-0 px-2 rounded text-[11px] font-mono transition cursor-pointer inline-flex items-center justify-center"
+              class="h-10 min-w-[42px] min-[600px]:h-7 min-[600px]:min-w-0 px-2 rounded text-[11px] ak-num transition cursor-pointer inline-flex items-center justify-center"
               :class="Math.abs(lightboxZoom - scale) < 0.05 ? 'bg-white text-[#111827] font-semibold' : 'text-white/80 hover:text-white'"
               @click="setLightboxZoom(scale)"
             >
@@ -980,7 +987,7 @@
       >
         <div class="min-w-0 flex-1 space-y-0.5">
           <div class="flex items-center gap-2 flex-wrap text-xs">
-            <span class="font-mono font-bold text-sm tracking-wider text-white">{{ activeClaim.code }}</span>
+            <span class="ak-num font-bold text-sm tracking-wider text-white">{{ activeClaim.code }}</span>
             <span class="px-1.5 py-0.5 rounded bg-white/15 text-white/90 text-[11px]">
               {{ activeClaim.part_name }}
             </span>
@@ -1032,7 +1039,7 @@
           <div class="min-w-0">
             <h3 class="text-sm font-semibold text-[#111827] m-0">确认撤回为「待核销」？</h3>
             <p class="text-xs text-[#6B7280] leading-5 mt-1 m-0">
-              撤回后口令 <span class="font-mono font-bold text-[#111827]">{{ activeClaim?.code }}</span> 将恢复为待核销状态，其已计入的止损金额将从省钱看板同步移除。
+              撤回后口令 <span class="ak-num font-bold text-[#111827]">{{ activeClaim?.code }}</span> 将恢复为待核销状态，其已计入的止损金额将从省钱看板同步移除。
             </p>
           </div>
         </div>
@@ -1144,15 +1151,48 @@ let summarySeq = 0
 
 const currencySymbol = computed(() => (auth.merchant?.currency === 'USD' ? '$' : '¥'))
 
+const displaySummary = computed<MerchantClaimsSummaryResponse>(() => {
+  const local = computeSummaryFromList(claimsList.value)
+  if (
+    statusFilter.value === 'ALL' &&
+    !lastPageFull.value &&
+    !listLoading.value &&
+    (claimsList.value.length > 0 || summaryLoaded.value)
+  ) {
+    return local
+  }
+  const pending =
+    statusFilter.value === 'PENDING' && !lastPageFull.value && !listLoading.value
+      ? local.pending
+      : Math.max(summary.value.pending, local.pending)
+  const verified =
+    statusFilter.value === 'VERIFIED' && !lastPageFull.value && !listLoading.value
+      ? local.verified
+      : Math.max(summary.value.verified, local.verified)
+  const still_returned =
+    statusFilter.value === 'STILL_RETURNED' && !lastPageFull.value && !listLoading.value
+      ? local.still_returned
+      : Math.max(summary.value.still_returned, local.still_returned)
+  const effective_verified = Math.max(summary.value.effective_verified, local.effective_verified)
+  const total = Math.max(summary.value.total, local.total, pending + verified)
+  return {
+    total,
+    pending,
+    verified,
+    still_returned,
+    effective_verified,
+  }
+})
+
 const filteredTotal = computed(() => {
   const raw =
     statusFilter.value === 'PENDING'
-      ? summary.value.pending
+      ? displaySummary.value.pending
       : statusFilter.value === 'VERIFIED'
-        ? summary.value.verified
+        ? displaySummary.value.verified
         : statusFilter.value === 'STILL_RETURNED'
-          ? summary.value.still_returned
-          : summary.value.total
+          ? displaySummary.value.still_returned
+          : displaySummary.value.total
   return Math.max(raw, claimsList.value.length)
 })
 
@@ -1164,11 +1204,9 @@ const statusFilter = ref<ClaimsFilterStatus>('ALL')
 const modelFilter = ref('')
 const keywordInput = ref('')
 const mobileSearchInput = ref('')
-const showMobileModelFilter = ref(false)
 const modelOptions = ref<MerchantModelOption[]>([])
 const queueCollapsed = ref(false)
 const mobileView = ref<'list' | 'detail'>('list')
-
 const selectedModelFilterLabel = computed(() => {
   if (!modelFilter.value) return '全部机型'
   const found = modelOptions.value.find((m) => m.id === modelFilter.value)
@@ -1259,6 +1297,13 @@ function queueStatusBadgeClass(item: MerchantClaimDTO): string {
   return item.status === 'VERIFIED'
     ? 'bg-[#ECFDF5] text-[#059669]'
     : 'bg-[#FFFBEB] text-[#D97706]'
+}
+
+function mobileStatusTextClass(item: MerchantClaimDTO): string {
+  if (item.outcome === 'STILL_RETURNED') return 'text-[#86909C] font-medium'
+  return item.status === 'VERIFIED'
+    ? 'text-[#059669] font-medium'
+    : 'text-[#D97706] font-semibold'
 }
 
 function detailStatusText(item: MerchantClaimDTO): string {
@@ -1364,10 +1409,25 @@ function onMobileSearchPaste(e: ClipboardEvent) {
   const compact = text.replace(/\s+/g, '').toUpperCase()
   if (/^[A-Z0-9]{4}$/.test(compact)) {
     e.preventDefault()
-    mobileSearchInput.value = compact
+    mobileSearchInput.value = ''
     codeInput.value = compact
-    if (keywordInput.value) keywordInput.value = ''
-    void handleLookup()
+    const hadKeyword = Boolean(keywordInput.value.trim())
+    if (hadKeyword) {
+      keywordInput.value = ''
+      void nextTick(() => {
+        if (keywordDebounceTimer) {
+          clearTimeout(keywordDebounceTimer)
+          keywordDebounceTimer = null
+        }
+      })
+      void Promise.all([
+        handleLookup(),
+        loadQueue({ reset: true, keepSelection: true, silent: true }),
+        loadSummary(),
+      ])
+    } else {
+      void handleLookup()
+    }
   }
 }
 
@@ -1379,9 +1439,25 @@ function clearMobileSearch() {
 function handleMobileSearchSubmit() {
   const compact = mobileSearchInput.value.replace(/\s+/g, '').toUpperCase()
   if (/^[A-Z0-9]{4}$/.test(compact)) {
+    mobileSearchInput.value = ''
     codeInput.value = compact
-    if (keywordInput.value) keywordInput.value = ''
-    void handleLookup()
+    const hadKeyword = Boolean(keywordInput.value.trim())
+    if (hadKeyword) {
+      keywordInput.value = ''
+      void nextTick(() => {
+        if (keywordDebounceTimer) {
+          clearTimeout(keywordDebounceTimer)
+          keywordDebounceTimer = null
+        }
+      })
+      void Promise.all([
+        handleLookup(),
+        loadQueue({ reset: true, keepSelection: true, silent: true }),
+        loadSummary(),
+      ])
+    } else {
+      void handleLookup()
+    }
     return
   }
   keywordInput.value = mobileSearchInput.value.trim()

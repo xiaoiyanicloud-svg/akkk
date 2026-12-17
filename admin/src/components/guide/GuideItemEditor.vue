@@ -1,8 +1,8 @@
 <template>
-  <section class="flex-1 min-w-0 h-full min-h-0 flex flex-col bg-[var(--ak-surface-canvas)]">
+  <section class="flex-1 min-w-0 max-w-full h-full min-h-0 flex flex-col bg-[var(--ak-surface-canvas)] overflow-x-hidden">
     <!-- Minimal Desktop Sub-Header (Hidden on < 768px because Toolbar Row 2 already handles lang/item/delete cleanly) -->
-    <div class="hidden md:flex h-11 shrink-0 bg-white border-b border-[#EAECF0] px-4 sm:px-5 items-center justify-between gap-2">
-      <span class="text-xs font-semibold text-[#6B7280] font-mono">
+    <div class="hidden md:flex h-11 shrink-0 bg-white border-b border-[#ECEEF2] px-4 sm:px-5 items-center justify-between gap-2">
+      <span class="text-xs font-semibold text-[#86909C] ak-num">
         {{ minimalHeaderCode }}
       </span>
 
@@ -59,17 +59,17 @@
       </div>
     </div>
 
-    <!-- Independent Scrollable Editor Body (Spacious Multi-Card Layering) -->
-    <div class="flex-1 min-h-0 overflow-y-auto ak-scroll p-3.5 min-[600px]:p-5">
-      <div class="w-full space-y-3.5">
-        <!-- ==================== 1. STEP EDITOR (LAYERED CARDS + PROGRESSIVE DISCLOSURE) ==================== -->
+    <!-- Independent Scrollable Editor Body (Flat Card Layering) -->
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden ak-scroll p-3 min-[600px]:p-5">
+      <div class="w-full max-w-full min-w-0 space-y-2.5 min-[600px]:space-y-3.5">
+        <!-- ==================== 1. STEP EDITOR (FLAT CARDS + PROGRESSIVE DISCLOSURE) ==================== -->
         <template v-if="selection.kind === 'step'">
-          <div v-if="!currentStep" class="ak-card rounded-xl p-6 min-[600px]:p-8 text-center space-y-3">
-            <p class="text-[13px] text-[#6B7280] m-0">当前尚未选中任何安装或保养步骤</p>
+          <div v-if="!currentStep" class="bg-white rounded-[12px] border border-[#ECEEF2] p-6 min-[600px]:p-8 text-center space-y-3">
+            <p class="text-[13px] text-[#86909C] m-0">当前尚未选中任何安装或保养步骤</p>
             <button
               type="button"
               @click="$emit('add-step')"
-              class="h-9 px-3.5 rounded-lg bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              class="h-9 px-3.5 rounded-[8px] bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>新增步骤</span>
@@ -77,12 +77,12 @@
           </div>
 
           <template v-else>
-            <!-- Card 1: Core Step Copy (Clean Title + Instruction + Progressive Pitfall Pill) -->
-            <div class="ak-card p-4 min-[600px]:p-5 space-y-4">
-              <!-- 1. Step Title (15px bold) -->
+            <!-- Card 1: Core Step Copy (2-Row Wrapping Textareas + Clean Pitfall Note) -->
+            <div class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5 space-y-3.5">
+              <!-- 1. Step Title (2-row wrapping textarea) -->
               <div>
                 <div class="flex items-center justify-between gap-2 mb-1.5">
-                  <label class="block text-xs font-medium text-[#6B7280]">
+                  <label class="block text-xs font-medium text-[#4E5969]">
                     步骤标题
                   </label>
 
@@ -100,16 +100,16 @@
                     </button>
                   </div>
                 </div>
-                <input
+                <textarea
                   :value="readI18n(currentStep.title, editLang)"
-                  @input="writeI18n(currentStep, 'title', editLang, ($event.target as HTMLInputElement).value)"
-                  type="text"
+                  @input="writeI18n(currentStep, 'title', editLang, ($event.target as HTMLTextAreaElement).value)"
+                  rows="2"
                   :placeholder="editLang === 'zh' ? '输入这一步要做的核心动作' : 'Step title'"
-                  class="w-full h-10 px-3 rounded-[10px] border border-[#E5E7EB] bg-white text-[14px] min-[600px]:text-[15px] font-semibold text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] font-semibold text-[#1D2129] placeholder:font-normal placeholder:text-[#86909C] focus:outline-none resize-none transition"
                 />
                 <p
                   v-if="editLang === 'en' && currentStep.title?.zh"
-                  class="text-[11px] text-[#9CA3AF] mt-1 mb-0 truncate"
+                  class="text-[11px] text-[#86909C] mt-1 mb-0 truncate"
                 >
                   中文参考：{{ currentStep.title.zh }}
                 </p>
@@ -118,7 +118,7 @@
               <!-- 2. Instruction (Clean multi-line textarea + Compact AI Polish + Undo) -->
               <div>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <label class="block text-xs font-medium text-[#6B7280]">
+                  <label class="block text-xs font-medium text-[#4E5969]">
                     操作说明
                   </label>
 
@@ -127,7 +127,7 @@
                       type="button"
                       :disabled="aiBusy === 'step_simplify'"
                       @click="simplifyCurrentStep"
-                      class="h-7 px-2.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/70 hover:bg-[#EFF6FF] disabled:opacity-50 text-[#2563EB] text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer"
+                      class="h-7 px-2.5 rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF]/70 hover:bg-[#EFF6FF] disabled:opacity-50 text-[#2563EB] text-[11px] font-semibold inline-flex items-center gap-1 transition cursor-pointer"
                     >
                       <Loader2 v-if="aiBusy === 'step_simplify'" class="w-3 h-3 animate-spin" />
                       <Sparkles v-else class="w-3 h-3" />
@@ -138,7 +138,7 @@
                       v-if="stepUndoSnapshot"
                       type="button"
                       @click="undoStepSimplify"
-                      class="h-7 px-2 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F9FAFB] text-[#6B7280] hover:text-[#111827] text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer"
+                      class="h-7 px-2 rounded-[8px] border border-[#E5E6EB] bg-white hover:bg-[#F7F8FA] text-[#4E5969] hover:text-[#1D2129] text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer"
                     >
                       <RotateCcw class="w-3 h-3" />
                       <span>撤销</span>
@@ -150,76 +150,42 @@
                   @input="writeI18n(currentStep, 'instruction', editLang, ($event.target as HTMLTextAreaElement).value)"
                   rows="3"
                   :placeholder="editLang === 'zh' ? '用简短分句写清楚操作步骤与检查标准' : 'Enter concise step instructions'"
-                  class="w-full px-3 py-2.5 rounded-[10px] border border-[#E5E7EB] bg-white text-[13.5px] leading-relaxed text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2563EB] resize-none"
+                  class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                 />
                 <p
                   v-if="editLang === 'en' && currentStep.instruction?.zh"
-                  class="text-[11px] text-[#9CA3AF] mt-1 mb-0 line-clamp-1"
+                  class="text-[11px] text-[#86909C] mt-1 mb-0 line-clamp-1"
                 >
                   中文参考：{{ currentStep.instruction.zh }}
                 </p>
               </div>
 
-              <!-- 3. Optional Pitfall Tip (Progressive Disclosure: Collapsed 1-Line Pill by Default) -->
-              <div v-if="!pitfallExpanded">
-                <button
-                  v-if="stripLeadingWarning(readI18n(currentStep.pitfall_tip, editLang))"
-                  type="button"
-                  class="w-full px-3 py-2 rounded-[10px] bg-[#FFFBEB]/85 border border-[#FDE68A]/90 hover:border-[#F59E0B] flex items-center justify-between gap-2 text-left transition cursor-pointer"
-                  @click="pitfallExpanded = true"
-                >
-                  <div class="flex items-center gap-1.5 min-w-0">
-                    <AlertTriangle class="w-3.5 h-3.5 text-[#D97706] shrink-0" />
-                    <span class="text-xs font-medium text-[#92400E] truncate">
-                      {{ stripLeadingWarning(readI18n(currentStep.pitfall_tip, editLang)) }}
-                    </span>
-                  </div>
-                  <span class="text-[11px] font-semibold text-[#B45309] shrink-0">编辑</span>
-                </button>
-
-                <button
-                  v-else
-                  type="button"
-                  class="w-full px-3 py-2 rounded-[10px] border border-dashed border-[#D1D5DB] hover:border-[#9CA3AF] text-xs font-medium text-[#6B7280] hover:text-[#111827] flex items-center justify-center gap-1.5 transition cursor-pointer"
-                  @click="pitfallExpanded = true"
-                >
-                  <Plus class="w-3.5 h-3.5" />
-                  <span>添加避坑提醒（选填）</span>
-                </button>
-              </div>
-
-              <div v-else class="rounded-[10px] bg-[#FFFDF7] border border-[#F3E8D2] px-3 py-2.5 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <label class="flex items-center gap-1.5 text-xs font-medium text-[#92400E]">
+              <!-- 3. Pitfall Tip (Always readable 2-row wrapping textarea, emoji stripped cleanly) -->
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <label class="flex items-center gap-1.5 text-xs font-medium text-[#4E5969]">
                     <AlertTriangle class="w-3.5 h-3.5 text-[#D97706] shrink-0" />
                     <span>避坑提醒（{{ langLabel }} · 选填）</span>
                   </label>
-                  <button
-                    type="button"
-                    class="text-[11px] font-medium text-[#B45309] hover:underline cursor-pointer"
-                    @click="pitfallExpanded = false"
-                  >
-                    收起
-                  </button>
                 </div>
                 <textarea
-                  :value="stripLeadingWarning(readI18n(currentStep.pitfall_tip, editLang))"
+                  :value="cleanDecorativeEmoji(readI18n(currentStep.pitfall_tip, editLang))"
                   @input="onInputPitfall(($event.target as HTMLTextAreaElement).value)"
                   rows="2"
                   :placeholder="editLang === 'zh' ? '买家最容易漏看的关键动作或安全警示' : 'Key safety or fitment pitfall note'"
-                  class="w-full bg-transparent border-0 p-0 text-[13px] leading-snug text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none resize-none"
+                  class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                 />
                 <p
                   v-if="editLang === 'en' && currentStep.pitfall_tip?.zh"
-                  class="text-[11px] text-[#B45309]/70 m-0 truncate"
+                  class="text-[11px] text-[#86909C] mt-1 mb-0 truncate"
                 >
-                  中文参考：{{ stripLeadingWarning(currentStep.pitfall_tip.zh) }}
+                  中文参考：{{ cleanDecorativeEmoji(currentStep.pitfall_tip.zh) }}
                 </p>
               </div>
             </div>
 
             <!-- Card 2: Standalone Visual Diagram & Hotspot Annotation Card -->
-            <div class="ak-card p-4 min-[600px]:p-5">
+            <div class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5">
               <StepHotspotEditor
                 :poster-url="currentStep.poster_url || ''"
                 :hotspots="currentStep.hotspots || []"
@@ -231,20 +197,20 @@
               />
             </div>
 
-            <!-- Card 3: Collapsible Advanced Settings (Default Collapsed) -->
-            <div class="ak-card overflow-hidden">
+            <!-- Card 3: Collapsible Advanced Settings (Flat Subsections with Hairline Dividers) -->
+            <div class="bg-white rounded-[12px] border border-[#ECEEF2] overflow-hidden">
               <button
                 type="button"
                 @click="advancedOpen = !advancedOpen"
-                class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBFD] transition cursor-pointer"
+                class="w-full px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F8FA] transition cursor-pointer"
               >
                 <div class="flex items-center gap-2 min-w-0">
                   <ChevronRight
-                    class="w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150"
-                    :class="advancedOpen ? 'rotate-90 text-[#111827]' : ''"
+                    class="w-4 h-4 text-[#86909C] shrink-0 transition-transform duration-150"
+                    :class="advancedOpen ? 'rotate-90 text-[#1D2129]' : ''"
                   />
-                  <span class="text-xs font-semibold text-[#111827] shrink-0">进阶设置</span>
-                  <span class="text-[11px] text-[#9CA3AF] truncate">
+                  <span class="text-xs font-semibold text-[#1D2129] shrink-0">进阶设置</span>
+                  <span class="text-[11px] text-[#86909C] truncate">
                     {{ stepAdvancedSummary }}
                   </span>
                 </div>
@@ -253,19 +219,19 @@
                 </span>
               </button>
 
-              <div v-if="advancedOpen" class="px-5 pb-5 pt-3 border-t border-[#EAECF0] space-y-4 bg-[#FAFBFD]">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div v-if="advancedOpen" class="px-3.5 pb-3.5 pt-3 min-[600px]:px-5 min-[600px]:pb-5 border-t border-[#ECEEF2] space-y-3.5 bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">归属场景</label>
-                    <div class="inline-flex w-full h-9 bg-[#F5F6F8] p-0.5 rounded-lg border border-[#EAECF0]">
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">归属场景</label>
+                    <div class="inline-flex w-full h-10 min-[600px]:h-9 bg-[#F4F5F7] p-0.5 rounded-[8px] border border-[#E5E6EB]">
                       <button
                         type="button"
                         @click="currentStep.scene = 'unboxing_install'"
-                        class="flex-1 h-full rounded-md text-xs font-medium transition cursor-pointer"
+                        class="flex-1 h-full rounded-[6px] text-xs font-medium transition cursor-pointer"
                         :class="
                           currentStep.scene === 'unboxing_install'
-                            ? 'bg-white text-[#111827] border border-[#EAECF0]'
-                            : 'text-[#6B7280]'
+                            ? 'bg-white text-[#1D2129] font-semibold border border-[#ECEEF2]'
+                            : 'text-[#86909C]'
                         "
                       >
                         开箱安装
@@ -273,11 +239,11 @@
                       <button
                         type="button"
                         @click="currentStep.scene = 'daily_operation'"
-                        class="flex-1 h-full rounded-md text-xs font-medium transition cursor-pointer"
+                        class="flex-1 h-full rounded-[6px] text-xs font-medium transition cursor-pointer"
                         :class="
                           currentStep.scene === 'daily_operation'
-                            ? 'bg-white text-[#111827] border border-[#EAECF0]'
-                            : 'text-[#6B7280]'
+                            ? 'bg-white text-[#1D2129] font-semibold border border-[#ECEEF2]'
+                            : 'text-[#86909C]'
                         "
                       >
                         日常保养
@@ -286,250 +252,276 @@
                   </div>
 
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">预计耗时（分钟）</label>
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">预计耗时（分钟）</label>
                     <input
                       v-model.number="currentStep.estimated_mins"
                       type="number"
                       min="1"
                       max="120"
                       placeholder="2"
-                      class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] tabular-nums focus:outline-none focus:border-[#2563EB]"
+                      class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] ak-num focus:outline-none focus:border-[#111827] transition"
                     />
                   </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">关联报错卡（点异常直达）</label>
-                    <div class="relative">
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">关联报错卡（点异常直达）</label>
+                    <div class="relative flex items-center w-full h-10 min-[600px]:h-9 rounded-[8px] border border-[#E5E6EB] bg-white focus-within:border-[#111827] transition">
+                      <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] min-[600px]:text-[13px] font-medium text-[#1D2129] pointer-events-none select-none">
+                        {{ linkedFaultLabel }}
+                      </span>
+                      <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                       <select
                         v-model="linkedFaultId"
-                        class="appearance-none w-full h-9 pl-3 pr-8 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] truncate focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                        aria-label="关联报错卡"
+                        class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                       >
                         <option value="">不关联</option>
                         <option v-for="fc in content.fault_cards || []" :key="fc.fault_id" :value="fc.fault_id">
                           {{ fc.error_code }} · {{ fc.symptom_title?.zh || fc.symptom_title?.en || fc.fault_id }}
                         </option>
                       </select>
-                      <ChevronDown class="w-3.5 h-3.5 text-[#6B7280] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                     </div>
                   </div>
                 </div>
 
-                <!-- Micro-Video Direct Upload (MP4/MOV/WebM <=15MB) + External URL + Inline Video Preview -->
-                <div class="p-3.5 rounded-lg bg-white border border-[#EAECF0] space-y-2.5">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-[#111827]">10 秒实拍微视频（选填，留空显示图纸）</span>
-                    <div class="flex items-center gap-1.5">
-                      <label
-                        class="h-7.5 px-2.5 rounded-md border border-[#BFDBFE] bg-[#EFF6FF]/70 hover:bg-[#EFF6FF] text-[#2563EB] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition"
-                        :class="{ 'opacity-60 pointer-events-none': uploadingVideo }"
-                      >
-                        <Loader2 v-if="uploadingVideo" class="w-3 h-3 animate-spin" />
-                        <Upload v-else class="w-3 h-3" />
-                        <span>{{ uploadingVideo ? '上传转码中...' : '上传短片 (≤15MB)' }}</span>
-                        <input
-                          type="file"
-                          accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
-                          class="hidden"
-                          :disabled="uploadingVideo"
-                          @change="onUploadStepVideo"
-                        />
-                      </label>
-                      <button
-                        v-if="currentStep.video_url"
-                        type="button"
-                        class="h-7.5 px-2 rounded-md border border-[#EAECF0] bg-white hover:bg-[#FEF2F2] text-[11px] text-[#B91C1C] cursor-pointer"
-                        @click="currentStep.video_url = null"
-                      >
-                        清除视频
-                      </button>
-                    </div>
+                <!-- Micro-Video Compact Section -->
+                <div class="pt-3 border-t border-[#F2F3F5] space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[12.5px] font-semibold text-[#1D2129]">10 秒微视频 · 选填</span>
+                    <label
+                      class="h-7 px-2.5 rounded-[6px] bg-[#111827] hover:bg-[#1F2937] text-white text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition shrink-0"
+                      :class="{ 'opacity-60 pointer-events-none': uploadingVideo }"
+                    >
+                      <Loader2 v-if="uploadingVideo" class="w-3 h-3 animate-spin" />
+                      <Upload v-else class="w-3 h-3" />
+                      <span>{{ uploadingVideo ? '上传中...' : '上传 MP4' }}</span>
+                      <input
+                        type="file"
+                        accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
+                        class="hidden"
+                        :disabled="uploadingVideo"
+                        @change="onUploadStepVideo"
+                      />
+                    </label>
                   </div>
 
                   <input
                     v-model="currentStep.video_url"
                     type="text"
-                    placeholder="可直接粘贴 MP4 视频直链，或点击右上角直接上传 MP4 / MOV / WebM（自动适配安卓与 iOS）"
-                    class="w-full h-8.5 px-3 rounded-lg border border-[#EAECF0] bg-white text-xs text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2563EB]"
+                    placeholder="或粘贴 MP4 直链"
+                    class="w-full h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[13px] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none transition"
                   />
 
-                  <video
+                  <div
                     v-if="currentStep.video_url"
-                    :src="currentStep.video_url"
-                    controls
-                    muted
-                    loop
-                    playsinline
-                    class="w-full h-36 rounded-lg bg-black object-contain border border-[#EAECF0]"
-                  />
+                    class="relative aspect-video w-full rounded-[8px] overflow-hidden border border-[#E5E6EB] bg-black"
+                  >
+                    <video
+                      :src="currentStep.video_url"
+                      controls
+                      muted
+                      loop
+                      playsinline
+                      class="w-full h-full object-contain"
+                    />
+                    <button
+                      type="button"
+                      aria-label="清除视频"
+                      class="absolute top-1.5 right-1.5 z-10 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                      @click="currentStep.video_url = null"
+                    >
+                      <X class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                <!-- Photo Check Config -->
+                <!-- Photo Check Config (iOS Switch + 2-Row Textareas + 2-Col Visual Grid) -->
                 <div
                   ref="photoCheckCardRef"
-                  class="p-3.5 rounded-lg bg-white border space-y-3 transition-all"
-                  :class="pulsingSection === 'photo_check' ? 'border-[#2563EB] ring-2 ring-[#2563EB]/25 bg-[#EFF6FF]/20' : 'border-[#EAECF0]'"
+                  class="pt-3 border-t border-[#F2F3F5] space-y-3 rounded-[8px] transition-all"
+                  :class="pulsingSection === 'photo_check' ? 'ring-2 ring-[#2563EB]/25 bg-[#EFF6FF]/20 p-2 -mx-2' : ''"
                 >
-                  <div class="flex items-center justify-between gap-2">
-                    <label class="inline-flex items-center gap-2 text-xs font-semibold text-[#111827] cursor-pointer select-none">
-                      <input
-                        type="checkbox"
-                        :checked="Boolean(currentStep.photo_check?.enabled)"
-                        @change="togglePhotoCheck(($event.target as HTMLInputElement).checked)"
-                        class="w-4 h-4 accent-[#111827] rounded"
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-semibold text-[#1D2129]">开启「拍照核验接口」对比卡片</div>
+                      <div class="text-[11px] text-[#86909C] mt-0.5">
+                        {{ currentStep.photo_check?.enabled ? '已启用 · 引导买家拍照比对接口' : '未启用 · 开启正误实拍核验' }}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="开启拍照核验接口对比卡片"
+                      :aria-checked="Boolean(currentStep.photo_check?.enabled)"
+                      class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                      :class="currentStep.photo_check?.enabled ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="togglePhotoCheck(!currentStep.photo_check?.enabled)"
+                    >
+                      <span
+                        class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                        :class="currentStep.photo_check?.enabled ? 'translate-x-[18px]' : 'translate-x-0'"
                       />
-                      <span>开启「拍照核验接口」对比卡片</span>
-                    </label>
-                    <span class="text-[11px] text-[#6B7280]">
-                      {{ currentStep.photo_check?.enabled ? '已启用' : '未启用' }}
-                    </span>
+                    </button>
                   </div>
 
                   <template v-if="currentStep.photo_check?.enabled">
-                    <div class="space-y-2.5 pt-1">
+                    <div class="space-y-2.5">
                       <div>
-                        <label class="block text-xs font-medium text-[#374151] mb-1">
+                        <label class="block text-xs font-medium text-[#4E5969] mb-1">
                           正误核心差异观察锚点（{{ langLabel }}）
                         </label>
-                        <input
+                        <textarea
                           :value="readI18n(currentStep.photo_check.difference_highlight, editLang)"
-                          @input="writeI18n(currentStep.photo_check, 'difference_highlight', editLang, ($event.target as HTMLInputElement).value)"
-                          type="text"
+                          @input="writeI18n(currentStep.photo_check, 'difference_highlight', editLang, ($event.target as HTMLTextAreaElement).value)"
+                          rows="2"
                           :placeholder="editLang === 'zh' ? '如：正确=白管完全盖住卡环；错误=露出缝隙' : 'PASS = fully seated; FAIL = gap visible'"
-                          class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                          class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                         />
                       </div>
                       <div>
-                        <label class="block text-xs font-medium text-[#374151] mb-1">
+                        <label class="block text-xs font-medium text-[#4E5969] mb-1">
                           物理通水/通电复核提醒（{{ langLabel }} · 选填）
                         </label>
-                        <input
-                          :value="readI18n(currentStep.photo_check.physical_verify_tip, editLang)"
-                          @input="writeI18n(currentStep.photo_check, 'physical_verify_tip', editLang, ($event.target as HTMLInputElement).value)"
-                          type="text"
+                        <textarea
+                          :value="cleanDecorativeEmoji(readI18n(currentStep.photo_check.physical_verify_tip, editLang))"
+                          @input="onInputPhysicalTip(($event.target as HTMLTextAreaElement).value)"
+                          rows="2"
                           :placeholder="editLang === 'zh' ? '如：请通水观察接口 10 秒确认无渗滴' : 'Test run 10s to verify zero leaks'"
-                          class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                          class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                         />
                       </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div class="p-2.5 rounded-lg bg-[#F5F6F8] border border-[#EAECF0] flex items-center gap-3">
-                        <div class="w-14 h-11 rounded-md overflow-hidden bg-[#111827] shrink-0 flex items-center justify-center">
+                    <!-- Side-by-Side 2-Col Visual Upload Grid -->
+                    <div class="grid grid-cols-2 gap-2.5">
+                      <!-- Pass Example Cell -->
+                      <div class="relative aspect-[16/10] rounded-[10px] overflow-hidden border border-[#E5E6EB] bg-[#14171F]">
+                        <label
+                          class="block w-full h-full cursor-pointer"
+                          :class="{ 'opacity-60 pointer-events-none': uploadingSlot === 'pass' }"
+                        >
                           <img
                             v-if="currentStep.photo_check.pass_ref_img_url"
                             :src="currentStep.photo_check.pass_ref_img_url"
                             alt="正确标样"
                             class="w-full h-full object-cover"
                           />
-                          <span v-else class="text-[10px] text-slate-400">无图</span>
-                        </div>
-                        <div class="text-xs space-y-1 min-w-0 flex-1">
-                          <div class="font-semibold text-[#047857]">正确安装示例图</div>
-                          <div class="flex items-center gap-2">
-                            <label
-                              class="text-[#2563EB] cursor-pointer hover:underline inline-flex items-center gap-1 font-medium"
-                              :class="{ 'opacity-60 pointer-events-none': uploadingSlot === 'pass' }"
-                            >
-                              <Loader2 v-if="uploadingSlot === 'pass'" class="w-3 h-3 animate-spin" />
-                              <span>{{ uploadingSlot === 'pass' ? '上传中...' : '替换正确图' }}</span>
-                              <input type="file" accept="image/*" class="hidden" :disabled="uploadingSlot === 'pass'" @change="onUploadRefPhoto($event, 'pass')" />
-                            </label>
-                            <button
-                              v-if="currentStep.photo_check.pass_ref_img_url"
-                              type="button"
-                              class="text-[11px] text-[#6B7280] hover:text-[#B91C1C] cursor-pointer"
-                              @click="currentStep.photo_check.pass_ref_img_url = ''"
-                            >
-                              清除
-                            </button>
+                          <div v-else class="w-full h-full flex flex-col items-center justify-center text-white/50 gap-1 pb-4">
+                            <Upload class="w-4 h-4" />
+                            <span class="text-[11px]">暂无图</span>
                           </div>
-                        </div>
+                          <input type="file" accept="image/*" class="hidden" :disabled="uploadingSlot === 'pass'" @change="onUploadRefPhoto($event, 'pass')" />
+                        </label>
+
+                        <span class="pointer-events-none absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-[5px] bg-[#059669]/85 backdrop-blur-xs text-white text-[10px] font-semibold leading-none">
+                          ✓ 正确示例
+                        </span>
+
+                        <button
+                          v-if="currentStep.photo_check.pass_ref_img_url"
+                          type="button"
+                          aria-label="清除正确示例图"
+                          class="absolute top-1.5 right-1.5 z-20 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                          @click.stop.prevent="currentStep.photo_check.pass_ref_img_url = ''"
+                        >
+                          <X class="w-3.5 h-3.5" />
+                        </button>
+
+                        <span class="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-black/55 backdrop-blur-xs text-white/95 text-[11px] font-medium flex items-center justify-center">
+                          {{ uploadingSlot === 'pass' ? '上传中...' : (currentStep.photo_check.pass_ref_img_url ? '点击替换' : '点击上传') }}
+                        </span>
                       </div>
-                      <div class="p-2.5 rounded-lg bg-[#F5F6F8] border border-[#EAECF0] flex items-center gap-3">
-                        <div class="w-14 h-11 rounded-md overflow-hidden bg-[#111827] shrink-0 flex items-center justify-center">
+
+                      <!-- Fail Example Cell -->
+                      <div class="relative aspect-[16/10] rounded-[10px] overflow-hidden border border-[#E5E6EB] bg-[#14171F]">
+                        <label
+                          class="block w-full h-full cursor-pointer"
+                          :class="{ 'opacity-60 pointer-events-none': uploadingSlot === 'fail' }"
+                        >
                           <img
                             v-if="currentStep.photo_check.fail_ref_img_url"
                             :src="currentStep.photo_check.fail_ref_img_url"
                             alt="错误标样"
                             class="w-full h-full object-cover"
                           />
-                          <span v-else class="text-[10px] text-slate-400">无图</span>
-                        </div>
-                        <div class="text-xs space-y-1 min-w-0 flex-1">
-                          <div class="font-semibold text-[#B91C1C]">常见错误示例图</div>
-                          <div class="flex items-center gap-2">
-                            <label
-                              class="text-[#2563EB] cursor-pointer hover:underline inline-flex items-center gap-1 font-medium"
-                              :class="{ 'opacity-60 pointer-events-none': uploadingSlot === 'fail' }"
-                            >
-                              <Loader2 v-if="uploadingSlot === 'fail'" class="w-3 h-3 animate-spin" />
-                              <span>{{ uploadingSlot === 'fail' ? '上传中...' : '替换错误图' }}</span>
-                              <input type="file" accept="image/*" class="hidden" :disabled="uploadingSlot === 'fail'" @change="onUploadRefPhoto($event, 'fail')" />
-                            </label>
-                            <button
-                              v-if="currentStep.photo_check.fail_ref_img_url"
-                              type="button"
-                              class="text-[11px] text-[#6B7280] hover:text-[#B91C1C] cursor-pointer"
-                              @click="currentStep.photo_check.fail_ref_img_url = ''"
-                            >
-                              清除
-                            </button>
+                          <div v-else class="w-full h-full flex flex-col items-center justify-center text-white/50 gap-1 pb-4">
+                            <Upload class="w-4 h-4" />
+                            <span class="text-[11px]">暂无图</span>
                           </div>
-                        </div>
+                          <input type="file" accept="image/*" class="hidden" :disabled="uploadingSlot === 'fail'" @change="onUploadRefPhoto($event, 'fail')" />
+                        </label>
+
+                        <span class="pointer-events-none absolute top-1.5 left-1.5 z-10 px-1.5 py-0.5 rounded-[5px] bg-[#DC2626]/85 backdrop-blur-xs text-white text-[10px] font-semibold leading-none">
+                          × 常见错误
+                        </span>
+
+                        <button
+                          v-if="currentStep.photo_check.fail_ref_img_url"
+                          type="button"
+                          aria-label="清除常见错误图"
+                          class="absolute top-1.5 right-1.5 z-20 w-6 h-6 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center cursor-pointer"
+                          @click.stop.prevent="currentStep.photo_check.fail_ref_img_url = ''"
+                        >
+                          <X class="w-3.5 h-3.5" />
+                        </button>
+
+                        <span class="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-black/55 backdrop-blur-xs text-white/95 text-[11px] font-medium flex items-center justify-center">
+                          {{ uploadingSlot === 'fail' ? '上传中...' : (currentStep.photo_check.fail_ref_img_url ? '点击替换' : '点击上传') }}
+                        </span>
                       </div>
                     </div>
                   </template>
                 </div>
 
                 <!-- Quick FAQ Chips -->
-                <div class="p-3.5 rounded-lg bg-white border border-[#EAECF0] space-y-2.5">
+                <div class="pt-3 border-t border-[#F2F3F5] space-y-2.5">
                   <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-[#111827]">
+                    <span class="text-[12.5px] font-semibold text-[#1D2129]">
                       步内常见问答胶囊（{{ currentStep.quick_faqs?.length || 0 }}）
                     </span>
                     <button
                       type="button"
                       @click="addQuickFaq"
-                      class="h-7 px-2.5 rounded-lg border border-[#EAECF0] bg-[#F5F6F8] hover:bg-white text-xs font-medium text-[#111827] inline-flex items-center gap-1 cursor-pointer"
+                      class="h-7 px-2.5 rounded-[6px] border border-[#E5E6EB] bg-[#F7F8FA] hover:bg-white text-xs font-medium text-[#1D2129] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus class="w-3.5 h-3.5" />
                       <span>添加问答</span>
                     </button>
                   </div>
 
-                  <div v-if="!(currentStep.quick_faqs || []).length" class="text-xs text-[#9CA3AF]">
+                  <div v-if="!(currentStep.quick_faqs || []).length" class="text-xs text-[#86909C]">
                     暂无步内问答胶囊
                   </div>
 
                   <div
                     v-for="(fq, fIdx) in currentStep.quick_faqs || []"
                     :key="fIdx"
-                    class="p-2.5 rounded-lg bg-[#F5F6F8] border border-[#EAECF0] space-y-2"
+                    class="pt-2.5 border-t border-[#F2F3F5] space-y-2"
                   >
-                    <div class="flex items-center gap-2">
-                      <input
+                    <div class="flex items-start gap-2">
+                      <textarea
                         :value="readI18n(fq.q, editLang)"
-                        @input="writeI18n(fq, 'q', editLang, ($event.target as HTMLInputElement).value)"
-                        type="text"
+                        @input="writeI18n(fq, 'q', editLang, ($event.target as HTMLTextAreaElement).value)"
+                        rows="2"
                         :placeholder="editLang === 'zh' ? '买家常见问题' : 'Buyer question'"
-                        class="flex-1 h-8 px-2.5 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                        class="flex-1 text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                       />
                       <button
                         type="button"
                         @click="currentStep.quick_faqs.splice(fIdx, 1)"
-                        class="h-8 px-2 text-xs text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer shrink-0"
+                        class="h-8 px-2 text-xs text-[#B91C1C] hover:bg-[#FEF2F2] rounded-[6px] cursor-pointer shrink-0 mt-1"
                       >
                         移除
                       </button>
                     </div>
-                    <input
+                    <textarea
                       :value="readI18n(fq.a, editLang)"
-                      @input="writeI18n(fq, 'a', editLang, ($event.target as HTMLInputElement).value)"
-                      type="text"
+                      @input="writeI18n(fq, 'a', editLang, ($event.target as HTMLTextAreaElement).value)"
+                      rows="2"
                       :placeholder="editLang === 'zh' ? '秒回精准解答' : 'Direct answer'"
-                      class="w-full h-8 px-2.5 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                      class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                     />
                   </div>
                 </div>
@@ -540,12 +532,12 @@
 
         <!-- ==================== 2. FAULT CARD EDITOR (CONTENT-FIRST) ==================== -->
         <template v-else-if="selection.kind === 'fault'">
-          <div v-if="!currentFault" class="ak-card rounded-xl p-8 text-center space-y-3">
-            <p class="text-[13px] text-[#6B7280] m-0">当前未选中故障排查卡，可新增一条高频假故障排查卡</p>
+          <div v-if="!currentFault" class="bg-white rounded-[12px] border border-[#ECEEF2] p-6 min-[600px]:p-8 text-center space-y-3">
+            <p class="text-[13px] text-[#86909C] m-0">当前未选中故障排查卡，可新增一条高频假故障排查卡</p>
             <button
               type="button"
               @click="$emit('add-fault')"
-              class="h-9 px-3.5 rounded-lg bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              class="h-9 px-3.5 rounded-[8px] bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>新增排查卡</span>
@@ -554,10 +546,10 @@
 
           <template v-else>
             <!-- Primary Content Card -->
-            <div class="ak-card rounded-xl p-5 space-y-4">
+            <div class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5 space-y-3.5">
               <div>
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <label class="block text-xs font-medium text-[#6B7280]">
+                  <label class="block text-xs font-medium text-[#4E5969]">
                     故障现象标题（{{ langLabel }}）
                   </label>
 
@@ -586,23 +578,23 @@
                     </button>
                   </div>
                 </div>
-                <input
+                <textarea
                   :value="readI18n(currentFault.symptom_title, editLang)"
-                  @input="writeI18n(currentFault, 'symptom_title', editLang, ($event.target as HTMLInputElement).value)"
-                  type="text"
+                  @input="writeI18n(currentFault, 'symptom_title', editLang, ($event.target as HTMLTextAreaElement).value)"
+                  rows="2"
                   :placeholder="editLang === 'zh' ? '输入买家口语现象，如：通水后红灯常亮不出水' : 'e.g. Pump buzzing with no water flow'"
-                  class="w-full h-10 px-3 rounded-lg border border-[#EAECF0] bg-white text-[15px] font-semibold text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] font-semibold text-[#1D2129] placeholder:font-normal placeholder:text-[#86909C] focus:outline-none resize-none transition"
                 />
                 <p
                   v-if="editLang === 'en' && currentFault.symptom_title?.zh"
-                  class="text-[11px] text-[#9CA3AF] mt-1 mb-0 truncate"
+                  class="text-[11px] text-[#86909C] mt-1 mb-0 truncate"
                 >
                   中文参考：{{ currentFault.symptom_title.zh }}
                 </p>
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-[#6B7280] mb-1.5">
+                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">
                   自排原因说明（{{ langLabel }}）
                 </label>
                 <textarea
@@ -610,11 +602,11 @@
                   @input="writeI18n(currentFault, 'symptom_desc', editLang, ($event.target as HTMLTextAreaElement).value)"
                   rows="2"
                   :placeholder="editLang === 'zh' ? '说明买家最常误判为坏机的原因与自排方向' : 'Explain common non-defect cause and self-check'"
-                  class="w-full px-3 py-2 rounded-lg border border-[#EAECF0] bg-white text-[13.5px] leading-relaxed text-[#111827] focus:outline-none focus:border-[#2563EB] resize-none"
+                  class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                 />
                 <p
                   v-if="editLang === 'en' && currentFault.symptom_desc?.zh"
-                  class="text-[11px] text-[#9CA3AF] mt-1 mb-0 truncate"
+                  class="text-[11px] text-[#86909C] mt-1 mb-0 truncate"
                 >
                   中文参考：{{ currentFault.symptom_desc.zh }}
                 </p>
@@ -623,114 +615,120 @@
               <!-- Prechecks Checklist -->
               <div class="pt-1 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-medium text-[#6B7280]">
+                  <span class="text-xs font-medium text-[#4E5969]">
                     前置自检勾选（{{ currentFault.prechecks?.length || 0 }}）
                   </span>
                   <button
                     type="button"
                     @click="addPrecheck(currentFault)"
-                    class="h-7 px-2.5 rounded-lg border border-[#EAECF0] bg-[#F5F6F8] hover:bg-white text-xs font-medium text-[#111827] inline-flex items-center gap-1 cursor-pointer"
+                    class="h-7 px-2.5 rounded-[6px] border border-[#E5E6EB] bg-[#F7F8FA] hover:bg-white text-xs font-medium text-[#1D2129] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Plus class="w-3.5 h-3.5" />
                     <span>添加自检项</span>
                   </button>
                 </div>
 
-                <div v-if="!(currentFault.prechecks || []).length" class="text-xs text-[#9CA3AF] py-1">
+                <div v-if="!(currentFault.prechecks || []).length" class="text-xs text-[#86909C] py-1">
                   暂无前置自检项
                 </div>
 
                 <div
                   v-for="(pq, pqIdx) in currentFault.prechecks || []"
                   :key="pqIdx"
-                  class="flex items-center gap-1.5"
+                  class="flex items-start gap-1.5"
                 >
-                  <span class="w-5 h-5 rounded-full bg-[#F5F6F8] border border-[#EAECF0] font-mono text-[11px] font-bold text-[#6B7280] flex items-center justify-center shrink-0">
+                  <span class="w-5 h-5 mt-2 rounded-full bg-[#F4F5F7] border border-[#E5E6EB] ak-num text-[11px] font-bold text-[#4E5969] flex items-center justify-center shrink-0">
                     {{ Number(pqIdx) + 1 }}
                   </span>
-                  <input
+                  <textarea
                     :value="readI18n(pq.q, editLang)"
-                    @input="writeI18n(pq, 'q', editLang, ($event.target as HTMLInputElement).value)"
-                    type="text"
+                    @input="writeI18n(pq, 'q', editLang, ($event.target as HTMLTextAreaElement).value)"
+                    rows="2"
                     :placeholder="editLang === 'zh' ? '输入让买家勾选确认的排查动作' : 'Check item text'"
-                    class="flex-1 h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                    class="flex-1 text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                   />
-                  <button
-                    type="button"
-                    :disabled="Number(pqIdx) === 0"
-                    title="上移"
-                    class="w-7 h-8 text-[#6B7280] hover:text-[#111827] disabled:opacity-25 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
-                    @click="swapPrecheck(currentFault, Number(pqIdx), -1)"
-                  >
-                    <ArrowUp class="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    :disabled="Number(pqIdx) >= (currentFault.prechecks?.length || 1) - 1"
-                    title="下移"
-                    class="w-7 h-8 text-[#6B7280] hover:text-[#111827] disabled:opacity-25 rounded-lg flex items-center justify-center cursor-pointer shrink-0"
-                    @click="swapPrecheck(currentFault, Number(pqIdx), 1)"
-                  >
-                    <ArrowDown class="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    @click="currentFault.prechecks.splice(pqIdx, 1)"
-                    class="w-8 h-8 text-[#9CA3AF] hover:text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg flex items-center justify-center cursor-pointer shrink-0"
-                    title="移除"
-                  >
-                    <Trash2 class="w-3.5 h-3.5" />
-                  </button>
+                  <div class="flex items-center gap-0.5 pt-1 shrink-0">
+                    <button
+                      type="button"
+                      :disabled="Number(pqIdx) === 0"
+                      title="上移"
+                      class="w-7 h-8 text-[#86909C] hover:text-[#1D2129] disabled:opacity-25 rounded-[6px] flex items-center justify-center cursor-pointer shrink-0"
+                      @click="swapPrecheck(currentFault, Number(pqIdx), -1)"
+                    >
+                      <ArrowUp class="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      :disabled="Number(pqIdx) >= (currentFault.prechecks?.length || 1) - 1"
+                      title="下移"
+                      class="w-7 h-8 text-[#86909C] hover:text-[#1D2129] disabled:opacity-25 rounded-[6px] flex items-center justify-center cursor-pointer shrink-0"
+                      @click="swapPrecheck(currentFault, Number(pqIdx), 1)"
+                    >
+                      <ArrowDown class="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      @click="currentFault.prechecks.splice(pqIdx, 1)"
+                      class="w-8 h-8 text-[#86909C] hover:text-[#B91C1C] hover:bg-[#FEF2F2] rounded-[6px] flex items-center justify-center cursor-pointer shrink-0"
+                      title="移除"
+                    >
+                      <Trash2 class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Collapsible Advanced Settings (Default Collapsed) -->
-            <div class="ak-card rounded-xl overflow-hidden">
+            <!-- Collapsible Advanced Settings (Flat Container) -->
+            <div class="bg-white rounded-[12px] border border-[#ECEEF2] overflow-hidden">
               <button
                 type="button"
                 @click="advancedOpen = !advancedOpen"
-                class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBFD] transition cursor-pointer"
+                class="w-full px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F8FA] transition cursor-pointer"
               >
                 <div class="flex items-center gap-2 min-w-0">
                   <ChevronRight
-                    class="w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150"
-                    :class="advancedOpen ? 'rotate-90 text-[#111827]' : ''"
+                    class="w-4 h-4 text-[#86909C] shrink-0 transition-transform duration-150"
+                    :class="advancedOpen ? 'rotate-90 text-[#1D2129]' : ''"
                   />
-                  <span class="text-xs font-semibold text-[#111827] shrink-0">进阶设置</span>
-                  <span class="text-[11px] text-[#9CA3AF] truncate">{{ faultAdvancedSummary }}</span>
+                  <span class="text-xs font-semibold text-[#1D2129] shrink-0">进阶设置</span>
+                  <span class="text-[11px] text-[#86909C] truncate">{{ faultAdvancedSummary }}</span>
                 </div>
                 <span class="text-[11px] font-medium text-[#2563EB] shrink-0">
                   {{ advancedOpen ? '收起' : '展开' }}
                 </span>
               </button>
 
-              <div v-if="advancedOpen" class="px-5 pb-5 pt-3 border-t border-[#EAECF0] space-y-3 bg-[#FAFBFD]">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div v-if="advancedOpen" class="px-3.5 pb-3.5 pt-3 min-[600px]:px-5 min-[600px]:pb-5 border-t border-[#ECEEF2] space-y-3 bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">报错码</label>
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">报错码</label>
                     <input
                       v-model="currentFault.error_code"
                       type="text"
                       placeholder="如：AIR-01 / E08"
-                      class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white font-mono text-[13px] font-bold text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                      class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white ak-num text-[13.5px] min-[600px]:text-[13px] font-bold text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                     />
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">指示灯闪灯状态</label>
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">指示灯闪灯状态</label>
                     <div class="flex items-center gap-2">
                       <span
                         class="w-3 h-3 rounded-full shrink-0 border border-black/10"
                         :class="ledDotClass(currentFault.led_anim_type)"
                       />
-                      <div class="relative flex-1">
+                      <div class="relative flex-1 min-w-0 flex items-center h-10 min-[600px]:h-9 rounded-[8px] border border-[#E5E6EB] bg-white focus-within:border-[#111827] transition">
+                        <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] min-[600px]:text-[13px] font-medium text-[#1D2129] pointer-events-none select-none">
+                          {{ ledAnimLabel }}
+                        </span>
+                        <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                         <select
                           v-model="currentFault.led_anim_type"
-                          class="appearance-none w-full h-9 pl-3 pr-8 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                          aria-label="指示灯闪灯状态"
+                          class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         >
                           <option v-for="opt in ledOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
                         </select>
-                        <ChevronDown class="w-3.5 h-3.5 text-[#6B7280] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                       </div>
                     </div>
                   </div>
@@ -738,25 +736,31 @@
 
                 <div
                   ref="faultLinksBoxRef"
-                  class="space-y-3 p-2.5 rounded-lg border transition-all"
-                  :class="pulsingSection === 'fault_links' ? 'border-[#2563EB] ring-2 ring-[#2563EB]/25 bg-[#EFF6FF]/20' : 'border-transparent'"
+                  class="space-y-3 pt-3 border-t border-[#F2F3F5] rounded-[8px] transition-all"
+                  :class="pulsingSection === 'fault_links' ? 'ring-2 ring-[#2563EB]/25 bg-[#EFF6FF]/20 p-2 -mx-2' : ''"
                 >
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1.5">
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1.5">
                       关联修复图解步骤（可多选 · {{ currentFault.fix_steps_ref?.length || 0 }} 个）
                     </label>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto ak-scroll p-2 rounded-lg border border-[#EAECF0] bg-white">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto ak-scroll p-2 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA]">
                       <label
                         v-for="(st, sIdx) in content.steps || []"
                         :key="st.step_id"
-                        class="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-[#F5F6F8] text-xs text-[#111827] cursor-pointer"
+                        class="flex items-center gap-2 px-2 py-1.5 rounded-[6px] hover:bg-white text-xs text-[#1D2129] cursor-pointer select-none"
                       >
                         <input
                           type="checkbox"
                           :checked="(currentFault.fix_steps_ref || []).includes(st.step_id)"
-                          class="w-3.5 h-3.5 accent-[#111827] shrink-0"
+                          class="sr-only"
                           @change="toggleFixStepRef(currentFault, st.step_id)"
                         />
+                        <span
+                          class="w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors"
+                          :class="(currentFault.fix_steps_ref || []).includes(st.step_id) ? 'bg-[#111827] border-[#111827] text-white' : 'bg-white border-[#D1D5DB] text-transparent'"
+                        >
+                          <Check class="w-3 h-3" :stroke-width="2.5" />
+                        </span>
                         <span class="truncate">
                           步骤 {{ String(Number(sIdx) + 1).padStart(2, '0') }} · {{ st.title?.zh || st.title?.en || st.step_id }}
                         </span>
@@ -764,13 +768,13 @@
                     </div>
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">关联补发配件 SKU</label>
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">关联补发配件 SKU</label>
                     <input
                       v-model="currentFault.fallback_spare_sku"
                       list="ak-spare-sku-list"
                       type="text"
                       placeholder="如：SP-CLIP-06"
-                      class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white font-mono text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                      class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white ak-num text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                     />
                   </div>
                 </div>
@@ -781,13 +785,13 @@
 
         <!-- ==================== 3. SPARE PART EDITOR (CONTENT-FIRST) ==================== -->
         <template v-else-if="selection.kind === 'spare'">
-          <div v-if="!currentSpare" class="ak-card rounded-xl p-8 text-center space-y-3">
-            <p class="text-[13px] text-[#6B7280] m-0">当前未选中原厂配件或耗材</p>
+          <div v-if="!currentSpare" class="bg-white rounded-[12px] border border-[#ECEEF2] p-6 min-[600px]:p-8 text-center space-y-3">
+            <p class="text-[13px] text-[#86909C] m-0">当前未选中原厂配件或耗材</p>
             <div class="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 @click="$emit('add-spare')"
-                class="h-9 px-3.5 rounded-lg bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                class="h-9 px-3.5 rounded-[8px] bg-[#111827] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus class="w-3.5 h-3.5" />
                 <span>新增配件 / 耗材</span>
@@ -796,7 +800,7 @@
                 type="button"
                 :disabled="aiBusy === 'parts_recommend'"
                 @click="openRecommendPartsModal"
-                class="h-9 px-3.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF]/60 hover:bg-[#EFF6FF] text-[#2563EB] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                class="h-9 px-3.5 rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF]/60 hover:bg-[#EFF6FF] text-[#2563EB] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Loader2 v-if="aiBusy === 'parts_recommend'" class="w-3.5 h-3.5 animate-spin" />
                 <Sparkles v-else class="w-3.5 h-3.5" />
@@ -808,7 +812,7 @@
           <template v-else>
             <!-- Top Spare Bar with AI Recommend Trigger -->
             <div class="flex items-center justify-between gap-2 px-0.5">
-              <span class="text-xs font-medium text-[#6B7280]">
+              <span class="text-xs font-medium text-[#86909C] ak-num">
                 共 {{ commercialForm.spares.length }} 件原厂配件 / 耗材
               </span>
               <button
@@ -824,11 +828,11 @@
             </div>
 
             <!-- Primary Card -->
-            <div class="ak-card rounded-xl p-5 space-y-4">
-              <div class="flex flex-wrap sm:flex-nowrap items-start gap-4">
+            <div class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5 space-y-3.5">
+              <div class="flex flex-wrap sm:flex-nowrap items-start gap-3.5">
                 <div class="flex flex-col items-center gap-1 shrink-0">
                   <label
-                    class="w-[76px] h-[76px] rounded-lg border border-[#EAECF0] bg-[#F5F6F8] overflow-hidden flex flex-col items-center justify-center cursor-pointer hover:border-[#2563EB] transition group relative"
+                    class="w-[76px] h-[76px] rounded-[10px] border border-[#E5E6EB] bg-[#F7F8FA] overflow-hidden flex flex-col items-center justify-center cursor-pointer hover:border-[#2563EB] transition group relative"
                     :class="{ 'opacity-60 pointer-events-none': uploadingSlot === 'spare' }"
                     title="点击上传配件实拍图（≤2MB）"
                   >
@@ -838,7 +842,7 @@
                       alt=""
                       class="w-full h-full object-cover"
                     />
-                    <div v-else class="flex flex-col items-center text-[#9CA3AF] group-hover:text-[#2563EB]">
+                    <div v-else class="flex flex-col items-center text-[#86909C] group-hover:text-[#2563EB]">
                       <Loader2 v-if="uploadingSlot === 'spare'" class="w-4 h-4 animate-spin text-[#2563EB]" />
                       <Upload v-else class="w-4 h-4" />
                       <span class="text-[10px] mt-1">{{ uploadingSlot === 'spare' ? '上传中' : '上传图片' }}</span>
@@ -848,47 +852,60 @@
                   <button
                     v-if="currentSpare.image_url"
                     type="button"
-                    class="text-[10.5px] text-[#6B7280] hover:text-[#B91C1C] cursor-pointer"
+                    class="text-[10.5px] text-[#86909C] hover:text-[#B91C1C] cursor-pointer"
                     @click="currentSpare.image_url = ''"
                   >
                     清除图片
                   </button>
                 </div>
 
-                <div class="flex-1 min-w-[200px] space-y-2.5">
+                <div class="flex-1 min-w-[200px] space-y-3">
                   <div>
-                    <label class="block text-xs font-medium text-[#6B7280] mb-1">
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">
                       配件名称（{{ langLabel }}）
                     </label>
-                    <input
+                    <textarea
                       :value="readI18n(currentSpare.name_i18n, editLang)"
-                      @input="writeI18n(currentSpare, 'name_i18n', editLang, ($event.target as HTMLInputElement).value)"
-                      type="text"
+                      @input="writeI18n(currentSpare, 'name_i18n', editLang, ($event.target as HTMLTextAreaElement).value)"
+                      rows="2"
                       :placeholder="editLang === 'zh' ? '如：3分蓝色C型防漏卡扣' : 'e.g. 3/8 Blue C-Clip Lock'"
-                      class="w-full h-10 px-3 rounded-lg border border-[#EAECF0] bg-white text-[15px] font-semibold text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                      class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] font-semibold text-[#1D2129] placeholder:font-normal placeholder:text-[#86909C] focus:outline-none resize-none transition"
                     />
                     <p
                       v-if="editLang === 'en' && currentSpare.name_i18n?.zh"
-                      class="text-[11px] text-[#9CA3AF] mt-1 mb-0 truncate"
+                      class="text-[11px] text-[#86909C] mt-1 mb-0 truncate"
                     >
                       中文参考：{{ currentSpare.name_i18n.zh }}
                     </p>
                   </div>
 
-                  <label class="inline-flex items-center gap-2 text-xs font-medium text-[#111827] cursor-pointer select-none">
-                    <input
-                      type="checkbox"
-                      :checked="currentSpare.allow_free_claim !== false"
-                      @change="currentSpare.allow_free_claim = ($event.target as HTMLInputElement).checked"
-                      class="w-4 h-4 accent-[#111827] rounded"
-                    />
-                    <span>允许买家申请免费补件</span>
-                  </label>
+                  <div class="flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-medium text-[#1D2129]">允许申请免费补件</div>
+                      <div class="text-[11px] text-[#86909C] mt-0.5">
+                        {{ currentSpare.allow_free_claim !== false ? '已开启 · 买家可拍照免退整机直补' : '已关闭 · 仅作为耗材展示' }}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-label="允许申请免费补件"
+                      :aria-checked="currentSpare.allow_free_claim !== false"
+                      class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
+                      :class="currentSpare.allow_free_claim !== false ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="currentSpare.allow_free_claim = currentSpare.allow_free_claim === false"
+                    >
+                      <span
+                        class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
+                        :class="currentSpare.allow_free_claim !== false ? 'translate-x-[18px]' : 'translate-x-0'"
+                      />
+                    </button>
+                  </div>
                 </div>
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-[#6B7280] mb-1.5">
+                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">
                   规格 / 更换周期说明（{{ langLabel }}）
                 </label>
                 <textarea
@@ -896,61 +913,61 @@
                   @input="writeSpareSpec(currentSpare, editLang, ($event.target as HTMLTextAreaElement).value)"
                   rows="2"
                   :placeholder="editLang === 'zh' ? '如：建议每 6 个月更换一次 · 换完长按复位 3 秒' : 'e.g. Replace every 6 months and hold Reset 3s'"
-                  class="w-full px-3 py-2 rounded-lg border border-[#EAECF0] bg-white text-[13px] leading-relaxed text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2563EB] resize-none"
+                  class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                 />
               </div>
             </div>
 
-            <!-- Collapsible Advanced Settings (Default Collapsed) -->
-            <div class="ak-card rounded-xl overflow-hidden">
+            <!-- Collapsible Advanced Settings (Flat Container) -->
+            <div class="bg-white rounded-[12px] border border-[#ECEEF2] overflow-hidden">
               <button
                 type="button"
                 @click="advancedOpen = !advancedOpen"
-                class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBFD] transition cursor-pointer"
+                class="w-full px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F8FA] transition cursor-pointer"
               >
                 <div class="flex items-center gap-2 min-w-0">
                   <ChevronRight
-                    class="w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150"
-                    :class="advancedOpen ? 'rotate-90 text-[#111827]' : ''"
+                    class="w-4 h-4 text-[#86909C] shrink-0 transition-transform duration-150"
+                    :class="advancedOpen ? 'rotate-90 text-[#1D2129]' : ''"
                   />
-                  <span class="text-xs font-semibold text-[#111827] shrink-0">进阶设置</span>
-                  <span class="text-[11px] text-[#9CA3AF] truncate">{{ spareAdvancedSummary }}</span>
+                  <span class="text-xs font-semibold text-[#1D2129] shrink-0">进阶设置</span>
+                  <span class="text-[11px] text-[#86909C] truncate ak-num">{{ spareAdvancedSummary }}</span>
                 </div>
                 <span class="text-[11px] font-medium text-[#2563EB] shrink-0">
                   {{ advancedOpen ? '收起' : '展开' }}
                 </span>
               </button>
 
-              <div v-if="advancedOpen" class="px-5 pb-5 pt-3 border-t border-[#EAECF0] space-y-3 bg-[#FAFBFD]">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div v-if="advancedOpen" class="px-3.5 pb-3.5 pt-3 min-[600px]:px-5 min-[600px]:pb-5 border-t border-[#ECEEF2] space-y-3 bg-white">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">SKU 编码</label>
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">SKU 编码</label>
                     <input
                       v-model="currentSpare.sku"
                       type="text"
                       placeholder="SP-CLIP-06"
-                      class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white font-mono text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                      class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white ak-num text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                     />
                   </div>
                   <div>
-                    <label class="block text-xs font-medium text-[#374151] mb-1">单件成本价（{{ currency }}）</label>
+                    <label class="block text-xs font-medium text-[#4E5969] mb-1">单件成本价（{{ currency }}）</label>
                     <input
                       v-model.number="currentSpare.part_cost"
                       type="number"
                       min="0"
                       step="0.5"
-                      class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] tabular-nums focus:outline-none focus:border-[#2563EB]"
+                      class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] ak-num focus:outline-none focus:border-[#111827] transition"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label class="block text-xs font-medium text-[#374151] mb-1">直购/复购链接（选填，亚马逊模式自动隐藏）</label>
+                  <label class="block text-xs font-medium text-[#4E5969] mb-1">直购/复购链接（选填，亚马逊模式自动隐藏）</label>
                   <input
                     v-model="currentSpare.reorder_url"
                     type="text"
                     placeholder="填写商品直购链接，留空则不显示购买按钮"
-                    class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2563EB]"
+                    class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13px] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none focus:border-[#111827] transition"
                   />
                 </div>
               </div>
@@ -963,56 +980,56 @@
           <!-- 4.1 Official Emergency Contact -->
           <div
             ref="contactCardRef"
-            class="ak-card rounded-xl p-5 space-y-3 transition-all"
+            class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5 space-y-3 transition-all"
             :class="pulsingSection === 'contact' ? 'ring-2 ring-[#2563EB]/30 bg-[#EFF6FF]/20' : ''"
           >
-            <div class="text-xs font-semibold text-[#111827]">官方售后专线（同步 H5 服务页与高危熔断弹窗）</div>
-            <div class="grid grid-cols-1 xl:grid-cols-3 gap-3">
+            <div class="text-xs font-semibold text-[#1D2129]">官方售后专线（同步 H5 服务页与高危熔断弹窗）</div>
+            <div class="grid grid-cols-1 xl:grid-cols-3 gap-2.5">
               <div>
-                <label class="block text-xs font-medium text-[#6B7280] mb-1">国内紧急售后电话</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1">国内紧急售后电话</label>
                 <input
                   v-model="commercialForm.emergency_contact.phone"
                   type="text"
                   placeholder="400-800-6001"
-                  class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white font-mono text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white ak-num text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                 />
               </div>
               <div>
-                <label class="block text-xs font-medium text-[#6B7280] mb-1">跨境官方售后邮箱</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1">跨境官方售后邮箱</label>
                 <input
                   v-model="commercialForm.emergency_contact.email"
                   type="email"
                   placeholder="support@brand.com"
-                  class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white font-mono text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white ak-num text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                 />
               </div>
               <div>
-                <label class="block text-xs font-medium text-[#6B7280] mb-1">专线展示标题</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1">专线展示标题</label>
                 <input
                   v-model="commercialForm.emergency_contact.label"
                   type="text"
                   placeholder="官方售后技术专线"
-                  class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                 />
               </div>
             </div>
             <div>
-              <label class="block text-xs font-medium text-[#6B7280] mb-1">高危停机安全提示语（选填）</label>
-              <input
+              <label class="block text-xs font-medium text-[#4E5969] mb-1">高危停机安全提示语（选填）</label>
+              <textarea
                 v-model="commercialForm.emergency_contact.note"
-                type="text"
+                rows="2"
                 placeholder="检测到强电/主阀安全风险，请立即停止动手操作并拨打厂家技术专线。"
-                class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
               />
             </div>
           </div>
 
           <!-- 4.2 Return Loss Benchmark -->
-          <div class="ak-card rounded-xl p-5 space-y-3">
-            <div class="text-xs font-semibold text-[#111827]">退货止损口径（同步省钱看板）</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5 space-y-3">
+            <div class="text-xs font-semibold text-[#1D2129]">退货止损口径（同步省钱看板）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-xs font-medium text-[#6B7280] mb-1">
+                <label class="block text-xs font-medium text-[#4E5969] mb-1">
                   单台退货 / 上门平均损失（{{ currency }}）
                 </label>
                 <input
@@ -1020,25 +1037,25 @@
                   type="number"
                   min="1"
                   step="1"
-                  class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] font-semibold text-[#111827] tabular-nums focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13.5px] min-[600px]:text-[13px] font-semibold text-[#1D2129] ak-num focus:outline-none focus:border-[#111827] transition"
                 />
               </div>
               <div>
-                <label class="block text-xs font-medium text-[#6B7280] mb-1">口径确认人（写入老板对账单）</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1">口径确认人（写入老板对账单）</label>
                 <input
                   v-model="commercialForm.loss_confirmed_by"
                   type="text"
                   placeholder="如：张总（开户确认）"
-                  class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                  class="w-full h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13.5px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                 />
               </div>
             </div>
           </div>
 
-          <!-- 4.3 Service Commitments (Micro-Fix #1: 2-row resize-none textarea for description + EN translate AI) -->
-          <div class="ak-card rounded-xl p-5 space-y-3">
+          <!-- 4.3 Service Commitments (2-row resize-none textarea + flat hairline separators) -->
+          <div class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-[#111827]">
+              <span class="text-xs font-semibold text-[#1D2129]">
                 服务保障（3 条核心承诺 · {{ langLabel }}）
               </span>
               <div class="flex items-center gap-2">
@@ -1063,11 +1080,11 @@
               </div>
             </div>
 
-            <div class="space-y-2">
+            <div class="divide-y divide-[#F2F3F5]">
               <div
                 v-for="(item, idx) in commercialForm.service_commitments"
                 :key="idx"
-                class="p-2.5 rounded-lg bg-[#F5F6F8] border border-[#EAECF0] grid grid-cols-1 sm:grid-cols-12 gap-2 items-start"
+                class="py-2.5 first:pt-0 last:pb-0 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start"
               >
                 <div class="sm:col-span-4">
                   <input
@@ -1075,7 +1092,7 @@
                     @input="writeI18n(item, 'title', editLang, ($event.target as HTMLInputElement).value)"
                     type="text"
                     :placeholder="`承诺 ${idx + 1} 标题`"
-                    class="w-full h-9 px-2.5 rounded-lg border border-[#EAECF0] bg-white text-xs font-semibold text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                    class="w-full h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13px] font-semibold text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                   />
                 </div>
                 <div class="sm:col-span-8">
@@ -1084,7 +1101,7 @@
                     @input="writeI18n(item, 'desc', editLang, ($event.target as HTMLTextAreaElement).value)"
                     rows="2"
                     :placeholder="`承诺 ${idx + 1} 描述`"
-                    class="w-full px-2.5 py-1.5 rounded-lg border border-[#EAECF0] bg-white text-xs text-[#374151] leading-snug focus:outline-none focus:border-[#2563EB] resize-none"
+                    class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                   />
                 </div>
               </div>
@@ -1092,67 +1109,71 @@
           </div>
 
           <!-- 4.4 Collapsible Safety Notice Preset -->
-          <div class="ak-card rounded-xl overflow-hidden">
+          <div class="bg-white rounded-[12px] border border-[#ECEEF2] overflow-hidden">
             <button
               type="button"
               @click="safetyOpen = !safetyOpen"
-              class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBFD] transition cursor-pointer"
+              class="w-full px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F8FA] transition cursor-pointer"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <ChevronRight
-                  class="w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150"
-                  :class="safetyOpen ? 'rotate-90 text-[#111827]' : ''"
+                  class="w-4 h-4 text-[#86909C] shrink-0 transition-transform duration-150"
+                  :class="safetyOpen ? 'rotate-90 text-[#1D2129]' : ''"
                 />
-                <span class="text-xs font-semibold text-[#111827] shrink-0">行业安全警示模板</span>
-                <span class="text-[11px] text-[#9CA3AF] truncate">{{ safetyPresetSummary }}</span>
+                <span class="text-xs font-semibold text-[#1D2129] shrink-0">行业安全警示模板</span>
+                <span class="text-[11px] text-[#86909C] truncate">{{ safetyPresetSummary }}</span>
               </div>
               <span class="text-[11px] font-medium text-[#2563EB] shrink-0">
                 {{ safetyOpen ? '收起' : '展开' }}
               </span>
             </button>
 
-            <div v-if="safetyOpen" class="px-5 pb-5 pt-3 border-t border-[#EAECF0] space-y-2.5 bg-[#FAFBFD]">
-              <div class="relative">
+            <div v-if="safetyOpen" class="px-3.5 pb-3.5 pt-3 min-[600px]:px-5 min-[600px]:pb-5 border-t border-[#ECEEF2] space-y-2.5 bg-white">
+              <div class="relative flex items-center w-full h-10 min-[600px]:h-9 rounded-[8px] border border-[#E5E6EB] bg-white focus-within:border-[#111827] transition">
+                <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] min-[600px]:text-[13px] font-medium text-[#1D2129] pointer-events-none select-none">
+                  {{ safetyPresetSummary }}
+                </span>
+                <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                 <select
                   v-model="commercialForm.safety_notice_preset"
-                  class="appearance-none w-full h-9 pl-3 pr-8 rounded-lg border border-[#EAECF0] bg-white text-[13px] font-medium text-[#111827] focus:outline-none focus:border-[#2563EB] cursor-pointer"
+                  aria-label="行业安全警示模板"
+                  class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 >
                   <option value="water">净水 / 涉水断电关阀警示</option>
                   <option value="mech">机电 / 强电安全警示</option>
                   <option value="general">通用设备安全警示</option>
                   <option value="custom">自定义警示文案</option>
                 </select>
-                <ChevronDown class="w-3.5 h-3.5 text-[#6B7280] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
               </div>
 
-              <input
+              <textarea
                 v-if="commercialForm.safety_notice_preset === 'custom'"
                 :value="readI18n(commercialForm.safety_notice_custom, editLang)"
-                @input="writeCustomSafetyNotice(editLang, ($event.target as HTMLInputElement).value)"
-                type="text"
+                @input="writeCustomSafetyNotice(editLang, ($event.target as HTMLTextAreaElement).value)"
+                rows="2"
                 :placeholder="editLang === 'zh' ? '输入自定义底部安全与法务警示文案' : 'Enter custom safety & legal footer notice'"
-                class="w-full h-9 px-3 rounded-lg border border-[#EAECF0] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#2563EB]"
+                class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
               />
-              <div class="px-3 py-2 rounded-lg bg-white border border-[#EAECF0] text-[11px] text-[#6B7280] leading-relaxed">
+              <div class="px-3 py-2 rounded-[8px] bg-[#F7F8FA] border border-[#ECEEF2] text-[11px] text-[#4E5969] leading-relaxed">
                 预览效果：本指南技术规范由【{{ brandName }}】官方核准提供 · {{ previewNoticeText }}
               </div>
             </div>
           </div>
 
           <!-- 4.5 Collapsible Unboxing Checklist -->
-          <div class="ak-card rounded-xl overflow-hidden">
+          <div class="bg-white rounded-[12px] border border-[#ECEEF2] overflow-hidden">
             <button
               type="button"
               @click="unboxingOpen = !unboxingOpen"
-              class="w-full px-4 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#FAFBFD] transition cursor-pointer"
+              class="w-full px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-3 text-left hover:bg-[#F7F8FA] transition cursor-pointer"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <ChevronRight
-                  class="w-4 h-4 text-[#6B7280] shrink-0 transition-transform duration-150"
-                  :class="unboxingOpen ? 'rotate-90 text-[#111827]' : ''"
+                  class="w-4 h-4 text-[#86909C] shrink-0 transition-transform duration-150"
+                  :class="unboxingOpen ? 'rotate-90 text-[#1D2129]' : ''"
                 />
-                <span class="text-xs font-semibold text-[#111827] shrink-0">开箱配件点检清单</span>
-                <span class="text-[11px] text-[#9CA3AF] truncate">
+                <span class="text-xs font-semibold text-[#1D2129] shrink-0">开箱配件点检清单</span>
+                <span class="text-[11px] text-[#86909C] truncate ak-num">
                   {{ content.unboxing_items?.length || 0 }} 项 · 同步 H5 开箱点检页
                 </span>
               </div>
@@ -1161,74 +1182,83 @@
               </span>
             </button>
 
-            <div v-if="unboxingOpen" class="px-5 pb-5 pt-3 border-t border-[#EAECF0] space-y-2.5 bg-[#FAFBFD]">
+            <div v-if="unboxingOpen" class="px-3.5 pb-3.5 pt-3 min-[600px]:px-5 min-[600px]:pb-5 border-t border-[#ECEEF2] space-y-2.5 bg-white">
               <div class="flex justify-end">
                 <button
                   type="button"
                   @click="addUnboxingItem"
-                  class="h-7 px-2.5 rounded-lg border border-[#EAECF0] bg-white hover:bg-[#F5F6F8] text-xs font-medium text-[#111827] inline-flex items-center gap-1 cursor-pointer"
+                  class="h-7 px-2.5 rounded-[6px] border border-[#E5E6EB] bg-[#F7F8FA] hover:bg-white text-xs font-medium text-[#1D2129] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus class="w-3.5 h-3.5" />
                   <span>添加开箱件</span>
                 </button>
               </div>
 
-              <div v-if="!(content.unboxing_items || []).length" class="text-xs text-[#9CA3AF] py-1">
+              <div v-if="!(content.unboxing_items || []).length" class="text-xs text-[#86909C] py-1">
                 暂无开箱配件条目
               </div>
 
-              <div
-                v-for="(item, uIdx) in content.unboxing_items || []"
-                :key="item.id || uIdx"
-                class="p-2 rounded-lg bg-white border border-[#EAECF0] flex flex-wrap items-center gap-2"
-              >
-                <div class="flex items-center gap-1 shrink-0">
-                  <label
-                    class="w-9 h-9 rounded-md overflow-hidden border border-[#EAECF0] bg-[#F5F6F8] shrink-0 cursor-pointer flex items-center justify-center"
-                    :class="{ 'opacity-60 pointer-events-none': uploadingSlot === `unboxing_${uIdx}` }"
-                    title="点击替换图片（≤2MB）"
-                  >
-                    <Loader2 v-if="uploadingSlot === `unboxing_${uIdx}`" class="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
-                    <img v-else-if="item.thumb_url" :src="item.thumb_url" alt="" class="w-full h-full object-cover" />
-                    <Upload v-else class="w-3.5 h-3.5 text-[#9CA3AF]" />
-                    <input type="file" accept="image/*" class="hidden" :disabled="uploadingSlot === `unboxing_${uIdx}`" @change="onUploadUnboxingThumb($event, Number(uIdx))" />
-                  </label>
+              <div class="divide-y divide-[#F2F3F5]">
+                <div
+                  v-for="(item, uIdx) in content.unboxing_items || []"
+                  :key="item.id || uIdx"
+                  class="py-2.5 first:pt-0 last:pb-0 flex flex-wrap items-center gap-2"
+                >
+                  <div class="flex items-center gap-1 shrink-0">
+                    <label
+                      class="w-9 h-9 rounded-[8px] overflow-hidden border border-[#E5E6EB] bg-[#F7F8FA] shrink-0 cursor-pointer flex items-center justify-center"
+                      :class="{ 'opacity-60 pointer-events-none': uploadingSlot === `unboxing_${uIdx}` }"
+                      title="点击替换图片（≤2MB）"
+                    >
+                      <Loader2 v-if="uploadingSlot === `unboxing_${uIdx}`" class="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
+                      <img v-else-if="item.thumb_url" :src="item.thumb_url" alt="" class="w-full h-full object-cover" />
+                      <Upload v-else class="w-3.5 h-3.5 text-[#86909C]" />
+                      <input type="file" accept="image/*" class="hidden" :disabled="uploadingSlot === `unboxing_${uIdx}`" @change="onUploadUnboxingThumb($event, Number(uIdx))" />
+                    </label>
+                    <button
+                      v-if="item.thumb_url"
+                      type="button"
+                      title="清除开箱缩略图"
+                      class="text-[10px] text-[#86909C] hover:text-[#B91C1C] px-1 cursor-pointer"
+                      @click="item.thumb_url = ''"
+                    >
+                      清
+                    </button>
+                  </div>
+
+                  <input
+                    :value="readI18n(item.name, editLang)"
+                    @input="writeI18n(item, 'name', editLang, ($event.target as HTMLInputElement).value)"
+                    type="text"
+                    :placeholder="editLang === 'zh' ? '配件名称（如：油管卡箍 ×2）' : 'Unboxing item name'"
+                    class="flex-1 min-w-[140px] h-10 min-[600px]:h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827]"
+                  />
+
+                  <div class="relative min-w-[130px] flex-1 sm:flex-none flex items-center h-10 min-[600px]:h-9 rounded-[8px] border border-[#E5E6EB] bg-white focus-within:border-[#111827] transition">
+                    <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] min-[600px]:text-xs font-medium text-[#1D2129] pointer-events-none select-none">
+                      {{ item.spare_sku ? `关联 ${item.spare_sku}` : '无补发关联（主机）' }}
+                    </span>
+                    <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
+                    <select
+                      v-model="item.spare_sku"
+                      aria-label="关联补发配件"
+                      class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                    >
+                      <option :value="null">无补发关联（主机）</option>
+                      <option v-for="sp in commercialForm.spares" :key="sp.sku" :value="sp.sku">
+                        关联 {{ sp.sku }}
+                      </option>
+                    </select>
+                  </div>
+
                   <button
-                    v-if="item.thumb_url"
                     type="button"
-                    title="清除开箱缩略图"
-                    class="text-[10px] text-[#6B7280] hover:text-[#B91C1C] px-1 cursor-pointer"
-                    @click="item.thumb_url = ''"
+                    @click="content.unboxing_items.splice(uIdx, 1)"
+                    class="h-8 px-2 text-xs text-[#B91C1C] hover:bg-[#FEF2F2] rounded-[6px] cursor-pointer shrink-0"
                   >
-                    清
+                    删
                   </button>
                 </div>
-
-                <input
-                  :value="readI18n(item.name, editLang)"
-                  @input="writeI18n(item, 'name', editLang, ($event.target as HTMLInputElement).value)"
-                  type="text"
-                  :placeholder="editLang === 'zh' ? '配件名称（如：油管卡箍 ×2）' : 'Unboxing item name'"
-                  class="flex-1 min-w-[140px] h-8 px-2.5 rounded-lg border border-[#EAECF0] bg-white text-xs text-[#111827] focus:outline-none focus:border-[#2563EB]"
-                />
-
-                <select
-                  v-model="item.spare_sku"
-                  class="h-8 px-2 rounded-lg border border-[#EAECF0] bg-white text-xs text-[#111827] focus:outline-none focus:border-[#2563EB]"
-                >
-                  <option :value="null">无补发关联（主机）</option>
-                  <option v-for="sp in commercialForm.spares" :key="sp.sku" :value="sp.sku">
-                    关联 {{ sp.sku }}
-                  </option>
-                </select>
-
-                <button
-                  type="button"
-                  @click="content.unboxing_items.splice(uIdx, 1)"
-                  class="h-8 px-2 text-xs text-[#B91C1C] hover:bg-[#FEF2F2] rounded-lg cursor-pointer shrink-0"
-                >
-                  删
-                </button>
               </div>
             </div>
           </div>
@@ -1288,16 +1318,22 @@
               v-model="selectedRecommendSkus"
               type="checkbox"
               :value="item.suggested_sku"
-              class="mt-0.5 w-4 h-4 accent-[#111827] shrink-0"
+              class="sr-only"
             />
+            <span
+              class="mt-0.5 w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors"
+              :class="selectedRecommendSkus.includes(item.suggested_sku) ? 'bg-[#111827] border-[#111827] text-white' : 'bg-white border-[#D1D5DB] text-transparent'"
+            >
+              <Check class="w-3 h-3" :stroke-width="2.5" />
+            </span>
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center justify-between gap-1.5">
                 <span class="text-xs font-bold text-[#111827]">{{ item.name }}</span>
                 <div class="flex items-center gap-1.5">
-                  <span class="font-mono text-[10px] text-[#6B7280] bg-[#F5F6F8] px-1.5 py-0.5 rounded border border-[#EAECF0]">
+                  <span class="ak-num text-[10px] text-[#6B7280] bg-[#F5F6F8] px-1.5 py-0.5 rounded border border-[#EAECF0]">
                     {{ item.suggested_sku }}
                   </span>
-                  <span class="font-mono text-[10px] text-[#6B7280] tabular-nums">
+                  <span class="ak-num text-[10px] text-[#6B7280]">
                     {{ currencySymbol }}{{ item.estimated_cost }}
                   </span>
                   <span
@@ -1346,6 +1382,7 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  Check,
   ChevronDown,
   ChevronRight,
   Loader2,
@@ -1407,7 +1444,6 @@ const emit = defineEmits<{
 
 const message = useMessage()
 const advancedOpen = ref(false)
-const pitfallExpanded = ref(false)
 const safetyOpen = ref(false)
 const unboxingOpen = ref(false)
 
@@ -1433,7 +1469,6 @@ watch(
   () => [props.selection.kind, props.selection.kind !== 'settings' ? props.selection.index : -1],
   () => {
     advancedOpen.value = false
-    pitfallExpanded.value = false
     stepUndoSnapshot.value = null
   },
 )
@@ -1528,6 +1563,19 @@ const linkedFaultId = computed({
     if (!currentStep.value) return
     currentStep.value.linked_fault_id = v || null
   },
+})
+
+const linkedFaultLabel = computed(() => {
+  const id = linkedFaultId.value
+  if (!id) return '不关联'
+  const fc = (props.content?.fault_cards || []).find((f: any) => f.fault_id === id)
+  if (!fc) return id
+  return `${fc.error_code} · ${fc.symptom_title?.zh || fc.symptom_title?.en || fc.fault_id}`
+})
+
+const ledAnimLabel = computed(() => {
+  const val = currentFault.value?.led_anim_type
+  return ledOptions.find((o) => o.value === val)?.label || '红灯常亮'
 })
 
 const stepAdvancedSummary = computed(() => {
@@ -1853,13 +1901,23 @@ async function translateServiceGuaranteesEn() {
 
 // ---- Standard Field Handlers ----
 
-function stripLeadingWarning(raw: string): string {
-  return raw.replace(/^[⚠️⚠❗\s]+/u, '')
+function cleanDecorativeEmoji(raw: string): string {
+  return raw
+    .replace(/\uFE0F/g, '')
+    .replace(/\s*[✅☑️✔]\s*/gu, '，')
+    .replace(/[⚠️⚠❗❕]/gu, '')
+    .replace(/^[，,、\s]+/gu, '')
+    .trimStart()
 }
 
 function onInputPitfall(raw: string) {
   if (!currentStep.value) return
-  writeI18n(currentStep.value, 'pitfall_tip', props.editLang, stripLeadingWarning(raw))
+  writeI18n(currentStep.value, 'pitfall_tip', props.editLang, cleanDecorativeEmoji(raw))
+}
+
+function onInputPhysicalTip(raw: string) {
+  if (!currentStep.value?.photo_check) return
+  writeI18n(currentStep.value.photo_check, 'physical_verify_tip', props.editLang, cleanDecorativeEmoji(raw))
 }
 
 function toggleFixStepRef(fc: any, stepId: string) {

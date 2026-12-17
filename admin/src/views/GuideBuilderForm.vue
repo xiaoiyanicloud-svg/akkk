@@ -1,5 +1,5 @@
 <template>
-  <div class="flex-1 min-h-0 flex flex-col bg-[var(--ak-surface-canvas)] overflow-hidden">
+  <div class="flex-1 min-h-0 w-full max-w-full flex flex-col bg-[var(--ak-surface-canvas)] overflow-hidden overflow-x-hidden">
     <template v-if="loading && !workspace">
       <header class="h-[52px] shrink-0 bg-white border-b border-[#E5E7EB] px-4 flex items-center">
         <h1 class="text-[14px] font-semibold text-[#111827] m-0">机型编排</h1>
@@ -11,7 +11,7 @@
 
     <template v-else-if="workspace">
       <!-- 1. Single-Row 52px Unified Context Bar (+ Batch Manager Modal) -->
-      <div class="ak-toolbar-scroll ak-scroll shrink-0 w-full min-w-0 bg-white">
+      <div class="relative z-20 md:overflow-x-auto md:overflow-y-hidden ak-scroll shrink-0 w-full max-w-full min-w-0 bg-white">
         <GuideTopToolbar
           :selected-product-id="selectedProductId"
           :products="workspace.products"
@@ -48,7 +48,7 @@
       <!-- 2. Three-Column Locked-Viewport Workbench -->
       <div
         v-if="activeGuide && editableContent"
-        class="flex-1 min-h-0 flex overflow-hidden"
+        class="flex-1 min-h-0 w-full max-w-full min-w-0 flex overflow-hidden overflow-x-hidden"
       >
         <!-- Left Pane: 216px Structure Outline + Activated AI Audit Card -->
         <GuideOutlineSidebar
@@ -1339,6 +1339,17 @@ async function loadWorkspace() {
   }
 }
 
+function cleanStepNoteEmoji(raw: unknown): string {
+  if (typeof raw !== 'string') return ''
+  return raw
+    .replace(/\uFE0F/g, '')
+    .replace(/\s*[✅☑️✔]\s*/gu, '，')
+    .replace(/[⚠️⚠❗❕]/gu, '')
+    .replace(/^[，,、\s]+|[，,\s]+$/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim()
+}
+
 async function saveAllDraft(): Promise<boolean> {
   if (saving.value || !activeProduct.value || !activeGuide.value || !editableContent.value) return false
   saving.value = true
@@ -1374,6 +1385,18 @@ async function saveAllDraft(): Promise<boolean> {
         } else {
           const parsedMins = Math.round(Number(rawVal))
           st.estimated_mins = Number.isFinite(parsedMins) && parsedMins >= 0 ? parsedMins : null
+        }
+        if (st?.pitfall_tip && typeof st.pitfall_tip === 'object') {
+          if (typeof st.pitfall_tip.zh === 'string') st.pitfall_tip.zh = cleanStepNoteEmoji(st.pitfall_tip.zh)
+          if (typeof st.pitfall_tip.en === 'string') st.pitfall_tip.en = cleanStepNoteEmoji(st.pitfall_tip.en)
+        }
+        if (st?.photo_check?.physical_verify_tip && typeof st.photo_check.physical_verify_tip === 'object') {
+          if (typeof st.photo_check.physical_verify_tip.zh === 'string') {
+            st.photo_check.physical_verify_tip.zh = cleanStepNoteEmoji(st.photo_check.physical_verify_tip.zh)
+          }
+          if (typeof st.photo_check.physical_verify_tip.en === 'string') {
+            st.photo_check.physical_verify_tip.en = cleanStepNoteEmoji(st.photo_check.physical_verify_tip.en)
+          }
         }
       }
     }
