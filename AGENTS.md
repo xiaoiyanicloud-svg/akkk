@@ -1,41 +1,59 @@
-# AGENTS.md · AKKK 项目 AI 协作与开发门禁（V5.2 永久记忆）
+# AGENTS.md · AKKK / 一物一灵项目 AI 协作与开发门禁（V1.0 授权实施版）
 
 任何 AI / 协作者接手本仓库 `D:\akkk`，必须首先按顺序阅读：
 
-1. [docs/development-plan-v5.2.md](docs/development-plan-v5.2.md) —— **V5.2 创业实战总纲与开发计划（全环境变量终审 · 商业/人性/施工场景全闭环版）**。
-2. [docs/engineering-spec-v5.2.md](docs/engineering-spec-v5.2.md) —— **V5.2 工程落地规范（L1–L3 全量子级代码 / 7表2视图 DDL / JSONB v1.2 / 8大周围设施）**。
+1. [docs/development-plan-v5.2.md](docs/development-plan-v5.2.md) —— V5.2 历史总纲与商业/施工背景参考。
+2. [docs/engineering-spec-v5.2.md](docs/engineering-spec-v5.2.md) —— V5.2 历史工程规范参考（部分条目已由 V1.0 覆盖）。
+3. [docs/development-handoff-v1.md](docs/development-handoff-v1.md) —— **V1.0 开发执行任务书（E0–E7 实施顺序与每轮验收门禁）**。
+4. [docs/product-blueprint-v1.md](docs/product-blueprint-v1.md) —— **V1.0 业务设计与项目框架（最终产品与业务架构依据）**。
+5. 涉及数据、发布、界面、AI 与首店假设时，按 [docs/README.md](docs/README.md) 索引续读对应 v04–v09 专项文档。
 
 ---
 
-## 一、项目最高定位与工程底线（永久锁定，严禁跑偏）
+## 一、项目最高定位与工程底线（V1.0 裁决，永久锁定）
 
-### 1. 双重定位（功能载体 vs 商业定位）
-- **功能载体**：面向中小机电、水饮、家电制造厂的 **「AI 交互式安装、操作与排障助手」** ——通过极简分步安装向导、关键节点正误对照、日常操作/换芯复位指引及 AI 语义分诊，解决买家“不会装、不会用、误判故障”的核心痛点。
-- **商业定位**：面向工厂老板的 **「硬件售后确定性止损与 AI 中间件」** ——把上述安装与操作辅助转化为可量化的退货拦截率、10 秒看图补件核销闭环与省钱看板数据，以此收取 **¥2,980 试跑费**并转化 **¥5,980+/年**续费（严禁做成廉价静态说明书或重型售后 ERP）。
+### 1. 最高定位（官方产品使用知识底座）
+- **核心定位**：一物一灵是实体产品在 AI 和机器人时代的 **「官方使用知识底座」**——核心资产是厂家持续维护、经过核准、具有明确适用范围、能够指导实际操作的标准产品知识。
+- **当前 MVP 双端体验**：消费者扫码或经允许的客服入口直达，无需思考如何提问即可选择需求、按清晰步骤操作并核对结果，失败时顺畅交给客服；商家直接上传已有资料，由 AI 辅导完成建档、整理、差异确认、编辑、试用与发布。
+- **145 字段纪律**：`F001–F145` 是底层数据标准字典，严禁直接铺成 145 个商家表单。
 
 ### 2. 项目权重与仓库隔离约束
-- **2 人极简团队，第一权重全集中**：当前全部研发精力聚焦第一权重 **AKKK 商业闭环**；第二权重“召唤机甲”处于冻结期。
+- **2 人极简团队，第一权重全集中**：当前全部研发精力聚焦第一权重 **AKKK / 一物一灵**；第二权重“召唤机甲”处于冻结期。
 - **独立仓库隔离**：本仓库 `D:\akkk` 与 `d:\main`（召唤机甲）完全独立，严禁混入任何无关模块或业务。
 
 ### 3. UI 与工程底线
 - **极简工业风不可动摇**：保持 `#F5F6F8` 底色、`#FFFFFF` + `1px solid #EAECF0` 卡片、`#111827` 主黑按钮、`#2563EB` 单一点缀蓝；严禁退回花哨封面或堆砌大段宣传文案。
-- **多端首屏约束**：PC 商家工作台兼容 `600px–900px` 半屏无横向溢出；H5 端保持 4-Tab（`指南` / `AI助手` / `补件` / `服务`）首屏清爽。
-- **P2 黑名单红线**：严禁添加买家短信/微信登录、ERP 对接、外包师傅拍照结工钱/派单抽佣（Project B / `cn_technician` / `TECH_SETTLEMENT`）等重型功能；严禁录入锂电池拆解/强电维修步骤；严守 `AMAZON_PURE_SUPPORT` 亚马逊零外链隔离。
+- **多端首屏与半屏约束**：PC 商家工作台兼容 `600px–900px` 半屏无横向溢出，保留产品指南首页与四栏（产品说明书 / 安装指南 / 日常操作与保养 / 故障排查），二级先呈现买家成品，三级一次只编辑一个明确对象；H5 端保持 4-Tab（`指南` / `AI助手` / `补件` / `服务`）首屏清爽。
+- **安全、隔离与黑名单红线**：严禁添加买家短信/微信登录、ERP 对接、外包师傅拍照结工钱/派单抽佣（Project B / `cn_technician` / `TECH_SETTLEMENT`）等重型功能；严禁录入锂电池拆解/强电维修步骤；严守 `AMAZON_PURE_SUPPORT` 亚马逊全入口零外链隔离；严禁引入微服务、重型队列、向量库、通用流程画布或多 Agent 自主审批。
+- **权限与真实性红线**：原件、AI 候选、工作草稿、厂家核准、正式发布版本严格隔离；AI 无权自行核准、发布、承诺免费或编造产品事实；无有效政策不承诺免费补件；禁止虚构产品数据填充真实商家页面。
 
-### 4. 三大核心 AI 引擎护城河
-1. **引擎 1 · 交付侧 AI（30 秒建档）**：接收原始说明书文本 + 电商高频差评，一键提炼符合 `product_models.config_json` 规范的 3–4 步安装指令、日常保养复位卡、Top 5 假故障树与易损配件清单（中英双语，支持预览后覆盖/合并，仍须经过 `content_confirmed_at` 官方授权锁）。
-2. **引擎 2 · C 端语义与操作分诊 AI（零幻觉路由）**：以机型完整安装步骤、保养复位卡、故障树与配件表为上下文，听懂买家口语问题（如“哪个口接进水”“换完滤芯红灯怎么消”“嗡嗡响不出水”），输出确定性 `matched_card` 直达跳转卡；0ms 本地高危词硬熔断，无法匹配时引导拍照申请免费补件，严禁自由编造危险维修动作。
-3. **引擎 3 · 补件拍照视觉预审 AI（拦废图 + 客服初审结论）**：提交补件时自动拦截全黑/过曝/严重模糊/无关废图，并为合格实拍图生成客观 1 行初审结论存入 `claim_tickets.ai_audit_note`，辅助客服 1 秒看图确认（最终核销仍由客服点击确认）。
+### 4. V1.0 正式授权边界（2026-12-23 用户明确授权）
+- **本地开发分阶段演进授权**：允许按 [docs/product-data-architecture-v04.md](docs/product-data-architecture-v04.md) 将原有 5 表限制分阶段演进至 18 张业务表，严格遵循 **`5 → 8 → 13 → 17 → 18`** 顺序（E0 保持 5 表，E1 增至 8 表，E2 增至 13 表，E3 增至 17 表，E5 增至 18 表）。
+- **取消旧商业前置条件**：“先收款再开发”的 V5.2 商业里程碑不再作为本次本地开发的前置条件。
+- **未授权动作**：本次授权**不包含**生产环境上线、真实客户数据迁移、外部付费 AI 调用及对外发布。
+- **阶段闸门**：严格按 E0 → E7 执行，每个阶段完成后完成验收并留档，经用户检查后再进入下一阶段。
 
 ---
 
 ## 二、当前开发状态与最高纪律
 
-- **当前开发状态（2026-12-16 · 全栈代码复盘加固与多端回归全面通过）**：
-  - **后端统一商业底座（`D:\akkk\backend\`）**：FastAPI + SQLAlchemy 2.0 Async（本地 SQLite `aiosqlite`，可凭 `DATABASE_URL` 切 PostgreSQL）。严格维持 **5 张核心表**（`merchants` [含 `notify_webhook_url`, `contact_wechat`, `deploy_config_json`]、`merchant_users` [含 `is_active` 停用控制]、`product_models`、`telemetry_events` [含 `device_fp_hash` 去重 UV 与爬虫过滤]、`claim_tickets` [含 `verified_by`, `ai_audit_note`, `device_fp_hash`, `spare_part_cost`, `return_loss_avoided`, `outcome`]），支持 SQLite/PG 幂等补列，内部运维台 SQLAdmin 挂载于 `/sys-admin`（商家前端不暴露入口）；已完成安全与财务审计加固：SVG `_xml_escape` 与 CSP 沙箱头、备份 ZIP `/cdn/` 租户越权及 `/uploads/` 遍历拦截、`notify_webhook` SSRF 内网/IMDS 封禁、`SoftLimiter` 右侧真实 IP 与 0ms 熔断零消耗配额、JWT 改密 `"ph"` 指纹吊销与大小写不敏感登录、`PATCH/POST` 核销原子并发锁、`SELF_FIXED_NO_PART` 配件成本归零与 `live_verified_claims_est` 双口径一致性、以及最终末位活跃批次/`PENDING` 单删档拦截；后端全量自动化测试 **`26/26` 通过**（`tests/test_merchant_ai_studio.py` + `tests/test_v1_closed_loop.py`）。
+- **当前开发状态（2026-12-24 · 第三轮验收问题已整改并完成隔离自测，18 张业务表）**
+  - **第三轮独立验收问题整改**。按发布范围和精确修订分别核对成员、媒体、依赖及授权历史。补齐共同任务完整性、无效范围修正、多级私有试走、试走撤权阻断、商家任务按范围归属、前台回退换版和结果登记。保留沿用旧版与独立发布，新增对依赖继续展开的验证。后端 74/74，双端类型检查及构建通过，Chrome 双端操作和数据库核验通过。证据见[第三轮整改自测](output/p0-remediation-r3-20261224/README.md)。待独立复验，以及 PostgreSQL、Nginx、真机实扫。
+  - **V1.0 第二轮 P0 框架性整改（P0-R1 ~ P0-R7，已完成，保持 18 表）**：针对第二轮独立验收报告（`output/audit-p0-1798036465663/README.md`）的 7 个遗留 P0 缺陷，新增 `POST /api/h5/models/{id}/verify-action` 前台操作前重验与断网拦截（`P0-R1`）；受控媒体复用完整渠道+5D 范围流水线并封堵 `scope_matched=false` 单切片回落（`P0-R2`）；落地 T14（含 `carried_from_id`）/T08（含真实到期断档与累计收窄）/T07 持久化单调失效历史防未经发布自动恢复（`P0-R3`）；5D 范围对比无猜测辨识与后台最小多范围芯片编辑（`P0-R4`）；抽取双端共享 `shared/task-runner/SharedTaskExperience.vue` 并以 T17 `executor_kind="trial_session"` 落地服务端试走会话状态机（`P0-R5`）；全链路透传 `entry_code`/`lang`/`variant`/`pack`/`spec` 并消除静默吞错（`P0-R6`）；发布依赖 BFS 保留根来源语义以防沿用旧版误阻独立新任务（`P0-R7`）。后端全量 **`72/72`** 通过，双端 `vue-tsc` + `npm run build` 退出码 `0`，双浏览器上下文 Playwright（`320/390/430/600/900px`）8/8 通过且零溢出；完整证据见 [output/p0-remediation-r2-20261224/README.md](output/p0-remediation-r2-20261224/README.md)。未触碰 P1 与两轮原独立验收证据；**未验证项**：运行中 PostgreSQL 16/Docker、真机实扫、真实 Nginx 代理、多 worker 共享限流与外部付费大模型。
+  - **V1.0 第一轮 P0 框架性整改（P0-01 ~ P0-04，已完成，保持 18 表）**：针对独立验收报告 4 个 P0 缺陷，新增唯一权威核心 `backend/app/services/official_state_svc.py` 并在 T03 `product_models` 增加 `read_mode` 列（同步 `db_models.py`/`database.py`/`deploy/postgres_schema.sql`），全面统一 `/g/{code}`、`/api/h5/*`、受控媒体 `/media/{item_id}`、事件校验（`state_event_id` + 真实 `task.scene`）、补件资格、离线备份导出、工作台状态与旧版写接口锁；落地服务端渠道锁定、按 `item_kind` 递归公开字段白名单与 `Cache-Control: no-store`；落地必测试走清单、`selected_dep_heads` 漂移阻断、真实交互式私有试走器 `CandidateTrialRunner.vue` 与并发 CAS；落地读取时实时 T14（含 `carried_from_id` 递归链）/T08（含有效期与用途区分）/T07 校验与细粒度隔离。后端全量 **`64/64`** 通过（原 53 + 新增 R01–R12 11 项），双端 `vue-tsc` + `npm run build` 退出码 `0`，隔离 Playwright（`600px`/`900px`/`390px`）13/13 通过；完整证据见 [output/p0-remediation-20261223/README.md](output/p0-remediation-20261223/README.md)。未触碰 P1（05–11）与原独立验收证据；**未验证项**：运行中 PostgreSQL 16/Docker、真机实扫、真实 Nginx 代理、多 worker 共享限流与外部付费大模型。
+  - **V1.0 E7 迁移、恢复、双库 DDL 对齐与本地 A01–A22 验收（已完成，保持 18 表）**：加固 `maintenance_svc.purge_expired_unbound_merchant_media` 覆盖 T11 `ItemRevision.payload` 与 T15 `ReleaseSnapshot.public_bundle`/`media_manifest` 引用；加固 `backup_svc.build_offline_backup_zip` 仅在正式 `publish` 时包含 `published_v1` 并严禁泄露 `private-sources` 与未发布候选。新增 `test_e7_acceptance_matrix.py` 验证 [postgres_schema.sql](deploy/postgres_schema.sql) 与 18 张 SQLAlchemy 模型零表/列漂移、旧 5 表 SQLite 双次幂等升级并保留旧行/T06 幂等、SQLite 快照备份恢复、T17 样贴检查（A20）、停用账号 `401` 与请求键冲突 `409`（A21）及单进程 20/h 软限流。**未执行项**：本地无运行中 PostgreSQL/Docker、未测多 worker 共享限流、未调用外部付费真实大模型、未做真机实扫与生产上线。后端全量 **53/53** 通过。
+  - **V1.0 E6 人工交接、合资格补件与统一诚实账本（已完成，保持 18 表）**：扩展 T04（`publication_id`/`audience_key`/`task_ref`/`result_basis`/`client_event_id` 联合唯一防重）与 T05（`outcome_at`/`publication_id`/`part_ref`/`bundle_ref`/`policy_ref`/`handoff_summary`/`consent_at`/`financial_basis`）；新增 `claim_eligibility_svc.py` 与只读 `GET /api/h5/models/{id}/claim-eligibility`，严格守住 A08（同码异物 `409`）、A10（未知 SKU `400`、亚马逊零外链、无政策不默认免费）、A15（F057 `warehouse` + `after_sales` 双职责核准及撤回即时阻断新申领但保留旧工单查阅）；新增 `compute_honest_period_metrics` 统一看板、周报与 CSV 导出（按 `verified_at`/`outcome_at` 归期、保留负值不截零、中性回复话术）。`PublishedTaskView` 仅在显式确认完成时上报防重事件；后端 **49/49** 通过，双端构建与类型检查通过。
+  - **V1.0 E5 AI 资料提取、覆盖追踪与建档辅导（已完成，`17 → 18` 表）**：新增 T09 `extraction_chunks`（达成全部 18 张业务表），提供 `extraction_svc.py`、`/api/v1/merchant/extractions` 及子路径（建轮次/查详情/续跑/安全采用）与 `ExtractionCoachDrawer.vue`（`AI 建档辅导`）。支持 20,000 字重叠分段与真并集覆盖、撤权即时受限与 `already_sent_ranges` 披露、预算上限暂停与续跑、过期租约与晚到 `attempt` 丢弃、提示注入拦截、`pack_qty`/`step_usage`/`length` 区分、型号后缀保留、保修免费闸门、`cs_note` 仅产 `F095` 别名、单题辅导卡与经由 `knowledge_studio_svc.apply_product_changes` 的零自动核准采用。未调用外部付费真实模型；后端 **45/45** 通过，`admin` 构建通过，隔离 Playwright `600/900/1440px` 零溢出通过。
+  - **V1.0 E4 消费者任务体验与失败交接（已完成，保持 17 表）**：新增独立移动端 `/s/:shortCode/tasks`（`frontend/src/views/PublishedTaskView.vue`），直连 `GET /api/h5/models/{model_id}/published`；`GET /api/h5/models/{model_id}` 补充 `has_published_snapshot` 标记避免旧款首页产生多余 `404`。支持多切片认款与「不确定」回退、安全提示置前、随箱清单、单步 `56px` 大底栏、四选一显式结果核对、防循环可编辑/复制人工交接摘要（无强制照片或单号，`AMAZON_PURE_SUPPORT` 纯支持零外链）、7 天轻量续看书签与换版提醒、暂停 `423` / 撤权 `409` 即时阻断。`frontend` 构建与类型检查通过，隔离 Playwright `320/390/430px` 零溢出通过。
+  - **V1.0 E3 冻结候选、试用、原子发布与暂停（已完成，`13 → 17` 表）**：新增 T15 `release_snapshots`、T16 `release_members`、T17 `release_checks`、T18 `publications`（T01 增加 `policy_epoch`）；提供 `/api/v1/merchant/products/{product_id}/{candidates,publications,suspensions,restorations}`、`GET /api/h5/models/{model_id}/published` 与「发布中心」抽屉（`ReleaseCenterDrawer.vue`）。后端 **`41/41`** 测试通过（详见 [progress-log.md](docs/progress-log.md)）。
+  - **V1.0 E2 产品知识档案、私有工作稿与厂家核准（已完成，`8 → 13` 表）**：新增 T10–T14；单事务原子保存、零触碰线上 `config_json`、`request_key` 幂等与 `expected_rev` 乐观并发、强依赖固定版本与无环校验、证据位置校验与来源角色闸门、`withdraw` 不复活旧决定、影响反查及 `KnowledgeArchiveDrawer.vue`。
+  - **V1.0 E1 永久入口与标准私有收件箱（已完成，`5 → 8` 表）**：新增 T06 `product_entries`、T07 `source_versions`、T08 `source_bindings`；启动幂等注册历史入口，新机型预留 `reserved` 并在 `authorize_guide` 激活为 `active`，停用入口返 `410`；私有目录 `backend/data/private-sources/`（已忽略，禁静态映射）；文档上限 `30 MiB`（图片 `10 MiB` / 视频 `15 MiB`），`deploy/nginx.conf` 仅在 `admin.example.com` 放宽至 `35M`；支持混传/粘贴、回执幂等、版本乐观并发、脱敏 `pending` 拦截 `422`、撤销授权递增 `access_epoch`、下载损坏自动隔离（A18）及 `SourceBinding` 删机型 `409` 保护。
+  - **V1.0 E0 安全与真实性保护（已完成）**：已封禁匿名 `?preview=1` 并新增负责人鉴权预览；移除产品级 `content_confirmed_at` 回退；已发布机型草稿隔离至 `draft_meta`/`draft_content`/`draft_commercials`；新建机型空白初始化且跨企业同名冲突不枚举；H5 AI 问答与拍照核验严格限定单批次且 0ms 高危熔断优先；`parse_manual` 披露 20,000 字截断与 `warnings`；补件强校验 `allow_free_claim === true`；看板/周报拆分统计且不逐单截零；`StepPlayerView` 末步需显式确认才上报 `INSTALL_DONE`/`FAULT_SOLVED`。
+  - **产品指南原件**（`admin/src/components/guide/GuideMaterials.vue`、`backend/app/services/guide_materials.py`）按产品说明书、安装指南、日常操作与保养、故障排查四类收集。商家负责人通过 `/api/v1/merchant/products/{product_id}/guides/{guide_id}/materials` 及子路径列出、上传、下载和删除原件（文档上限已同步升至 30 MB）。目录 `backend/data/guide-materials/` 按商家、机型、批次隔离，须用持久化存储，禁止静态对外映射。原件不写入 H5 配置，选用的媒体生成指南副本，内容发布仍须厂家授权。
+  - **后端统一商业底座（`D:\akkk\backend\`）**：FastAPI + SQLAlchemy 2.0 Async（本地 SQLite `aiosqlite`，可凭 `DATABASE_URL` 切 PostgreSQL）。当前共 **18 张核心业务表**（T01–T18 全部到位），支持 SQLite/PG 幂等补列，内部运维台 SQLAdmin 挂载于 `/sys-admin`（商家前端不暴露入口）；已完成安全与财务审计加固，全量后端自动化测试 **`53/53` 通过**（`tests/test_merchant_ai_studio.py` + `tests/test_v1_closed_loop.py` + `tests/test_e1_source_inbox_and_entries.py` + `tests/test_e2_knowledge_studio.py` + `tests/test_e3_release_and_publish.py` + `tests/test_e5_extraction_and_coach.py` + `tests/test_e6_service_claims_and_accounting.py` + `tests/test_e7_acceptance_matrix.py`）。
   - **轻量运维脚本与上云基建（`D:\akkk\scripts\`、`D:\akkk\backend\tools\`、`D:\akkk\deploy\`、`D:\akkk\backend\app\core\bootstrap.py`）**：`scripts/seed-merchant.py`（净泉 RO-600G 与北境柴暖 H1-5KW 初始化）、`scripts/gen-qr.ts`（批量印刷级 SVG）、`backend/tools/build_boss_demo.py`（接入引擎 1 一键生成专属老板敲门样板）；`Dockerfile` 集成 `ffmpeg` 与 `python -m app.core.bootstrap` 多 Worker 建库/种子 advisory 锁、`deploy/postgres_schema.sql` 对齐真实 5 表 DDL、`deploy/nginx.conf` 去重 CORS 头并对 `/healthz` 探活与 `/cdn/`、`/uploads/` 反代对齐。
   - **C 端实机界面（`D:\akkk\frontend\`，port `5173`）**：Vue 3 + Vite + Vant 4 + Tailwind CSS + Lucide，保持 4-Tab（`指南` / `AI助手` / `补件` / `服务`）极简工业风，全量对接 `/api/h5/*`（含开箱进度与看大图、手势双指捏合结构图、语音带读与微视频、目录跳步与跨规格防越界、拍照质检与 10 秒防漏倒计时、闪灯快筛排障、Canvas 长图存证弹层与 `AMAZON_PURE_SUPPORT` 严格零外链隔离、DemoHub 产品级展示页）。
-  - **B 端商家工作台（`D:\akkk\admin\`，port `5174`）**：极简工业风，半屏适配（`600px–1280px` 零溢出）并融合「客服核销台（键盘流 + 模态优先防抢焦点灯箱 + `dup_claim_count` 防刷预警 + 7 天纠错）」「省钱看板（诚实净省公式 + 试跑里程碑 + 周报一键推群 + 功臣榜下钻）」「机型编排（未保存防丢含独立 `editableBatchMeta`、空数值归一化、`isDirty` 发布前自动存稿、多热点点选防重、微视频扩展名校验、AI 选择性覆盖与冲突 ID 重映射 + 同源多语/跨境预览）」「贴纸部署（302 短链 + 批量 SVG + 亚马逊合规全量扫描）」，侧栏底部账号区内置 `TeamSettingsModal`（`owner` 团队增改停用 + 改密同步更新 `access_token`，`cs` 仅改密，不膨胀主导航）；历史空白占位 `D:\akkk\akkk\` 原样保留。
+  - **B 端商家工作台（`D:\akkk\admin\`，port `5174`）**：极简工业风，半屏适配（`600px–1280px` 零溢出）并融合「客服核销台（键盘流 + 模态优先防抢焦点灯箱 + `dup_claim_count` 防刷预警 + 7 天纠错）」「省钱看板（诚实净省公式 + 试跑里程碑 + 周报一键推群 + 功臣榜下钻）」「产品指南（四类资料上传、原件管理、指南编辑、未保存防丢含独立 `editableBatchMeta`、空数值归一化、`isDirty` 发布前自动存稿、多热点点选防重、微视频扩展名校验、AI 选择性覆盖与冲突 ID 重映射 + 同源多语/跨境预览）」「贴纸部署（302 短链 + 批量 SVG + 亚马逊合规全量扫描）」，侧栏底部账号区内置 `TeamSettingsModal`（`owner` 团队增改停用 + 改密同步更新 `access_token`，`cs` 仅改密，不膨胀主导航）；历史空白占位 `D:\akkk\akkk\` 原样保留。
 - **进度留档铁律（每次任务必执行）**：任何 AI / 协作者每次完成开发、配置或修复任务并实测通过后，**必须在结束前同步更新 [docs/progress-log.md](docs/progress-log.md)**（记录日期、完成内容、涉及文件、实测命令与结果、下一步待办），并在架构或阶段变化时同步更新本文件「当前开发状态」。严禁只改代码不留进度记录。
 
 ---

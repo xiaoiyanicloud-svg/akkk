@@ -4,6 +4,301 @@
 > 每次任何 AI / 协作者完成一次开发、修复或配置任务并实测通过后，**必须在结束前在本文件顶部新增一条记录**（最新日期在最前），包含：① 日期与任务摘要；② 实际改动的文件与实现内容；③ 实测命令与通过结果（禁止未跑通先写）；④ 下一步待办。如涉及表结构、接口或前后端阶段变化，须同步更新 [AGENTS.md](file:///D:/akkk/AGENTS.md)。
 
 ---
+## 2026-12-24 · P1 接续复核（进行中）
+
+- 本次保留工作区既有修改，未修改业务代码；复核对象为首家商户 P1（验收报告第 05–11 项）及相关测试。
+- 本次实测：admin 的 `npm run build -- --outDir ../output/p1-skydive-admin-20261224` 和 frontend 的 `npm run build -- --outDir ../output/p1-skydive-frontend-20261224` 均通过；前者含 vue-tsc，后者仅 Vite。两端均有大于 500 kB 的 chunk 警告，原 dist 未覆盖。
+- 接续交接：Codex 报告曾在浏览器验证商家换芯编辑、依据、核准、试走和发布，消费者异常分支转人工，以及样贴批量门禁和仅专业人员入口；本次未重复浏览器操作。外部模型的 P1 测试使用 MockTransport，不等于真实服务商验证。
+- 待办：在隔离测试环境由操作者配置真实服务商，用公开或合成的文本、可读 PDF 和图片分别验证外部调用、来源与候选依据，并核对调用失败的未验证状态；留存不含密钥的证据。完成前第 06 项的真实服务商验证仍未完成。
+- 本次后端回归：在隔离测试数据库执行 `.venv/Scripts/python.exe -m pytest -q --tb=short`，约 720.35 秒后以 Ctrl+C 中断；最终显示 78 passed、1 warning、KeyboardInterrupt。进程已退出，但这是中断前的部分结果，不代表全量通过；完整回归待重跑。
+## 2026-12-24 - P2 文档治理复核
+
+- 按既有 P2 范围核对：文档入口已说明新旧基线和冲突裁决；字段字典为 145 项（142 项当期落位、3 项保留）；历史组件已标为历史，不再作为现行链接。
+- 设计资产归档范围：AGENTS.md、docs 下 Markdown、四份设计 PDF、标准产品档案表及 .gitattributes。仅为文档和设计资产快照，不包含既有未提交业务代码，也不代表实现基线或已推送共享。
+
+## 2026-12-24 · 第三轮独立验收问题整改，74 项测试通过
+
+- 按[第三轮验收报告](../output/acceptance-r3-1798102861224/README.md)修复 R1–R6，回归已通过的 R7。保持 18 张业务表。
+- `official_state_svc.py`、`release_svc.py`、`backup_svc.py` 按发布范围及修订独立核对成员、依赖与媒体绑定。授权开始和到期都检查连续性。沿用成员保留冻结核准及许可，显式重新选中的任务会重新展开其传递依赖。
+- `h5_routes.py`、`PublishedTaskView.vue` 补齐回退、换版、迟到回执和结果记录。对客只展示有完整依赖的任务。范围不明时，缺必要步骤的任务不分发、不计入结果。真正共用的任务由服务端验证并记录适用依据。
+- `ReleaseCenterDrawer.vue` 按范围分别勾选对象。商家试走与消费者使用相同的多级辨识，试走动作和登记通过前重验授权。 `CandidateTrialRunner.vue`、`SharedTaskExperience.vue` 和商家 API 工具支持鉴权加载私有试走图片。
+- 隔离环境下 `python -m pytest -q --tb=short` 通过 74 项，含新增的媒体修订、任务完整性、授权历史和试走撤权回归。双端 `vue-tsc --noEmit` 和 `npm run build` 通过。实测 Chrome 600、900 px 商家端和 320、390、430 px 消费者端，含发布、暂停、规格辨识、媒体、撤权、重试记账和独立增发。[自测记录](../output/p0-remediation-r3-20261224/README.md)
+- 后续验证使用独立的新机型和真实设备，补 PostgreSQL、Nginx、真机扫码记录。
+
+## 2026-12-24 · V1.0 第二轮 P0 框架性整改（P0-R1 ~ P0-R7，72/72 通过）
+
+- **任务摘要**：针对第二轮独立验收报告（`output/audit-p0-1798036465663/README.md`）的 7 个遗留 P0 缺陷，完成前台不刷新重验阻断（`P0-R1`）、受控媒体范围与单切片回落防泄加固（`P0-R2`）、持久化单调授权失效防自动恢复（`P0-R3`）、5D 适用范围无猜测辨识与最小编辑（`P0-R4`）、双端共享任务组件与 T17 服务端试走会话状态机（`P0-R5`）、多渠道事件上下文透传与诚实回执状态（`P0-R6`）及发布依赖根来源隔离（`P0-R7`）。严格保持 **18 张业务表**、**未扩 scope 至 P1**、**未修改原两轮独立验收证据**。
+- **涉及文件与核心改动**：
+  - **共享任务运行器（新增）**：[taskRunnerModel.ts](file:///D:/akkk/shared/task-runner/taskRunnerModel.ts)、[SharedTaskExperience.vue](file:///D:/akkk/shared/task-runner/SharedTaskExperience.vue)；同步在 [frontend/vite.config.ts](file:///D:/akkk/frontend/vite.config.ts)、[admin/vite.config.ts](file:///D:/akkk/admin/vite.config.ts)、[frontend/tsconfig.json](file:///D:/akkk/frontend/tsconfig.json)、[admin/tsconfig.json](file:///D:/akkk/admin/tsconfig.json) 配置 `@shared` 别名并移除 `baseUrl` 以兼容 TS 6。
+  - **后端核心与接口**：[official_state_svc.py](file:///D:/akkk/backend/app/services/official_state_svc.py)（单调 T14 核准及 `carried_from_id` 失效、单调 T08/T07 历史及真实到期断档检测、5D 范围对比无猜测、非匹配范围禁回落单切片）、[release_svc.py](file:///D:/akkk/backend/app/services/release_svc.py)（根来源语义 BFS、仅内容有差异时生成未知范围试走用例、T17 `executor_kind="trial_session"` 会话状态机、`record_release_check` 强制校验会话、媒体完整管道范围校验）、[api_schemas.py](file:///D:/akkk/backend/app/schemas/api_schemas.py)、[h5_routes.py](file:///D:/akkk/backend/app/api/h5_routes.py)（新增 `POST /api/h5/models/{id}/verify-action`，全链路透传 `entry_code`/`lang`/`variant`/`pack`/`spec`）、[merchant_routes.py](file:///D:/akkk/backend/app/api/v1/merchant_routes.py)（新增 `trial-sessions` / `events` 与试走媒体 `audience_key` 参数）。
+  - **消费端与商家端前端**：[PublishedTaskView.vue](file:///D:/akkk/frontend/src/views/PublishedTaskView.vue)、[frontend/src/utils/api.ts](file:///D:/akkk/frontend/src/utils/api.ts)、[frontend/src/types/guide.ts](file:///D:/akkk/frontend/src/types/guide.ts)；[CandidateTrialRunner.vue](file:///D:/akkk/admin/src/components/guide/CandidateTrialRunner.vue)、[ReleaseCenterDrawer.vue](file:///D:/akkk/admin/src/components/guide/ReleaseCenterDrawer.vue)、[admin/src/types.ts](file:///D:/akkk/admin/src/types.ts)、[admin/src/utils/api.ts](file:///D:/akkk/admin/src/utils/api.ts)。
+  - **测试与证据留档**：新增 [trial_test_helper.py](file:///D:/akkk/backend/tests/trial_test_helper.py) 与 [test_p0_r2_remediation.py](file:///D:/akkk/backend/tests/test_p0_r2_remediation.py)（8 项覆盖 18 表与 P0-R1~R7 全正反向）；升级 `test_e3_release_and_publish.py`、`test_e6_service_claims_and_accounting.py`、`test_p0_remediation_r01_r12.py` 走真实服务端试走会话（`test_r05` 改测差异款以契合无猜测一致直出）；完整证据目录见 [output/p0-remediation-r2-20261224/README.md](file:///D:/akkk/output/p0-remediation-r2-20261224/README.md)。
+- **实测命令与结果**：
+  - 整改前复现：`output/p0-remediation-r2-20261224/before/pre_fix_r2_repro.json` 完整复现全部 7 项缺陷。
+  - 后端全量回归：`.\.venv\Scripts\python.exe -m pytest -q` → **`72 passed, 1 warning`**（日志 `output/p0-remediation-r2-20261224/after/pytest_full.txt`）。
+  - 双端构建：`frontend` / `admin` 均 `npx vue-tsc --noEmit && npm run build` 退出码 `0`。
+  - 双上下文 Playwright E2E（独立隔离库 `e2e_r2.db`）：**8/8** 检查 `passed: true`，**5/5** 视口（`320/390/430/600/900px`）零横向溢出，`exit code 0`；DB 核验确认 18 表、5 条发布/暂停流水、1 条亚马逊真实事件、0 条试走工单副作用。
+- **未验证项与剩余风险**：无运行中 PostgreSQL 16/Docker、无真机实扫、无真实 Nginx 代理、无多 Worker 共享限流、无外部付费真实大模型。
+- **下一步待办**：停止进入下一阶段，等待独立 AI 复验。
+
+---
+
+## 2026-12-23 · V1.0 第一轮 P0 框架性整改（P0-01 ~ P0-04，R01–R12 回归）完成，待独立复验
+
+- **任务摘要**：针对独立验收报告（`output/acceptance-v1-20261223/README.md`）的 4 个 P0 严重架构缺陷，按 [p0-release-remediation-v1.md](file:///D:/akkk/docs/p0-release-remediation-v1.md) 完成统一正式状态解析、渠道锁定与递归公开字段白名单、受控媒体端点、服务端必测试走清单与真实交互试走器、关键对象修订漂移闸门及实时核准/原件/授权校验（含 `carried_from_id` 递归撤回传播与并发 CAS）。严格保持 **18 张业务表**、**未扩 scope 至 P1（05–11）**、**未修改原独立验收报告与证据**。
+- **涉及文件与核心改动**：
+  - **统一权威核心与 Schema（保持 18 表）**：新增 [official_state_svc.py](file:///D:/akkk/backend/app/services/official_state_svc.py)；在 T03 `product_models` 新增 `read_mode` 列并同步 [db_models.py](file:///D:/akkk/backend/app/models/db_models.py)、[database.py](file:///D:/akkk/backend/app/core/database.py)（含迁移幂等回填）、[postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)。
+  - **后端入口统一收口与并发加固**：重构 [release_svc.py](file:///D:/akkk/backend/app/services/release_svc.py)（`required_trials`、`selected_dep_heads` vs `retained_heads`、真实交互轨迹校验、双条件 CAS `row_revision` 更新、公开读出严格过滤、`read_authorized_media_bytes`）；更新 [h5_routes.py](file:///D:/akkk/backend/app/api/h5_routes.py)（`/g/{code}`、`/models`、`/models/{id}`、`/published`、新增 `/media/{item_id}`、`/events` 按 `state_event_id` 与真实 `task.scene` 校验、`/ai-assist`、`/step-inspect`、`/claim-eligibility`、`/claims`）；更新 [claim_eligibility_svc.py](file:///D:/akkk/backend/app/services/claim_eligibility_svc.py)、[backup_svc.py](file:///D:/akkk/backend/app/services/backup_svc.py)、[source_inbox_svc.py](file:///D:/akkk/backend/app/services/source_inbox_svc.py)（开放 `valid_from`/`valid_until`、新增 `create_product_entry`、撤权递增 `row_revision`）、[knowledge_studio_svc.py](file:///D:/akkk/backend/app/services/knowledge_studio_svc.py)（撤回/否决/冲突递增 `row_revision`）、[merchant_svc.py](file:///D:/akkk/backend/app/services/merchant_svc.py)（工作台透出 `official_status`/`release_no` 并锁定已切 V1 机型的旧版修改/授权接口）、[merchant_routes.py](file:///D:/akkk/backend/app/api/v1/merchant_routes.py)（开放 `valid_from`/`valid_until`、新增 `POST /merchant/products/{id}/entries` 与私有试走受控媒体接口）。
+  - **消费端与商家端前端改造**：消费端更新 [guide.ts](file:///D:/akkk/frontend/src/types/guide.ts)、[api.ts](file:///D:/akkk/frontend/src/utils/api.ts)、[useGuideStore.ts](file:///D:/akkk/frontend/src/stores/useGuideStore.ts)、[App.vue](file:///D:/akkk/frontend/src/App.vue)、[LandingView.vue](file:///D:/akkk/frontend/src/views/LandingView.vue)、[PublishedTaskView.vue](file:///D:/akkk/frontend/src/views/PublishedTaskView.vue)（消除新旧双入口、移除跨渠道切换按钮与标题正则、仅同渠道多款式展示辨识页、`423`/`409` 清书签并拦截、切回前台重核）；商家端新增 [CandidateTrialRunner.vue](file:///D:/akkk/admin/src/components/guide/CandidateTrialRunner.vue)，重构 [ReleaseCenterDrawer.vue](file:///D:/akkk/admin/src/components/guide/ReleaseCenterDrawer.vue)，更新 [GuideMaterials.vue](file:///D:/akkk/admin/src/components/guide/GuideMaterials.vue)、[GuideBuilderForm.vue](file:///D:/akkk/admin/src/views/GuideBuilderForm.vue)、[types.ts](file:///D:/akkk/admin/src/types.ts)、[admin/src/utils/api.ts](file:///D:/akkk/admin/src/utils/api.ts)。
+  - **测试与证据留档**：新增 [test_p0_remediation_r01_r12.py](file:///D:/akkk/backend/tests/test_p0_remediation_r01_r12.py)（11 项覆盖 R01–R12）；更新 `test_e3_release_and_publish.py`、`test_e6_service_claims_and_accounting.py` 测试夹具以执行真实必测试走轨迹（未放宽任何服务端断言）；新建独立证据目录 [output/p0-remediation-20261223/](file:///D:/akkk/output/p0-remediation-20261223/README.md)（含整改前复现、全量 pytest 日志、真浏览器抓包 JSON、8 张截图与 DB 核验快照）。
+- **实测命令与结果**：
+  - 整改前复现：`output/p0-remediation-20261223/before/repro_before.py` → 完整复现 4 个 P0 缺陷。
+  - 后端全量回归：`pytest tests -v --tb=short` → **`64 passed, 1 warning`**（原 53 项 + 新增 R01–R12 11 项，含 18 表与 PostgreSQL DDL 零漂移校验、真实并发竞争 `[200, 409]` 校验）。
+  - 双端类型检查与构建：`frontend` `npx vue-tsc --noEmit && npm run build` → 退出码 `0`；`admin` `npx vue-tsc --noEmit && npm run build` → 退出码 `0`。
+  - 真浏览器端到端联调（独立隔离库 `e2e_verify.db` + Playwright Chrome）：管理端 `900px`/`600px` 零溢出、真实逐屏试走发布 `QA600-E2E` 且首页状态徽章同步；消费端 `390px` 验证 R01 直达任务页并显式写入唯一 `INSTALL_DONE` 事件、R04 原始 HTTP 抓包零 `internal_note`/零外链/零跨渠道/`Cache-Control: no-store`、R10 撤回核准即时隐藏受影响任务并保留独立任务、R03 暂停后立即拦截显示暂停态。`E2E_EXIT=0`（13/13 断言为 `true`）。
+- **未验证项与剩余风险**：本地无运行中 PostgreSQL 16/Docker 实跑、无真机（iOS/Android/微信内置浏览器）与真实 Nginx 代理测试、无多 worker 共享限流测试、无外部付费真实模型调用；P1（05–11）未触碰。
+- **下一步待办**：停止开发，提交完整证据报告，等待独立 AI 复验。
+
+---
+
+## 2026-12-23 · V1.0 E7 阶段（迁移、恢复、双库 DDL 对齐与本地 A01–A22 验收）完成
+
+- **任务摘要**：按 V1.0 授权与 [development-handoff-v1.md](file:///D:/akkk/docs/development-handoff-v1.md)、[mvp-engineering-v09.md](file:///D:/akkk/docs/mvp-engineering-v09.md)、[product-lifecycle-v04.md](file:///D:/akkk/docs/product-lifecycle-v04.md) 执行 **E7 阶段**（保持 **18 张业务表**）。加固 72h 媒体清理与离线备份隔离（修复清理任务忽略 T11/T15 引用的真实隐患），完成旧 5 表 SQLite 双次幂等升级演练、PostgreSQL DDL 全量列级一致性校验、SQLite 备份恢复演练、样贴检查（A20）、停用账号 `401` 与请求键冲突 `409`（A21）及单进程限流验证。
+- **涉及文件与核心改动**：
+  - **清理与备份加固**：[maintenance_svc.py](file:///D:/akkk/backend/app/services/maintenance_svc.py) —— `purge_expired_unbound_merchant_media` 同步扫描 T11 `ItemRevision.payload` 与 T15 `ReleaseSnapshot.public_bundle`/`media_manifest` 引用，杜绝误删新架构草稿或正式快照媒体；[backup_svc.py](file:///D:/akkk/backend/app/services/backup_svc.py) —— 仅在 `state_event_id` 指向正式 `publish` 事件时附带 `published_v1` 快照摘要，严禁泄露私有原件或未发布候选。
+  - **E7 验收矩阵测试**：[test_e7_acceptance_matrix.py](file:///D:/akkk/backend/tests/test_e7_acceptance_matrix.py)（新增 4 项）：
+    1. `test_e7_postgres_ddl_exact_parity_with_sqlalchemy_models`：解析 [postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql) 对齐 `Base.metadata` 全部 **18 表与全部字段**（零表漂移、零列漂移）；
+    2. `test_e7_legacy_5_table_sqlite_upgrade_idempotent_and_preserves_rows`：手工构建旧 5 表 SQLite 副本并写入历史机型/事件/工单，连续执行 `init_db_tables()` 与 `sync_all_legacy_product_entries()` 两次，验证升至 18 表、旧记录无损、T06 幂等不重复（A19）；
+    3. `test_e7_cleanup_preserves_v1_revisions_and_snapshots_and_backup_excludes_private`：验证 T11/T15 引用图在 >72h 后被保留、孤儿图被清理，且离线备份包不包含 `private-sources` 机密原件与未发布候选；
+    4. `test_e7_sqlite_backup_restore_deactivated_user_401_and_soft_limiter`：验证 SQLite 快照拷贝恢复、单进程 `20 次/小时/IP` 软限流封顶、T17 `sample_sticker` 检查（A20）、同 `request_key` 异载荷 `409` 及停用账号即时 `401`（A21）。
+- **实测命令与结果**：
+  - 后端全量测试（`d:\akkk\backend`）：`.\.venv\Scripts\python.exe -m pytest -q --tb=short` 首跑 **52/53 通过**（唯一 1 项为 DDL 解析器未跳过跨行 `REFERENCES`）；修正解析器后复跑 `test_e7_postgres_ddl_exact_parity_with_sqlalchemy_models` → **`1/1 PASSED`**（合并全量 **53/53 通过**，含 1 条 Starlette `TestClient` 弃用提示）。
+  - 双端构建与格式检查：`frontend` / `admin` 已于 E6 构建通过且本轮零前端代码变更；`git diff --check` 退出码 `0`（仅 CRLF 提醒）。
+  - 本地环境探测：`psql`/`postgres`/`pg_dump` 未安装，Docker 守护进程未启动（`docker-not-running`）。
+- **尚未执行 / 上线前独立门禁（严禁混同为已通过）**：
+  - **真实 PostgreSQL 16 实例执行**：尚未在运行中 PostgreSQL 上实测 `deploy/postgres_schema.sql`、`init_db_tables()` 与 `pg_dump` 恢复；
+  - **多 Worker 共享限流**：`soft_limiter.py` 为单进程内存计数，多 worker 生产部署前须改接共享存储或限定单一付费执行入口；
+  - **真实模型盲测与 OCR**：E5 仅验证 `offline_rule` 与模拟 `mock_llm`，未调用外部付费真实大模型或执行 `0.5` 盲测（≥30% 净工时降幅未验证）；
+  - **真机实扫与真实商户试点**：尚未在真实手机（iOS Safari / Android Chrome / 微信与企微内置浏览器）实扫样贴、弱网、锁屏与剪贴板，尚未开展真实商户连续脱敏会话验证与生产发布授权。
+- **下一步待办**：E0–E7 本地工程开发与隔离验收已完成；等待用户审阅并决定是否启动外部环境验证（启动 Docker/PostgreSQL 16 实跑、真机实扫、或接入首家脱敏真实资料试点）。未获独立授权前严禁切换生产或对外发布。
+
+---
+
+## 2026-12-23 · V1.0 E6 阶段（人工交接、合资格补件与统一诚实账本，保持 18 表）验收完成
+
+- **任务摘要**：按 V1.0 授权与 [development-handoff-v1.md](file:///D:/akkk/docs/development-handoff-v1.md)、[mvp-engineering-v09.md](file:///D:/akkk/docs/mvp-engineering-v09.md)、[product-lifecycle-v04.md](file:///D:/akkk/docs/product-lifecycle-v04.md) 实施 **E6 阶段**（零新增业务表，严格保持 **18 张业务表**）。补齐 T04/T05 追溯与防重列，新增统一补件资格与多方核准闸门服务（A08/A10/A15），统一看板、周报与 CSV 导出为按 `verified_at`/`outcome_at` 归期且保留负值的诚实净额口径（A13），并在移动端 `PublishedTaskView` 接通显式结果确认防重埋点。
+- **涉及文件与核心改动**：
+  - **T04/T05 列扩展（保持 18 表）**：[db_models.py](file:///D:/akkk/backend/app/models/db_models.py)、[database.py](file:///D:/akkk/backend/app/core/database.py)、[postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)、[api_schemas.py](file:///D:/akkk/backend/app/schemas/api_schemas.py)
+    - T04 `telemetry_events` 新增 `publication_id`、`audience_key`、`task_ref`、`result_basis`、`client_event_id` 及联合唯一索引 `uq_telemetry_client_event`；
+    - T05 `claim_tickets` 新增 `outcome_at`、`publication_id`、`audience_key`、`part_ref`、`bundle_ref`、`policy_ref`、`handoff_summary`、`consent_at`、`financial_basis` 及索引 `idx_claims_merchant_verified_outcome`。
+  - **统一补件资格与多方核准闸门**：[claim_eligibility_svc.py](file:///D:/akkk/backend/app/services/claim_eligibility_svc.py)（新增）、[h5_routes.py](file:///D:/akkk/backend/app/api/h5_routes.py)
+    - 新增公开只读 `GET /api/h5/models/{model_id}/claim-eligibility`；`POST /api/h5/claims` 全量走统一评估器并固化受理当时的 `publication_id`/`policy_ref`/`bundle_ref`/`handoff_summary`/`consent_at`/`financial_basis`；
+    - **A08**：同 SKU 对应多个不同实物返回 `409` 阻断申领；**A10**：未知 SKU 返回 `400`，未启用政策/耗材不可申请，无有效政策不推断免费，`AMAZON_PURE_SUPPORT` 响应零外链；**A15**：V1.0 模式下 F057 `claim_rule` 强制 `warehouse` + `after_sales` 双职责有效 `approve`，任一依赖兼容性/配件核准被撤回即时阻断新申领（`409`），**已受理工单仍可被客服正常查阅核销**；
+    - `POST /api/h5/events` 按 `(merchant_id, model_id, client_event_id)` 幂等防重，并对传入的 `publication_id` 校验必须为正式 `publish` 事件（`409`）。
+  - **统一诚实账本口径（A13）**：[merchant_svc.py](file:///D:/akkk/backend/app/services/merchant_svc.py)、[merchant_routes.py](file:///D:/akkk/backend/app/api/merchant_routes.py)
+    - 新增唯一共享计算函数 `compute_honest_period_metrics`，看板与周报共用：核销数按 `verified_at`，结果与净额按 `outcome_at`（历史已核销缺 `outcome_at` 才回退 `verified_at`，左闭右开 `[start, end)`）；`STILL_RETURNED` 已发件成本计入总成本且 `_ticket_net_saved`/CSV/看板/周报均**保留负值不截零**；
+    - `merchant_verify_claim` 与 `merchant_update_claim_outcome` 同步维护 `outcome_at`（回退 `UNVERIFIED` 时置空）；`_build_reply_scripts` 仅在 `cost_promise === "free"` 时使用「免费」话术，其余一律中性表达。
+  - **C 端交接与显式结果埋点**：[PublishedTaskView.vue](file:///D:/akkk/frontend/src/views/PublishedTaskView.vue)、[frontend/src/utils/api.ts](file:///D:/akkk/frontend/src/utils/api.ts) —— 仅在用户显式点击「已恢复 / 已确认完成」时按 `client_event_id` 幂等上报 `INSTALL_DONE`/`FAULT_SOLVED`；人工交接页明确提示普通求助不会自动创建补件单。
+  - **测试覆盖**：[test_e6_service_claims_and_accounting.py](file:///D:/akkk/backend/tests/test_e6_service_claims_and_accounting.py)（新增 4 项：精确 18 表、A08 同码异物与 A10 未知 SKU/亚马逊零外链、A13 跨周归期与负值诚实账本、A15 双职责核准撤回与 T04 防重）；同步更新 [test_v1_closed_loop.py](file:///D:/akkk/backend/tests/test_v1_closed_loop.py) 中 2 处旧口径断言（已发件仍退货净额 `-20.00` 及跨周测试回溯 `verified_at`/`outcome_at`）。
+- **实测命令与结果**：
+  - 后端全量 `pytest -q --tb=short` 首跑 **46/49 通过**（唯一 3 项为新测试字段名 `snapshot` 与 2 处旧 `0.00`/`created_at` 断言）；修正后复跑 `-k "test_e6_a15... or test_honest_ledger... or test_dup_claim..."` → **`3/3 passed`**（合并全量 **49/49 通过**，含 1 条 Starlette `TestClient` 弃用提示）。
+  - 双端构建与类型检查：`cd d:\akkk\frontend; npx tsc --noEmit; npm run build` 退出码 `0`（`dist/assets/index-3nvJTyrH.js` 673.09 kB）；`cd d:\akkk\admin; npm run build` 退出码 `0`（`dist/assets/index-DtPQpyT5.js` 800.25 kB）；`git diff --check` 退出码 `0`（仅 CRLF 提醒）。
+- **尚未完成与风险提示**：
+  - 当前已完成 **E0–E6（18 张业务表）**，尚未执行 **E7（新旧库迁移演练、备份恢复、真实 PostgreSQL 执行 [postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)、`soft_limiter.py` 多 worker 共享限流与 A01–A22 全集回归）**；
+  - 本轮未执行真实手机真机与真实商户工单验证；普通求助目前不强建工单，线上工单核销页（`VoucherVerifyView`）保持既有工作流兼容，若需展示 `policy_ref`/`handoff_summary` 扩展卡片可按试点反馈增量加入。
+- **下一步待办**：等待用户审阅本轮 E6 验收报告后，进入 **E7（迁移、恢复、双库兼容性与 A01–A22 全集验收）**。
+
+---
+
+## 2026-12-23 · V1.0 E5 阶段（T09 提取区间、覆盖追踪、冲突识别与一次一问建档辅导，17 → 18 表）验收完成
+
+- **任务摘要**：按 V1.0 授权与 [development-handoff-v1.md](file:///D:/akkk/docs/development-handoff-v1.md)、[product-ai-architecture-v05.md](file:///D:/akkk/docs/product-ai-architecture-v05.md)、[merchant-agent-v07.md](file:///D:/akkk/docs/merchant-agent-v07.md)、[task-orchestration-v08.md](file:///D:/akkk/docs/task-orchestration-v08.md) 实施 **E5 阶段**，业务表严格按 `17 → 18` 演进，新增 **T09 `extraction_chunks`**（达成全部 18 张业务表）。实现分段提取（200 字符重叠、真并集覆盖计算）、`offline_rule` / `mock_llm` / `live_llm` 显式区分、原件撤权即时拦截与敏感信息脱敏闸门、预算上限暂停与续跑、过期租约与晚到 `attempt` 丢弃、提示注入拦截、冲突对照、单题建档辅导及经由 `knowledge_studio_svc.apply_product_changes` 的安全采用闭环（零自动核准、零触碰线上 `config_json`）。
+- **涉及文件与核心改动**：
+  - **表结构与迁移（`17 → 18` 表）**：[db_models.py](file:///D:/akkk/backend/app/models/db_models.py)、[database.py](file:///D:/akkk/backend/app/core/database.py)、[postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql) —— 新增 `extraction_chunks`（T09，含 `(merchant_id, run_id, chunk_key)` 唯一约束及 `(merchant_id, binding_id, grant_rev)` 复合外键 `ON DELETE RESTRICT`、租约索引与绑定索引；补齐 v05 补充列 `stage`/`provider`/`requested_model`/`resolved_model`/`schema_version`/`policy_version`/`usage`/`attempt_log`/`trace_id`）。
+  - **后端服务与接口**：[extraction_svc.py](file:///D:/akkk/backend/app/services/extraction_svc.py)（新增）、[knowledge_studio_svc.py](file:///D:/akkk/backend/app/services/knowledge_studio_svc.py)、[v1/merchant_routes.py](file:///D:/akkk/backend/app/api/v1/merchant_routes.py)
+    - 新增负责人专属接口：`GET/POST /api/v1/merchant/extractions`、`GET /api/v1/merchant/extractions/{run_id}`（`Cache-Control: private, no-store`，严格只读且撤权时隐去候选正文并诚实披露 `already_sent_ranges`）、`POST .../extractions/{run_id}/continue`、`POST .../extractions/{run_id}/adopt`。
+    - **核心不变量**：① 开始前与写回前双重校验 T08 最新 `grant_rev` 未撤权、未待脱敏（`422`）及 T07 `ready`；② 租约 + `expected_attempt` 防止晚到结果覆盖（`stale_attempt_discarded`）；③ 20,000 字按 `[0, 12000)` + `[11800, 20000)` 分段，并集覆盖不重复计数重叠区，末段异常完整提取；④ 区分 `pack_qty`（随箱）/ `step_usage`（本步用量）/ `length`（长度，零虚假冲突）；保留型号后缀（如 `WD-G3P800-W`）；`cs_note`/`customer_quote` 仅输出 `F095` 问法别名；保修/免费字样拦截至 `free_promise_requires_human_policy`；⑤ 提示注入语句拦截至 `prompt_injection_ignored`；⑥ 未配置 `DASHSCOPE_API_KEY` 时 `live_llm` 返回 `503`，不伪造结果；⑦ 二进制 PDF/图片/视频无自动 OCR 时诚实停留在 `partial`（`manual_page_required`，不伪报 100%）；⑧ `knowledge_studio_svc.apply_product_changes` 校验并落库 T13 `EvidenceLink.run_id` / `chunk_key`。
+  - **商家后台工作台**：[ExtractionCoachDrawer.vue](file:///D:/akkk/admin/src/components/guide/ExtractionCoachDrawer.vue)（新增）、[GuideMaterials.vue](file:///D:/akkk/admin/src/components/guide/GuideMaterials.vue)、[admin/src/types.ts](file:///D:/akkk/admin/src/types.ts)、[admin/src/utils/api.ts](file:///D:/akkk/admin/src/utils/api.ts)
+    - 在「产品指南」状态栏新增 `AI 建档辅导` 入口；包含原件授权选择、真实覆盖进度条、单题「当前只需处理 1 件事」辅导卡、候选事实勾选采用、冲突对照、已拦截项与区间续跑，兼容 `600px` 半屏单列。
+  - **测试覆盖**：[test_e5_extraction_and_coach.py](file:///D:/akkk/backend/tests/test_e5_extraction_and_coach.py)（新增）及更新 `test_e1`/`test_e2`/`test_e3`/`test_v1_closed_loop`/`test_merchant_ai_studio` 的 `_reset_db()` 清理顺序与精确 **18 表**断言。
+- **实测命令与结果**：
+  - 后端测试（`d:\akkk\backend`）：
+    - 全量 `pytest -q --tb=short` 首跑 **43/45 通过**（唯一 2 项失败为新测试硬编码 `"m_purespring"` 而非读取登录响应的真实 `merchant_id`）；修正后复跑 `tests/test_e5_extraction_and_coach.py -v --tb=short` → **`4 passed, 1 warning in 7.43s`**（合并全量 **45/45 通过**，含 1 条 Starlette `TestClient` 弃用提示）。
+  - 商家后台构建与类型检查：`cd d:\akkk\admin; npm run build`（`vue-tsc --noEmit && vite build`）退出码 `0`（`dist/assets/index-DtPQpyT5.js` 800.25 kB）。
+  - `git diff --check` 退出码 `0`（仅 CRLF 提醒）。
+  - 隔离 Playwright 浏览器实测（临时 SQLite + `8021`/`5183`，自动清理进程与临时库）：`e5-smoke.cjs` **`E5 browser smoke PASSED! (0 console/page errors; 600/900/1440px zero overflow; 20k union & adopt verified)`**；实测首段 `12000 / 20000 char`、`尚有 8000 char 未读` → 越权拦截卡 → 续跑 `20000 / 20000 char` → `冲突对照` 命中 `蓝色卡扣` → `已拦截` 命中 `prompt_injection_ignored` → 勾选采用 1 条写入私有草稿。
+- **尚未完成与风险提示**：
+  - 本轮为 **local offline_rule 与模拟 `mock_llm` 验证**，**未调用外部付费真实大模型 API**，未执行真实 PDF/扫描件 OCR 或多品牌真实样本盲测（`M01–M12` 中涉及真实模型准确率与 `30%` 净工时降幅尚未实测）；
+  - 尚未进入 **E6（客服接手、合资格补件、核销与经营结果口径对齐）** 与 **E7（新旧库迁移、恢复演练、双库验证与 A01–A22 全集回归）**；
+  - `soft_limiter.py` 跨多 worker 共享限流与真实 PostgreSQL 执行 `deploy/postgres_schema.sql` 仍待 E7 验证；
+  - `ExtractionCoachDrawer.vue` 的「已拦截/冲突/型号」问答选项当前支持本会话暂缓与跳转续跑/采用，持久化跨刷新跳过键与「一键拆包装/建款」快捷向导可按真实商家试用反馈补充。
+- **下一步待办**：等待用户审阅本轮 E5 验收报告后，按顺序进入 **E6（客服接手、补件资格与经营结果）** 开发。
+
+---
+
+## 2026-12-23 · V1.0 E4 阶段（消费者任务体验、显式结果核对与失败交接，保持 17 表）验收完成
+
+- **任务摘要**：按 V1.0 授权与 [consumer-scan-v08.md](file:///D:/akkk/docs/consumer-scan-v08.md)、[task-orchestration-v08.md](file:///D:/akkk/docs/task-orchestration-v08.md) 实施 **E4 阶段**（零新增表，保持 **17 张业务表**）。新增独立极简移动端已发布任务执行器 `/s/:shortCode/tasks`，直连 E3 `GET /api/h5/models/{model_id}/published`，实现认款切片选择、安全提示置前、随箱核对清单、单步 `≥56px` 底部大按钮、四选一显式结果核对、防循环失败交接摘要（可编辑/复制/无强制拍照或单号）、7 天本机轻量续看书签与换版提醒、以及暂停 `423` / 撤权 `409` 即时阻断。
+- **涉及文件与核心改动**：
+  - **后端轻量探测标记**：[h5_routes.py](file:///D:/akkk/backend/app/api/h5_routes.py) —— 在 `GET /api/h5/models/{model_id}` 响应补充 `has_published_snapshot: bool(model.state_event_id)`，避免未切换的旧机型在首页静默探测时产生多余 `404` 请求。
+  - **C 端移动端**：[PublishedTaskView.vue](file:///D:/akkk/frontend/src/views/PublishedTaskView.vue)（新增）、[LandingView.vue](file:///D:/akkk/frontend/src/views/LandingView.vue)、[frontend/src/router.ts](file:///D:/akkk/frontend/src/router.ts)、[frontend/src/utils/api.ts](file:///D:/akkk/frontend/src/utils/api.ts)、[frontend/src/types/guide.ts](file:///D:/akkk/frontend/src/types/guide.ts)
+    - 保持现有 4-Tab 与全部旧路径零破坏；仅当 `has_published_snapshot === true` 且存在已发布任务时，在首页轻量呈现「按需求选择标准任务（正式版 #N）」入口。
+    - `PublishedTaskView` 支持：① 多切片版本选择与「都不像 / 不确定」回退；② 置前且不可折叠的安全提示 + 首步随箱物品清单（未知数量不填 `0`）；③ 单屏一个动作 + `56px` 湿手大底栏；④ 末步显式四选一结果核对（`已恢复/已完成`、`仍异常/未解决`、`看不清/不确定`、`还没做，先离开`），选「仍异常」直接进入失败交接不循环重复步骤；⑤ 可编辑、可复制交接摘要（自动带入型号、正式版号、任务、已试步骤与结果；剪贴板不可用时保留手动复制提示；`AMAZON_PURE_SUPPORT` 标识纯支持零外链）；⑥ 7 天本机轻量续看书签，换版后提示「指导已更新」禁止直跳旧步；⑦ `423` 暂停与 `409` 撤权/策略变更分别明确呈现。
+    - 视觉检查后同步优化底部 `56px` 大按钮横向留白、居中定位与次级顶栏高度。
+- **实测命令与结果**：
+  - 后端全量回归（`d:\akkk\backend`）：`.\.venv\Scripts\python.exe -m pytest -q --tb=short` → **`41 passed, 1 warning in 65.36s`**（1 条 Starlette `TestClient` 弃用提示）。
+  - 前端构建与类型检查：`cd d:\akkk\frontend; npx tsc --noEmit; npm run build`（底部按钮优化后复跑）退出码 `0`（`dist/assets/index-C0QiKqIp.js` 672.37 kB）；`git diff --check` 退出码 `0`（仅 CRLF 提醒）。
+  - 隔离 Playwright 移动端实测（独立 SQLite + `8019`/`5181`，已清理临时库）：`e4-smoke.cjs` **`E4 browser smoke PASSED! (0 unexpected errors; suspend 423 verified)`**；验证首页出现「按需求选择标准任务」→ `320/390/430px` 零横向溢出 → 查看安全提示与 `K2 附件袋蓝色卡扣 3 个 · 散装` → 显式结果核对 → 选「仍异常 / 未解决」直达人工交接（摘要含型号、`逆时针旋出旧滤芯` 与 `仍异常`，无强制照片/单号）→ 选「还没做，先离开」重入出现续看书签 → 紧急暂停后即时显示 `该产品指南已暂停分发`。
+- **尚未完成与风险提示**：
+  - 当前完成至 **E4（17 张业务表）**，尚未进入 **E5（`17 → 18` 表：T09 `extraction_chunks`、AI 资料提取、覆盖追踪与建档辅导）**；
+  - 尚未在真实手机（iOS Safari / Android Chrome / 微信与企微内置浏览器）实测剪贴板与安全区底栏；`PublishedTaskView` 目前为纯文本/结构化步骤执行器，媒体展示副本（`media_manifest` 受控鉴权读取）与 `T04` 正式事件回传将在 E5/E6 协同补齐。
+- **下一步待办**：等待用户审阅本轮 E4 验收报告后，正式进入 **E5（T09，17 → 18 表：AI 资料提取与建档辅导）** 开发。
+
+---
+
+## 2026-12-23 · V1.0 E3 阶段（版本冻结 T15/T16、检查与试用 T17、正式发布与暂停 T18，13 → 17 表）验收完成
+
+- **任务摘要**：按 V1.0 授权与 [development-handoff-v1.md](file:///D:/akkk/docs/development-handoff-v1.md) 实施 **E3 阶段**，业务表严格按 `13 → 17` 演进，新增 `release_snapshots`（T15）、`release_members`（T16）、`release_checks`（T17）、`publications`（T18），并为 T01 `merchants` 增加 `policy_epoch` 列；打通「冻结候选 → 私有试用 → 人工试走 → 明确授权 → 原子切换 → 紧急暂停 → 回滚为私稿 → 正式回读」全链路。
+- **涉及文件与核心改动**：
+  - **表结构与迁移**：[db_models.py](file:///D:/akkk/backend/app/models/db_models.py)、[database.py](file:///D:/akkk/backend/app/core/database.py)、[postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)
+    - 新增 T15–T18（`release_members` 强制 `uq_release_members_slice_item`，`publications` 强制 `(merchant_id, product_id, release_no)` 与 `request_key` 唯一，支持多条 `release_no=NULL` 的 `suspend` 事件）；T01 增加 `policy_epoch`。
+  - **后端发布与正式回读服务**：[release_svc.py](file:///D:/akkk/backend/app/services/release_svc.py)（新增）、[v1/merchant_routes.py](file:///D:/akkk/backend/app/api/v1/merchant_routes.py)、[h5_routes.py](file:///D:/akkk/backend/app/api/h5_routes.py)、[merchant_svc.py](file:///D:/akkk/backend/app/services/merchant_svc.py)
+    - 新增负责人专属接口：`GET/POST /api/v1/merchant/products/{product_id}/candidates`、`GET .../candidates/{snapshot_id}/preview`（`Cache-Control: private, no-store`）、`POST .../candidates/{snapshot_id}/checks`、`GET/POST .../publications`、`GET .../publications/receipts/{request_key}`、`POST .../suspensions`、`POST .../restorations`。
+    - 新增公开只读正式回读接口 `GET /api/h5/models/{model_id}/published`（严格经 `T06 → T03.state_event_id → T18 → T15` 读取，忽略任何 `snapshot_id`/`preview` 参数；暂停态返 `423`，策略收紧/撤权/隔离返 `409`）。
+    - **实测中修正关键不变量**：导航边 `role="navigation"` 且未指定 `target_rev` 时，组装 T16 必须解析为当前修订并冻结入快照，避免漏冻或漏检冲突修订。
+    - `delete_product_safely` 增加 `ReleaseSnapshot`/`Publication` 存在性校验（返 `409`）。
+  - **商家后台「发布中心」**：[ReleaseCenterDrawer.vue](file:///D:/akkk/admin/src/components/guide/ReleaseCenterDrawer.vue)（新增）、[GuideMaterials.vue](file:///D:/akkk/admin/src/components/guide/GuideMaterials.vue)、[admin/src/types.ts](file:///D:/akkk/admin/src/types.ts)、[admin/src/utils/api.ts](file:///D:/akkk/admin/src/utils/api.ts)
+    - 在「产品指南」状态栏挂载「发布中心」入口；清晰分为「当前线上状态 / 紧急暂停」「生成冻结候选」「候选试走与正式授权（默认未勾选声明）」「发布与暂停流水（含复制为新私稿）」，兼容 `600px` 半屏单列。
+  - **测试覆盖**：[test_e3_release_and_publish.py](file:///D:/akkk/backend/tests/test_e3_release_and_publish.py)（新增）、[test_e2_knowledge_studio.py](file:///D:/akkk/backend/tests/test_e2_knowledge_studio.py)、[test_e1_source_inbox_and_entries.py](file:///D:/akkk/backend/tests/test_e1_source_inbox_and_entries.py)、[test_v1_closed_loop.py](file:///D:/akkk/backend/tests/test_v1_closed_loop.py)、[test_merchant_ai_studio.py](file:///D:/akkk/backend/tests/test_merchant_ai_studio.py) —— `_reset_db()` 同步按外键顺序清理 T18–T15；表数断言更新为精确 **17 表**；新增 3 项 E3 专项测试覆盖同切片共享对象冲突修订阻断 `422`、禁止伪造 `system_auto` 检查、无人工试走/未勾声明阻断发布、双候选并发抢发（A06）、候选过期后历史 `request_key` 仍幂等返原回执、撤权即时阻断正式回读（A17）、紧急暂停 `423`（A19）、回滚仅建私稿与删机型 `409`。
+- **实测命令与结果**：
+  - 后端全量测试（`d:\akkk\backend`）：`.\.venv\Scripts\python.exe -m pytest -q --tb=short` → **`41 passed, 1 warning in 61.81s`**（1 条 Starlette `TestClient` 弃用提示）。
+  - 前端构建与类型检查：`cd d:\akkk\admin; npm run build`（`vue-tsc --noEmit && vite build`）退出码 `0`（`dist/assets/index-CGYUFnIN.js` 784.25 kB）；`cd d:\akkk\frontend; npx tsc --noEmit; npm run build` 退出码 `0`（`dist/assets/index-NyqO3RxH.js` 654.49 kB）；`git diff --check` 退出码 `0`（仅 CRLF 提醒）。
+  - 隔离 Playwright 浏览器实测（独立 SQLite + `8019`/`5182`，已清理临时库）：`e3-smoke.cjs` **`E3 browser smoke PASSED! (0 console/page errors)`**；验证勾选已核准任务 → 生成冻结候选（成员 3、系统校验通过）→ 人工试走通过 → `600/900/1440px` 零横向溢出 → 填写授权人并勾选声明发布 `已发布 · 第 1 版` → 紧急暂停 `已紧急暂停分发`。
+- **尚未完成与风险提示**：
+  - 当前完成至 **E3（17 张业务表：T01–T08、T10–T18）**，尚未进入 **E4（消费者任务体验与失败交接）** 或 **E5（`17 → 18` 表：T09 AI 提取与建档辅导）**；
+  - 尚未在真实 PostgreSQL 实例执行 [postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)；`GET /api/h5/models/{id}/published` 已就绪，C 端 H5 页面仍沿用 `/api/h5/models/{id}` 读取已发布旧配置（待 E4/E7 逐款切换）。
+- **下一步待办**：等待用户审阅本轮 E3 验收报告后，按顺序推进 **E4（消费者任务体验与失败交接）** 及 **E5（T09，17 → 18 表）**。
+
+---
+
+## 2026-12-23 · V1.0 E2 阶段（产品知识档案、私有工作稿与厂家核准 T10–T14，8 → 13 表）验收完成
+
+- **任务摘要**：按 V1.0 授权与 [development-handoff-v1.md](file:///D:/akkk/docs/development-handoff-v1.md) 实施 **E2 阶段**，业务表严格按 `8 → 13` 演进，新增 `profile_items`（T10）、`item_revisions`（T11）、`revision_refs`（T12）、`evidence_links`（T13）、`review_decisions`（T14）；实现单事务原子保存、乐观并发与请求键幂等、引用固定版本与强依赖无环校验、影响反查、证据位置与来源角色闸门、逐职责核准与撤回、负责人私有任务预览及商家后台极简「知识档案」工作台。
+- **涉及文件与核心改动**：
+  - **表结构与迁移**：[db_models.py](file:///D:/akkk/backend/app/models/db_models.py)、[database.py](file:///D:/akkk/backend/app/core/database.py)、[postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)
+    - 新增 T10–T14（内部严格使用 `(merchant_id, product_id, ...)` 复合唯一键与复合外键）；T08 增加 `uq_source_bindings_product_rev`；T03 `product_models` 增加兼容列 `draft_revision`、`row_revision`、`state_event_id`。
+  - **后端服务与接口**：[knowledge_studio_svc.py](file:///D:/akkk/backend/app/services/knowledge_studio_svc.py)（新增）、[v1/merchant_routes.py](file:///D:/akkk/backend/app/api/v1/merchant_routes.py)、[merchant_svc.py](file:///D:/akkk/backend/app/services/merchant_svc.py)
+    - 新增负责人专属接口：`GET /api/v1/merchant/products/{product_id}/work`、`POST /api/v1/merchant/products/{product_id}/changes`、`GET /api/v1/merchant/products/{product_id}/impact`、`POST /api/v1/merchant/products/{product_id}/decisions`、`GET /api/v1/merchant/products/{product_id}/tasks/{task_id}/preview`（`Cache-Control: private, no-store`）。
+    - **核心不变量**：① 每次变更只写 T10–T14 与递增 `draft_revision`/`row_revision`，**零触碰线上 `config_json`**；② `request_key` 幂等与冲突 `409`，`expected_rev` 乐观并发 `409`，无改动不生新修订；③ 强依赖必须指定精确 `target_rev`（同批新对象自动固定）且不自动漂移，成环整批回滚 `422`；④ 证据校验 `pdf`/`text`/`table`/`image`/`video` 合法位置，绑定 E1 原件校验同机型有效许可且未隔离；⑤ `cs_note`/`customer_quote` 严禁单独支撑 `tech`/`warehouse` 核准（`422`）；⑥ `withdraw` 追加新轮次且不复活旧核准；⑦ `delete_product_safely` 拦截仍存在 `ProfileItem` 的机型删除（`409`）。
+  - **商家后台工作台**：[KnowledgeArchiveDrawer.vue](file:///D:/akkk/admin/src/components/guide/KnowledgeArchiveDrawer.vue)（新增）、[GuideMaterials.vue](file:///D:/akkk/admin/src/components/guide/GuideMaterials.vue)、[admin/src/types.ts](file:///D:/akkk/admin/src/types.ts)、[admin/src/utils/api.ts](file:///D:/akkk/admin/src/utils/api.ts)
+    - 在「产品指南」状态栏新增「知识档案」入口，保持成熟首页与四栏，不铺设 145 字段表单；二级按消费者视角筛选，三级一次只编辑一个对象，按需切换「编辑 / 买家预览 / 资料依据 / 职责核准 / 影响反查」，空态不填入虚构示例，错误态与空态分离，兼容 `600px` 半屏单列。
+  - **测试覆盖**：[test_e2_knowledge_studio.py](file:///D:/akkk/backend/tests/test_e2_knowledge_studio.py)（新增）、[test_e1_source_inbox_and_entries.py](file:///D:/akkk/backend/tests/test_e1_source_inbox_and_entries.py)、[test_v1_closed_loop.py](file:///D:/akkk/backend/tests/test_v1_closed_loop.py)、[test_merchant_ai_studio.py](file:///D:/akkk/backend/tests/test_merchant_ai_studio.py) —— `_reset_db()` 同步按外键安全顺序清理 T14–T10；表数断言更新为精确 **13 表**；新增 4 项 E2 专项测试覆盖手工建档全链路、线上零污染、幂等与并发冲突、无改动跳过、循环依赖拦截 `422`、引用固定版本不漂移、影响反查、非法定位 `422`、买家原话阻断仓储核准 `422`、`withdraw` 不复活与删机型 `409`。
+- **实测命令与结果**：
+  - 后端全量测试（`d:\akkk\backend`）：`.\.venv\Scripts\python.exe -m pytest -q --tb=short` → **`38 passed, 1 warning in 61.86s`**（1 条 Starlette `TestClient` 弃用提示）。
+  - 前端构建与类型检查：`cd d:\akkk\admin; npm run build`（`vue-tsc --noEmit && vite build`）退出码 `0`（`dist/assets/index-CsqC2AwB.js` 770.93 kB）；`cd d:\akkk\frontend; npx tsc --noEmit; npm run build` 退出码 `0`（`dist/assets/index-NyqO3RxH.js` 654.49 kB）；`git diff --check` 退出码 `0`（仅 CRLF 提醒）。
+  - 隔离 Playwright 浏览器实测（独立 SQLite + `8019`/`5182`，已清理临时库）：`e2-smoke.cjs` **`E2 browser smoke PASSED! (0 console/page errors)`**；验证空态真实提示、新建步骤 → 添加厂家答复依据（`r2`）→ 技术负责人核准 → 新建客服交接出口 → 新建任务关联步骤与出口 → 买家私有预览（显示未发布横幅与缺口）→ `600/900/1440px` 零横向溢出 → 影响反查准确命中任务 `我要换滤芯 (r1)` 与待重核决定。
+  - 注：视觉检查后顺手将 `.pv-step .status-pill` 设为 `justify-self: start`，并复跑 `admin` 构建确认通过。
+- **尚未完成与风险提示**：
+  - 当前完成至 **E2（13 张业务表：T01–T08、T10–T14）**，尚未进入 **E3（`13 → 17` 表：冻结候选 T15、发布成员 T16、检查与试用 T17、正式发布/暂停 T18）**；
+  - 尚未在真实 PostgreSQL 实例执行 [postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)；E2 私有知识档案目前尚无一键发布通道（按计划由 E3 完成冻结与原子切换）；
+  - `KnowledgeArchiveDrawer` 暂覆盖核心高频对象表单（任务/步骤/实物/装箱行/故障/安全/服务），`variant`/`scope`/`translation`/`media` 专属精细编辑视图将在后续任务推进中按需补全。
+- **下一步待办**：等待用户审阅本轮 E2 验收报告后，正式进入 **E3（T15–T18，13 → 17 表）** 开发。
+
+---
+
+## 2026-12-23 · V1.0 E1 阶段（永久产品入口 T06 与标准私有资料收件箱 T07/T08，5 → 8 表）验收完成
+
+- **任务摘要**：按 V1.0 授权实施 **E1 阶段**，业务表严格按 `5 → 8` 演进，新增 `product_entries`（T06）、`source_versions`（T07）、`source_bindings`（T08）；完成商家标准私有资料收件箱（支持混传与粘贴、30 MB 文档上限、回执幂等、版本乐观并发、脱敏闸门、撤销授权递增 `access_epoch`、字节损坏/缺失自动隔离 A18），并收口 E0 遗留的 `StepPlayerView` 末步背景提示与双端 favicon 404。
+- **涉及文件与核心改动**：
+  - **数据表与基础设施**：[db_models.py](file:///D:/akkk/backend/app/models/db_models.py)、[database.py](file:///D:/akkk/backend/app/core/database.py)、[config.py](file:///D:/akkk/backend/app/core/config.py)、[postgres_schema.sql](file:///D:/akkk/deploy/postgres_schema.sql)、[nginx.conf](file:///D:/akkk/deploy/nginx.conf)、[.gitignore](file:///D:/akkk/.gitignore)、[backend/.dockerignore](file:///D:/akkk/backend/.dockerignore)
+    - 新增 T06 `product_entries`、T07 `source_versions`、T08 `source_bindings`（`source_bindings → source_versions` 使用 `(merchant_id, source_id, version_no)` 复合外键，`product_models` 外键保持兼容平滑升级），对齐 PostgreSQL DDL 与索引；
+    - 新增 `PRIVATE_SOURCES_DIR = backend/data/private-sources` 并加入忽略规则；文档上限升至 `30 MiB`（图片保持 `10 MiB`，视频保持 `15 MiB`）；
+    - `deploy/nginx.conf` 仅在 `admin.example.com` 放宽 `/api/v1/merchant/sources` 与 `/materials` 至 `35M`，已移除误加到买家域名 `app.example.com` 的两条上传路由。
+  - **后端服务与接口**：[source_inbox_svc.py](file:///D:/akkk/backend/app/services/source_inbox_svc.py)（新增）、[v1/merchant_routes.py](file:///D:/akkk/backend/app/api/v1/merchant_routes.py)、[h5_routes.py](file:///D:/akkk/backend/app/api/h5_routes.py)、[merchant_svc.py](file:///D:/akkk/backend/app/services/merchant_svc.py)、[main.py](file:///D:/akkk/backend/app/main.py)
+    - 启动幂等同步历史机型到 T06；新建机型预留 `reserved` 入口，仅在 `authorize_guide` 时激活为 `active`；公开 H5 优先经 T06 解析，`retired` 返回 `410`；跨企业同名 token 不被劫持；
+    - 新增负责人专属接口 `POST/GET /api/v1/merchant/sources`、`GET /api/v1/merchant/sources/receipts/{receipt_key}`、`POST /api/v1/merchant/sources/{source_id}/bindings`、`GET /api/v1/merchant/sources/{source_version_id}/download`、`GET /api/v1/merchant/entries`；
+    - 支持无 `product_id`/分类混传及粘贴入库，默认 `ai_allowed=false`、`rights=["internal_read"]`；`receipt_key` 幂等与冲突 `409`；`expected_version_no`/`expected_grant_rev` 乐观并发 `409`；同店重复文件候选提示（跨店零泄露）；`redaction_state="pending"` 拦截 AI/公开展示 `422`；`revoke` 递增 `access_epoch`；下载时文件缺失/摘要异常自动隔离 `quarantined` 并返 `409`（A18）；
+    - `delete_product_safely` 增加 `SourceBinding` 引用保护（存在原件授权记录时返回 `409`，保留追溯链）。
+  - **前端双端改动与 E0 尾项收口**：[SourceInboxDrawer.vue](file:///D:/akkk/admin/src/components/guide/SourceInboxDrawer.vue)（新增）、[GuideMaterials.vue](file:///D:/akkk/admin/src/components/guide/GuideMaterials.vue)、[admin/src/types.ts](file:///D:/akkk/admin/src/types.ts)、[admin/src/utils/api.ts](file:///D:/akkk/admin/src/utils/api.ts)、[StepPlayerView.vue](file:///D:/akkk/frontend/src/views/StepPlayerView.vue)、[frontend/index.html](file:///D:/akkk/frontend/index.html)、[admin/index.html](file:///D:/akkk/admin/index.html)
+    - 「产品指南」保留成熟首页与四栏，在状态栏及空态新增「标准收件箱」入口；支持混传、粘贴、原回执键重试、筛选（全部/未归属/当前机型）、错误态与空态分离、鉴权下载、单条展开编辑归属/脱敏/用途/权限/撤销授权（修正 `.field input:not([type='checkbox'])` 与 `primaryBinding` 优先展示已归属/已撤销产品绑定）；
+    - `GuideMaterials.vue` 文档前端校验与提示同步升至 `30 MB`（图片 10 MB / 视频 15 MB）；
+    - `StepPlayerView.vue` 背景完成卡按 `completionConfirmed` 动态文案并在切步/切规格时重置；双端补充内联 SVG favicon 消除控制台 404。
+  - **测试覆盖**：[test_e1_source_inbox_and_entries.py](file:///D:/akkk/backend/tests/test_e1_source_inbox_and_entries.py)（新增）、[test_v1_closed_loop.py](file:///D:/akkk/backend/tests/test_v1_closed_loop.py)、[test_merchant_ai_studio.py](file:///D:/akkk/backend/tests/test_merchant_ai_studio.py) —— `_reset_db()` 按外键安全顺序清理新增 3 表；表数断言更新为精确 8 表；原件限制用例覆盖图片 10 MiB / 视频 15 MiB / 文档 30 MiB；新增 4 项 E1 专项测试覆盖 T06 生命周期与 410、19,925,346 字节 PDF 上传、413/415、幂等与并发冲突、跨店隔离、脱敏闸门、撤销授权、A18 自动隔离与机型删除 `409` 保护。
+- **实测命令与结果**：
+  - 后端全量测试（`d:\akkk\backend`）：`.\.venv\Scripts\python.exe -m pytest -q --tb=short` → **`34 passed, 1 warning in 54.78s`**（含 1 条 Starlette `TestClient` 弃用提示）。
+  - 前端构建与类型检查：`cd d:\akkk\admin; npm run build`（`vue-tsc --noEmit && vite build`）退出码 `0`（`dist/assets/index-RaLeYvNK.js` 740.02 kB）；`cd d:\akkk\frontend; npx tsc --noEmit; npm run build` 退出码 `0`（`dist/assets/index-NyqO3RxH.js` 654.49 kB）；`git diff --check` 退出码 `0`（仅 CRLF 提醒）。
+  - 隔离浏览器实测（独立 SQLite + `8019`/`5181`/`5182`，已清理临时 DB 及测试 `.bin`）：`e1-smoke.cjs` **`E1 browser smoke PASSED!`**（0 条意外错误，仅预期脱敏闸门 422 提示；favicon 404 已消除）；验证 H5 `320/390/430px` 与 Admin `/guides` 及标准收件箱 `600/900/1440px` 零横向溢出、`StepPlayerView` 未确认前背景卡不再声称“全部步骤已完成”、粘贴收件默认 `AI 关闭`、脱敏 `pending` 拦截 `422`、归属 `RO-600G` + `允许 AI 读取` 以及 `撤销授权` 状态回显。
+- **尚未完成与风险提示**：
+  - 当前完成至 **E1（8 张业务表：T01–T08）**，尚未进入 E2（`8 → 13` 表：产品知识档案与厂家核准 T10–T14）；
+  - 尚未在真实 PostgreSQL 实例执行 `deploy/postgres_schema.sql`；未在真实手机/微信/企微内置浏览器测试 30 MB 大文件上传与弱网断点恢复；
+  - `product_models.code` 全局唯一约束仍暂留至后续全部历史入口迁移收口；`SourceInboxDrawer` 暂未提供单文件追加 `v2` 新版本按钮（后端已就绪并由自动化测试覆盖）；
+  - 临时 `backend/data/private-sources/` 本地文件未做对象存储备份策略。
+- **下一步待办**：等待用户审阅本轮 E1 验收报告后，正式进入 **E2（T10–T14，8 → 13 表）** 开发。
+
+---
+
+## 2026-12-23 · V1.0 授权立项与 E0 阶段（现有程序安全、隔离与真实性修复）验收完成
+
+- **任务摘要**：按 V1.0 授权完成全部 18 份必读设计/架构/研究文档通读与工作区代码审查；同步修订 V1.0 工程门禁（允许后续按 `5 → 8 → 13 → 17 → 18` 演进、取消“先收款再开发”前置条件，保留安全/隔离/工业风/黑名单约束，未授权生产发布、真实迁移与外部付费调用）。在**严格保持 5 张业务表**的前提下完成 E0 全部安全、隔离、AI 真实性、补件资格与统计口径修复。
+- **涉及文件与核心改动**：
+  - **门禁与种子数据**：[AGENTS.md](file:///D:/akkk/AGENTS.md)、[development-plan-v5.2.md](file:///D:/akkk/docs/development-plan-v5.2.md)、[engineering-spec-v5.2.md](file:///D:/akkk/docs/engineering-spec-v5.2.md)、[purespring.json](file:///D:/akkk/scripts/seeds/purespring.json)、[nordheat.json](file:///D:/akkk/scripts/seeds/nordheat.json) —— 同步 V1.0 授权边界；为演示种子配件显式标注 `allow_free_claim`（`SP-RO-FILTER1` 设为 `false`，小件设为 `true`）。
+  - **后端隔离与权限修复**：[h5_routes.py](file:///D:/akkk/backend/app/api/h5_routes.py)、[v1/merchant_routes.py](file:///D:/akkk/backend/app/api/v1/merchant_routes.py)、[merchant_svc.py](file:///D:/akkk/backend/app/services/merchant_svc.py)、[merchant_routes.py](file:///D:/akkk/backend/app/api/merchant_routes.py)、[api_schemas.py](file:///D:/akkk/backend/app/schemas/api_schemas.py)、[guide.py](file:///D:/akkk/backend/app/schemas/guide.py)
+    - **A01 匿名预览封禁**：公开 `/api/h5/models/{id}` 完全忽略 `?preview=1`；`/api/h5/models` 过滤未发布机型并剥离 `unit_save_cost`；新增负责人鉴权专用预览接口 `GET /api/v1/merchant/products/{product_id}/guides/{guide_id}/preview`（`Cache-Control: private, no-store`，拒绝匿名、`cs` 与跨企业访问）。
+    - **A02 批次授权隔离**：彻底移除对产品级 `content_confirmed_at` 的回退与 `is_active` 默认 `True` 推定；`authorize_guide` 不再写入产品级 `content_confirmed_at`。
+    - **A03 草稿零污染线上**：`save_or_update_guide` 对已发布批次将 `batch_code`、`batch_label_i18n`、`batch_thumb_url`、`version_no` 与 `content` 全部暂存于 `draft_meta`/`draft_content`；`update_product_commercials` 在已有发布批次时将买家可见 `spares`/`emergency_contact`/`service_commitments`/`safety_notice_*` 暂存于 `draft_commercials`，仅在 `authorize_guide` 时统一提升生效。
+    - **A07 空白建档与防枚举**：`create_product_and_channel` 改为真正空白初始化（无假步骤、假配件、假图、假成本与假承诺）；跨企业同名 `model_code`/短码冲突返回不暴露归属的 `409`（暂保留 E0 唯一约束，留待 E1 处理）。
+    - **A10 补件资格与政策诚实性**：移除默认注入的 `no_return_notice`；`POST /api/h5/claims` 校验已发布批次与 `allow_free_claim === true` 资格（无政策或耗材拒绝 `400`）。
+    - **A13 诚实账本**：看板、周报与汇总将 `intercepted_return_count`（仅 `INTERCEPTED_RETURN`）、`self_fixed_count`（`SELF_FIXED_NO_PART`）、`still_returned_count` 与 `verified_claims_count` 分别统计；`hard_net_saved` 改为“拦截避免损失合计 − 全部已发生配件成本”（含仍退货已发件成本，不逐单截零）。
+  - **AI 路由与解析诚实性**：[ai_assist_svc.py](file:///D:/akkk/backend/app/services/ai_assist_svc.py)
+    - **A09 范围隔离与熔断优先**：`_all_steps`/`_all_faults` 严格限定单一已发布批次；多批次未传 `batch_code`/`guide_id` 时拒绝跨批聚合并返回澄清；0ms 高危熔断（`HAZARD_ABORT`）置于批次歧义检查之前执行。
+    - **B05/B06 截断披露与零幻觉**：`AiManualParseResponse` 新增 `coverage` 与 `warnings`，20,000 字超出 12,000 上限时显式披露 `truncated=true`、`read_chars=12000`、`unread_chars=8000`；在线分诊无有效 `matched_card` 时拒收自由承诺文本；`_extract_spares_from_text` 默认 `allow_free_claim=false`，`_default_service_commitments` 返回空列表；离线纯图无文字时返回空草稿并提示。
+  - **前端双端修复**：[StepPlayerView.vue](file:///D:/akkk/frontend/src/views/StepPlayerView.vue)、[LandingView.vue](file:///D:/akkk/frontend/src/views/LandingView.vue)、[UnboxingView.vue](file:///D:/akkk/frontend/src/views/UnboxingView.vue)、[PartsView.vue](file:///D:/akkk/frontend/src/views/PartsView.vue)、[FaultPickerView.vue](file:///D:/akkk/frontend/src/views/FaultPickerView.vue)、[ServiceView.vue](file:///D:/akkk/frontend/src/views/ServiceView.vue)、[AiView.vue](file:///D:/akkk/frontend/src/views/AiView.vue)、[StepAskDrawer.vue](file:///D:/akkk/frontend/src/components/StepAskDrawer.vue)、[GuidedCameraModal.vue](file:///D:/akkk/frontend/src/components/GuidedCameraModal.vue)、[frontend/src/utils/api.ts](file:///D:/akkk/frontend/src/utils/api.ts)、[frontend/vite.config.ts](file:///D:/akkk/frontend/vite.config.ts)、[admin/src/App.vue](file:///D:/akkk/admin/src/App.vue)、[GuideBuilderForm.vue](file:///D:/akkk/admin/src/views/GuideBuilderForm.vue)、[GuideModals.vue](file:///D:/akkk/admin/src/components/guide/GuideModals.vue)、[admin/src/types.ts](file:///D:/akkk/admin/src/types.ts)
+    - **A14**：末步打开确认弹层不再自动上报 `INSTALL_DONE`/`FAULT_SOLVED`，须用户显式点击确认按钮；
+    - 补件/免费文案严格依据 `allow_free_claim === true`；空 `service_commitments` 隐藏承诺区；问答与拍照核验携带 `batch_code`/`guide_id`；移除管理端 `?preview=1` 匿名链接；`frontend/vite.config.ts` 支持 `AKKK_DEV_API_TARGET`。
+  - **测试修复与回归补充**：[test_merchant_ai_studio.py](file:///D:/akkk/backend/tests/test_merchant_ai_studio.py)、[test_v1_closed_loop.py](file:///D:/akkk/backend/tests/test_v1_closed_loop.py) —— 清理重复定义的 `test_merchant_video_upload_and_safe_delete_protection` 并改为用 `ffmpeg` 生成真实测试短片；更新旧断言以对齐 E0 规则；新增 `test_e0_security_isolation_and_honesty_regressions`（覆盖 A01–A03、A07、A09–A10、A13、B05–B06）。
+- **实测命令与结果**：
+  - 后端收集与测试（`d:\akkk\backend`）：`.\.venv\Scripts\python.exe -m pytest --collect-only -q` 收集 **30 项**；全量首跑 29/30 通过（发现 1 项 20k 测试 Mock 走入本地回退分支），修正测试 Mock 后重跑 `-k test_e0_security_isolation_and_honesty_regressions` **1/1 PASSED**（合并基线与回归 **30/30 通过**；含 1 条 Starlette `TestClient` 弃用提示）。基线前唯一失败为本地已装 `ffmpeg` 时原视频测试传入伪造全零 MP4 字节。
+  - 前端构建与类型检查：`cd d:\akkk\admin; npm run build`（`vue-tsc --noEmit && vite build`）退出码 `0`（`dist/assets/index-B236oUHu.js` 722.16 kB）；`cd d:\akkk\frontend; npx tsc --noEmit; npm run build` 退出码 `0`（`dist/assets/index-CjPU3_7s.js` 653.55 kB）；`git diff --check` 无格式错误。
+  - 隔离浏览器实测（独立 SQLite + `8019`/`5181`/`5182`，未碰开发库）：H5 `320/390/430px` 与 Admin `/guides` `600/900/1440px` 零横向溢出、零 `?preview=1` 匿名链接；确认 `StepPlayerView` 末步未确认前不发出 `INSTALL_DONE`，点击「我已确认安装完成并检查无异常」后才上报 `INSTALL_DONE`（控制台出现 2 条 404 资源提示，待 E1/后续清理 `favicon` 等静态资源）。
+- **尚未完成与风险提示**：
+  - 仅完成了 E0（严格 5 表），尚未进入 E1（`5 → 8` 表：永久入口 T06、原件版本 T07、用途许可 T08）；
+  - `StepPlayerView` 末步弹窗后方的背景横幅仍保留“全部步骤已完成！机器可安心投入使用”旧文案，需随 E4/后续一并收口；
+  - 2 条浏览器控制台 404（待定位是否 `favicon.ico`）；未在真实手机/微信/企微内置浏览器复核，未调用外部付费真实模型验证；
+  - `backend/app/core/soft_limiter.py` 多进程共享限流仍待后续实测。
+- **下一步待办**：等待用户审阅本轮 E0 验收报告后，正式进入 **E1（T06–T08，5 → 8 表）** 开发。
+
+---
+
+## 2026-12-18 · 修复产品说明书页面 404 和 JPG 上传失败
+
+- 旧的 8000 后端进程没有加载原件接口，导致 5174 商家后台的 RO-600G 两个批次均返回 404。通过新版接口恢复服务后，常用入口已回到 5174，代理指向以自动重载方式运行的 8000 后端。临时代理覆盖已移除。
+- `admin/vite.config.ts`、`admin/.env.example` 支持用 `AKKK_DEV_API_TARGET` 配置本地代理。 `admin/src/components/guide/GuideMaterials.vue` 在资料接口不存在时显示中文原因，暂停上传并允许重试读取，接口恢复后重新启用上传。
+- `npm --prefix admin run build` 与 `git diff --check` 通过。使用 `node "$env:TEMP/akkk-guide-browser/screw-jpeg.cjs"` 在 Chrome 实测 5174 的 RO-2025-SCREW 批次，JPG 上传返回 HTTP 200，刷新后可预览并下载字节一致的原件，验收图片已删除。另用 `material-service-recovery.cjs` 验证 404 提示及重试后恢复上传。
+- 后续更新资料接口时同步重载本地后端，并用 5174 的实际入口复核上传。
+
+## 2026-12-18 · 商家后台产品指南与标准上传通道
+
+- 保留产品指南首页的四类入口。新建机型后可以直接进入资料页，选择产品说明书、安装指南、日常操作与保养、故障排查。选中的机型和批次在当前标签页内保留，切换前检查上传状态和未保存输入。
+- 四类入口支持拖入多份文件、选择文件或粘贴文字。逐项反馈成功、重复和失败，断线后可单项重试。支持预览、下载原件和确认删除。单张图片上限 10 MB，文档和视频每份上限 15 MB。DOCX 下载后查看，PDF 与 DOCX 暂不自动解析为步骤。
+- 安装与保养的文字、图片、视频可用于已有步骤或新步骤，排查文字可用于已有或新建故障卡。选用媒体时确认生成指南副本，原件保留在私有目录。指南编辑沿用草稿保存与厂家授权发布，未改买家端或增加 AI 调用。
+- 后端在 `/api/v1/merchant/products/{product_id}/guides/{guide_id}/materials` 及子路径增加负责人专用列表、上传、下载、删除接口。按商家、机型、批次和分类隔离，校验格式和大小，同类内按 SHA-256 去重。原件保存在 `backend/data/guide-materials/`，机型或批次删除成功后清理，重新创建同短码机型使用新的批次 ID。保持 5 表结构。
+- 商家端改动涉及 `admin/src/App.vue`、`types.ts`、`utils/api.ts`、`views/GuideBuilderForm.vue`、`views/StickerAndBackupView.vue` 和 `components/guide/` 下的 `GuideMaterials.vue`、`GuideMaterialPreview.vue`、`materials.ts`、`GuideModals.vue`、`GuideTopToolbar.vue`、`GuideOutlineSidebar.vue`、`GuideItemEditor.vue`、`types.ts`。
+- 服务端和协作文件涉及 `backend/app/api/v1/merchant_routes.py`、`backend/app/services/guide_materials.py`、`backend/app/services/merchant_svc.py`、`backend/tests/test_v1_closed_loop.py`、`.gitignore`、`backend/.dockerignore` 与 `AGENTS.md`。
+- 在 `admin` 执行 `npm run build` 通过，保留 Vite 大包提示。在 `backend` 执行 `.\.venv\Scripts\python.exe -m pytest -q --tb=short`，28 项通过，保留 Starlette 测试客户端弃用提示。新增测试覆盖权限、跨批次与跨分类隔离、重复上传、伪造格式、大小限制、H5 隔离及批次与机型清理。`git diff --check` 通过。
+- 使用本机临时脚本 `node "$env:TEMP/akkk-guide-browser/materials.cjs"` 在 Chrome 和独立 SQLite 库验证四类入口、多文件上传、断线重试、下载字节一致性、删除、切换与刷新后恢复批次、文字防丢、新建机型、首次添加保养步骤与故障卡并保存草稿。320、375、600、768、900、1024、1440 像素视口检查通过。
+- 本机 8000 端口旧开发服务的重启被策略拦截，保持原进程。另在 5175 端口临时加载新版 API 和商家构建产物，共用本地开发库，关闭重复启动任务。通过 `node "$env:TEMP/akkk-guide-browser/live-verify.cjs"` 验证登录、原件列表 HTTP 200、打开编辑及返回资料。没有发布商家内容。
+- 下一步在常规开发服务重启加载新版接口后复核 5174 代理，在企微或微信真机检查文件选择和视频兼容性。上线前将私有原件目录纳入服务端备份与恢复演练。
+
+## 2026-12-18 · 机型编排内容目录、单项编辑与发布流程梳理（已完成）
+
+- **完成内容**：目录按开箱点检、安装步骤、保养与复位、故障排查、配件与耗材、服务信息排列。开箱清单独立编辑并联动买家预览。安装和保养支持各自新增、复制及组内排序，沿用既有步骤 ID 和关联。
+- **编辑与发布**：步骤首屏展示标题、说明和安全提醒，按需展开图文视频、拍照核验、常见问题及规格和排障关联。工具栏显示机型、批次和保存状态，机型工具菜单提供 AI 导入，步骤润色支持对照预览、应用和撤销。发布先展示可跳回编辑的建议清单，随后由厂家填写授权人并确认发布，沿用现有 API 和授权门禁。
+- **涉及文件**：`admin/src/views/GuideBuilderForm.vue`、`admin/src/components/guide/` 下的 `GuideItemEditor.vue`、`GuideLivePreview.vue`、`GuideModals.vue`、`GuideOutlineSidebar.vue`、`GuideTopToolbar.vue`、`types.ts`。
+- **实测命令与结果**：`npm --prefix admin run build` 通过，保留 Vite 大包体积提示。`backend/.venv/Scripts/python.exe -m pytest -q` 在后端目录执行，26 项通过。`git diff --check` 通过。
+- **浏览器验证**：通过 Playwright + Chrome，在独立 SQLite 演示库验证目录、规格编辑、买家预览、真实草稿保存、发布检查跳转和授权发布。AI 润色通过固定响应验证对照及应用。1440、900、768、600、375px 视口无页面横向溢出，手机与半屏可打开买家预览。
+- **下一步**：在微信或企微真机上复核窄屏目录、软键盘和发布弹窗。
+
+---
 
 ## 2026-12-17 · B 端商家后台 `< 600px` 手机端原生级视觉与结构精修（已完成）
 
@@ -553,7 +848,7 @@
 - **引擎 1 AI 建档升级**（[ai_assist_svc.py](file:///D:/akkk/backend/app/services/ai_assist_svc.py)）：`parse_manual_and_reviews_to_config` 同步自动提取周期保养复位步骤（含 `estimated_mins`）、原厂配件/耗材清单（含 `spec_desc`、`image_url`、`allow_free_claim`）以及说明书中的售后热线与邮箱（`emergency_contact`）。
 
 ### 2. PC 商家后台与 H5 服务页双向联动（`D:\akkk\admin\` & `D:\akkk\frontend\`）
-- **PC 商家端**（[GuideBuilderForm.vue](file:///D:/akkk/admin/src/views/GuideBuilderForm.vue)、[GuideStepsTab.vue](file:///D:/akkk/admin/src/components/guide/GuideStepsTab.vue)、[GuideSparesTab.vue](file:///D:/akkk/admin/src/components/guide/GuideSparesTab.vue)、[api.ts](file:///D:/akkk/admin/src/utils/api.ts)、[types.ts](file:///D:/akkk/admin/src/types.ts)）：
+- **PC 商家端**（[GuideBuilderForm.vue](file:///D:/akkk/admin/src/views/GuideBuilderForm.vue)、`GuideStepsTab.vue`（历史组件）、`GuideSparesTab.vue`（历史组件）、[api.ts](file:///D:/akkk/admin/src/utils/api.ts)、[types.ts](file:///D:/akkk/admin/src/types.ts)）：
   - 机型编排顶部批次条新增「编辑当前款式副标题」内联编辑器（版本副标题、编码与款式图上传）；步骤编辑器新增「预计耗时（分钟）」；
   - Tab 3「服务·售后·备件」全量补齐：原厂配件与耗材库（含传图、规格说明、成本/直购链接与「允许申请免费补件」开关）、国内紧急售后电话 + 跨境官方邮箱、3 条服务保障编辑与品类默认模板重置、以及行业安全警示预设模板与实时预览；AI 导入自动回填提取到的电话与邮箱。
 - **C 端 H5**（[ServiceView.vue](file:///D:/akkk/frontend/src/views/ServiceView.vue)、[LegalFooter.vue](file:///D:/akkk/frontend/src/components/LegalFooter.vue)、[GuidedCameraModal.vue](file:///D:/akkk/frontend/src/components/GuidedCameraModal.vue)、[guide.ts](file:///D:/akkk/frontend/src/types/guide.ts)、[api.ts](file:///D:/akkk/frontend/src/utils/api.ts)）：
@@ -603,9 +898,9 @@
   - `create_product_and_channel` 按 `template_type`（`water_v1` / `mech_v1`）与 `currency`（`CNY` / `USD`）下发对应中性图纸、默认步骤与开箱配件清单（消除新建机型写死净水器占位图的问题）；
   - `update_product_commercials` 持久化 `emergency_contact` 并同步更新 `merchants.unit_save_cost`，保证「机型编排」与「省钱看板」止损口径一致。
 - **商家编排台拆分子组件**（[GuideBuilderForm.vue](file:///D:/akkk/admin/src/views/GuideBuilderForm.vue) 精简至 ~350 行，拆出 4 个单职责子组件）：
-  - [GuideStepsTab.vue](file:///D:/akkk/admin/src/components/guide/GuideStepsTab.vue)：支持步骤上下排序、本步关联报错卡（`linked_fault_id`）下拉、折叠式「开箱配件清单（`unboxing_items`）」增删与传图、以及始终可见可切换的「拍照核验对比图（`photo_check`）」启用开关与差异锚点编辑；
-  - [GuideFaultsTab.vue](file:///D:/akkk/admin/src/components/guide/GuideFaultsTab.vue)：去冗余介绍文案，新增故障卡关联修复步骤（`fix_steps_ref`）选择器；
-  - [GuideSparesTab.vue](file:///D:/akkk/admin/src/components/guide/GuideSparesTab.vue)：补齐「官方售后专线与高危熔断联系（`emergency_contact`）」编辑区（实时同步 H5 服务页与 AI 熔断弹窗）；
+  - `GuideStepsTab.vue`（历史组件）：支持步骤上下排序、本步关联报错卡（`linked_fault_id`）下拉、折叠式「开箱配件清单（`unboxing_items`）」增删与传图、以及始终可见可切换的「拍照核验对比图（`photo_check`）」启用开关与差异锚点编辑；
+  - `GuideFaultsTab.vue`（历史组件）：去冗余介绍文案，新增故障卡关联修复步骤（`fix_steps_ref`）选择器；
+  - `GuideSparesTab.vue`（历史组件）：补齐「官方售后专线与高危熔断联系（`emergency_contact`）」编辑区（实时同步 H5 服务页与 AI 熔断弹窗）；
   - [GuideModals.vue](file:///D:/akkk/admin/src/components/guide/GuideModals.vue)：新建机型支持选择品类模板（水饮 / 机电）与币种（CNY / USD），发布上线弹窗保留强制免责勾选框。
 
 ### 2. 渠道合规细项与品牌法务页脚全链路联动（P0 #4）
