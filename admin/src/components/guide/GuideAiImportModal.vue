@@ -404,6 +404,8 @@ const props = defineProps<{
   templateType: 'water_v1' | 'mech_v1'
   regionProfile: 'cn' | 'global'
   currentCounts?: { steps: number; faults: number; spares: number }
+  presetManualText?: string
+  presetReviewsText?: string
 }>()
 
 const emit = defineEmits<{
@@ -468,6 +470,8 @@ watch(
   (val) => {
     if (val) {
       parseError.value = ''
+      if (props.presetManualText) manualText.value = props.presetManualText
+      if (props.presetReviewsText) reviewsText.value = props.presetReviewsText
       previewResult.value = null
       selectedStepIdxs.value = []
       selectedFaultIdxs.value = []

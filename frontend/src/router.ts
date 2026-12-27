@@ -4,6 +4,7 @@ import DemoHubView from './views/DemoHubView.vue'
 import FaultPickerView from './views/FaultPickerView.vue'
 import LandingView from './views/LandingView.vue'
 import PartsView from './views/PartsView.vue'
+import PublishedTaskView from './views/PublishedTaskView.vue'
 import ServiceView from './views/ServiceView.vue'
 import StepPlayerView from './views/StepPlayerView.vue'
 import UnboxingView from './views/UnboxingView.vue'
@@ -19,6 +20,7 @@ export const router = createRouter({
     { path: '/s/:shortCode/ai', name: 'ai', component: AiView },
     { path: '/s/:shortCode/parts', name: 'parts', component: PartsView },
     { path: '/s/:shortCode/service', name: 'service', component: ServiceView },
+    { path: '/s/:shortCode/tasks', name: 'published-tasks', component: PublishedTaskView },
     { path: '/s/:shortCode/unboxing', name: 'unboxing', component: UnboxingView },
     { path: '/s/:shortCode/steps/:scene', name: 'steps', component: StepPlayerView },
     { path: '/s/:shortCode/faults', name: 'faults', component: FaultPickerView },

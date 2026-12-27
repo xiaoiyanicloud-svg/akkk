@@ -64,7 +64,8 @@
               "zh": "加重油管卡箍 (2个装)"
             },
             "part_cost": 1.8,
-            "reorder_url": "https://example.com/hidden-under-amazon-mode"
+            "reorder_url": "https://example.com/hidden-under-amazon-mode",
+            "allow_free_claim": true
           },
           {
             "sku": "SP-PUMP-01",
@@ -74,7 +75,8 @@
               "zh": "静音计量油泵"
             },
             "part_cost": 9.5,
-            "reorder_url": "https://example.com/hidden-under-amazon-mode"
+            "reorder_url": "https://example.com/hidden-under-amazon-mode",
+            "allow_free_claim": true
           },
           {
             "sku": "SP-GLOW-01",
@@ -84,7 +86,8 @@
               "zh": "陶瓷点火塞套件"
             },
             "part_cost": 7.5,
-            "reorder_url": "https://example.com/hidden-under-amazon-mode"
+            "reorder_url": "https://example.com/hidden-under-amazon-mode",
+            "allow_free_claim": true
           }
         ],
         "batches": [

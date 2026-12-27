@@ -9,6 +9,7 @@ DATA_DIR = BACKEND_DIR / "data"
 UPLOAD_DIR = DATA_DIR / "uploads"
 GENERATED_CDN_DIR = DATA_DIR / "cdn"
 BACKUPS_DIR = DATA_DIR / "backups"
+PRIVATE_SOURCES_DIR = DATA_DIR / "private-sources"
 GUIDES_DIR = Path(__file__).resolve().parents[1] / "data" / "guides"
 _CANDIDATE_SEEDS = ROOT_DIR / "scripts" / "seeds"
 SEEDS_DIR = _CANDIDATE_SEEDS if _CANDIDATE_SEEDS.exists() else Path("/scripts/seeds")
@@ -40,6 +41,9 @@ class Settings(BaseSettings):
 
     merchant_ttl_seconds: int = 86400 * 7
     max_upload_bytes: int = 2 * 1024 * 1024
+    max_source_doc_bytes: int = 30 * 1024 * 1024
+    max_source_image_bytes: int = 10 * 1024 * 1024
+    max_source_video_bytes: int = 15 * 1024 * 1024
     superadmin_user: str = "admin"
     superadmin_pass: str = "akkk_super_2026"
 
@@ -48,3 +52,4 @@ settings = Settings()
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 GENERATED_CDN_DIR.mkdir(parents=True, exist_ok=True)
 BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
+PRIVATE_SOURCES_DIR.mkdir(parents=True, exist_ok=True)

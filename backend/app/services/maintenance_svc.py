@@ -6,8 +6,9 @@ from typing import Any
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import UPLOAD_DIR
-from app.models.db_models import ClaimTicket, Merchant
+from app.core.config import GENERATED_CDN_DIR, UPLOAD_DIR
+from app.models.db_models import ClaimTicket, ItemRevision, Merchant, ProductModel, ReleaseSnapshot
+from app.services import guide_materials
 from app.services.merchant_svc import BEIJING_TZ, push_merchant_weekly_report
 
 
@@ -62,6 +63,102 @@ async def purge_expired_unbound_uploads(
         "preserved_bound": preserved_bound,
         "deleted_files": deleted_files,
         "freed_bytes": freed_bytes,
+    }
+
+
+def _collect_cdn_merchant_refs(value: Any, refs: set[str]) -> None:
+    if isinstance(value, dict):
+        for v in value.values():
+            _collect_cdn_merchant_refs(v, refs)
+    elif isinstance(value, list):
+        for item in value:
+            _collect_cdn_merchant_refs(item, refs)
+    elif isinstance(value, str):
+        raw = value.strip()
+        if raw.startswith("/cdn/merchant/"):
+            rel = raw.removeprefix("/cdn/merchant/").split("?", 1)[0].split("#", 1)[0]
+            if rel and ".." not in Path(rel).parts:
+                refs.add(rel.replace("\\", "/"))
+
+
+async def purge_expired_unbound_merchant_media(
+    db: AsyncSession,
+    *,
+    retention_hours: int = 72,
+    now: datetime | None = None,
+    cdn_dir: Path | None = None,
+) -> dict[str, int]:
+    """Delete unreferenced /cdn/merchant/ files older than `retention_hours`."""
+    import shutil
+
+    merchant_root = (cdn_dir or GENERATED_CDN_DIR) / "merchant"
+    if not merchant_root.exists():
+        return {"scanned_files": 0, "preserved_bound": 0, "deleted_files": 0, "freed_bytes": 0, "removed_trash_dirs": 0}
+
+    rows = (await db.execute(select(ProductModel.config_json))).all()
+    bound_refs: set[str] = set()
+    for (cfg,) in rows:
+        if cfg:
+            _collect_cdn_merchant_refs(cfg, bound_refs)
+
+    # E7 hardening: also preserve media referenced by V1.0 T11 revisions & T15 snapshots
+    ir_rows = (await db.execute(select(ItemRevision.payload))).all()
+    for (payload,) in ir_rows:
+        if payload:
+            _collect_cdn_merchant_refs(payload, bound_refs)
+
+    snap_rows = (await db.execute(select(ReleaseSnapshot.public_bundle, ReleaseSnapshot.media_manifest))).all()
+    for pub_bundle, media_manifest in snap_rows:
+        if pub_bundle:
+            _collect_cdn_merchant_refs(pub_bundle, bound_refs)
+        if media_manifest:
+            _collect_cdn_merchant_refs(media_manifest, bound_refs)
+
+    current_dt = now or datetime.now(timezone.utc)
+    if current_dt.tzinfo is None:
+        current_dt = current_dt.replace(tzinfo=timezone.utc)
+    cutoff_ts = (current_dt - timedelta(hours=retention_hours)).timestamp()
+
+    scanned_files = 0
+    preserved_bound = 0
+    deleted_files = 0
+    freed_bytes = 0
+
+    for item in merchant_root.rglob("*"):
+        if not item.is_file():
+            continue
+        scanned_files += 1
+        rel_posix = item.relative_to(merchant_root).as_posix()
+        if rel_posix in bound_refs:
+            preserved_bound += 1
+            continue
+        try:
+            stat = item.stat()
+            if stat.st_mtime <= cutoff_ts:
+                size = stat.st_size
+                item.unlink(missing_ok=True)
+                deleted_files += 1
+                freed_bytes += size
+        except OSError:
+            continue
+
+    # Also sweep any stale .removed-* trash directories left by interrupted guide material deletions.
+    removed_trash_dirs = 0
+    if guide_materials.MATERIAL_ROOT.exists():
+        for entry in guide_materials.MATERIAL_ROOT.glob(".removed-*"):
+            try:
+                if entry.is_dir() and entry.stat().st_mtime <= cutoff_ts:
+                    shutil.rmtree(entry)
+                    removed_trash_dirs += 1
+            except OSError:
+                continue
+
+    return {
+        "scanned_files": scanned_files,
+        "preserved_bound": preserved_bound,
+        "deleted_files": deleted_files,
+        "freed_bytes": freed_bytes,
+        "removed_trash_dirs": removed_trash_dirs,
     }
 
 

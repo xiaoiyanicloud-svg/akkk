@@ -338,6 +338,8 @@ async function sendQuestion(q: string) {
       model_id: store.product.product_id,
       question: queryPayload,
       step_id: sid,
+      batch_code: store.activeBatch?.batch_code || null,
+      guide_id: store.activeBatch?.guide_id || null,
       lang: store.lang,
     })
     threadsByStep.value[key].push({

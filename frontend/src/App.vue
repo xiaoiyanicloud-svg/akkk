@@ -115,9 +115,15 @@
           </div>
           <div class="text-sm font-bold text-[#111827]">
             {{
-              store.errorCode === 403
-                ? (store.lang === 'zh' ? '说明书正在审核发布中' : store.lang === 'de' ? 'Anleitung wird geprüft' : 'Guide Pending Review')
-                : (store.lang === 'zh' ? '页面加载异常' : store.lang === 'de' ? 'Ladefehler' : 'Unable to Load Guide')
+              store.errorCode === 423
+                ? (store.lang === 'zh' ? '该产品指南已暂停分发' : 'Guide Temporarily Suspended')
+                : store.errorCode === 409
+                  ? (store.lang === 'zh' ? '内容待重新确认' : 'Guide Pending Verification')
+                  : store.errorCode === 410
+                    ? (store.lang === 'zh' ? '该二维码入口已停用' : 'QR Entry Retired')
+                    : store.errorCode === 403
+                      ? (store.lang === 'zh' ? '说明书正在审核发布中' : store.lang === 'de' ? 'Anleitung wird geprüft' : 'Guide Pending Review')
+                      : (store.lang === 'zh' ? '页面加载异常' : store.lang === 'de' ? 'Ladefehler' : 'Unable to Load Guide')
             }}
           </div>
           <p class="text-xs text-[#6B7280] leading-relaxed">{{ store.error }}</p>
@@ -379,18 +385,32 @@ function switchTab(target: 'landing' | 'ai' | 'parts' | 'service') {
 const lastLoadedKey = ref('')
 
 watch(
-  [activeCode, isSystemRoute, () => route.query.batch, () => route.query.demo, () => route.query.preview],
-  async ([code, sys, qBatch, qDemo, qPreview]) => {
+  [activeCode, isSystemRoute, () => route.query.batch, () => route.query.entry, () => route.query.demo, () => route.query.preview],
+  async ([code, sys, qBatch, qEntry, qDemo, qPreview]) => {
     if (sys || !code) return
     const batch = typeof qBatch === 'string' ? qBatch : undefined
+    const entry = typeof qEntry === 'string' ? qEntry : undefined
     const demo = qDemo === '1'
     const preview = qPreview === '1'
-    const nextKey = `${code}|${preview ? 1 : 0}`
+    const nextKey = `${code}|${entry || ''}|${preview ? 1 : 0}`
     if (!store.product || store.product.short_code !== code || lastLoadedKey.value !== nextKey) {
       lastLoadedKey.value = nextKey
-      await store.initProduct(code, { batch, demo, preview })
+      await store.initProduct(code, { batch, entry, demo, preview })
+      if (store.product?.read_mode === 'v1' && route.name !== 'published-tasks') {
+        router.replace({
+          path: `/s/${store.product.short_code}/tasks`,
+          query: entry ? { entry } : {},
+        })
+      }
     } else {
       if (demo) store.demoFixturesEnabled = true
+      if (store.product.read_mode === 'v1' && route.name !== 'published-tasks') {
+        router.replace({
+          path: `/s/${store.product.short_code}/tasks`,
+          query: entry ? { entry } : {},
+        })
+        return
+      }
       if (batch) {
         const matched = store.product.batches.find(
           (b) => b.batch_code.toLowerCase() === batch.trim().toLowerCase(),
@@ -408,8 +428,17 @@ function reloadCurrentProduct() {
   if (!activeCode.value) return
   store.initProduct(activeCode.value, {
     batch: typeof route.query.batch === 'string' ? route.query.batch : undefined,
+    entry: typeof route.query.entry === 'string' ? route.query.entry : undefined,
     demo: route.query.demo === '1',
     preview: route.query.preview === '1',
+  })
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && !isSystemRoute.value && activeCode.value && store.product?.read_mode === 'v1') {
+      void reloadCurrentProduct()
+    }
   })
 }
 

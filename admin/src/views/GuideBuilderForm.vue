@@ -2,16 +2,36 @@
   <div class="flex-1 min-h-0 w-full max-w-full flex flex-col bg-[var(--ak-surface-canvas)] overflow-hidden overflow-x-hidden">
     <template v-if="loading && !workspace">
       <header class="h-[52px] shrink-0 bg-white border-b border-[#E5E7EB] px-4 flex items-center">
-        <h1 class="text-[14px] font-semibold text-[#111827] m-0">机型编排</h1>
+        <h1 class="text-[14px] font-semibold text-[#111827] m-0">产品指南</h1>
       </header>
       <div class="flex-1 flex items-center justify-center p-8 text-xs text-[#6B7280]">
         正在加载机型与编排配置...
       </div>
     </template>
 
+    <GuideMaterials
+      v-else-if="workspace && !editing"
+      :key="JSON.stringify([selectedProductId, selectedGuideId])"
+      v-model:category="materialCategory"
+      :products="workspace.products"
+      :product="activeProduct"
+      :guide="activeGuide"
+      :content="editableContent"
+      :editor-dirty="isDirty"
+      :preview-url="((activeProduct?.official_status === 'v1_published') || (activeGuide?.content_confirmed_at && activeGuide?.is_active)) && primaryShortCode ? `${h5BaseUrl}/g/${primaryShortCode}` : ''"
+      @create="showNewSkuModal = true"
+      @product="requestProductChange"
+      @batch="requestSelectGuide"
+      @edit="openEditor"
+      @apply="applyMaterial"
+      @ai-import="openAiImportPlain"
+      @send-to-ai="openAiImportWithMaterial"
+      @refresh="loadWorkspace"
+    />
+
     <template v-else-if="workspace">
       <!-- 1. Single-Row 52px Unified Context Bar (+ Batch Manager Modal) -->
-      <div class="relative z-20 md:overflow-x-auto md:overflow-y-hidden ak-scroll shrink-0 w-full max-w-full min-w-0 bg-white">
+      <div class="relative z-20 shrink-0 w-full max-w-full min-w-0 bg-white">
         <GuideTopToolbar
           :selected-product-id="selectedProductId"
           :products="workspace.products"
@@ -27,6 +47,7 @@
           :outline-summary-label="mobileOutlineLabel"
           :edit-lang="editLang"
           :can-delete-current="canDeleteCurrentSelection"
+          @materials="editing = false"
           @request-product-change="requestProductChange"
           @open-new-sku="showNewSkuModal = true"
           @open-ai-import="showAiImportModal = true"
@@ -54,8 +75,6 @@
         <GuideOutlineSidebar
           :content="editableContent"
           :spares="commercialForm.spares"
-          :commercial-form="commercialForm"
-          :cross-border-mode="isCrossBorderMode"
           :selection="selection"
           @select="selection = $event"
           @add-step="addNewStep"
@@ -64,7 +83,6 @@
           @add-fault="addFaultCard"
           @duplicate-fault="duplicateFaultCard"
           @add-spare="addSparePart"
-          @audit-action="handleAuditAction"
         />
 
         <!-- Center Pane: Focused Desktop SaaS Editor -->
@@ -78,7 +96,6 @@
           :currency="activeProduct?.currency || 'CNY'"
           :template-type="activeProduct?.template_type || 'water_v1'"
           :brand-name="brandName"
-          :open-advanced-tick="openAdvancedTick"
           :open-recommend-parts-tick="openRecommendPartsTick"
           :audit-pulse="auditPulse"
           @delete-step="requestDeleteStep"
@@ -90,9 +107,9 @@
           @select-spare="selection = { kind: 'spare', index: $event }"
         />
 
-        <!-- Right Pane: 308px Real-Time Phone Preview (Permanent on >= 1080px) -->
+        <!-- Right Pane: 308px Real-Time Phone Preview (Permanent on >= 1200px) -->
         <aside
-          class="hidden min-[1080px]:flex w-[308px] shrink-0 border-l border-[#E5E7EB] bg-[var(--ak-surface-canvas)] items-center justify-center p-2.5 overflow-hidden"
+          class="hidden min-[1200px]:flex w-[308px] shrink-0 border-l border-[#E5E7EB] bg-[var(--ak-surface-canvas)] items-center justify-center p-2.5 overflow-hidden"
         >
           <GuideLivePreview
             v-model:edit-lang="editLang"
@@ -114,12 +131,17 @@
         暂无可编排的机型或批次，请先点击左上角「新建机型」
       </div>
     </template>
+    <div v-else class="m-auto text-center">
+      <p class="text-sm text-[#475467]">暂时无法读取产品指南</p>
+      <button class="mt-3 cursor-pointer text-[#2563EB]" @click="loadWorkspace">重新加载</button>
+    </div>
 
     <!-- Mobile / Narrow Screen Left Slide-Out Outline Drawer (< 768px) -->
     <div
       v-if="showMobileOutlineDrawer && activeGuide && editableContent"
       role="dialog"
       aria-modal="true"
+      aria-label="编排目录"
       class="fixed inset-0 z-50 md:hidden bg-black/45 flex justify-start"
       @click.self="showMobileOutlineDrawer = false"
     >
@@ -149,8 +171,6 @@
           drawer-mode
           :content="editableContent"
           :spares="commercialForm.spares"
-          :commercial-form="commercialForm"
-          :cross-border-mode="isCrossBorderMode"
           :selection="selection"
           @select="onMobileOutlineSelect"
           @add-step="onMobileOutlineAddStep"
@@ -159,15 +179,17 @@
           @add-fault="onMobileOutlineAddFault"
           @duplicate-fault="onMobileOutlineDuplicateFault"
           @add-spare="onMobileOutlineAddSpare"
-          @audit-action="onMobileOutlineAuditAction"
         />
       </div>
     </div>
 
-    <!-- Narrow/Half-Screen Slide-Over Phone Preview Drawer (< 1080px) -->
+    <!-- Narrow/Half-Screen Slide-Over Phone Preview Drawer (< 1200px) -->
     <div
       v-if="showPreviewDrawer && activeGuide && editableContent"
-      class="fixed inset-0 z-50 min-[1080px]:hidden bg-black/50 flex justify-end"
+      role="dialog"
+      aria-modal="true"
+      aria-label="买家预览"
+      class="fixed inset-0 z-50 min-[1200px]:hidden bg-black/50 flex justify-end"
       @click.self="showPreviewDrawer = false"
     >
       <div class="w-full max-w-[360px] h-full bg-[var(--ak-surface-canvas)] border-l border-[#E5E7EB] flex flex-col">
@@ -207,10 +229,12 @@
       :authorizing="authorizing"
       :publish-summary="publishSummary"
       :creating-prod="creatingProd"
+      :products="workspace?.products || []"
       :new-prod="newProd"
       :creating-batch="creatingBatch"
       :new-batch="newBatch"
       @authorize="authorizeCurrentGuide"
+      @review-check="reviewPublishCheck"
       @create-product="createNewProduct"
       @create-batch="createNewBatch"
     />
@@ -225,6 +249,8 @@
       :template-type="activeProduct.template_type === 'mech_v1' ? 'mech_v1' : 'water_v1'"
       :region-profile="workspace?.tenant.cross_border_mode ? 'global' : 'cn'"
       :current-counts="currentCounts"
+      :preset-manual-text="aiPresetManualText"
+      :preset-reviews-text="aiPresetReviewsText"
       @apply="applyAiImport"
     />
 
@@ -320,8 +346,11 @@ import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import GuideAiImportModal from '../components/guide/GuideAiImportModal.vue'
 import GuideItemEditor from '../components/guide/GuideItemEditor.vue'
 import GuideLivePreview from '../components/guide/GuideLivePreview.vue'
+import GuideMaterials from '../components/guide/GuideMaterials.vue'
+import type { MaterialPlacement } from '../components/guide/materials'
 import GuideModals from '../components/guide/GuideModals.vue'
-import GuideOutlineSidebar, { type AuditActionType } from '../components/guide/GuideOutlineSidebar.vue'
+import GuideOutlineSidebar from '../components/guide/GuideOutlineSidebar.vue'
+import { stepScene, type AuditActionType, type StepScene } from '../components/guide/types'
 import GuideTopToolbar from '../components/guide/GuideTopToolbar.vue'
 import type {
   AuditPulseEvent,
@@ -331,7 +360,7 @@ import type {
   PublishSummary,
 } from '../components/guide/types'
 import { useAuthStore } from '../stores/useAuthStore'
-import type { AiManualParseResponse, ChannelComplianceProfile, WorkspaceGuide, WorkspaceResponse } from '../types'
+import type { AiManualParseResponse, ChannelComplianceProfile, MaterialCategory, WorkspaceGuide, WorkspaceResponse } from '../types'
 import {
   apiAuthorizeGuide,
   apiCreateProduct,
@@ -345,8 +374,15 @@ import {
 } from '../utils/api'
 
 const message = useMessage()
+let draftNotice: ReturnType<typeof message.success> | undefined
+function notifyDraft(text: string) {
+  draftNotice?.destroy()
+  draftNotice = message.success(text, { duration: 1500 })
+}
 const auth = useAuthStore()
 const route = useRoute()
+const editing = ref(Boolean(route.query.section || route.query.fault || route.query.lang))
+const materialCategory = ref<MaterialCategory | null>(null)
 const h5BaseUrl = (import.meta.env.VITE_H5_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 
 const loading = ref(false)
@@ -386,7 +422,6 @@ const selection = ref<OutlineSelection>({ kind: 'step', index: 0 })
 const editLang = ref<GuideEditLang>('zh')
 const showPreviewDrawer = ref(false)
 const showMobileOutlineDrawer = ref(false)
-const openAdvancedTick = ref(0)
 const openRecommendPartsTick = ref(0)
 const auditPulse = ref<AuditPulseEvent>({ target: 'photo_check', tick: 0 })
 
@@ -396,6 +431,7 @@ const pendingNavAction = ref<
   | { kind: 'product'; productId: string }
   | { kind: 'guide'; guide: WorkspaceGuide }
   | { kind: 'route' }
+  | { kind: 'create-product' }
   | null
 >(null)
 let pendingRouteResolve: ((allow: boolean) => void) | null = null
@@ -409,7 +445,7 @@ const deleteConfirmState = ref<{
   desc: string
 } | null>(null)
 
-const authorizerName = ref('张总')
+const authorizerName = ref('')
 const authorizeAgreed = ref(false)
 const saving = ref(false)
 const authorizing = ref(false)
@@ -419,6 +455,25 @@ const creatingProd = ref(false)
 const showNewBatchModal = ref(false)
 const creatingBatch = ref(false)
 const showAiImportModal = ref(false)
+const aiPresetManualText = ref('')
+const aiPresetReviewsText = ref('')
+
+function openAiImportPlain() {
+  aiPresetManualText.value = ''
+  aiPresetReviewsText.value = ''
+  showAiImportModal.value = true
+}
+
+function openAiImportWithMaterial(payload: { category: MaterialCategory; text: string }) {
+  if (payload.category === 'troubleshooting') {
+    aiPresetManualText.value = ''
+    aiPresetReviewsText.value = payload.text
+  } else {
+    aiPresetManualText.value = payload.text
+    aiPresetReviewsText.value = ''
+  }
+  showAiImportModal.value = true
+}
 
 function defaultCommitments(templateType: string) {
   const isMech = templateType === 'mech_v1'
@@ -472,6 +527,7 @@ const newProd = reactive({
   currency: 'CNY' as 'CNY' | 'USD',
   unit_return_loss: 320,
   compliance: 'STANDARD_DIRECT' as ChannelComplianceProfile,
+  clone_from_id: '',
 })
 
 const newBatch = reactive({
@@ -486,6 +542,29 @@ const primaryShortCode = computed(() => activeProduct.value?.channels?.[0]?.shor
 const activeGuide = computed(
   () => activeProduct.value?.guides.find((g) => g.id === selectedGuideId.value) || null,
 )
+// Restore the last upload destination for this tab only, after checking current access.
+watch([selectedProductId, selectedGuideId], ([product, guide]) => {
+  if (!workspace.value || !activeGuide.value) return
+  try {
+    sessionStorage.setItem(`akkk-guide:${workspace.value.tenant.id}`, JSON.stringify({ product, guide }))
+  } catch { /* Storage may be disabled in embedded browsers. */ }
+})
+
+function restoreGuide(workspace: WorkspaceResponse) {
+  try {
+    const last = JSON.parse(sessionStorage.getItem(`akkk-guide:${workspace.tenant.id}`) || 'null')
+    const product = workspace.products.find(item => item.id === last?.product)
+    const batch = product?.guides.find(item => item.id === last?.guide)
+    if (product && batch) {
+      selectedProductId.value = product.id
+      syncCommercialForm()
+      selectGuide(batch)
+      return
+    }
+  } catch { /* Fall back to the first available product. */ }
+  selectedProductId.value = workspace.products[0].id
+  onProductChange()
+}
 const brandName = computed(
   () => activeProduct.value?.brand_name_i18n?.zh || workspace.value?.tenant.name || '品牌官方',
 )
@@ -495,6 +574,66 @@ const isCrossBorderMode = computed(() =>
       activeProduct.value?.channels?.some((c) => c.channel_compliance_profile === 'AMAZON_PURE_SUPPORT'),
   ),
 )
+
+function openEditor(category: MaterialCategory | null) {
+  editing.value = true
+  if (!category || category === 'manual' || isDirty.value || !editableContent.value) return
+  if (category === 'troubleshooting') {
+    selection.value = { kind: 'fault', index: 0 }
+  } else {
+    const scene = category === 'operation' ? 'daily_operation' : 'unboxing_install'
+    const index = editableContent.value.steps?.findIndex((step: any) => stepScene(step) === scene) ?? -1
+    selection.value = { kind: 'step', index, emptyScene: scene }
+  }
+}
+
+function applyMaterial(placement: MaterialPlacement) {
+  const content = editableContent.value
+  if (!content) return
+  const { field, value, title } = placement
+  if (field === 'symptom_desc') {
+    content.fault_cards ||= []
+    const index = placement.index === 'new' ? content.fault_cards.length : placement.index
+    if (placement.index === 'new') {
+      content.fault_cards.push({
+        fault_id: `fault_${Date.now()}`, error_code: '', led_anim_type: '',
+        symptom_title: { zh: title }, prechecks: [], fix_steps_ref: [], fallback_spare_sku: null,
+      })
+    }
+    const fault = content.fault_cards[index]
+    fault.symptom_desc = { ...fault.symptom_desc, zh: value }
+    selection.value = { kind: 'fault', index }
+  } else {
+    content.steps ||= []
+    const index = placement.index === 'new' ? content.steps.length : placement.index
+    if (placement.index === 'new') {
+      const specKeys = (content.spec_options || []).map((s: any) => s.key)
+      content.steps.push({
+        step_id: `step_custom_${Date.now()}`,
+        scene: materialCategory.value === 'operation' ? 'daily_operation' : 'unboxing_install',
+        apply_specs: specKeys,
+        title: { zh: title, en: '' },
+        instruction: { zh: '', en: '' },
+        pitfall_tip: { zh: '', en: '' },
+        video_url: null,
+        poster_url: '',
+        voice_url: {},
+        hotspots: [],
+        quick_faqs: [],
+        linked_fault_id: null,
+        photo_check: null,
+      })
+    }
+    const step = content.steps[index]
+    if (field === 'instruction') step.instruction = { ...step.instruction, zh: value }
+    else step[field] = value
+    if (field === 'poster_url') step.hotspots = []
+    selection.value = { kind: 'step', index }
+  }
+  editLang.value = 'zh'
+  editing.value = true
+  notifyDraft('资料已带入，请核对后保存草稿')
+}
 
 function serializeSnapshot(): string {
   return JSON.stringify({
@@ -533,31 +672,59 @@ const currentCounts = computed(() => ({
   spares: commercialForm.spares.length,
 }))
 
+function isDemoAssetUrl(url: unknown): boolean {
+  if (typeof url !== 'string') return false
+  return /^\/cdn\/(ro_|h1_|part_)/.test(url.trim())
+}
+
+function stepHasDemoMedia(step: any): boolean {
+  if (!step) return false
+  if (isDemoAssetUrl(step.poster_url)) return true
+  if (step.photo_check?.enabled) {
+    if (isDemoAssetUrl(step.photo_check.pass_ref_img_url) || isDemoAssetUrl(step.photo_check.fail_ref_img_url)) {
+      return true
+    }
+  }
+  return false
+}
+
 const publishSummary = computed<PublishSummary>(() => {
   const stList = editableContent.value?.steps || []
   const fcList = editableContent.value?.fault_cards || []
   const spList = commercialForm.spares || []
   const ec = commercialForm.emergency_contact
+  const hasDemoMedia = stList.some((s: any) => stepHasDemoMedia(s))
 
-  const checks = [
+  const checks: Array<{ label: string; ok: boolean; action: AuditActionType; level?: 'warning' | 'info' }> = [
+    {
+      label: '替换系统示例图文为本机型实物图',
+      action: 'replace_demo_media',
+      level: 'warning',
+      ok: !hasDemoMedia,
+    },
     {
       label: '开启关键步拍照核验',
+      action: 'enable_photo_check',
       ok: stList.some((s: any) => s.scene !== 'daily_operation' && Boolean(s.photo_check?.enabled)),
     },
     {
       label: fcList.length ? '故障卡关联步骤/配件' : '至少配置1张故障卡',
+      action: fcList.length ? 'fix_unlinked_fault' : 'add_fault',
       ok: fcList.length > 0 && fcList.every((f: any) => Boolean(f.fix_steps_ref?.[0] || f.fallback_spare_sku)),
     },
     {
       label: isCrossBorderMode.value ? '填写跨境售后邮箱' : '填写官方紧急电话',
+      action: 'config_contact',
       ok: isCrossBorderMode.value ? Boolean(ec?.email?.trim()) : Boolean(ec?.phone?.trim()),
     },
     {
       label: '配1个免费补件小件',
+      action: 'recommend_spares',
       ok: spList.some((sp: any) => sp.allow_free_claim !== false),
     },
     {
       label: '完善英文出海翻译',
+      action: 'translate_en',
       ok:
         !isCrossBorderMode.value ||
         (stList.every((s: any) => Boolean(s.title?.en?.trim() && s.instruction?.en?.trim())) &&
@@ -572,15 +739,19 @@ const publishSummary = computed<PublishSummary>(() => {
     sparesCount: spList.length,
     passedAuditCount: passed,
     totalAuditCount: checks.length,
-    failedAuditLabels: checks.filter((c) => !c.ok).map((c) => c.label),
+    failedChecks: checks.filter((c) => !c.ok),
   }
 })
 
 const mobileOutlineLabel = computed(() => {
   const pad = (n: number) => String(n).padStart(2, '0')
   if (selection.value.kind === 'step') {
-    const total = editableContent.value?.steps?.length || 0
-    return `步骤 ${pad(selection.value.index + 1)}/${pad(Math.max(total, 1))}`
+    const steps = editableContent.value?.steps || []
+    const index = selection.value.index
+    const scene = selection.value.emptyScene && !steps[index] ? selection.value.emptyScene : stepScene(steps[index])
+    const position = steps.slice(0, index + 1).filter((step: any) => stepScene(step) === scene).length
+    const label = scene === 'daily_operation' ? '保养' : '安装'
+    return position ? `${label}步骤 ${pad(position)}` : `${label}步骤`
   }
   if (selection.value.kind === 'fault') {
     const total = editableContent.value?.fault_cards?.length || 0
@@ -590,12 +761,12 @@ const mobileOutlineLabel = computed(() => {
     const total = commercialForm.spares.length
     return `配件 ${pad(selection.value.index + 1)}/${pad(Math.max(total, 1))}`
   }
-  return '售后设置'
+  return selection.value.kind === 'unboxing' ? '开箱点检' : '服务信息'
 })
 
 const canDeleteCurrentSelection = computed(() => {
   if (selection.value.kind === 'step') {
-    return (editableContent.value?.steps?.length || 0) > 1
+    return selection.value.index >= 0 && (editableContent.value?.steps?.length || 0) > 1
   }
   if (selection.value.kind === 'fault') {
     return Boolean(editableContent.value?.fault_cards?.[selection.value.index])
@@ -622,8 +793,8 @@ function onMobileOutlineSelect(sel: OutlineSelection) {
   showMobileOutlineDrawer.value = false
 }
 
-function onMobileOutlineAddStep() {
-  addNewStep()
+function onMobileOutlineAddStep(scene: StepScene) {
+  addNewStep(scene)
   showMobileOutlineDrawer.value = false
 }
 
@@ -647,20 +818,21 @@ function onMobileOutlineAddSpare() {
   showMobileOutlineDrawer.value = false
 }
 
-function onMobileOutlineAuditAction(action: AuditActionType) {
-  handleAuditAction(action)
-  showMobileOutlineDrawer.value = false
-}
-
-function handleAuditAction(action: AuditActionType) {
+function reviewPublishCheck(action: AuditActionType) {
+  showAuthorizeModal.value = false
   if (!editableContent.value) return
   const steps = editableContent.value.steps || []
   const faults = editableContent.value.fault_cards || []
 
+  if (action === 'replace_demo_media') {
+    const idx = steps.findIndex((s: any) => stepHasDemoMedia(s))
+    selection.value = { kind: 'step', index: idx >= 0 ? idx : 0 }
+    return
+  }
   if (action === 'enable_photo_check') {
-    const targetIdx = steps.length > 1 ? 1 : 0
-    selection.value = steps.length ? { kind: 'step', index: targetIdx } : { kind: 'settings' }
-    openAdvancedTick.value += 1
+    const installIndex = steps.findIndex((step: any) => stepScene(step) === 'unboxing_install')
+    if (installIndex === -1) addNewStep('unboxing_install')
+    else selection.value = { kind: 'step', index: installIndex }
     auditPulse.value = { target: 'photo_check', tick: auditPulse.value.tick + 1 }
     return
   }
@@ -672,7 +844,6 @@ function handleAuditAction(action: AuditActionType) {
   if (action === 'fix_unlinked_fault') {
     const idx = faults.findIndex((f: any) => !f.fix_steps_ref?.[0] && !f.fallback_spare_sku)
     selection.value = { kind: 'fault', index: idx >= 0 ? idx : 0 }
-    openAdvancedTick.value += 1
     auditPulse.value = { target: 'fault_links', tick: auditPulse.value.tick + 1 }
     return
   }
@@ -775,18 +946,19 @@ function onProductChange() {
 
 // ---- Outline Item CRUD Helpers ----
 
-function addNewStep() {
+function addNewStep(scene: StepScene = 'unboxing_install') {
   if (!editableContent.value) return
   if (!editableContent.value.steps) editableContent.value.steps = []
-  const n = editableContent.value.steps.length + 1
+  const n = editableContent.value.steps.filter((step: any) => stepScene(step) === scene).length + 1
+  const isCare = scene === 'daily_operation'
   const specKeys = (editableContent.value.spec_options || []).map((s: any) => s.key)
   const defaultPoster =
     activeProduct.value?.template_type === 'mech_v1' ? '/cdn/h1_s2_diagram.webp' : '/cdn/ro_s2_diagram.webp'
   editableContent.value.steps.push({
     step_id: `step_custom_${Date.now()}`,
-    scene: 'unboxing_install',
+    scene,
     apply_specs: specKeys,
-    title: { zh: `第${n}步：新增加装步骤`, en: `Step ${n}: Additional Step` },
+    title: { zh: `第${n}步：${isCare ? '新增保养步骤' : '新增安装步骤'}`, en: `Step ${n}: ${isCare ? 'Maintenance' : 'Installation'}` },
     instruction: { zh: '请填写具体的关键安装动作与观察要求。', en: 'Enter detailed step instructions.' },
     pitfall_tip: { zh: '请勿带电带压操作接口。', en: 'Disconnect power and pressure before servicing.' },
     video_url: null,
@@ -800,16 +972,15 @@ function addNewStep() {
   selection.value = { kind: 'step', index: editableContent.value.steps.length - 1 }
 }
 
-function moveStep({ index, delta }: { index: number; delta: number }) {
+function moveStep({ index, target }: { index: number; target: number }) {
   const steps = editableContent.value?.steps
-  if (!steps) return
-  const target = index + delta
-  if (target < 0 || target >= steps.length) return
-  const [moved] = steps.splice(index, 1)
-  steps.splice(target, 0, moved)
-  if (selection.value.kind === 'step' && selection.value.index === index) {
-    selection.value = { kind: 'step', index: target }
-  }
+  if (!steps?.[index] || !steps[target] || stepScene(steps[index]) !== stepScene(steps[target])) return
+  const moved = steps[index]
+  steps[index] = steps[target]
+  steps[target] = moved
+  if (selection.value.kind !== 'step') return
+  if (selection.value.index === index) selection.value = { kind: 'step', index: target }
+  else if (selection.value.index === target) selection.value = { kind: 'step', index }
 }
 
 function duplicateStep(index: number) {
@@ -935,7 +1106,7 @@ function requestDeleteBatch(g: WorkspaceGuide) {
     kind: 'batch',
     guide: g,
     title: `删除硬件批次「${g.batch_code}」？`,
-    desc: '删除后该批次的所有草稿与版本配置将永久移除，不可恢复。',
+    desc: '此批次的上传原件、草稿与版本配置将永久删除。',
   }
 }
 
@@ -944,7 +1115,7 @@ function requestDeleteProduct() {
   deleteConfirmState.value = {
     kind: 'product',
     title: `删除测试机型「${activeProduct.value.model_code}」？`,
-    desc: '仅允许清理尚未产生已核销补件账单的测试机型；若已有核销记录系统将自动拒绝删除。',
+    desc: '此机型的全部批次、上传原件和指南将永久删除。已关联补件工单的机型无法删除。',
   }
 }
 
@@ -1065,6 +1236,8 @@ async function saveAndContinue() {
     commitProductSwitch(action.productId)
   } else if (action?.kind === 'guide') {
     commitGuideSwitch(action.guide)
+  } else if (action?.kind === 'create-product') {
+    await executeCreateNewProduct()
   } else if (action?.kind === 'route' && pendingRouteResolve) {
     pendingRouteResolve(true)
     pendingRouteResolve = null
@@ -1079,6 +1252,8 @@ function discardAndContinue() {
     commitProductSwitch(action.productId)
   } else if (action?.kind === 'guide') {
     commitGuideSwitch(action.guide)
+  } else if (action?.kind === 'create-product') {
+    void executeCreateNewProduct()
   } else if (action?.kind === 'route' && pendingRouteResolve) {
     cleanSnapshot.value = ''
     pendingRouteResolve(true)
@@ -1311,6 +1486,7 @@ function applyRouteDrilldown() {
 watch(
   () => [route.query.product, route.query.fault, route.query.section, route.query.spareIdx, route.query.lang],
   () => {
+    editing.value = Boolean(route.query.section || route.query.fault || route.query.lang)
     if (workspace.value) {
       applyRouteDrilldown()
     }
@@ -1324,8 +1500,7 @@ async function loadWorkspace() {
   try {
     workspace.value = await apiGetWorkspace()
     if (workspace.value.products.length && !selectedProductId.value) {
-      selectedProductId.value = workspace.value.products[0].id
-      onProductChange()
+      restoreGuide(workspace.value)
     } else {
       syncCommercialForm()
       if (activeGuide.value) selectGuide(activeGuide.value)
@@ -1423,7 +1598,7 @@ async function saveAllDraft(): Promise<boolean> {
       content: editableContent.value,
     })
 
-    message.success('草稿（含步骤、配件与服务设置）已保存，点击右上角「发布上线」对买家生效')
+    notifyDraft('草稿已保存，发布后买家可见')
     await loadWorkspace()
     return true
   } catch (err: unknown) {
@@ -1463,25 +1638,66 @@ async function createNewProduct() {
     message.warning('请填写完整的机型编码、短链标识和产品名称')
     return
   }
+  if (isDirty.value) {
+    pendingNavAction.value = { kind: 'create-product' }
+    showUnsavedModal.value = true
+    return
+  }
+  await executeCreateNewProduct()
+}
+
+async function executeCreateNewProduct() {
   creatingProd.value = true
   try {
+    const cloneSource = newProd.clone_from_id
+      ? workspace.value?.products.find((p) => p.id === newProd.clone_from_id) || null
+      : null
+    const defaultBrandName = workspace.value?.tenant.name || ''
     const res = await apiCreateProduct({
       model_code: newProd.model_code.trim(),
       short_code: newProd.short_code.trim(),
       name_i18n: { zh: newProd.name_zh.trim(), en: newProd.model_code.trim() },
-      brand_name_i18n: { zh: workspace.value?.tenant.name || 'OEM', en: 'OEM' },
-      template_type: newProd.template_type,
+      brand_name_i18n: { zh: defaultBrandName, en: defaultBrandName },
+      template_type: cloneSource ? (cloneSource.template_type === 'mech_v1' ? 'mech_v1' : 'water_v1') : newProd.template_type,
       currency: newProd.currency,
       unit_return_loss: Number(newProd.unit_return_loss) || 300,
       channel_compliance_profile: newProd.compliance,
     })
+    if (cloneSource) {
+      await apiUpdateProduct(res.product_id, {
+        unit_return_loss: Number(newProd.unit_return_loss) || cloneSource.unit_return_loss,
+        loss_confirmed_by: cloneSource.loss_confirmed_by || null,
+        spares: JSON.parse(JSON.stringify(cloneSource.spares || [])),
+        emergency_contact: JSON.parse(JSON.stringify(cloneSource.emergency_contact || {})),
+        service_commitments: JSON.parse(JSON.stringify(cloneSource.service_commitments || [])),
+        safety_notice_preset: cloneSource.safety_notice_preset || (cloneSource.template_type === 'mech_v1' ? 'mech' : 'water'),
+        safety_notice_custom: JSON.parse(JSON.stringify(cloneSource.safety_notice_custom || { zh: '', en: '' })),
+      })
+      const sourceGuide = cloneSource.guides?.[0]
+      if (sourceGuide?.content) {
+        await apiSaveGuide(res.guide_id, {
+          product_id: res.product_id,
+          batch_code: `${newProd.model_code.trim()}-STD`,
+          batch_label_i18n: { zh: '标准版', en: 'Standard' },
+          batch_thumb_url: sourceGuide.batch_thumb_url || '',
+          content: JSON.parse(JSON.stringify(sourceGuide.content)),
+        })
+      }
+    }
     showNewSkuModal.value = false
     newProd.model_code = ''
     newProd.short_code = ''
     newProd.name_zh = ''
-    message.success(`创建机型成功 (${res.short_code})，已处于待发布草稿状态`)
+    newProd.clone_from_id = ''
+    message.success(
+      cloneSource
+        ? `已克隆 ${cloneSource.model_code} 创建机型 (${res.short_code})，请核对后发布`
+        : `创建机型成功 (${res.short_code})，已处于待发布草稿状态`,
+    )
     await loadWorkspace()
     selectedProductId.value = res.product_id
+    materialCategory.value = null
+    editing.value = false
     onProductChange()
     markClean()
   } catch (err: unknown) {
@@ -1524,7 +1740,7 @@ async function createNewBatch() {
 function onGlobalKeydown(e: KeyboardEvent) {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
     e.preventDefault()
-    void saveAllDraft()
+    if (editing.value) void saveAllDraft()
     return
   }
   if (e.key === 'Escape') {

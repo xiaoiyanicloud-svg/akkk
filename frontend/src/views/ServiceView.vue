@@ -105,8 +105,8 @@
         </div>
       </section>
 
-      <!-- Section C: Official Service Commitments (Compact Inset Grouped List) -->
-      <section class="space-y-1.5">
+      <!-- Section C: Official Service Commitments (Compact Inset Grouped List; only when explicitly configured) -->
+      <section v-if="renderedCommitments.length" class="space-y-1.5">
         <h3 class="px-1 text-[12px] font-semibold text-[#6B7280] m-0">
           {{ t('service.warrantyTitle') }}
         </h3>
@@ -176,13 +176,13 @@
               <span
                 class="px-2 py-0.5 rounded-[6px] text-[10.5px] font-semibold"
                 :class="
-                  selectedSpare.allow_free_claim !== false
+                  selectedSpare.allow_free_claim === true
                     ? 'bg-blue-50 text-[#2563EB]'
                     : 'bg-[#F3F4F6] text-[#374151]'
                 "
               >
                 {{
-                  selectedSpare.allow_free_claim !== false
+                  selectedSpare.allow_free_claim === true
                     ? (store.lang === 'zh' ? '免费直补小件' : store.lang === 'de' ? 'Gratis-Kleinteil' : 'Free Spare Part')
                     : (store.lang === 'zh' ? '原厂周期耗材' : store.lang === 'de' ? 'Original-Verbrauchsteil' : 'OEM Consumable')
                 }}
@@ -218,7 +218,7 @@
 
         <div class="flex flex-col gap-2">
           <button
-            v-if="selectedSpare.allow_free_claim !== false"
+            v-if="selectedSpare.allow_free_claim === true"
             type="button"
             class="w-full h-11 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
             @click="applyFreeSpare(selectedSpare.sku)"
@@ -351,40 +351,24 @@ const opsMins = computed(() => {
 
 const renderedCommitments = computed(() => {
   const custom = store.product?.service_commitments
-  if (custom && custom.length) {
-    return custom.map((c, idx) => {
-      const title = store.tText(c.title)
-      const desc = store.tText(c.desc)
-      if (idx === 0 && !store.showNoReturnNotice) {
-        return {
-          title: store.lang === 'zh' ? '原厂配件技术核验' : store.lang === 'de' ? 'Original-Ersatzteilprüfung' : 'OEM Parts Verification',
-          desc:
-            store.lang === 'zh'
-              ? '拍照提交现场情况生成核销口令，由官方客服协助核实配件规格与处理方案。'
-              : 'Upload a site photo for a support code so official support can confirm exact part fitment.',
-        }
-      }
-      return { title, desc }
-    })
+  if (!custom || !custom.length) {
+    return []
   }
-  return [
-    {
-      title: store.showNoReturnNotice
-        ? t('service.promise1Title')
-        : store.lang === 'zh'
-          ? '原厂配件技术核验'
-          : store.lang === 'de'
-            ? 'Original-Ersatzteilprüfung'
-            : 'OEM Parts Verification',
-      desc: store.showNoReturnNotice
-        ? t('service.promise1Desc')
-        : store.lang === 'zh'
-          ? '拍照提交现场情况生成核销口令，由官方客服协助核实配件规格与处理方案。'
-          : 'Upload a site photo for a support code so official support can confirm exact part fitment.',
-    },
-    { title: t('service.promise2Title'), desc: t('service.promise2Desc') },
-    { title: t('service.promise3Title'), desc: t('service.promise3Desc') },
-  ]
+  const hasFreeSpare = (store.product?.spares || []).some((sp) => sp.allow_free_claim === true)
+  return custom.map((c, idx) => {
+    const title = store.tText(c.title)
+    const desc = store.tText(c.desc)
+    if (idx === 0 && (!store.showNoReturnNotice || !hasFreeSpare)) {
+      return {
+        title: store.lang === 'zh' ? '原厂配件技术核验' : store.lang === 'de' ? 'Original-Ersatzteilprüfung' : 'OEM Parts Verification',
+        desc:
+          store.lang === 'zh'
+            ? '请联系官方客服协助核实配件规格与处理方案。'
+            : 'Contact official support to confirm exact part fitment and options.',
+      }
+    }
+    return { title, desc }
+  })
 })
 
 const contactValue = computed(() => {

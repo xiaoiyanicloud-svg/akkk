@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import asyncio
 import copy
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
@@ -21,7 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.notify_webhook import send_markdown_webhook, send_webhook_notification
 from app.core.config import GENERATED_CDN_DIR, settings
 from app.core.security import hash_password
-from app.models.db_models import ClaimTicket, Merchant, MerchantUser, ProductModel, TelemetryEvent
+from app.models.db_models import ClaimTicket, Merchant, MerchantUser, ProductEntry, ProductModel, ProfileItem, Publication, ReleaseSnapshot, SourceBinding, TelemetryEvent
+from app.services.source_inbox_svc import ensure_product_entries
 from app.schemas.guide import (
     ChannelConfigUpdateRequest,
     GuideAuthorizeRequest,
@@ -31,6 +33,7 @@ from app.schemas.guide import (
     ProductCreateRequest,
     ProductUpdateRequest,
 )
+from app.services.guide_materials import batch_directory, cleanup_deleted_batch, has_valid_video_header
 from app.services.sticker_svc import AMAZON_FORBIDDEN_WORDS
 
 pillow_heif.register_heif_opener()
@@ -306,25 +309,49 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
             uv_null_by_model[key] = uv_null_by_model.get(key, 0) + 1
 
     products_out: list[dict[str, Any]] = []
+    from app.services.official_state_svc import resolve_official_product_state
+
     for pm in models:
         cfg = pm.config_json or {}
         short_code = str(cfg.get("short_code") or pm.id)
         compliance = effective_model_compliance(cfg, merchant)
         scan_cnt = scan_by_model.get(pm.id, 0)
         uv_cnt = len(uv_sets_by_model.get(pm.id, set())) + uv_null_by_model.get(pm.id, 0)
+        off_state = await resolve_official_product_state(db, model_id_or_code=pm.id)
+        official_status = (
+            off_state.status
+            if off_state.status in ("v1_published", "v1_suspended", "v1_corrupted", "legacy_published")
+            else "draft"
+        )
+        release_no = (
+            int(off_state.publication.release_no)
+            if (off_state.publication is not None and off_state.publication.release_no is not None)
+            else None
+        )
 
         guides_out: list[dict[str, Any]] = []
+        has_any_published = False
         for b in cfg.get("batches", []):
-            confirmed_at = b.get("content_confirmed_at") if "content_confirmed_at" in b else cfg.get("content_confirmed_at")
-            has_draft = bool(b.get("has_unpublished_draft") or ("draft_content" in b and b.get("draft_content")))
+            # Strict batch-level authorization: never fall back to top-level product content_confirmed_at
+            confirmed_at = b.get("content_confirmed_at")
+            if bool(confirmed_at) and b.get("is_active") is True:
+                has_any_published = True
+            draft_meta = b.get("draft_meta") if isinstance(b.get("draft_meta"), dict) else {}
+            has_draft = bool(
+                b.get("has_unpublished_draft")
+                or ("draft_content" in b and b.get("draft_content"))
+                or bool(draft_meta)
+            )
             guides_out.append(
                 {
                     "id": b.get("guide_id") or f"guide_{pm.id}_{b.get('batch_code', 'std')}",
-                    "batch_code": b.get("batch_code") or "STD",
-                    "version_no": int(b.get("version_no", 1)),
-                    "batch_label_i18n": b.get("batch_label_i18n") or {"zh": b.get("batch_code", "默认批次")},
-                    "batch_thumb_url": b.get("batch_thumb_url"),
-                    "is_active": bool(b.get("is_active", True)),
+                    "batch_code": draft_meta.get("batch_code") or b.get("batch_code") or "STD",
+                    "published_batch_code": b.get("batch_code") or "STD",
+                    "version_no": int(b.get("draft_version_no") or b.get("version_no", 1)),
+                    "published_version_no": int(b.get("version_no", 1)),
+                    "batch_label_i18n": draft_meta.get("batch_label_i18n") or b.get("batch_label_i18n") or {"zh": b.get("batch_code", "默认批次")},
+                    "batch_thumb_url": draft_meta["batch_thumb_url"] if "batch_thumb_url" in draft_meta else b.get("batch_thumb_url"),
+                    "is_active": b.get("is_active") is True,
                     "content_confirmed_by": b.get("content_confirmed_by"),
                     "content_confirmed_at": confirmed_at,
                     "has_unpublished_draft": has_draft,
@@ -332,21 +359,27 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
                 }
             )
 
+        draft_comm = cfg.get("draft_commercials") if isinstance(cfg.get("draft_commercials"), dict) else {}
         products_out.append(
             {
                 "id": pm.id,
                 "model_code": pm.code,
+                "read_mode": off_state.read_mode,
+                "official_status": official_status,
+                "release_no": release_no,
+                "state_event_id": pm.state_event_id,
                 "name_i18n": cfg.get("product_name") or {"zh": pm.code, "en": pm.code},
                 "brand_name_i18n": cfg.get("brand_name") or {"zh": merchant.name, "en": merchant.name},
                 "template_type": cfg.get("template_type", "water_v1"),
                 "currency": cfg.get("currency") or merchant.currency,
                 "unit_return_loss": float(cfg.get("unit_return_loss", merchant.unit_save_cost)),
                 "loss_confirmed_by": cfg.get("loss_confirmed_by"),
-                "spares": cfg.get("spares") or [],
-                "emergency_contact": cfg.get("emergency_contact") or {},
-                "service_commitments": cfg.get("service_commitments") or [],
-                "safety_notice_preset": cfg.get("safety_notice_preset") or ("mech" if cfg.get("template_type") == "mech_v1" else "water"),
-                "safety_notice_custom": cfg.get("safety_notice_custom") or {},
+                "has_unpublished_commercial_draft": bool(draft_comm) if has_any_published else False,
+                "spares": draft_comm.get("spares") if "spares" in draft_comm else (cfg.get("spares") or []),
+                "emergency_contact": draft_comm.get("emergency_contact") if "emergency_contact" in draft_comm else (cfg.get("emergency_contact") or {}),
+                "service_commitments": draft_comm.get("service_commitments") if "service_commitments" in draft_comm else (cfg.get("service_commitments") or []),
+                "safety_notice_preset": draft_comm.get("safety_notice_preset") if "safety_notice_preset" in draft_comm else (cfg.get("safety_notice_preset") or ("mech" if cfg.get("template_type") == "mech_v1" else "water")),
+                "safety_notice_custom": draft_comm.get("safety_notice_custom") if "safety_notice_custom" in draft_comm else (cfg.get("safety_notice_custom") or {}),
                 "channels": [
                     {
                         "id": pm.id,
@@ -394,77 +427,31 @@ async def create_product_and_channel(
     if not model_code:
         raise HTTPException(status_code=400, detail="机型编码不能为空")
 
-    dup_id = (
-        await db.execute(
-            select(ProductModel.id).where(
-                (ProductModel.id == short_code)
-                | (func.lower(ProductModel.code) == short_code.lower())
-            )
-        )
-    ).scalars().first()
-    if dup_id:
-        raise HTTPException(status_code=409, detail=f"短码 {short_code} 已被占用")
+    dup_id = await db.get(ProductModel, short_code)
+    reserved_entry = (
+        await db.execute(select(ProductEntry).where(ProductEntry.token_key == short_code))
+    ).scalar_one_or_none()
+    if dup_id or reserved_entry:
+        raise HTTPException(status_code=409, detail="该短码已被永久入口占用，请换一个短码")
 
     dup_code = (
-        await db.execute(
-            select(ProductModel.id).where(
-                (func.lower(ProductModel.code) == model_code.lower())
-                | (ProductModel.id == model_code.lower())
-            )
-        )
-    ).scalars().first()
+        await db.execute(select(ProductModel.id).where(
+            ProductModel.merchant_id == merchant.id,
+            func.lower(ProductModel.code) == model_code.lower(),
+        ))
+    ).scalar_one_or_none()
     if dup_code:
-        raise HTTPException(status_code=409, detail=f"机型编码 {model_code} 已存在")
+        raise HTTPException(status_code=409, detail=f"本企业已存在机型编码 {model_code}")
 
-    guide_id = f"guide_{short_code}_v1"
+    # A recreated model must not inherit private uploads from a previously deleted batch.
+    guide_id = f"guide_{uuid.uuid4().hex[:16]}"
     batch_code = f"{model_code}-STD"
-    is_mech = req.template_type == "mech_v1"
-    default_poster = "/cdn/h1_s1_diagram.webp" if is_mech else "/cdn/ro_s1_diagram.webp"
-    default_batch_thumb = "/cdn/h1_batch_std.webp" if is_mech else "/cdn/ro_batch_clip.webp"
-    default_part_thumb = "/cdn/part_clamp.webp" if is_mech else "/cdn/part_clip.webp"
-    default_part_sku = f"SP-{short_code.upper()}-PART"
-    default_part_name = (
-        {"zh": "标准紧固卡箍 / 易损件", "en": "Fastener Clamp / Seal"}
-        if is_mech
-        else {"zh": "快接防漏卡扣", "en": "Quick-Fit Locking Clip"}
-    )
-    default_step = {
-        "step_id": "s1",
-        "scene": "unboxing_install",
-        "apply_specs": [],
-        "title": (
-            {"zh": "第1步：开箱点检与核心部件确认", "en": "Step 1: Unbox & Verify Core Hardware"}
-            if is_mech
-            else {"zh": "第1步：开箱点检与管线接口准备", "en": "Step 1: Unbox & Prepare Tubing Joints"}
-        ),
-        "instruction": {
-            "zh": "请先对照配件清单核对主机与附件，确认无磕碰或缺少后再动手安装。",
-            "en": "Check all included accessories before installation.",
-        },
-        "pitfall_tip": {"zh": "贴纸请保持清晰勿撕毁", "en": "Keep QR label intact"},
-        "poster_url": default_poster,
-        "hotspots": [],
-        "quick_faqs": [],
-    }
-    default_content = {
+    empty_content = {
         "schema_version": "1.2",
         "supported_langs": ["zh", "en"],
         "spec_options": [],
-        "unboxing_items": [
-            {
-                "id": f"{short_code}_u1",
-                "name": {"zh": f"{model_code} 主机 ×1", "en": f"{model_code} Main Unit ×1"},
-                "thumb_url": "/cdn/part_host.webp",
-                "spare_sku": None,
-            },
-            {
-                "id": f"{short_code}_u2",
-                "name": default_part_name,
-                "thumb_url": default_part_thumb,
-                "spare_sku": default_part_sku,
-            },
-        ],
-        "steps": [default_step],
+        "unboxing_items": [],
+        "steps": [],
         "fault_cards": [],
     }
 
@@ -474,6 +461,7 @@ async def create_product_and_channel(
         "brand_name": req.brand_name_i18n or {"zh": merchant.name, "en": merchant.name},
         "product_id": short_code,
         "model_code": model_code,
+        "entry_policy": "explicit_tokens",
         "product_name": req.name_i18n or {"zh": model_code, "en": model_code},
         "template_type": req.template_type,
         "currency": req.currency,
@@ -484,38 +472,32 @@ async def create_product_and_channel(
             "size": "50x30",
             "anti_mix_tag": f"{model_code} 专用 · 勿贴混",
             "title": {
-                "zh": "开箱必扫 · 1分钟装机/排障 · 少件直发",
-                "en": "Scan: 1-Min Setup, Care & Parts Support",
+                "zh": "扫码查看官方产品使用指南",
+                "en": "Scan for Official Product Guide",
             },
         },
         "emergency_contact": {
-            "label": "官方售后技术专线",
+            "label": "官方售后技术支持",
             "phone": "",
             "email": "",
-            "note": "检测到强电/主阀安全风险，请立即停止动手操作并联系厂家技术支持。",
+            "note": "",
         },
         "content_confirmed_at": None,
-        "spares": [
-            {
-                "sku": default_part_sku,
-                "name_i18n": default_part_name,
-                "part_cost": 5.0,
-                "reorder_url": None,
-            }
-        ],
+        "spares": [],
+        "service_commitments": [],
         "batches": [
             {
                 "guide_id": guide_id,
                 "batch_code": batch_code,
                 "version_no": 1,
                 "batch_label_i18n": {"zh": "默认标准出厂批次", "en": "Standard Batch"},
-                "batch_thumb_url": default_batch_thumb,
+                "batch_thumb_url": None,
                 "is_active": False,
                 "content_confirmed_by": None,
                 "content_confirmed_at": None,
                 "has_unpublished_draft": True,
-                "content": default_content,
-                "draft_content": default_content,
+                "content": empty_content,
+                "draft_content": empty_content,
             }
         ],
     }
@@ -526,8 +508,23 @@ async def create_product_and_channel(
         code=model_code,
         config_json=config_json,
     )
-    db.add(pm)
-    await db.commit()
+    from sqlalchemy.exc import IntegrityError
+
+    try:
+        db.add(pm)
+        await db.flush()
+        await ensure_product_entries(
+            db,
+            merchant_id=merchant.id,
+            product_id=pm.id,
+            short_code=short_code,
+            compliance=req.channel_compliance_profile,
+            is_published=False,
+        )
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="本企业机型编码或短码已被占用，请刷新后重试") from None
     return {
         "product_id": pm.id,
         "guide_id": guide_id,
@@ -548,19 +545,43 @@ async def update_product_commercials(
     pm = res.scalar_one_or_none()
     if not pm:
         raise HTTPException(status_code=404, detail="Product not found")
+    if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
+        raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版指南接口修改或发布")
 
     cfg = copy.deepcopy(pm.config_json or {})
     cfg["unit_return_loss"] = float(req.unit_return_loss)
     cfg["loss_confirmed_by"] = req.loss_confirmed_by.strip() if req.loss_confirmed_by else None
-    cfg["spares"] = [sp.model_dump() for sp in req.spares]
+
+    has_published_batch = any(
+        b.get("is_active") is True and bool(str(b.get("content_confirmed_at") or "").strip())
+        for b in (cfg.get("batches") or [])
+    )
+    spares_dump = [sp.model_dump() for sp in req.spares]
+    draft_comm = dict(cfg.get("draft_commercials") or {})
+    draft_comm["spares"] = spares_dump
     if req.emergency_contact is not None:
-        cfg["emergency_contact"] = req.emergency_contact
+        draft_comm["emergency_contact"] = req.emergency_contact
     if req.service_commitments is not None:
-        cfg["service_commitments"] = [c.model_dump() for c in req.service_commitments]
+        draft_comm["service_commitments"] = [c.model_dump() for c in req.service_commitments]
     if req.safety_notice_preset is not None:
-        cfg["safety_notice_preset"] = req.safety_notice_preset
+        draft_comm["safety_notice_preset"] = req.safety_notice_preset
     if req.safety_notice_custom is not None:
-        cfg["safety_notice_custom"] = req.safety_notice_custom
+        draft_comm["safety_notice_custom"] = req.safety_notice_custom
+
+    if has_published_batch:
+        # Keep live buyer-facing spares, warnings, contacts & commitments intact until owner re-authorizes.
+        cfg["draft_commercials"] = draft_comm
+    else:
+        cfg["spares"] = spares_dump
+        if req.emergency_contact is not None:
+            cfg["emergency_contact"] = req.emergency_contact
+        if req.service_commitments is not None:
+            cfg["service_commitments"] = [c.model_dump() for c in req.service_commitments]
+        if req.safety_notice_preset is not None:
+            cfg["safety_notice_preset"] = req.safety_notice_preset
+        if req.safety_notice_custom is not None:
+            cfg["safety_notice_custom"] = req.safety_notice_custom
+        cfg.pop("draft_commercials", None)
 
     pm.config_json = cfg
     await db.commit()
@@ -568,7 +589,8 @@ async def update_product_commercials(
         "product_id": pm.id,
         "unit_return_loss": cfg["unit_return_loss"],
         "loss_confirmed_by": cfg["loss_confirmed_by"],
-        "spares_count": len(cfg["spares"]),
+        "spares_count": len(spares_dump),
+        "staged_as_draft": has_published_batch,
     }
 
 
@@ -585,6 +607,8 @@ async def save_or_update_guide(
     pm = res.scalar_one_or_none()
     if not pm:
         raise HTTPException(status_code=404, detail="Product not found")
+    if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
+        raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版指南接口修改或发布")
 
     validated = req.content.model_dump()
     cfg = copy.deepcopy(pm.config_json or {})
@@ -594,17 +618,30 @@ async def save_or_update_guide(
         target = next((b for b in batches if b.get("guide_id") == guide_id), None)
         if not target:
             raise HTTPException(status_code=404, detail="Guide batch not found")
-        next_ver = int(target.get("version_no", 1)) + 1
-        target["version_no"] = next_ver
-        target["batch_code"] = req.batch_code.strip()
-        target["batch_label_i18n"] = req.batch_label_i18n
-        if req.batch_thumb_url:
-            target["batch_thumb_url"] = req.batch_thumb_url
-        # Keep published `content` & `content_confirmed_at` intact for live buyers; stage edits in `draft_content` until authorized
-        if "content" not in target:
+        is_published = bool(str(target.get("content_confirmed_at") or "").strip())
+        if is_published:
+            # Never mutate live published batch_code, label, thumbnail, version_no, or content before authorization.
+            next_ver = int(target.get("draft_version_no") or target.get("version_no", 1)) + 1
+            target["draft_version_no"] = next_ver
+            draft_meta: dict[str, Any] = {
+                "batch_code": req.batch_code.strip(),
+                "batch_label_i18n": req.batch_label_i18n,
+            }
+            if req.batch_thumb_url is not None:
+                draft_meta["batch_thumb_url"] = req.batch_thumb_url
+            target["draft_meta"] = draft_meta
+            target["draft_content"] = validated
+            target["has_unpublished_draft"] = True
+        else:
+            next_ver = int(target.get("version_no", 1)) + 1
+            target["version_no"] = next_ver
+            target["batch_code"] = req.batch_code.strip()
+            target["batch_label_i18n"] = req.batch_label_i18n
+            if req.batch_thumb_url is not None:
+                target["batch_thumb_url"] = req.batch_thumb_url
             target["content"] = validated
-        target["draft_content"] = validated
-        target["has_unpublished_draft"] = True
+            target["draft_content"] = validated
+            target["has_unpublished_draft"] = True
         out_guide_id = guide_id
         out_ver = next_ver
     else:
@@ -616,7 +653,7 @@ async def save_or_update_guide(
                 "batch_code": req.batch_code.strip(),
                 "version_no": out_ver,
                 "batch_label_i18n": req.batch_label_i18n,
-                "batch_thumb_url": req.batch_thumb_url or "/cdn/ro_batch_clip.webp",
+                "batch_thumb_url": req.batch_thumb_url or None,
                 "is_active": False,
                 "content_confirmed_by": None,
                 "content_confirmed_at": None,
@@ -655,17 +692,43 @@ async def authorize_guide(
         target = next((b for b in batches if b.get("guide_id") == guide_id), None)
         if not target:
             continue
+        if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
+            raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版指南接口授权上线")
 
+        if isinstance(target.get("draft_meta"), dict):
+            dm = target.pop("draft_meta")
+            if dm.get("batch_code"):
+                target["batch_code"] = dm["batch_code"]
+            if dm.get("batch_label_i18n"):
+                target["batch_label_i18n"] = dm["batch_label_i18n"]
+            if "batch_thumb_url" in dm:
+                target["batch_thumb_url"] = dm["batch_thumb_url"]
+        if "draft_version_no" in target:
+            target["version_no"] = max(int(target.get("version_no", 1)), int(target.pop("draft_version_no") or 1))
         if "draft_content" in target and target["draft_content"]:
             target["content"] = target["draft_content"]
             target.pop("draft_content", None)
+        if isinstance(cfg.get("draft_commercials"), dict):
+            dc = cfg.pop("draft_commercials")
+            for key in ("spares", "emergency_contact", "service_commitments", "safety_notice_preset", "safety_notice_custom"):
+                if key in dc and dc[key] is not None:
+                    cfg[key] = dc[key]
         target["has_unpublished_draft"] = False
         target["is_active"] = True
         target["content_confirmed_by"] = confirmed_by
         target["content_confirmed_at"] = now_iso
         cfg["batches"] = batches
-        cfg["content_confirmed_at"] = now_iso
+        # Do NOT write product-level content_confirmed_at so other unconfirmed batches can never inherit authorization.
         pm.config_json = cfg
+        await ensure_product_entries(
+            db,
+            merchant_id=merchant.id,
+            product_id=pm.id,
+            short_code=str(cfg.get("short_code") or pm.id),
+            model_code=pm.code if cfg.get("entry_policy") != "explicit_tokens" else None,
+            compliance=cfg.get("channel_compliance_profile"),
+            is_published=True,
+        )
         await db.commit()
         return {
             "guide_id": guide_id,
@@ -683,13 +746,18 @@ async def update_channel_config(
     channel_id: str,
     req: ChannelConfigUpdateRequest,
 ) -> dict[str, Any]:
-    res = await db.execute(
-        select(ProductModel).where(
-            ProductModel.merchant_id == merchant.id,
-            (ProductModel.id == channel_id) | (ProductModel.code == channel_id),
-        )
-    )
-    pm = res.scalar_one_or_none()
+    pm = (
+        await db.execute(select(ProductModel).where(
+            ProductModel.merchant_id == merchant.id, ProductModel.id == channel_id,
+        ))
+    ).scalar_one_or_none()
+    if pm is None:
+        pm = (
+            await db.execute(select(ProductModel).where(
+                ProductModel.merchant_id == merchant.id,
+                func.lower(ProductModel.code) == channel_id.lower(),
+            ))
+        ).scalar_one_or_none()
     if not pm:
         raise HTTPException(status_code=404, detail="Channel not found")
 
@@ -788,22 +856,6 @@ def _resolve_video_ext(filename: str | None, content_type: str | None) -> str:
     return ""
 
 
-def _has_valid_video_header(ext: str, raw_bytes: bytes) -> bool:
-    if len(raw_bytes) < 12:
-        return False
-    if ext in (".mp4", ".mov"):
-        if raw_bytes[4:8] == b"ftyp":
-            return True
-        # QuickTime / classic container fallback: require valid big-endian 4-byte atom size + known container tag at offset 4..8
-        box_size = int.from_bytes(raw_bytes[:4], "big")
-        if 8 <= box_size <= len(raw_bytes) and raw_bytes[4:8] in (b"moov", b"mdat", b"wide", b"free", b"skip"):
-            return True
-        return False
-    if ext == ".webm":
-        return raw_bytes.startswith(b"\x1a\x45\xdf\xa3")
-    return False
-
-
 def upload_merchant_video(
     *,
     merchant_id: str,
@@ -818,7 +870,7 @@ def upload_merchant_video(
     if ext not in ALLOWED_VIDEO_EXTS:
         raise HTTPException(status_code=400, detail="仅支持 MP4 / MOV / WebM 格式短片")
 
-    if not _has_valid_video_header(ext, raw_bytes):
+    if not has_valid_video_header(ext, raw_bytes):
         raise HTTPException(status_code=400, detail="不支持或损坏的视频文件")
 
     out_dir = GENERATED_CDN_DIR / "merchant" / merchant_id
@@ -910,11 +962,91 @@ async def delete_product_safely(
             detail=f"该机型已关联 {claim_cnt} 条买家补件工单（含待核销/已核销记录），为保障买家口令与财务对账禁止硬删",
         )
 
+    binding_cnt = int(
+        (
+            await db.execute(
+                select(func.count(SourceBinding.id)).where(
+                    SourceBinding.merchant_id == merchant.id,
+                    SourceBinding.product_id == pm.id,
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    if binding_cnt > 0:
+        raise HTTPException(
+            status_code=409,
+            detail=f"该机型已关联 {binding_cnt} 条标准原件授权记录，为保留资料追溯链禁止硬删",
+        )
+
+    profile_item_cnt = int(
+        (
+            await db.execute(
+                select(func.count(ProfileItem.item_id)).where(
+                    ProfileItem.merchant_id == merchant.id,
+                    ProfileItem.product_id == pm.id,
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    if profile_item_cnt > 0:
+        raise HTTPException(
+            status_code=409,
+            detail=f"该机型已存在 {profile_item_cnt} 项知识档案修订记录，为保留核准与追溯历史禁止硬删",
+        )
+
+    pub_or_snap_cnt = int(
+        (
+            await db.execute(
+                select(func.count(ReleaseSnapshot.snapshot_id)).where(
+                    ReleaseSnapshot.merchant_id == merchant.id,
+                    ReleaseSnapshot.product_id == pm.id,
+                )
+            )
+        ).scalar_one()
+        or 0
+    ) + int(
+        (
+            await db.execute(
+                select(func.count(Publication.event_id)).where(
+                    Publication.merchant_id == merchant.id,
+                    Publication.product_id == pm.id,
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    if pub_or_snap_cnt > 0:
+        raise HTTPException(
+            status_code=409,
+            detail="该机型已存在候选快照或正式发布流水，为保障追溯审计禁止硬删",
+        )
+
+    ever_active = (
+        await db.execute(select(ProductEntry.entry_id).where(
+            ProductEntry.product_id == pm.id,
+            ProductEntry.merchant_id == merchant.id,
+            (ProductEntry.status != "reserved") | (ProductEntry.activated_at.is_not(None)),
+        ).limit(1))
+    ).scalar_one_or_none()
+    if ever_active:
+        raise HTTPException(status_code=409, detail="已启用过的永久入口不可释放，请改用暂停或停用入口")
+
     await db.execute(
         delete(TelemetryEvent).where(TelemetryEvent.merchant_id == merchant.id, TelemetryEvent.model_id == pm.id)
     )
+    await db.execute(
+        delete(ProductEntry).where(ProductEntry.merchant_id == merchant.id, ProductEntry.product_id == pm.id)
+    )
+    folders = [
+        batch_directory(merchant.id, pm.id, b.get("guide_id") or f"guide_{pm.id}_{b.get('batch_code', 'std')}")
+        for b in (pm.config_json or {}).get("batches", [])
+    ]
     await db.delete(pm)
     await db.commit()
+    for folder in folders:
+        await asyncio.to_thread(cleanup_deleted_batch, folder)
     return {"deleted": True, "product_id": product_id}
 
 
@@ -933,20 +1065,24 @@ async def delete_guide_batch(
         idx = next((i for i, b in enumerate(batches) if b.get("guide_id") == guide_id), -1)
         if idx < 0:
             continue
+        if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
+            raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版接口删除批次")
         if len(batches) <= 1:
             raise HTTPException(status_code=400, detail="每个机型至少须保留 1 个硬件批次，无法删除最后一个批次")
         target = batches[idx]
-        if bool(target.get("is_active", True)) and bool(target.get("content_confirmed_at")):
+        if (target.get("is_active") is True) and bool(target.get("content_confirmed_at")):
             other_live = any(
-                i != idx and bool(b.get("is_active", True)) and bool(b.get("content_confirmed_at"))
+                i != idx and (b.get("is_active") is True) and bool(b.get("content_confirmed_at"))
                 for i, b in enumerate(batches)
             )
             if not other_live:
                 raise HTTPException(status_code=400, detail="无法删除最后一个已上线发布的硬件批次，请先发布其他批次")
+        folder = batch_directory(merchant.id, pm.id, guide_id)
         batches.pop(idx)
         cfg["batches"] = batches
         pm.config_json = cfg
         await db.commit()
+        await asyncio.to_thread(cleanup_deleted_batch, folder)
         return {
             "deleted": True,
             "guide_id": guide_id,
@@ -973,16 +1109,18 @@ async def toggle_guide_batch_status(
         target = next((b for b in batches if b.get("guide_id") == guide_id), None)
         if not target:
             continue
+        if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
+            raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版接口启停批次")
         if is_active and not target.get("content_confirmed_at"):
             raise HTTPException(status_code=400, detail="该批次尚未官方授权发布，请先点击「发布上线」后再启用")
         if not is_active:
-            other_active = any(b.get("guide_id") != guide_id and bool(b.get("is_active", True)) for b in batches)
+            other_active = any(b.get("guide_id") != guide_id and (b.get("is_active") is True) for b in batches)
             if not other_active:
                 raise HTTPException(status_code=400, detail="每个机型至少须保留 1 个启用中的硬件批次")
             if bool(target.get("content_confirmed_at")):
                 other_live = any(
                     b.get("guide_id") != guide_id
-                    and bool(b.get("is_active", True))
+                    and (b.get("is_active") is True)
                     and bool(b.get("content_confirmed_at"))
                     for b in batches
                 )
@@ -1259,6 +1397,111 @@ async def update_merchant_user(
     }
 
 
+def compute_honest_period_metrics(
+    claims: list[ClaimTicket],
+    models_map: dict[str, ProductModel],
+    merchant: Merchant,
+    *,
+    start_dt: datetime | None = None,
+    end_dt: datetime | None = None,
+) -> dict[str, Any]:
+    """Single source of truth for dashboard, weekly report, and claims summary.
+
+    Lifecycle rules (v04 section 6 & A13):
+    - Pending tickets counted by `created_at` in [start_dt, end_dt).
+    - Verified count attributed by `verified_at` in [start_dt, end_dt).
+    - Outcome counts & net accounting attributed by `outcome_at` (fallback to
+      `verified_at` ONLY for legacy VERIFIED tickets missing `outcome_at`)
+      in left-closed right-open [start_dt, end_dt). Never fabricate period for
+      legacy rows missing both timestamps.
+    - `hard_net_saved = gross_interceptions - all_incurred_spare_costs`
+      (includes STILL_RETURNED shipped costs; preserves negative values!).
+    """
+
+    def _in_window(dt: datetime | None) -> bool:
+        if start_dt is None and end_dt is None:
+            return True
+        if dt is None:
+            return False
+        u = as_utc(dt)
+        if start_dt is not None and u < start_dt:
+            return False
+        if end_dt is not None and u >= end_dt:
+            return False
+        return True
+
+    pending_count = 0
+    verified_count = 0
+    intercepted_count = 0
+    self_fixed_count = 0
+    still_returned_count = 0
+    gross_interceptions = 0.0
+    live_interceptions_est = 0.0
+    total_spare_cost = 0.0
+    cs_counts: Counter[str] = Counter()
+    cs_gross: Counter[str] = Counter()
+    cs_net: Counter[str] = Counter()
+    seen_ids: set[str] = set()
+
+    for c in claims:
+        if c.id in seen_ids:
+            continue
+        seen_ids.add(c.id)
+
+        pm = models_map.get(c.model_id)
+        stored_loss = float(c.return_loss_avoided or 0.0)
+        ticket_loss = round(stored_loss, 2) if stored_loss > 0 else get_model_unit_return_loss(pm, merchant)
+        model_loss = get_model_unit_return_loss(pm, merchant)
+
+        if c.status != "VERIFIED":
+            if _in_window(c.created_at):
+                pending_count += 1
+            continue
+
+        if _in_window(c.verified_at):
+            verified_count += 1
+
+        # Outcome period attribution (left-closed right-open [start, end))
+        outcome_ref_dt = c.outcome_at if c.outcome_at is not None else c.verified_at
+        if not _in_window(outcome_ref_dt):
+            continue
+
+        eff_cost = 0.0 if c.outcome == "SELF_FIXED_NO_PART" else max(float(c.spare_part_cost or 0.0), 0.0)
+        total_spare_cost += eff_cost
+
+        if c.outcome == "STILL_RETURNED":
+            still_returned_count += 1
+        elif c.outcome == "SELF_FIXED_NO_PART":
+            self_fixed_count += 1
+        elif c.outcome == "INTERCEPTED_RETURN":
+            intercepted_count += 1
+            gross_interceptions += ticket_loss
+            live_interceptions_est += model_loss
+            uname = c.verified_by or "未记录"
+            cs_counts[uname] += 1
+            cs_gross[uname] += ticket_loss
+            cs_net[uname] += round(ticket_loss - eff_cost, 2)
+
+    gross_interceptions = round(gross_interceptions, 2)
+    total_spare_cost = round(total_spare_cost, 2)
+    hard_net_saved = round(gross_interceptions - total_spare_cost, 2)
+
+    return {
+        "pending_claims_count": pending_count,
+        "verified_claims_count": verified_count,
+        "intercepted_return_count": intercepted_count,
+        "self_fixed_count": self_fixed_count,
+        "still_returned_count": still_returned_count,
+        "verified_claims_saved": gross_interceptions,
+        "live_verified_claims_est": round(live_interceptions_est, 2),
+        "total_spare_cost": total_spare_cost,
+        "hard_net_saved": hard_net_saved,
+        "cs_counts": cs_counts,
+        "cs_gross": cs_gross,
+        "cs_net": cs_net,
+    }
+
+
 async def build_merchant_weekly_report(
     db: AsyncSession,
     *,
@@ -1305,38 +1548,20 @@ async def build_merchant_weekly_report(
 
     uv_scans_7d = len(uv_fps) + uv_null_scans
 
-    total_effective_interceptions = 0
-    verified_count_7d = 0
-    still_returned_7d = 0
-    spare_cost_7d = 0.0
-    hard_net_saved_7d = 0.0
-    cs_counts_7d: Counter[str] = Counter()
-    cs_net_7d: Counter[str] = Counter()
-
-    for c in claim_rows:
-        if c.status == "VERIFIED" and c.outcome != "STILL_RETURNED":
-            total_effective_interceptions += 1
-        if not c.created_at or as_utc(c.created_at) < cutoff_7d:
-            continue
-        pm = models_map.get(c.model_id)
-        if c.status == "VERIFIED":
-            cost = 0.0 if c.outcome == "SELF_FIXED_NO_PART" else max(float(c.spare_part_cost or 0.0), 0.0)
-            spare_cost_7d += cost
-            if c.outcome == "STILL_RETURNED":
-                still_returned_7d += 1
-            else:
-                verified_count_7d += 1
-                loss = float(c.return_loss_avoided or 0.0)
-                if loss <= 0:
-                    loss = get_model_unit_return_loss(pm, merchant)
-                net_val = round(max(loss - cost, 0.0), 2)
-                hard_net_saved_7d += net_val
-                uname = c.verified_by or "未记录"
-                cs_counts_7d[uname] += 1
-                cs_net_7d[uname] += net_val
-
-    hard_net_saved_7d = round(hard_net_saved_7d, 2)
-    spare_cost_7d = round(spare_cost_7d, 2)
+    total_effective_interceptions = sum(
+        1 for c in claim_rows if c.status == "VERIFIED" and c.outcome == "INTERCEPTED_RETURN"
+    )
+    period = compute_honest_period_metrics(
+        claim_rows, models_map, merchant, start_dt=cutoff_7d, end_dt=cur_utc
+    )
+    verified_count_7d = period["verified_claims_count"]
+    intercepted_count_7d = period["intercepted_return_count"]
+    self_fixed_count_7d = period["self_fixed_count"]
+    still_returned_7d = period["still_returned_count"]
+    spare_cost_7d = period["total_spare_cost"]
+    hard_net_saved_7d = period["hard_net_saved"]
+    cs_counts_7d = period["cs_counts"]
+    cs_net_7d = period["cs_net"]
     sym = "$" if (merchant.currency or "").upper() == "USD" else "¥"
 
     if total_effective_interceptions >= 10:
@@ -1358,10 +1583,12 @@ async def build_merchant_weekly_report(
 
     lines = [
         f"> **统计周期**：近 7 天（{week_key} · 0 水分财务对账口径）",
-        f"> **本周硬省退货净额**：**{sym}{hard_net_saved_7d:.2f}**（有效拦截 {verified_count_7d} 单，扣除配件成本 {sym}{spare_cost_7d:.2f}）",
+        f"> **本周硬省退货净额**：**{sym}{hard_net_saved_7d:.2f}**（确认拦截退货 {intercepted_count_7d} 单，扣除全部已发配件成本 {sym}{spare_cost_7d:.2f}）",
     ]
+    if self_fixed_count_7d > 0:
+        lines.append(f"> **自愈免补件（单列）**：{self_fixed_count_7d} 单（不计入拦截退货金额）")
     if still_returned_7d > 0:
-        lines.append(f"> **诚实扣回仍退货**：已自动扣除 {still_returned_7d} 单（计为 {sym}0.00）")
+        lines.append(f"> **诚实扣回仍退货**：已单列 {still_returned_7d} 单（已发件成本计入总成本）")
     lines.append(f"> **本周省人工自愈**：{fault_solved_7d} 人次 · **扫码独立设备**：{uv_scans_7d} 台")
     lines.append(f"> **原厂耗材复购点击**：{reorder_clicks_7d} 次")
 
@@ -1385,6 +1612,8 @@ async def build_merchant_weekly_report(
         "markdown_body": "\n".join(lines),
         "hard_net_saved_7d": hard_net_saved_7d,
         "verified_count_7d": verified_count_7d,
+        "intercepted_count_7d": intercepted_count_7d,
+        "self_fixed_count_7d": self_fixed_count_7d,
         "spare_cost_7d": spare_cost_7d,
         "still_returned_7d": still_returned_7d,
         "fault_solved_7d": fault_solved_7d,

@@ -1,10 +1,26 @@
 export type GuideEditLang = 'zh' | 'en'
 
 export type OutlineSelection =
-  | { kind: 'step'; index: number }
+  | { kind: 'step'; index: number; emptyScene?: StepScene }
   | { kind: 'fault'; index: number }
   | { kind: 'spare'; index: number }
   | { kind: 'settings' }
+  | { kind: 'unboxing' }
+
+export type StepScene = 'unboxing_install' | 'daily_operation'
+
+export function stepScene(step?: { scene?: string }): StepScene {
+  return step?.scene === 'daily_operation' ? 'daily_operation' : 'unboxing_install'
+}
+
+export type AuditActionType =
+  | 'enable_photo_check'
+  | 'add_fault'
+  | 'fix_unlinked_fault'
+  | 'config_contact'
+  | 'recommend_spares'
+  | 'translate_en'
+  | 'replace_demo_media'
 
 export type PreviewTab = 'guide' | 'ai' | 'parts' | 'service'
 export type GuidePreviewSubView = 'home' | 'unboxing' | 'step' | 'photo_check' | 'fault'
@@ -15,7 +31,7 @@ export interface PublishSummary {
   sparesCount: number
   passedAuditCount: number
   totalAuditCount: number
-  failedAuditLabels: string[]
+  failedChecks: Array<{ label: string; action: AuditActionType; level?: 'warning' | 'info' }>
 }
 
 export interface AuditPulseEvent {

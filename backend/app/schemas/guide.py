@@ -170,6 +170,8 @@ class AiManualParseResponse(BaseModel):
     source: Literal["live_llm", "structured_fallback"]
     summary: str
     stats: dict[str, int] = Field(default_factory=dict)
+    coverage: dict[str, Any] = Field(default_factory=dict)
+    warnings: list[str] = Field(default_factory=list)
     content: GuideContentSchema
     spares: list[SparePartItem]
     emergency_contact: dict[str, str] = Field(default_factory=dict)

@@ -161,6 +161,8 @@ def render_model_sticker_svg(
     merchant: Merchant,
     *,
     base_url: str | None = None,
+    entry_code: str | None = None,
+    channel: str | None = None,
     batch_code: str | None = None,
     size_preset: str = "50x30",
     lang: str | None = None,
@@ -168,14 +170,14 @@ def render_model_sticker_svg(
     show_batch: bool = True,
 ) -> str:
     cfg = model.config_json or {}
-    explicit = cfg.get("channel_compliance_profile")
+    explicit = channel or cfg.get("channel_compliance_profile")
     if explicit in ("AMAZON_PURE_SUPPORT", "STANDARD_DIRECT"):
         compliance = str(explicit)
     else:
         compliance = "AMAZON_PURE_SUPPORT" if merchant.cross_border_mode else "STANDARD_DIRECT"
     region_profile = "global" if (merchant.cross_border_mode or compliance == "AMAZON_PURE_SUPPORT") else cfg.get("region_profile", "cn")
     return render_sticker_svg_from_data(
-        short_code=str(cfg.get("short_code") or model.id),
+        short_code=entry_code or str(cfg.get("short_code") or model.id),
         model_code=model.code,
         region_profile=region_profile,
         compliance=compliance,

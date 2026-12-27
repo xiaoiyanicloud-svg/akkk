@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import BACKUPS_DIR, GENERATED_CDN_DIR, UPLOAD_DIR
-from app.models.db_models import Merchant, ProductModel
+from app.models.db_models import Merchant, ProductModel, Publication, ReleaseSnapshot
 from app.services.sticker_svc import render_model_sticker_svg
 
 
@@ -258,6 +258,76 @@ async def build_offline_backup_zip(
             svg_rel = f"stickers/sticker-{short_code}-{size}.svg"
             sticker_svgs[svg_rel] = render_model_sticker_svg(pm, merchant, size_preset=size)
 
+        exported_batches_v1: dict[str, Any] | None = None
+        if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
+            from app.services.official_state_svc import (
+                VALID_CHANNELS,
+                evaluate_snapshot_live_validity,
+                parse_audience_key,
+                sanitize_public_item,
+            )
+
+            pub_row = (
+                await db.execute(
+                    select(Publication).where(
+                        Publication.merchant_id == merchant.id,
+                        Publication.product_id == pm.id,
+                        Publication.event_id == pm.state_event_id,
+                    )
+                )
+            ).scalar_one_or_none() if pm.state_event_id else None
+            if pub_row is not None and pub_row.action == "publish" and pub_row.snapshot_id:
+                snap_row = (
+                    await db.execute(
+                        select(ReleaseSnapshot).where(
+                            ReleaseSnapshot.merchant_id == merchant.id,
+                            ReleaseSnapshot.product_id == pm.id,
+                            ReleaseSnapshot.snapshot_id == pub_row.snapshot_id,
+                        )
+                    )
+                ).scalar_one_or_none()
+                if snap_row is not None:
+                    validity = await evaluate_snapshot_live_validity(
+                        db, merchant=merchant, pm=pm, snap=snap_row, require_all_members_valid=False
+                    )
+                    if not validity.whole_product_blocked:
+                        clean_slices: dict[str, Any] = {}
+                        for aud, sl in sorted((snap_row.public_bundle or {}).items()):
+                            if not isinstance(sl, dict):
+                                continue
+                            local = validity.for_audience(aud)
+                            if local.whole_product_blocked:
+                                continue
+                            parsed = parse_audience_key(aud)
+                            eff_ch = parsed["channel"] if parsed["channel"] in VALID_CHANNELS else "STANDARD_DIRECT"
+                            raw_items = sl.get("items") or {}
+                            c_items: dict[str, Any] = {}
+                            c_tasks: list[dict[str, Any]] = []
+                            for iid, raw_it in raw_items.items():
+                                if not isinstance(raw_it, dict) or iid not in local.valid_item_ids:
+                                    continue
+                                ik = str(raw_it.get("item_kind") or "")
+                                c_pl = sanitize_public_item(
+                                    ik,
+                                    raw_it.get("payload") or {},
+                                    model_id=pm.id,
+                                    channel=eff_ch,
+                                    item_id=iid,
+                                    authorized_media_ids=local.authorized_media_ids,
+                                )
+                                if ik == "media" and not c_pl:
+                                    continue
+                                clean_it = {"item_id": iid, "item_kind": ik, "rev": int(raw_it.get("rev") or 1), "payload": c_pl}
+                                c_items[iid] = clean_it
+                                if ik == "task":
+                                    c_tasks.append(clean_it)
+                            clean_slices[aud] = {"channel": eff_ch, "tasks": c_tasks, "items": c_items}
+                        exported_batches_v1 = {
+                            "event_id": pub_row.event_id,
+                            "release_no": int(pub_row.release_no) if pub_row.release_no is not None else None,
+                            "slices": clean_slices,
+                        }
+
         exported_models.append(
             {
                 "id": pm.id,
@@ -269,6 +339,7 @@ async def build_offline_backup_zip(
                 "spares": cfg.get("spares") or [],
                 "emergency_contact": cfg.get("emergency_contact") or {},
                 "batches": rewritten_batches,
+                "published_v1": exported_batches_v1,
                 "stickers": {
                     "svg_50x30": f"./stickers/sticker-{short_code}-50x30.svg",
                     "svg_60x40": f"./stickers/sticker-{short_code}-60x40.svg",

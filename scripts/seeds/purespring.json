@@ -64,7 +64,8 @@
               "de": "Blaue Sicherungsclips (6x)"
             },
             "part_cost": 4.5,
-            "reorder_url": "https://example.com/shop/clip-06"
+            "reorder_url": "https://example.com/shop/clip-06",
+            "allow_free_claim": true
           },
           {
             "sku": "SP-VALVE-03",
@@ -74,7 +75,8 @@
               "de": "3-Wege-Speiseventil"
             },
             "part_cost": 16.0,
-            "reorder_url": "https://example.com/shop/valve-03"
+            "reorder_url": "https://example.com/shop/valve-03",
+            "allow_free_claim": true
           },
           {
             "sku": "SP-RO-FILTER1",
@@ -84,7 +86,8 @@
               "de": "Offizieller PPC-Vorfilter"
             },
             "part_cost": 89.0,
-            "reorder_url": "https://example.com/shop/ppc-filter-1"
+            "reorder_url": "https://example.com/shop/ppc-filter-1",
+            "allow_free_claim": false
           }
         ],
         "batches": [

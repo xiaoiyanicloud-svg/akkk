@@ -17,6 +17,7 @@ from app.core.database import AsyncSessionLocal, init_db_tables
 from app.data.generate_demo_assets import ensure_demo_assets
 from app.services.maintenance_svc import purge_expired_unbound_uploads, run_scheduled_weekly_reports
 from app.services.seed_svc import seed_default_merchants_if_empty
+from app.services.source_inbox_svc import sync_all_legacy_product_entries
 
 
 class StaticCorsHeaderMiddleware(BaseHTTPMiddleware):
@@ -52,6 +53,8 @@ async def lifespan(_app: FastAPI):
     await init_db_tables()
     async with AsyncSessionLocal() as db:
         await seed_default_merchants_if_empty(db)
+        with suppress(Exception):
+            await sync_all_legacy_product_entries(db)
         with suppress(Exception):
             await purge_expired_unbound_uploads(db, retention_hours=72)
     cleanup_task = asyncio.create_task(_periodic_photo_cleanup_loop())

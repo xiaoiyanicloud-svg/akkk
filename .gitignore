@@ -5,6 +5,8 @@ __pycache__/
 venv/
 .pytest_cache/
 backend/data/uploads/
+backend/data/guide-materials/
+backend/data/private-sources/
 backend/data/backups/
 backend/data/cdn/merchant/
 backend/data/*.db

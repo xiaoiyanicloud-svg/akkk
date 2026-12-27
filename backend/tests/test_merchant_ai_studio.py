@@ -13,9 +13,28 @@ from app.core.config import settings
 from app.core.database import AsyncSessionLocal, init_db_tables
 from app.core.soft_limiter import soft_limiter
 from app.main import app
-from app.models.db_models import ClaimTicket, Merchant, MerchantUser, ProductModel, TelemetryEvent
+from app.models.db_models import (
+    ClaimTicket,
+    EvidenceLink,
+    ExtractionChunk,
+    ItemRevision,
+    Merchant,
+    MerchantUser,
+    ProductEntry,
+    ProductModel,
+    ProfileItem,
+    Publication,
+    ReleaseCheck,
+    ReleaseMember,
+    ReleaseSnapshot,
+    ReviewDecision,
+    RevisionRef,
+    SourceBinding,
+    SourceVersion,
+    TelemetryEvent,
+)
 from app.schemas.guide import GuideContentSchema, SparePartItem
-from app.services import ai_assist_svc
+from app.services import ai_assist_svc, source_inbox_svc
 from app.services.seed_svc import seed_default_merchants_if_empty
 
 FORBIDDEN_PLACEHOLDERS = ("示例步骤", "TODO", "请手动填写")
@@ -24,6 +43,19 @@ FORBIDDEN_PLACEHOLDERS = ("示例步骤", "TODO", "请手动填写")
 async def _reset_db() -> None:
     await init_db_tables()
     async with AsyncSessionLocal() as db:
+        await db.execute(delete(Publication))
+        await db.execute(delete(ReleaseCheck))
+        await db.execute(delete(ReleaseMember))
+        await db.execute(delete(ReleaseSnapshot))
+        await db.execute(delete(ReviewDecision))
+        await db.execute(delete(EvidenceLink))
+        await db.execute(delete(ExtractionChunk))
+        await db.execute(delete(RevisionRef))
+        await db.execute(delete(ItemRevision))
+        await db.execute(delete(ProfileItem))
+        await db.execute(delete(SourceBinding))
+        await db.execute(delete(SourceVersion))
+        await db.execute(delete(ProductEntry))
         await db.execute(delete(ClaimTicket))
         await db.execute(delete(TelemetryEvent))
         await db.execute(delete(ProductModel))
@@ -31,6 +63,7 @@ async def _reset_db() -> None:
         await db.execute(delete(Merchant))
         await db.commit()
         await seed_default_merchants_if_empty(db)
+        await source_inbox_svc.sync_all_legacy_product_entries(db)
 
 
 @pytest.fixture(autouse=True)
@@ -121,7 +154,9 @@ def test_ai_studio_parse_manual_multimodal_and_full_config_alignment():
         assert data["emergency_contact"]["phone"] == "400-800-8899"
         assert data["emergency_contact"]["email"] == "care@ro800.example.com"
         assert data["safety_notice_preset"] == "water"
-        assert len(data["service_commitments"]) == 3
+        # E0 honesty: AI must NOT fabricate service/free-claim commitments absent from manual text
+        assert data["service_commitments"] == []
+        assert all(sp["allow_free_claim"] is False for sp in data["spares"])
         assert data["stats"]["install_steps"] == len(install_steps)
         assert data["stats"]["daily_operation_steps"] == len(ops_steps)
         assert data["stats"]["fault_cards"] == len(faults)
@@ -129,7 +164,7 @@ def test_ai_studio_parse_manual_multimodal_and_full_config_alignment():
         assert data["stats"]["images_processed"] == 1
         assert "1 张" in data["summary"]
 
-        # 2. Image-only request succeeds cleanly without HTTP 500 or dummy placeholders
+        # 2. Image-only request in offline mode must NOT fabricate steps or spares (B02)
         res_img_only = client.post(
             "/api/v1/merchant/ai/parse-manual",
             headers=owner_headers,
@@ -146,7 +181,9 @@ def test_ai_studio_parse_manual_multimodal_and_full_config_alignment():
         _assert_no_placeholders(d_img)
         assert d_img["safety_notice_preset"] == "mech"
         assert d_img["stats"]["images_processed"] == 1
-        assert len(d_img["content"]["steps"]) >= 4
+        assert d_img["content"]["steps"] == []
+        assert d_img["spares"] == []
+        assert d_img["warnings"]
 
 
 def test_ai_studio_polish_content_simplify_and_translate_en():

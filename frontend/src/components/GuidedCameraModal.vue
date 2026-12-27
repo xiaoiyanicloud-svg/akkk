@@ -462,7 +462,7 @@ const privacyHint = computed(() => {
 
 const spareOptions = computed(() => {
   const list = (store.product?.spares || [])
-    .filter((sp) => sp.allow_free_claim !== false)
+    .filter((sp) => sp.allow_free_claim === true)
     .map((sp) => ({
       sku: sp.sku,
       label: store.tText(sp.name_i18n) || sp.sku,
@@ -535,7 +535,7 @@ function resolveSelectedPartName(): string {
   const chosenSku = selectedSpareSku.value
   if (chosenSku) {
     const matched = store.product?.spares.find(
-      (sp) => sp.sku === chosenSku && sp.allow_free_claim !== false,
+      (sp) => sp.sku === chosenSku && sp.allow_free_claim === true,
     )
     if (matched) {
       return store.tText(matched.name_i18n) || matched.sku
@@ -587,6 +587,8 @@ async function uploadCheckedFile(file: File) {
         model_id: store.product.product_id,
         step_id: props.stepId,
         photo_url: uploaded.photo_url,
+        batch_code: store.activeBatch?.batch_code || null,
+        guide_id: store.activeBatch?.guide_id || null,
         lang: store.lang,
       })
     } catch {

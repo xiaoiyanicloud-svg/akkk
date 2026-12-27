@@ -465,7 +465,7 @@ function openFaultDetail(faultId: string) {
 function resolveEligibleSpareSku(sku?: string | null): string | null {
   if (!sku) return null
   const matched = store.product?.spares.find((s) => s.sku === sku)
-  return matched && matched.allow_free_claim !== false ? sku : null
+  return matched && matched.allow_free_claim === true ? sku : null
 }
 
 function openFaultSpareModal() {

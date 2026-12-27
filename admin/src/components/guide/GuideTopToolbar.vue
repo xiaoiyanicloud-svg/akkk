@@ -6,6 +6,11 @@
     >
     <!-- Left: SKU Select + New SKU + Batch Manager Capsule + AI Import -->
     <div class="flex flex-nowrap items-center gap-1.5 min-w-0">
+      <button type="button" aria-label="返回资料" title="返回资料" :disabled="saving"
+        class="flex h-9 w-8 items-center justify-center rounded-lg hover:bg-[#F5F6F8] shrink-0 cursor-pointer"
+        @click="$emit('materials')">
+        <ArrowLeft class="w-4 h-4" />
+      </button>
       <div
         class="relative inline-flex items-center h-8.5 rounded-lg border border-[#E5E7EB] bg-[#F5F6F8] hover:bg-white focus-within:border-[#2563EB] transition w-[130px] min-[860px]:w-[160px] xl:w-[235px] shrink-0"
       >
@@ -44,21 +49,31 @@
         :title="activeGuide ? `管理硬件批次与款式 · 当前：${activeGuide.batch_code}` : '管理硬件批次与款式'"
       >
         <Layers class="w-3.5 h-3.5 text-[#6B7280] shrink-0" />
-        <span class="hidden min-[860px]:inline ak-num font-semibold max-w-[96px] truncate">{{ activeGuide?.batch_code || '默认批次' }}</span>
-        <span class="text-[#6B7280] tabular-nums">({{ activeProduct.guides.length }})</span>
+        <span class="inline ak-num font-semibold max-w-[96px] truncate">{{ activeGuide?.batch_code || '默认批次' }}</span>
+        <span class="hidden min-[860px]:inline text-[#6B7280] tabular-nums">({{ activeProduct.guides.length }})</span>
       </button>
 
-      <button
-        v-if="activeProduct && hasEditableContent"
-        type="button"
-        title="AI 智能导入"
-        @click="$emit('open-ai-import')"
-        class="h-8.5 px-2.5 rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] text-xs font-semibold text-[#2563EB] inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap shrink-0"
-      >
-        <Sparkles class="w-3.5 h-3.5 shrink-0" />
-        <span class="hidden min-[860px]:inline">AI 智能导入</span>
-        <span class="min-[860px]:hidden">AI</span>
-      </button>
+      <div v-if="activeProduct && hasEditableContent" ref="desktopMoreMenuRef" class="relative shrink-0">
+        <button
+          type="button"
+          aria-label="机型工具"
+          :aria-expanded="showMoreMenu"
+          @click="showMoreMenu = !showMoreMenu"
+          class="h-8.5 w-8.5 rounded-lg border border-[#EAECF0] text-[#4E5969] hover:bg-[#F5F6F8] inline-flex items-center justify-center cursor-pointer"
+        >
+          <MoreHorizontal class="w-4 h-4" />
+        </button>
+        <div v-if="showMoreMenu" class="absolute left-0 top-full mt-1.5 w-44 rounded-lg bg-white border border-[#EAECF0] shadow-sm py-1 z-40">
+          <button
+            type="button"
+            class="w-full px-3 py-2 text-left text-xs font-medium text-[#111827] hover:bg-[#F5F6F8] flex items-center gap-2 cursor-pointer"
+            @click="openAiImportFromMore"
+          >
+            <Sparkles class="w-3.5 h-3.5 text-[#2563EB]" />
+            <span>AI 智能导入说明书</span>
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Right: Auth Status Badge + Mobile Preview Drawer + Save Draft + Publish -->
@@ -87,12 +102,12 @@
         <span>{{ statusText }} · v{{ activeGuide.version_no }}</span>
       </span>
 
-      <!-- Drawer trigger on viewports < 1080px -->
+      <!-- Drawer trigger on viewports < 1200px -->
       <button
         type="button"
         title="手机预览"
         @click="$emit('open-preview-drawer')"
-        class="min-[1080px]:hidden h-8.5 px-2.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-xs font-medium text-[#111827] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+        class="min-[1200px]:hidden h-8.5 px-2.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F5F6F8] text-xs font-medium text-[#111827] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
       >
         <Smartphone class="w-3.5 h-3.5 text-[#2563EB]" />
         <span class="hidden min-[860px]:inline">手机预览</span>
@@ -112,8 +127,8 @@
           title="有未保存更改"
         />
         <Save v-else class="w-3.5 h-3.5 text-[#6B7280]" />
-        <span class="hidden min-[720px]:inline">{{ saving ? '保存中...' : '保存草稿' }}</span>
-        <span class="min-[720px]:hidden">{{ saving ? '...' : '保存' }}</span>
+        <span class="hidden min-[720px]:inline">{{ saving ? '保存中…' : isDirty ? '保存草稿' : '已保存' }}</span>
+        <span class="min-[720px]:hidden">{{ saving ? '保存中' : isDirty ? '保存' : '已保存' }}</span>
       </button>
 
       <button
@@ -133,10 +148,15 @@
     <div class="md:hidden w-full max-w-full min-w-0">
       <!-- Row 1 (52px): Product Capsule + Save + Publish -->
       <div class="h-[52px] px-3 flex items-center justify-between gap-2 w-full max-w-full min-w-0">
+        <button type="button" aria-label="返回资料" :disabled="saving" @click="$emit('materials')"
+          class="flex h-10 w-7 items-center justify-center shrink-0 cursor-pointer">
+          <ArrowLeft class="w-4 h-4" />
+        </button>
         <div class="relative flex-1 min-w-0 flex items-center h-10 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#111827] transition">
-          <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] font-medium text-[#1D2129] pointer-events-none select-none">
-            {{ activeProductLabel }}
-          </span>
+          <div class="flex-1 min-w-0 pl-3 pr-8 pointer-events-none select-none">
+            <div class="truncate text-[13px] leading-tight font-medium text-[#111827]">{{ activeProductLabel }}</div>
+            <div v-if="activeGuide" class="truncate text-[10px] leading-tight text-[#6B7280]">批次 {{ activeGuide.batch_code }}</div>
+          </div>
           <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
           <select
             :value="selectedProductId"
@@ -164,7 +184,7 @@
               class="w-2 h-2 rounded-full bg-[#2563EB] shrink-0"
             />
             <Save v-else class="w-3.5 h-3.5 text-[#86909C]" />
-            <span>{{ saving ? '...' : '保存' }}</span>
+            <span>{{ saving ? '保存中' : isDirty ? '保存' : '已保存' }}</span>
           </button>
 
           <button
@@ -196,6 +216,7 @@
       >
         <button
           type="button"
+          aria-label="打开编排目录"
           @click="$emit('open-outline-drawer')"
           class="min-w-0 h-8 px-2 -ml-1 rounded-[8px] hover:bg-white active:bg-[#F4F5F7] inline-flex items-center gap-1.5 text-[12px] font-medium text-[#1D2129] cursor-pointer"
         >
@@ -239,6 +260,7 @@
             <button
               type="button"
               aria-label="更多操作"
+              :aria-expanded="showMoreMenu"
               @click="showMoreMenu = !showMoreMenu"
               class="w-8 h-7.5 rounded-[8px] border border-[#E5E6EB] bg-white text-[#4E5969] inline-flex items-center justify-center cursor-pointer"
             >
@@ -469,7 +491,7 @@
 </template>
 
 <script setup lang="ts">
-import { ChevronDown, Layers, Menu, MoreHorizontal, Plus, Rocket, Save, Smartphone, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
+import { ArrowLeft, ChevronDown, Layers, Menu, MoreHorizontal, Plus, Rocket, Save, Smartphone, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { WorkspaceGuide, WorkspaceProduct } from '../../types'
 import type { GuideEditLang } from './types'
@@ -496,6 +518,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  (e: 'materials'): void
   (e: 'request-product-change', nextId: string): void
   (e: 'open-new-sku'): void
   (e: 'open-ai-import'): void
@@ -515,6 +538,7 @@ const emit = defineEmits<{
 
 const showBatchManager = ref(false)
 const showMoreMenu = ref(false)
+const desktopMoreMenuRef = ref<HTMLElement | null>(null)
 const moreMenuRef = ref<HTMLElement | null>(null)
 
 const activeProductLabel = computed(() => {
@@ -573,7 +597,8 @@ function onEscClose(e: KeyboardEvent) {
 
 function onDocClick(e: MouseEvent) {
   if (!showMoreMenu.value) return
-  if (moreMenuRef.value && !moreMenuRef.value.contains(e.target as Node)) {
+  const target = e.target as Node
+  if (!moreMenuRef.value?.contains(target) && !desktopMoreMenuRef.value?.contains(target)) {
     showMoreMenu.value = false
   }
 }

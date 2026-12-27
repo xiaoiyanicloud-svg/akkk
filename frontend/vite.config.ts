@@ -1,33 +1,36 @@
-import { defineConfig } from 'vite'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
-export default defineConfig({
-  plugins: [vue(), tailwindcss()],
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), 'AKKK_DEV_')
+  const target = env.AKKK_DEV_API_TARGET || 'http://127.0.0.1:8000'
+
+  return {
+    plugins: [vue(), tailwindcss()],
+    resolve: {
+      alias: {
+        '@shared': path.resolve(__dirname, '../shared'),
       },
-      '/cdn': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
+      dedupe: ['vue'],
+    },
+    server: {
+      host: '0.0.0.0',
+      port: 5173,
+      fs: {
+        allow: ['..'],
       },
-      '/uploads': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
-      },
-      '/g': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: false,
-      },
-      '/healthz': {
-        target: 'http://127.0.0.1:8000',
-        changeOrigin: true,
+      proxy: {
+        '/api': { target, changeOrigin: true },
+        '/cdn': { target, changeOrigin: true },
+        '/uploads': { target, changeOrigin: true },
+        '/g': { target, changeOrigin: false },
+        '/healthz': { target, changeOrigin: true },
       },
     },
-  },
+  }
 })

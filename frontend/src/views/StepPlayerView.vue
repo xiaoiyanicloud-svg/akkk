@@ -200,37 +200,59 @@
       class="ak-grouped-list p-4 border-l-[3px] border-l-[#2563EB] space-y-2.5"
     >
       <div class="flex items-center gap-2 text-sm font-bold text-[#111827]">
-        <Check class="w-4 h-4 stroke-[2.5] text-[#2563EB]" />
+        <Check v-if="completionConfirmed" class="w-4 h-4 stroke-[2.5] text-[#2563EB]" />
+        <CheckCircle2 v-else class="w-4 h-4 text-[#2563EB]" />
         <span>
           {{
-            store.lang === 'zh'
-              ? '全部步骤已完成！机器可安心投入使用'
-              : store.lang === 'de'
-                ? 'Alle Schritte abgeschlossen!'
-                : 'Setup & Verification Complete!'
+            completionConfirmed
+              ? (store.lang === 'zh'
+                  ? '已确认完成！机器可安心投入使用'
+                  : store.lang === 'de'
+                    ? 'Abschluss bestätigt!'
+                    : 'Completion Confirmed!')
+              : (store.lang === 'zh'
+                  ? '已看到最后一步，请先确认实际结果'
+                  : store.lang === 'de'
+                    ? 'Letzter Schritt erreicht — bitte bestätigen'
+                    : 'Last step viewed — please confirm result')
           }}
         </span>
       </div>
       <div class="text-xs text-[#6B7280] leading-relaxed">
         {{
-          store.lang === 'zh'
-            ? '请保留机身上的防水二维码标贴，日后换滤芯、保养复位或查故障随时扫码即达。'
-            : store.lang === 'de'
-              ? 'Bitte lassen Sie den QR-Aufkleber am Gerät für spätere Wartung und Ersatzteile.'
-              : 'Keep the waterproof QR label on your unit for future filter care and 1-tap support.'
+          completionConfirmed
+            ? (store.lang === 'zh'
+                ? '请保留机身上的防水二维码标贴，日后换滤芯、保养复位或查故障随时扫码即达。'
+                : store.lang === 'de'
+                  ? 'Bitte lassen Sie den QR-Aufkleber am Gerät für spätere Wartung und Ersatzteile.'
+                  : 'Keep the waterproof QR label on your unit for future filter care and 1-tap support.')
+            : (store.lang === 'zh'
+                ? '仅浏览步骤不会自动计入完成，请在核对无异常后点击确认。'
+                : store.lang === 'de'
+                  ? 'Lesen allein zählt nicht als abgeschlossen. Bitte bestätigen Sie das Ergebnis.'
+                  : 'Viewing the last step does not mark completion automatically. Confirm once verified.')
         }}
       </div>
-      <div class="flex gap-2 pt-1">
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button
+          v-if="!completionConfirmed"
+          type="button"
+          class="px-3.5 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-bold cursor-pointer"
+          @click="confirmCompletionResult"
+        >
+          {{ store.lang === 'zh' ? '确认已完成' : store.lang === 'de' ? 'Abschluss bestätigen' : 'Confirm Result' }}
+        </button>
         <button
           type="button"
-          class="px-3.5 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-bold"
+          class="px-3.5 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-bold cursor-pointer"
+          :class="!completionConfirmed ? 'bg-white! text-[#111827]! border border-[#EAECF0]' : ''"
           @click="pushSub('')"
         >
           {{ store.lang === 'zh' ? '返回主页' : store.lang === 'de' ? 'Zur Startseite' : 'Back to Home' }}
         </button>
         <button
           type="button"
-          class="px-3.5 py-2 rounded-[10px] bg-white border border-[#EAECF0] text-[#111827] text-xs font-semibold"
+          class="px-3.5 py-2 rounded-[10px] bg-white border border-[#EAECF0] text-[#111827] text-xs font-semibold cursor-pointer"
           @click="pushSub('/faults')"
         >
           {{ store.lang === 'zh' ? '遇到异常去排查' : store.lang === 'de' ? 'Fehlerhilfe' : 'Troubleshoot' }}
@@ -379,30 +401,30 @@
                 {{
                   scene === 'daily_operation'
                     ? (store.lang === 'zh'
-                        ? '本轮周期保养已完成'
+                        ? '已看完本轮保养步骤，请核对结果'
                         : store.lang === 'de'
-                          ? 'Regelmäßige Pflege abgeschlossen'
-                          : 'Periodic Care Complete!')
+                          ? 'Pflegeschritte gelesen — bitte Ergebnis prüfen'
+                          : 'Care steps viewed — please verify result')
                     : (store.lang === 'zh'
-                        ? '恭喜！本机已顺利完成安装'
+                        ? '已看到最后一步，请确认是否完成'
                         : store.lang === 'de'
-                          ? 'Einrichtung erfolgreich abgeschlossen'
-                          : 'Setup & Verification Complete!')
+                          ? 'Letzter Schritt erreicht — bitte bestätigen'
+                          : 'Reached last step — please confirm result')
                 }}
               </h3>
               <p class="text-xs text-[#6B7280] mt-0.5 mb-0">
                 {{
                   scene === 'daily_operation'
                     ? (store.lang === 'zh'
-                        ? '耗材状态已复位，建议按使用周期查看原厂耗材与配件服务'
+                        ? '看完步骤不代表机器已恢复正常，请按提示确认实际效果'
                         : store.lang === 'de'
-                          ? 'Wartung bestätigt. Original-Verbrauchsteile und Service jederzeit abrufbar.'
-                          : 'Care reset complete. Check OEM consumables & support options anytime.')
+                          ? 'Lesen allein bestätigt keine Wartung. Bitte Ergebnis prüfen.'
+                          : 'Viewing steps does not confirm completion. Verify the actual result.')
                     : (store.lang === 'zh'
-                        ? '建议收藏或保留机身贴纸，半年后换芯复位扫码即达'
+                        ? '看完步骤不自动计入安装成功，请在确认无异常后点击确认'
                         : store.lang === 'de'
-                          ? 'Anleitung speichern oder QR-Etikett für zukünftige Wartung aufbewahren'
-                          : 'Bookmark or keep the unit QR label for future filter care & resets')
+                          ? 'Bitte bestätigen Sie erst, wenn alles ordnungsgemäß funktioniert.'
+                          : 'Confirm below only after verifying normal operation.')
                 }}
               </p>
             </div>
@@ -418,6 +440,25 @@
         </div>
 
         <button
+          v-if="!completionConfirmed"
+          type="button"
+          class="w-full h-12 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition"
+          @click="confirmCompletionResult"
+        >
+          <CheckCircle2 class="w-4 h-4 text-[#38BDF8]" />
+          <span>
+            {{
+              scene === 'unboxing_install'
+                ? (store.lang === 'zh' ? '我已确认安装完成并检查无异常' : store.lang === 'de' ? 'Einbau erfolgreich abgeschlossen' : 'Confirm Setup Complete')
+                : scene === 'fault_diagnosis'
+                  ? (store.lang === 'zh' ? '我已确认问题已恢复' : store.lang === 'de' ? 'Problem ist behoben' : 'Confirm Issue Resolved')
+                  : (store.lang === 'zh' ? '我已核对本轮操作结果' : store.lang === 'de' ? 'Ergebnis geprüft' : 'Confirm Care Checked')
+            }}
+          </span>
+        </button>
+
+        <button
+          v-else
           type="button"
           class="w-full h-12 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition"
           @click="openCareEntry"
@@ -433,7 +474,7 @@
                       : 'Open Care & OEM Parts')
                 : hasDailyCareSteps
                   ? (store.lang === 'zh'
-                      ? '查看/收藏半年后换芯与日常保养'
+                      ? '查看/收藏后续换芯与日常保养'
                       : store.lang === 'de'
                         ? 'Filterwechsel & Wartung öffnen'
                         : 'Open Future Filter Care & Reset')
@@ -532,6 +573,7 @@ const showCamera = ref(false)
 const showDirectory = ref(false)
 const showCompletionSheet = ref(false)
 const completedAll = ref(false)
+const completionConfirmed = ref(false)
 const completedStepIds = ref<string[]>([])
 const inspectResult = ref<StepPhotoCheckResult | null>(null)
 const completionBannerEl = ref<HTMLElement | null>(null)
@@ -639,6 +681,7 @@ function syncQueryStep() {
   completedStepIds.value = []
   inspectResult.value = null
   completedAll.value = false
+  completionConfirmed.value = false
   showDirectory.value = false
   showCompletionSheet.value = false
   showZoom.value = false
@@ -660,6 +703,7 @@ watch(
     }
     inspectResult.value = null
     completedAll.value = false
+    completionConfirmed.value = false
   },
 )
 
@@ -718,6 +762,7 @@ function jumpToStep(idx: number) {
   stepIdx.value = Math.max(0, Math.min(steps.value.length - 1, idx))
   inspectResult.value = null
   completedAll.value = false
+  completionConfirmed.value = false
   showDirectory.value = false
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -738,18 +783,22 @@ async function goNext() {
     inspectResult.value = null
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } else {
-    const firstCompletion = !completedAll.value
+    // Viewing the last step must NOT emit INSTALL_DONE / FAULT_SOLVED; wait for explicit user confirmation.
     completedAll.value = true
     showCompletionSheet.value = true
-    if (firstCompletion) {
-      if (scene.value === 'unboxing_install') {
-        trackH5Event(store.product?.product_id, 'INSTALL_DONE')
-      } else if (scene.value === 'fault_diagnosis') {
-        trackH5Event(store.product?.product_id, 'FAULT_SOLVED', currentStep.value?.linked_fault_id)
-      }
-    }
     await nextTick()
     completionBannerEl.value?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
+}
+
+function confirmCompletionResult() {
+  if (!completionConfirmed.value) {
+    completionConfirmed.value = true
+    if (scene.value === 'unboxing_install') {
+      trackH5Event(store.product?.product_id, 'INSTALL_DONE')
+    } else if (scene.value === 'fault_diagnosis') {
+      trackH5Event(store.product?.product_id, 'FAULT_SOLVED', currentStep.value?.linked_fault_id)
+    }
   }
 }
 

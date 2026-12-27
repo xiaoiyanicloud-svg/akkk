@@ -20,7 +20,27 @@ from app.core.database import AsyncSessionLocal, engine, init_db_tables
 from app.core.security import SAFE_CODE_ALPHABET
 from app.core.soft_limiter import soft_limiter
 from app.main import app
-from app.models.db_models import ClaimTicket, Merchant, MerchantUser, ProductModel, TelemetryEvent
+from app.models.db_models import (
+    ClaimTicket,
+    EvidenceLink,
+    ExtractionChunk,
+    ItemRevision,
+    Merchant,
+    MerchantUser,
+    ProductEntry,
+    ProductModel,
+    ProfileItem,
+    Publication,
+    ReleaseCheck,
+    ReleaseMember,
+    ReleaseSnapshot,
+    ReviewDecision,
+    RevisionRef,
+    SourceBinding,
+    SourceVersion,
+    TelemetryEvent,
+)
+from app.services import guide_materials, source_inbox_svc
 from app.services.maintenance_svc import purge_expired_unbound_uploads
 from app.services.seed_svc import seed_default_merchants_if_empty
 
@@ -28,6 +48,19 @@ from app.services.seed_svc import seed_default_merchants_if_empty
 async def _reset_db() -> None:
     await init_db_tables()
     async with AsyncSessionLocal() as db:
+        await db.execute(delete(Publication))
+        await db.execute(delete(ReleaseCheck))
+        await db.execute(delete(ReleaseMember))
+        await db.execute(delete(ReleaseSnapshot))
+        await db.execute(delete(ReviewDecision))
+        await db.execute(delete(EvidenceLink))
+        await db.execute(delete(ExtractionChunk))
+        await db.execute(delete(RevisionRef))
+        await db.execute(delete(ItemRevision))
+        await db.execute(delete(ProfileItem))
+        await db.execute(delete(SourceBinding))
+        await db.execute(delete(SourceVersion))
+        await db.execute(delete(ProductEntry))
         await db.execute(delete(ClaimTicket))
         await db.execute(delete(TelemetryEvent))
         await db.execute(delete(ProductModel))
@@ -35,10 +68,13 @@ async def _reset_db() -> None:
         await db.execute(delete(Merchant))
         await db.commit()
         await seed_default_merchants_if_empty(db)
+        await source_inbox_svc.sync_all_legacy_product_entries(db)
 
 
 @pytest.fixture(autouse=True)
-def clean_db_per_test():
+def clean_db_per_test(tmp_path, monkeypatch):
+    monkeypatch.setattr(guide_materials, "MATERIAL_ROOT", tmp_path)
+    monkeypatch.setattr(source_inbox_svc, "PRIVATE_SOURCES_DIR", tmp_path / "private-sources")
     soft_limiter.reset()
     asyncio.run(_reset_db())
     yield
@@ -101,6 +137,19 @@ def test_strict_5_table_schema_and_sqladmin_mount():
         "product_models",
         "telemetry_events",
         "claim_tickets",
+        "product_entries",
+        "source_versions",
+        "source_bindings",
+        "profile_items",
+        "item_revisions",
+        "revision_refs",
+        "evidence_links",
+        "review_decisions",
+        "release_snapshots",
+        "release_members",
+        "release_checks",
+        "publications",
+        "extraction_chunks",
     }
 
 
@@ -449,6 +498,143 @@ def test_cli_scripts_seed_and_gen_qr(tmp_path: Path):
     assert "<svg" in text_a and "<rect " in text_a and "B2026A" in text_a
 
 
+def test_owner_guide_materials_are_private_per_batch_and_category():
+    with TestClient(app) as client:
+        def login(username):
+            result = client.post("/api/merchant/login", json={"username": username, "password": "akkk2026"})
+            return {"Authorization": f"Bearer {result.json()['access_token']}"}
+
+        owner = login("purespring_boss")
+        cs = login("purespring_cs")
+        other = login("nordheat_boss")
+        product = client.get("/api/v1/merchant/workspace", headers=owner).json()["products"][0]
+        guide = product["guides"][0]
+        base = f"/api/v1/merchant/products/{product['id']}/guides/{guide['id']}/materials"
+        photo = _make_image_bytes()
+        files = {"file": ("../快接头.jpg", photo, "image/jpeg")}
+        for headers, status in [(cs, 403), (other, 404)]:
+            assert client.post(base + "/installation", headers=headers, files=files).status_code == status
+        assert client.get(base.replace(guide["id"], "other-batch"), headers=owner).status_code == 404
+        assert client.post(base + "/unknown", headers=owner, files=files).status_code == 422
+        first = client.post(base + "/installation", headers=owner, files=files).json()
+        assert not first["duplicate"] and first["item"]["name"] == "快接头.jpg"
+        assert client.post(base + "/installation", headers=owner, files=files).json()["duplicate"]
+        assert not client.post(base + "/operation", headers=owner, files=files).json()["duplicate"]
+        download = base + "/installation/" + first["item"]["id"]
+        assert client.get(download, headers=other).status_code == 404
+        assert client.delete(download, headers=cs).status_code == 403
+        result = client.get(download, headers=owner)
+        assert result.content == photo and "no-store" in result.headers["cache-control"]
+        for name in ["empty.txt", "fake.pdf", "fake.jpg", "fake.docx", "fake.mp4", "fake.html"]:
+            body = b"" if name == "empty.txt" else b"not a valid file"
+            assert client.post(base + "/manual", files={"file": (name, body)}, headers=owner).status_code == 400
+        text = "售后内部排查原始资料"
+        note = client.post(base + "/troubleshooting", files={"file": ("客服记录.txt", text.encode())}, headers=owner)
+        assert note.status_code == 200
+        assert len(client.get(base, headers=owner).json()) == 3
+        for preview in (0, 1):
+            h5 = client.get(f"/api/h5/models/{product['id']}?preview={preview}")
+            assert h5.status_code == 200
+            assert first["item"]["id"] not in h5.text and text not in h5.text and "客服记录" not in h5.text
+        assert client.delete(download, headers=owner).status_code == 200
+        assert client.get(download, headers=owner).status_code == 404
+        assert client.get(download.replace("/installation/", "/operation/"), headers=owner).content == photo
+
+
+def test_guide_material_limits_and_cleanup_on_batch_and_product_delete(tmp_path):
+    with TestClient(app) as client:
+        token = client.post("/api/merchant/login", json={
+            "username": "purespring_boss", "password": "akkk2026",
+        }).json()["access_token"]
+        client.headers["Authorization"] = f"Bearer {token}"
+        root = "/api/v1/merchant"
+        product = {
+            "short_code": "mtest", "model_code": "M-TEST",
+            "name_i18n": {"zh": "测试机型"}, "brand_name_i18n": {"zh": "测试"},
+        }
+        first = client.post(root + "/products", json=product).json()["guide_id"]
+        second = client.post(root + "/guides", json={
+            "product_id": "mtest", "batch_code": "two", "batch_label_i18n": {"zh": "第二批"}, "content": {},
+        }).json()["guide_id"]
+        base = root + "/products/mtest/guides/{}/materials"
+        manual = base.format(first) + "/manual"
+        for name, mb in [("big.JPG", 10), ("big.mp4", 15), ("big.pdf", 30)]:
+            data = b"x" * (mb * 1024 * 1024 + 1)
+            assert client.post(manual, files={"file": (name, data)}).status_code == 413
+        assert not list(tmp_path.iterdir())
+        docx = io.BytesIO()
+        with zipfile.ZipFile(docx, "w") as package:
+            package.writestr("[Content_Types].xml", "<Types/>")
+            package.writestr("word/document.xml", "<document/>")
+        sample = {"file": ("手册.docx", docx.getvalue())}
+        for batch in [first, second]:
+            upload = client.post(base.format(batch) + "/manual", files=sample)
+            assert upload.status_code == 200 and not upload.json()["duplicate"]
+        assert len(list(tmp_path.iterdir())) == 2
+        assert client.delete(root + "/guides/" + second).status_code == 200
+        assert len(list(tmp_path.iterdir())) == 1
+        assert client.get(base.format(second)).status_code == 404
+        assert len(client.get(base.format(first)).json()) == 1
+        assert client.delete(root + "/guides/" + first).status_code == 400
+        assert len(client.get(base.format(first)).json()) == 1
+        assert client.delete(root + "/products/mtest").status_code == 200
+        assert not list(tmp_path.iterdir())
+        recreated = client.post(root + "/products", json=product).json()["guide_id"]
+        assert recreated != first
+        assert client.get(base.format(first)).status_code == 404
+        assert client.get(base.format(recreated)).json() == []
+
+
+def test_ai_import_six_images_and_unbound_merchant_media_cleanup(tmp_path):
+    import base64
+    from datetime import datetime, timedelta, timezone
+    import os
+    from app.services.ai_assist_svc import _normalize_base64_images
+    from app.services.maintenance_svc import purge_expired_unbound_merchant_media
+
+    raw_b64 = base64.b64encode(_make_image_bytes()).decode("ascii")
+    imgs = [f"data:image/jpeg;base64,{raw_b64}" for _ in range(7)]
+    assert len(_normalize_base64_images(imgs, max_count=6)) == 6
+
+    merchant_dir = tmp_path / "cdn" / "merchant" / "merchant_purespring"
+    merchant_dir.mkdir(parents=True)
+    bound_file = merchant_dir / "keep_me.webp"
+    orphan_file = merchant_dir / "drop_me.webp"
+    fresh_orphan = merchant_dir / "fresh_orphan.webp"
+    bound_file.write_bytes(b"bound")
+    orphan_file.write_bytes(b"orphan")
+    fresh_orphan.write_bytes(b"fresh")
+
+    stale_ts = (datetime.now(timezone.utc) - timedelta(hours=80)).timestamp()
+    os.utime(bound_file, (stale_ts, stale_ts))
+    os.utime(orphan_file, (stale_ts, stale_ts))
+
+    stale_trash = guide_materials.MATERIAL_ROOT / ".removed-deadbeef"
+    stale_trash.mkdir(parents=True)
+    os.utime(stale_trash, (stale_ts, stale_ts))
+
+    async def _run():
+        from sqlalchemy import select
+        async with AsyncSessionLocal() as db:
+            pm = (await db.execute(select(ProductModel).where(ProductModel.id == "ro600"))).scalar_one()
+            cfg = dict(pm.config_json or {})
+            cfg["test_ref"] = "/cdn/merchant/merchant_purespring/keep_me.webp"
+            pm.config_json = cfg
+            await db.commit()
+            return await purge_expired_unbound_merchant_media(
+                db, retention_hours=72, cdn_dir=tmp_path / "cdn"
+            )
+
+    stats = asyncio.run(_run())
+    assert stats["preserved_bound"] == 1
+    assert stats["deleted_files"] == 1
+    assert stats["removed_trash_dirs"] == 1
+    assert bound_file.exists()
+    assert fresh_orphan.exists()
+    assert not orphan_file.exists()
+    assert not stale_trash.exists()
+
+
 def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
     with TestClient(app) as client:
         owner_login = client.post("/api/v1/merchant/login", json={"username": "purespring_boss", "password": "akkk2026"})
@@ -488,38 +674,52 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
         created = create_res.json()
         assert created["short_code"] == "kf300"
 
-        # Newly created SKU is blocked (403) on live scan until authorized, while ?preview=1 works with mech_v1 defaults
+        # Newly created SKU is blocked (403) on live scan AND anonymous ?preview=1 (A01)
         assert client.get("/api/h5/models/kf300").status_code == 403
+        assert client.get("/api/h5/models/kf300?preview=1").status_code == 403
 
-        # Save draft edit on the guide (including unboxing_items & photo_check); live H5 stays 403 until authorized, ?preview=1 shows draft
+        # Newly created SKU starts genuinely BLANK with zero fake templates/spares (A07)
         ws2 = client.get("/api/v1/merchant/workspace", headers=owner_headers).json()
         kf_prod = next(p for p in ws2["products"] if p["id"] == "kf300")
         assert kf_prod["currency"] == "USD"
+        assert kf_prod["spares"] == []
         kf_guide = kf_prod["guides"][0]
-        assert kf_guide["batch_thumb_url"] == "/cdn/h1_batch_std.webp"
-        assert kf_guide["content"]["steps"][0]["poster_url"] == "/cdn/h1_s1_diagram.webp"
-        assert len(kf_guide["content"]["unboxing_items"]) >= 2
+        assert kf_guide["batch_thumb_url"] is None
+        assert kf_guide["content"]["steps"] == []
+        assert kf_guide["content"]["unboxing_items"] == []
+        assert kf_guide["content"]["fault_cards"] == []
 
         draft_content = dict(kf_guide["content"])
-        draft_content["steps"][0]["title"]["zh"] = "第1步：草稿测试新标题"
-        draft_content["steps"][0]["photo_check"] = {
-            "enabled": True,
-            "svg_mask_type": "tube_connector_horizontal",
-            "pass_ref_img_url": "/cdn/h1_s1_pass.webp",
-            "fail_ref_img_url": "/cdn/h1_s1_fail.webp",
-            "difference_highlight": {"zh": "卡箍完全盖住接头", "en": "Clamp fully seated"},
-            "min_confidence": 0.8,
-            "physical_verify_tip": {"zh": "试机10秒", "en": "Test 10s"},
-            "check_prompt": "Check clamp",
-        }
-        draft_content["unboxing_items"].append(
+        draft_content["steps"] = [
+            {
+                "step_id": "s1",
+                "scene": "unboxing_install",
+                "apply_specs": [],
+                "title": {"zh": "第1步：草稿测试新标题", "en": "Step 1: Draft Title"},
+                "instruction": {"zh": "核对卡箍安装到位", "en": "Verify clamp seated"},
+                "poster_url": "/cdn/h1_s1_diagram.webp",
+                "hotspots": [],
+                "quick_faqs": [],
+                "photo_check": {
+                    "enabled": True,
+                    "svg_mask_type": "tube_connector_horizontal",
+                    "pass_ref_img_url": "/cdn/h1_s1_pass.webp",
+                    "fail_ref_img_url": "/cdn/h1_s1_fail.webp",
+                    "difference_highlight": {"zh": "卡箍完全盖住接头", "en": "Clamp fully seated"},
+                    "min_confidence": 0.8,
+                    "physical_verify_tip": {"zh": "试机10秒", "en": "Test 10s"},
+                    "check_prompt": "Check clamp",
+                },
+            }
+        ]
+        draft_content["unboxing_items"] = [
             {
                 "id": "ub_extra",
                 "name": {"zh": "备用密封圈 ×1", "en": "Backup Seal ×1"},
                 "thumb_url": "/cdn/part_clamp.webp",
                 "spare_sku": "SP-KF300-PART",
             }
-        )
+        ]
 
         # Update commercial loss benchmark & emergency_contact; confirm kf300 uses independent benchmark without overwriting merchant default
         prod_upd = client.put(
@@ -528,7 +728,14 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
             json={
                 "unit_return_loss": 420.0,
                 "loss_confirmed_by": "张总",
-                "spares": kf_prod["spares"],
+                "spares": [
+                    {
+                        "sku": "SP-KF300-PART",
+                        "name_i18n": {"zh": "卡箍", "en": "Clamp"},
+                        "part_cost": 5.0,
+                        "allow_free_claim": True,
+                    }
+                ],
                 "emergency_contact": {"label": "技术专线", "phone": "400-123-4567", "email": "cs@kf300.com"},
             },
         )
@@ -545,17 +752,23 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
                 "product_id": "kf300",
                 "batch_code": kf_guide["batch_code"],
                 "batch_label_i18n": kf_guide["batch_label_i18n"],
-                "batch_thumb_url": kf_guide["batch_thumb_url"],
+                "batch_thumb_url": "/cdn/h1_batch_std.webp",
                 "content": draft_content,
             },
         )
         assert save_res.status_code == 200
         assert save_res.json()["requires_authorization"] is True
 
+        # Anonymous ?preview=1 MUST stay blocked; authenticated owner preview works with private no-store header
         assert client.get("/api/h5/models/kf300").status_code == 403
-
-        h5_preview = client.get("/api/h5/models/kf300?preview=1").json()
-        assert h5_preview["config"]["batches"][0]["content"]["steps"][0]["title"]["zh"] == "第1步：草稿测试新标题"
+        assert client.get("/api/h5/models/kf300?preview=1").status_code == 403
+        owner_prev = client.get(
+            f"/api/v1/merchant/products/kf300/guides/{kf_guide['id']}/preview",
+            headers=owner_headers,
+        )
+        assert owner_prev.status_code == 200
+        assert "no-store" in owner_prev.headers.get("cache-control", "")
+        assert owner_prev.json()["config"]["batches"][0]["content"]["steps"][0]["title"]["zh"] == "第1步：草稿测试新标题"
 
         # Authorize guide -> live H5 immediately returns 200 with authorized content
         auth_res = client.post(
@@ -572,22 +785,30 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
         assert any(u["id"] == "ub_extra" for u in h5_live_after["config"]["batches"][0]["content"]["unboxing_items"])
         assert h5_live_after["config"]["emergency_contact"]["phone"] == "400-123-4567"
 
-        # Saving a 2nd draft keeps previously authorized content live (200) while ?preview=1 shows the 2nd draft
+        # Saving a 2nd draft keeps previously authorized title, batch_code, AND batch_label intact on live H5 (A03)
         draft_content2 = dict(draft_content)
-        draft_content2["steps"][0]["title"]["zh"] = "第1步：二次草稿未发布"
+        draft_content2["steps"] = [dict(draft_content["steps"][0], title={"zh": "第1步：二次草稿未发布", "en": "Draft 2"})]
         client.put(
             f"/api/v1/merchant/guides/{kf_guide['id']}",
             headers=owner_headers,
             json={
                 "product_id": "kf300",
-                "batch_code": kf_guide["batch_code"],
-                "batch_label_i18n": kf_guide["batch_label_i18n"],
-                "batch_thumb_url": kf_guide["batch_thumb_url"],
+                "batch_code": "KF-DRAFT-NEW",
+                "batch_label_i18n": {"zh": "未发布批次名", "en": "Unpublished Label"},
+                "batch_thumb_url": "/cdn/ro_batch_clip.webp",
                 "content": draft_content2,
             },
         )
-        assert client.get("/api/h5/models/kf300").json()["config"]["batches"][0]["content"]["steps"][0]["title"]["zh"] == "第1步：草稿测试新标题"
-        assert client.get("/api/h5/models/kf300?preview=1").json()["config"]["batches"][0]["content"]["steps"][0]["title"]["zh"] == "第1步：二次草稿未发布"
+        live_b0 = client.get("/api/h5/models/kf300?preview=1").json()["config"]["batches"][0]
+        assert live_b0["content"]["steps"][0]["title"]["zh"] == "第1步：草稿测试新标题"
+        assert live_b0["batch_code"] == kf_guide["batch_code"]
+        assert live_b0["batch_label_i18n"]["zh"] == kf_guide["batch_label_i18n"]["zh"]
+        owner_prev2 = client.get(
+            f"/api/v1/merchant/products/kf300/guides/{kf_guide['id']}/preview",
+            headers=owner_headers,
+        ).json()
+        assert owner_prev2["config"]["batches"][0]["content"]["steps"][0]["title"]["zh"] == "第1步：二次草稿未发布"
+        assert owner_prev2["config"]["batches"][0]["batch_code"] == "KF-DRAFT-NEW"
 
         # Channel compliance toggle & sticker SVG preview/download
         bad_amz = client.put(
@@ -637,7 +858,8 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
         ro_std = client.get("/api/h5/models/ro600").json()
         assert ro_std["cross_border_mode"] is False
         assert "de" in ro_std["config"]["batches"][0]["content"]["supported_langs"]
-        assert "no_return_notice" in ro_std["config"]["emergency_contact"]
+        # E0 honesty (A10): never fabricate a default no_return_notice if merchant hasn't explicitly configured one
+        assert "no_return_notice" not in ro_std["config"]["emergency_contact"]
         assert ro_std["config"]["compliance_options"]["show_no_return_notice"] is True
 
         # Toggling show_no_return_notice=False & hide_external_links=True reflects directly in H5 payload
@@ -944,6 +1166,22 @@ def test_service_tab_full_closed_loop_persistence_and_h5_sync():
             },
         )
         assert upd.status_code == 200
+        assert upd.json()["staged_as_draft"] is True
+
+        # Live H5 MUST NOT be polluted by unpublished commercial/safety/commitment edits (A03)
+        h5_before_auth = client.get("/api/h5/models/ro600").json()["config"]
+        assert h5_before_auth["emergency_contact"]["phone"] == "400-800-6001"
+
+        # Authorize promotes staged buyer-facing updates cleanly to live H5
+        ws_ro = client.get("/api/v1/merchant/workspace", headers=owner_headers).json()
+        ro_prod = next(p for p in ws_ro["products"] if p["id"] == "ro600")
+        assert ro_prod["has_unpublished_commercial_draft"] is True
+        ro_gid = ro_prod["guides"][0]["id"]
+        assert client.post(
+            f"/api/v1/merchant/guides/{ro_gid}/authorize",
+            headers=owner_headers,
+            json={"confirmed_by": "王总"},
+        ).status_code == 200
 
         h5 = client.get("/api/h5/models/ro600").json()
         cfg = h5["config"]
@@ -969,10 +1207,19 @@ def test_service_tab_full_closed_loop_persistence_and_h5_sync():
 
 def test_ai_engine_2_colloquial_triage_cards_and_zero_hallucination():
     with TestClient(app) as client:
-        # 1. Colloquial install question -> install_step card
-        r_inst = client.post(
+        # 0. Multi-batch model without batch_code/guide_id MUST NOT aggregate across batches (A09)
+        r_amb = client.post(
             "/api/h5/ai-assist",
             json={"model_id": "ro600", "question": "哪个口接进水", "lang": "zh"},
+        )
+        assert r_amb.status_code == 200
+        assert r_amb.json()["intent"] == "unknown"
+        assert r_amb.json()["matched_card"] is None
+
+        # 1. Colloquial install question scoped to RO-2026-CLIP -> install_step card
+        r_inst = client.post(
+            "/api/h5/ai-assist",
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "question": "哪个口接进水", "lang": "zh"},
         )
         assert r_inst.status_code == 200
         d_inst = r_inst.json()
@@ -983,7 +1230,7 @@ def test_ai_engine_2_colloquial_triage_cards_and_zero_hallucination():
         # 2. Colloquial filter reset question -> daily_operation card
         r_ops = client.post(
             "/api/h5/ai-assist",
-            json={"model_id": "ro600", "question": "换完滤芯红灯怎么消", "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "question": "换完滤芯红灯怎么消", "lang": "zh"},
         )
         assert r_ops.status_code == 200
         d_ops = r_ops.json()
@@ -994,7 +1241,7 @@ def test_ai_engine_2_colloquial_triage_cards_and_zero_hallucination():
         # 3. Colloquial symptom -> fault_card
         r_fault = client.post(
             "/api/h5/ai-assist",
-            json={"model_id": "ro600", "question": "嗡嗡响不出水", "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "question": "嗡嗡响不出水", "lang": "zh"},
         )
         assert r_fault.status_code == 200
         d_fault = r_fault.json()
@@ -1002,7 +1249,7 @@ def test_ai_engine_2_colloquial_triage_cards_and_zero_hallucination():
         assert d_fault["matched_card"]["card_type"] == "fault_card"
         assert d_fault["matched_card"]["card_id"] == "ro_fault_air_lock"
 
-        # 4. Hazard keywords abort immediately at 0ms
+        # 4. Hazard keywords abort immediately at 0ms even without batch_code
         r_haz = client.post(
             "/api/h5/ai-assist",
             json={"model_id": "h1heat", "question": "可以自己拆机改装油路吗？", "lang": "zh"},
@@ -1016,7 +1263,7 @@ def test_ai_engine_2_colloquial_triage_cards_and_zero_hallucination():
         # 5. Unrelated question -> zero hallucination (no matched_card)
         r_unk = client.post(
             "/api/h5/ai-assist",
-            json={"model_id": "ro600", "question": "明天上海天气怎么样", "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "question": "明天上海天气怎么样", "lang": "zh"},
         )
         assert r_unk.status_code == 200
         d_unk = r_unk.json()
@@ -1076,189 +1323,6 @@ def test_ai_engine_3_photo_preaudit_blocks_junk_and_saves_note():
 
         for up in (dark_up, flat_up, good_up):
             (UPLOAD_DIR / Path(up["photo_url"]).name).unlink(missing_ok=True)
-
-
-def test_merchant_video_upload_and_safe_delete_protection():
-    uploaded_video_paths: list[Path] = []
-    try:
-        with TestClient(app) as client:
-            owner_token = client.post(
-                "/api/merchant/login",
-                json={"username": "purespring_boss", "password": "akkk2026"},
-            ).json()["access_token"]
-            owner_headers = {"Authorization": f"Bearer {owner_token}"}
-
-            cs_token = client.post(
-                "/api/merchant/login",
-                json={"username": "purespring_cs", "password": "akkk2026"},
-            ).json()["access_token"]
-            cs_headers = {"Authorization": f"Bearer {cs_token}"}
-
-            # 1. CS role forbidden
-            r_cs = client.post(
-                "/api/v1/merchant/media/video",
-                headers=cs_headers,
-                files={"file": ("clip.mp4", b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00", "video/mp4")},
-            )
-            assert r_cs.status_code == 403
-
-            # 2. Invalid extension -> 400
-            r_ext = client.post(
-                "/api/v1/merchant/media/video",
-                headers=owner_headers,
-                files={"file": ("bad.txt", b"hello world video", "text/plain")},
-            )
-            assert r_ext.status_code == 400
-
-            # 3. Invalid MP4 container header -> 400
-            r_bad_hdr = client.post(
-                "/api/v1/merchant/media/video",
-                headers=owner_headers,
-                files={"file": ("fake.mp4", b"NOT_AN_MP4_CONTAINER_HEADER", "video/mp4")},
-            )
-            assert r_bad_hdr.status_code == 400
-
-            # 4. Oversized > 15MB -> 400
-            oversized = b"\x00\x00\x00\x18ftypisom" + (b"\x00" * (15 * 1024 * 1024 + 32))
-            r_big = client.post(
-                "/api/v1/merchant/media/video",
-                headers=owner_headers,
-                files={"file": ("huge.mp4", oversized, "video/mp4")},
-            )
-            assert r_big.status_code == 400
-
-            # 5. Valid MP4 upload -> 200 & saved under /cdn/merchant/{merchant_id}/
-            valid_mp4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2mp41" + (b"\x00" * 128)
-            r_ok = client.post(
-                "/api/v1/merchant/media/video",
-                headers=owner_headers,
-                files={"file": ("step1.mp4", valid_mp4, "video/mp4")},
-            )
-            assert r_ok.status_code == 200
-            vdata = r_ok.json()
-            assert vdata["url"].startswith("/cdn/merchant/merchant_purespring/vid_")
-            assert vdata["url"].endswith(".mp4")
-            assert vdata["size_bytes"] > 0
-            assert isinstance(vdata["transcoded"], bool)
-            saved_path = GENERATED_CDN_DIR / vdata["url"].removeprefix("/cdn/")
-            assert saved_path.exists()
-            uploaded_video_paths.append(saved_path)
-
-            # 6. Product with VERIFIED claim cannot be hard-deleted (409)
-            claim_img = Image.new("RGB", (320, 240), (235, 240, 245))
-            cdraw = ImageDraw.Draw(claim_img)
-            cdraw.rectangle([40, 40, 280, 200], fill=(30, 80, 160), outline=(20, 20, 20), width=4)
-            cdraw.line([40, 40, 280, 200], fill=(255, 255, 255), width=5)
-            claim_buf = io.BytesIO()
-            claim_img.save(claim_buf, format="JPEG", quality=92)
-            up_claim = client.post(
-                "/api/h5/upload",
-                files={"file": ("claim.jpg", claim_buf.getvalue(), "image/jpeg")},
-            ).json()
-            c_post = client.post(
-                "/api/h5/claims",
-                json={"model_id": "ro600", "part_name": "蓝色防漏卡扣", "photo_url": up_claim["photo_url"]},
-            )
-            assert c_post.status_code in (200, 201), c_post.text
-            claim_res = c_post.json()
-            v_res = client.post(
-                f"/api/merchant/claims/{claim_res['code']}/verify",
-                headers=cs_headers,
-                json={"remark": "SF-DEL-LOCK"},
-            )
-            assert v_res.status_code == 200
-            r_del_locked = client.delete("/api/v1/merchant/products/ro600", headers=owner_headers)
-            assert r_del_locked.status_code == 409
-            (UPLOAD_DIR / Path(up_claim["photo_url"]).name).unlink(missing_ok=True)
-
-            # 7. Temp product + multi-batch toggle & safe delete lifecycle
-            r_create = client.post(
-                "/api/v1/merchant/products",
-                headers=owner_headers,
-                json={
-                    "model_code": "DEL-99",
-                    "short_code": "del99",
-                    "name_i18n": {"zh": "测试待删机型", "en": "Delete Test SKU"},
-                    "brand_name_i18n": {"zh": "净泉", "en": "PureSpring"},
-                    "template_type": "water_v1",
-                    "currency": "CNY",
-                    "unit_return_loss": 280,
-                    "channel_compliance_profile": "STANDARD_DIRECT",
-                },
-            )
-            assert r_create.status_code == 200
-            batch1_id = r_create.json()["guide_id"]
-
-            r_auth1 = client.post(
-                f"/api/v1/merchant/guides/{batch1_id}/authorize",
-                headers=owner_headers,
-                json={"confirmed_by": "张总"},
-            )
-            assert r_auth1.status_code == 200
-
-            r_batch2 = client.post(
-                "/api/v1/merchant/guides",
-                headers=owner_headers,
-                json={
-                    "product_id": "del99",
-                    "batch_code": "DEL-V2",
-                    "batch_label_i18n": {"zh": "第二批次", "en": "Batch 2"},
-                    "content": {
-                        "schema_version": "1.2",
-                        "supported_langs": ["zh", "en"],
-                        "spec_options": [],
-                        "unboxing_items": [],
-                        "steps": [
-                            {
-                                "step_id": "s1",
-                                "scene": "unboxing_install",
-                                "apply_specs": [],
-                                "title": {"zh": "第一步", "en": "Step 1"},
-                                "instruction": {"zh": "检查机身", "en": "Inspect unit"},
-                                "poster_url": "/cdn/ro_s1_diagram.webp",
-                                "hotspots": [],
-                                "quick_faqs": [],
-                            }
-                        ],
-                        "fault_cards": [],
-                    },
-                },
-            )
-            assert r_batch2.status_code == 200
-            batch2_id = r_batch2.json()["guide_id"]
-
-            # Deactivate batch 2 works; cannot deactivate last active batch 1
-            assert (
-                client.patch(
-                    f"/api/v1/merchant/guides/{batch2_id}/status",
-                    headers=owner_headers,
-                    json={"is_active": False},
-                ).status_code
-                == 200
-            )
-            assert (
-                client.patch(
-                    f"/api/v1/merchant/guides/{batch1_id}/status",
-                    headers=owner_headers,
-                    json={"is_active": False},
-                ).status_code
-                == 400
-            )
-
-            # Delete batch 2 -> ok; deleting remaining batch 1 -> 400
-            r_del_b2 = client.delete(f"/api/v1/merchant/guides/{batch2_id}", headers=owner_headers)
-            assert r_del_b2.status_code == 200
-            assert r_del_b2.json()["remaining_batches"] == 1
-            assert client.delete(f"/api/v1/merchant/guides/{batch1_id}", headers=owner_headers).status_code == 400
-
-            # Delete clean test product del99 -> 200 & 404 on lookup
-            r_del_prod = client.delete("/api/v1/merchant/products/del99", headers=owner_headers)
-            assert r_del_prod.status_code == 200
-            assert r_del_prod.json()["deleted"] is True
-            assert client.get("/api/h5/models/del99").status_code == 404
-    finally:
-        for p in uploaded_video_paths:
-            p.unlink(missing_ok=True)
 
 
 def test_sticker_302_entry_domain_isolation_and_query_passthrough():
@@ -1507,17 +1571,21 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         assert claw_data["outcome"] == "STILL_RETURNED"
         assert claw_data["status"] == "VERIFIED"
         assert claw_data["remark"] == "SF-2"
-        assert claw_data["net_saved_amount"] == 0.0
+        # A13 honest net accounting: shipped ¥20 part that failed to prevent return shows -20.0 (not clamped to 0)
+        assert claw_data["net_saved_amount"] == -20.0
 
         dash_after = client.get("/api/merchant/dashboard", headers=owner_headers).json()
-        assert dash_after["verified_claims_count"] == 1
+        # Honest accounting (A13): verified=2 (1 intercepted + 1 still_returned), total_spare_cost=24.5, net=300-24.5=275.5
+        assert dash_after["verified_claims_count"] == 2
+        assert dash_after["intercepted_return_count"] == 1
+        assert dash_after["self_fixed_count"] == 0
         assert dash_after["still_returned_count"] == 1
-        assert dash_after["hard_net_saved"] == 295.5
+        assert dash_after["hard_net_saved"] == 275.5
         assert dash_after["total_spare_cost"] == 24.5
         assert dash_after["cs_leaderboard"][0]["verified_count"] == 1
         assert dash_after["cs_leaderboard"][0]["net_saved_amount"] == 295.5
 
-        # Summary reflects total=2, verified=2, still_returned=1, effective_verified=1
+        # Summary reflects total=2, verified=2, still_returned=1, effective_verified=1, intercepted_return=1, self_fixed_no_part=0
         summary = client.get("/api/merchant/claims/summary", headers=cs_headers).json()
         assert summary == {
             "total": 2,
@@ -1525,6 +1593,8 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
             "verified": 2,
             "still_returned": 1,
             "effective_verified": 1,
+            "intercepted_return": 1,
+            "self_fixed_no_part": 0,
         }
 
         # CSV export supports model_id/status filter and includes 3 new accounting columns
@@ -1539,7 +1609,8 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         assert rows[1][header.index("核销口令")] == c2["code"]
         assert rows[1][header.index("核销结果(拦截/仍退货)")] == "仍退货"
         assert rows[1][header.index("配件成本")] == "20.00"
-        assert rows[1][header.index("净省金额")] == "0.00"
+        # A13: CSV export matches dashboard & preserves honest negative cost when shipped part still returned
+        assert rows[1][header.index("净省金额")] == "-20.00"
 
         # Undo accidental verify -> UNVERIFIED reverts status back to PENDING
         undo = client.patch(
@@ -1683,7 +1754,7 @@ def test_dup_claim_alert_search_pagination_uv_bot_filter_and_range():
                 await db.execute(
                     update(ClaimTicket)
                     .where(ClaimTicket.code == claims_created[0]["code"])
-                    .values(created_at=old_dt)
+                    .values(created_at=old_dt, verified_at=old_dt, outcome_at=old_dt)
                 )
                 db.add(
                     TelemetryEvent(
@@ -1736,10 +1807,18 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
             files={"file": ("good.jpg", _make_image_bytes("JPEG", variant="clear_hardware"), "image/jpeg")},
         ).json()
 
+        # 0. Multi-batch model without batch_code/guide_id MUST be rejected (400) instead of guessing
+        r_amb = client.post(
+            "/api/h5/step-inspect",
+            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": dark_up["photo_url"], "lang": "zh"},
+            headers={"X-AK-DID": "ak_test_device_01", "X-Forwarded-For": "198.51.100.76"},
+        )
+        assert r_amb.status_code == 400
+
         # 1. Dark photo -> HTTP 200 UNCERTAIN + flash prompt
         r_dark = client.post(
             "/api/h5/step-inspect",
-            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": dark_up["photo_url"], "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": dark_up["photo_url"], "lang": "zh"},
             headers={"X-AK-DID": "ak_test_device_01", "X-Forwarded-For": "198.51.100.77"},
         )
         assert r_dark.status_code == 200
@@ -1751,7 +1830,7 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
         # 2. Blurry flat photo -> HTTP 200 UNCERTAIN + TOO_BLURRY
         r_flat = client.post(
             "/api/h5/step-inspect",
-            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": flat_up["photo_url"], "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": flat_up["photo_url"], "lang": "zh"},
             headers={"X-Forwarded-For": "198.51.100.78"},
         )
         assert r_flat.status_code == 200
@@ -1761,7 +1840,7 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
         # 3. Clear photo without live API keys -> HTTP 200 MANUAL_EVIDENCE safe fallback
         r_manual = client.post(
             "/api/h5/step-inspect",
-            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
             headers={"X-Forwarded-For": "198.51.100.79"},
         )
         assert r_manual.status_code == 200
@@ -1784,7 +1863,7 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
         monkeypatch.setattr(ai_assist_svc, "_call_live_step_inspect_vlm", _mock_low_conf)
         r_low = client.post(
             "/api/h5/step-inspect",
-            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
             headers={"X-Forwarded-For": "198.51.100.80"},
         )
         assert r_low.status_code == 200
@@ -1804,7 +1883,7 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
         monkeypatch.setattr(ai_assist_svc, "_call_live_step_inspect_vlm", _mock_hidden_part)
         r_hidden = client.post(
             "/api/h5/step-inspect",
-            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
             headers={"X-Forwarded-For": "198.51.100.81"},
         )
         assert r_hidden.status_code == 200
@@ -1823,7 +1902,7 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
         monkeypatch.setattr(ai_assist_svc, "_call_live_step_inspect_vlm", _mock_pass)
         r_pass = client.post(
             "/api/h5/step-inspect",
-            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
             headers={"X-Forwarded-For": "198.51.100.82"},
         )
         assert r_pass.status_code == 200
@@ -1843,7 +1922,7 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
         monkeypatch.setattr(ai_assist_svc, "_call_live_step_inspect_vlm", _mock_defect)
         r_def = client.post(
             "/api/h5/step-inspect",
-            json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
             headers={"X-Forwarded-For": "198.51.100.83"},
         )
         assert r_def.status_code == 200
@@ -1854,7 +1933,7 @@ def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatc
         for idx in range(21):
             r_lim = client.post(
                 "/api/h5/step-inspect",
-                json={"model_id": "ro600", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
+                json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "step_id": "ro_step_2", "photo_url": good_up["photo_url"], "lang": "zh"},
                 headers={"X-Forwarded-For": "198.51.100.99"},
             )
             assert r_lim.status_code == 200
@@ -1916,7 +1995,24 @@ def test_merchant_video_upload_and_safe_delete_protection():
             assert r_big.status_code == 400
 
             # 5. Valid MP4 upload -> 200 & saved under /cdn/merchant/{merchant_id}/
-            valid_mp4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2mp41" + (b"\x00" * 128)
+            import shutil, tempfile
+            ffmpeg_bin = shutil.which("ffmpeg")
+            if ffmpeg_bin:
+                with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tf:
+                    tmp_mp4 = Path(tf.name)
+                try:
+                    subprocess.run(
+                        [ffmpeg_bin, "-y", "-f", "lavfi", "-i", "color=c=blue:s=64x64:d=0.5", "-pix_fmt", "yuv420p", str(tmp_mp4)],
+                        check=True,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        timeout=10,
+                    )
+                    valid_mp4 = tmp_mp4.read_bytes()
+                finally:
+                    tmp_mp4.unlink(missing_ok=True)
+            else:
+                valid_mp4 = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2mp41" + (b"\x00" * 128)
             r_ok = client.post(
                 "/api/v1/merchant/media/video",
                 headers=owner_headers,
@@ -2039,11 +2135,10 @@ def test_merchant_video_upload_and_safe_delete_protection():
             assert r_del_b2.json()["remaining_batches"] == 1
             assert client.delete(f"/api/v1/merchant/guides/{batch1_id}", headers=owner_headers).status_code == 400
 
-            # Delete clean test product del99 -> 200 & 404 on lookup
+            # The prior publish activated the permanent token. Preserve it.
             r_del_prod = client.delete("/api/v1/merchant/products/del99", headers=owner_headers)
-            assert r_del_prod.status_code == 200
-            assert r_del_prod.json()["deleted"] is True
-            assert client.get("/api/h5/models/del99").status_code == 404
+            assert r_del_prod.status_code == 409
+            assert client.get("/api/h5/models/del99").status_code == 200
     finally:
         for p in uploaded_video_paths:
             p.unlink(missing_ok=True)
@@ -2616,11 +2711,229 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
         )
         assert client.delete(f"/api/v1/merchant/guides/{t_gid}", headers=ps_headers).status_code == 400
 
-        # Submit a PENDING claim on guard99 -> product deletion must be blocked (409)
-        pend_claim = client.post(
+        # Blank product guard99 has NO free-claim policy -> claim rejected with 400 (A10)
+        no_policy_claim = client.post(
             "/api/h5/claims",
             json={"model_id": "guard99", "part_name": "密封圈", "photo_url": uploaded_photo},
+        )
+        assert no_policy_claim.status_code == 400
+
+        # Add an eligible free-claim spare & re-authorize -> claim accepted (201) and blocks hard delete
+        assert (
+            client.put(
+                f"/api/v1/merchant/products/{t_pid}",
+                headers=ps_headers,
+                json={
+                    "unit_return_loss": 200,
+                    "spares": [
+                        {
+                            "sku": "SP-SEAL-G99",
+                            "name_i18n": {"zh": "密封圈"},
+                            "part_cost": 3.0,
+                            "allow_free_claim": True,
+                        }
+                    ],
+                    "emergency_contact": {"label": "官方客服"},
+                },
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                f"/api/v1/merchant/guides/{t_gid}/authorize",
+                headers=ps_headers,
+                json={"confirmed_by": "测试审核"},
+            ).status_code
+            == 200
+        )
+        pend_claim = client.post(
+            "/api/h5/claims",
+            json={"model_id": "guard99", "part_name": "密封圈", "part_sku": "SP-SEAL-G99", "photo_url": uploaded_photo},
         )
         assert pend_claim.status_code == 201
         del_blocked = client.delete(f"/api/v1/merchant/products/{t_pid}", headers=ps_headers)
         assert del_blocked.status_code in (400, 409)
+
+
+def test_e0_security_isolation_and_honesty_regressions(monkeypatch):
+    """Comprehensive E0 regression tests covering A01-A03, A07, A09-A10, A13, B05-B06."""
+    from app.core.config import settings
+    from app.services import ai_assist_svc
+
+    with TestClient(app) as client:
+        ps_owner = {
+            "Authorization": "Bearer "
+            + client.post("/api/merchant/login", json={"username": "purespring_boss", "password": "akkk2026"}).json()["access_token"]
+        }
+        ps_cs = {
+            "Authorization": "Bearer "
+            + client.post("/api/merchant/login", json={"username": "purespring_cs", "password": "akkk2026"}).json()["access_token"]
+        }
+        nh_owner = {
+            "Authorization": "Bearer "
+            + client.post("/api/merchant/login", json={"username": "nordheat_boss", "password": "akkk2026"}).json()["access_token"]
+        }
+
+        # 1. A01: Owner preview rejects anonymous, CS role, and cross-tenant owner
+        ws_ro = client.get("/api/v1/merchant/workspace", headers=ps_owner).json()
+        ro_gid = next(p for p in ws_ro["products"] if p["id"] == "ro600")["guides"][0]["id"]
+        preview_url = f"/api/v1/merchant/products/ro600/guides/{ro_gid}/preview"
+        assert client.get(preview_url).status_code == 401
+        assert client.get(preview_url, headers=ps_cs).status_code == 403
+        assert client.get(preview_url, headers=nh_owner).status_code == 404
+        ok_prev = client.get(preview_url, headers=ps_owner)
+        assert ok_prev.status_code == 200
+        assert "no-store" in ok_prev.headers.get("cache-control", "")
+
+        # 2. A02: Product-level content_confirmed_at does NOT authorize a new unconfirmed batch
+        new_batch = client.post(
+            "/api/v1/merchant/guides",
+            headers=ps_owner,
+            json={
+                "product_id": "ro600",
+                "batch_code": "RO-UNCONF-99",
+                "batch_label_i18n": {"zh": "未核准新批次", "en": "Unconfirmed"},
+                "content": {"schema_version": "1.2", "supported_langs": ["zh"], "spec_options": [], "unboxing_items": [], "steps": [], "fault_cards": []},
+            },
+        )
+        assert new_batch.status_code == 200
+        async def _strip_batch_confirm():
+            async with AsyncSessionLocal() as db:
+                from sqlalchemy import select as sa_select
+                pm = (await db.execute(sa_select(ProductModel).where(ProductModel.id == "ro600"))).scalar_one()
+                cfg = dict(pm.config_json)
+                for b in cfg["batches"]:
+                    if b.get("batch_code") == "RO-UNCONF-99":
+                        b.pop("content_confirmed_at", None)
+                        b["is_active"] = True
+                pm.config_json = cfg
+                await db.commit()
+        asyncio.run(_strip_batch_confirm())
+        h5_ro = client.get("/api/h5/models/ro600").json()["config"]
+        assert all(b["batch_code"] != "RO-UNCONF-99" for b in h5_ro["batches"])
+        assert "unit_return_loss" not in h5_ro
+        assert "content_confirmed_at" not in h5_ro
+
+        # 3. A07: Public catalog omits internal unit_save_cost and unpublished models; cross-tenant duplicate is non-enumerating
+        cat_items = client.get("/api/h5/models").json()["items"]
+        assert all("unit_save_cost" not in item for item in cat_items)
+        dup_cross = client.post(
+            "/api/v1/merchant/products",
+            headers=nh_owner,
+            json={
+                "model_code": "RO-600G",
+                "short_code": "nh_ro600_try",
+                "name_i18n": {"zh": "同名测试"},
+                "brand_name_i18n": {"zh": "北境"},
+                "template_type": "water_v1",
+                "currency": "USD",
+                "unit_return_loss": 100,
+                "channel_compliance_profile": "STANDARD_DIRECT",
+            },
+        )
+        assert dup_cross.status_code == 200, dup_cross.text
+        assert dup_cross.json()["product_id"] == "nh_ro600_try"
+        assert client.get("/api/h5/models/ro-600g").json()["id"] == "ro600"
+        assert client.get("/api/h5/models/nh_ro600_try").status_code != 200
+
+        # 4. A10: Reject claim for consumable spare with allow_free_claim=False (SP-RO-FILTER1)
+        jpg = _make_image_bytes("JPEG")
+        photo_url = client.post("/api/h5/upload", files={"file": ("ok.jpg", jpg, "image/jpeg")}).json()["photo_url"]
+        deny_filter = client.post(
+            "/api/h5/claims",
+            json={"model_id": "ro600", "part_name": "PPC滤芯", "part_sku": "SP-RO-FILTER1", "photo_url": photo_url},
+        )
+        assert deny_filter.status_code == 400
+
+        # 5. B06: Live triage LLM returning ungrounded free-text with card_id=null is rejected
+        monkeypatch.setattr(settings, "dashscope_api_key", "mock-key")
+        async def _mock_hallucinated_llm(**_kwargs):
+            return {
+                "intent": "unknown",
+                "card_type": None,
+                "card_id": None,
+                "answer": "承诺八年免费换整机！",
+            }
+        monkeypatch.setattr(ai_assist_svc, "_call_openai_compat_json", _mock_hallucinated_llm)
+        triage = client.post(
+            "/api/h5/ai-assist",
+            json={"model_id": "ro600", "batch_code": "RO-2026-CLIP", "question": "质保多久", "lang": "zh"},
+        )
+        assert triage.status_code == 200
+        assert "八年免费" not in triage.json()["answer"]
+
+        # 6. B05: 20,000-char manual with trailing marker explicitly reports unread tail & truncation warning
+        captured_payloads: list[str] = []
+
+        async def _mock_truncated_llm(**kwargs):
+            msgs = kwargs.get("messages") or []
+            if msgs:
+                captured_payloads.append(str(msgs[-1].get("content") or ""))
+            return {
+                "summary": "已读取首段内容",
+                "spares": [],
+                "content": {
+                    "schema_version": "1.2",
+                    "supported_langs": ["zh"],
+                    "spec_options": [],
+                    "unboxing_items": [],
+                    "steps": [
+                        {
+                            "step_id": "s_long_1",
+                            "scene": "unboxing_install",
+                            "apply_specs": [],
+                            "title": {"zh": "步骤1"},
+                            "instruction": {"zh": "说明条款"},
+                            "poster_url": "/cdn/ro_s1_diagram.webp",
+                            "hotspots": [],
+                            "quick_faqs": [],
+                        }
+                    ],
+                    "fault_cards": [],
+                },
+            }
+
+        monkeypatch.setattr(ai_assist_svc, "_call_openai_compat_json", _mock_truncated_llm)
+        long_manual = ("说明条款。\n" * 3996) + "重要例外：仅限K2包装。"
+        long_manual = long_manual[:19988] + "重要例外：仅限K2包装。"
+        assert len(long_manual) == 20000
+        parsed_long = client.post(
+            "/api/v1/merchant/ai/parse-manual",
+            headers=ps_owner,
+            json={
+                "model_code": "LONG-20K",
+                "product_name": "长文本测试机",
+                "template_type": "water_v1",
+                "region_profile": "cn",
+                "manual_text": long_manual,
+            },
+        )
+        assert parsed_long.status_code == 200
+        assert captured_payloads and "仅限K2包装" not in captured_payloads[0]
+        cov = parsed_long.json()["coverage"]
+        assert cov["truncated"] is True
+        assert cov["read_chars"] == 12000
+        assert cov["unread_chars"] == 8000
+        assert any("8000" in w for w in parsed_long.json()["warnings"])
+        assert "8000" in parsed_long.json()["summary"]
+
+        # 7. A13: SELF_FIXED_NO_PART counted separately from INTERCEPTED_RETURN
+        c_sf = client.post(
+            "/api/h5/claims",
+            json={"model_id": "ro600", "part_name": "3分蓝色C型防漏卡扣", "part_sku": "SP-CLIP-06", "photo_url": photo_url},
+        )
+        assert c_sf.status_code == 201
+        sf_code = c_sf.json()["code"]
+        assert client.patch(
+            f"/api/merchant/claims/{sf_code}/outcome",
+            headers=ps_cs,
+            json={"outcome": "SELF_FIXED_NO_PART"},
+        ).status_code == 200
+        dash = client.get("/api/merchant/dashboard", headers=ps_owner).json()
+        assert dash["verified_claims_count"] == 1
+        assert dash["self_fixed_count"] == 1
+        assert dash["intercepted_return_count"] == 0
+        assert dash["hard_net_saved"] == 0.0
+        assert dash["total_spare_cost"] == 0.0
+
+        (UPLOAD_DIR / Path(photo_url).name).unlink(missing_ok=True)

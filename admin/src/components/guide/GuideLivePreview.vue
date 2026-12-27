@@ -717,12 +717,15 @@ const guideSubViewPills = computed<Array<{ value: GuidePreviewSubView; label: st
 )
 
 watch(
-  () => [props.selection.kind, props.selection.kind !== 'settings' ? props.selection.index : -1],
+  () => [props.selection.kind, 'index' in props.selection ? props.selection.index : -1],
   ([kind]) => {
     clickedFaultIdx.value = null
     if (kind === 'step') {
       activeTab.value = 'guide'
       guideSubView.value = 'step'
+    } else if (kind === 'unboxing') {
+      activeTab.value = 'guide'
+      guideSubView.value = 'unboxing'
     } else if (kind === 'fault') {
       activeTab.value = 'guide'
       guideSubView.value = 'fault'

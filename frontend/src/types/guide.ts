@@ -134,6 +134,7 @@ export interface H5ModelApiResponse {
   cross_border_mode: boolean
   effective_lang: LangCode
   ai_live_enabled: boolean
+  has_published_snapshot?: boolean
   config: H5ModelConfig
 }
 
@@ -151,6 +152,12 @@ export interface ResolveProductResponse {
   compliance_options?: ComplianceOptions
   effective_lang: LangCode
   ai_live_enabled: boolean
+  read_mode?: 'legacy' | 'v1'
+  has_published_snapshot?: boolean
+  event_id?: string | null
+  release_no?: number | null
+  locked_channel?: string
+  support_contact?: Record<string, any>
   active_guide_id: string
   batches: BatchSummary[]
   spares: SparePartItem[]
@@ -241,4 +248,58 @@ export interface StepPhotoCheckResult extends H5StepInspectResponse {
   step_id: string
   spare_name: string
   fault_trace?: string | null
+}
+
+// --- E4 Published V1.0 Task Runner Types (Read-only from T06 -> T03 -> T18 -> T15) ---
+
+export interface PublishedRefItem {
+  slot: string
+  target_id: string
+  position: number
+}
+
+export interface PublishedKnowledgeItem {
+  item_id: string
+  item_kind: string
+  rev: number
+  payload: Record<string, any>
+  refs: PublishedRefItem[]
+}
+
+export interface PublishedVariantOption {
+  dimension?: string
+  value?: string
+  variant_key: string
+  label: string
+  visual_cue: string
+  photo_url: string
+}
+
+export interface PublishedModelSnapshot {
+  read_mode: 'v1'
+  product_id: string
+  model_code: string
+  event_id: string
+  release_no: number | null
+  occurred_at: string | null
+  locked_channel: string
+  entry_code?: string | null
+  audience_key: string | null
+  lang: string | null
+  variant: string | null
+  pack?: string | null
+  spec?: string | null
+  supported_langs: string[]
+  needs_scope_selection?: boolean
+  needs_variant_selection: boolean
+  scope_dimension?: string | null
+  scope_prompt?: string
+  scope_options?: PublishedVariantOption[]
+  scope_matched?: boolean
+  variant_matched: boolean
+  variant_options: PublishedVariantOption[]
+  tasks: PublishedKnowledgeItem[]
+  items: Record<string, PublishedKnowledgeItem>
+  support_contact: Record<string, any>
+  expired_policy_ids: string[]
 }

@@ -78,6 +78,25 @@
       </button>
     </div>
 
+    <!-- Optional V1.0 Published Task Runner Entry (Shown ONLY when a T18 snapshot is live) -->
+    <div v-if="publishedReleaseNo !== null" class="px-4 pt-3">
+      <button
+        type="button"
+        class="w-full text-left rounded-[12px] bg-white border border-black/[0.08] px-3.5 py-3 flex items-center justify-between gap-2.5 active:bg-[#F5F6F8] transition cursor-pointer"
+        @click="pushSub('/tasks')"
+      >
+        <div class="min-w-0">
+          <div class="text-[13px] font-semibold text-[#111827] truncate">
+            {{ store.lang === 'zh' ? '按需求选择标准任务' : 'Guided Tasks' }}
+          </div>
+          <div class="text-[11px] text-[#6B7280] mt-0.5">
+            {{ store.lang === 'zh' ? `正式版 #${publishedReleaseNo} · 无需输入问题` : `Release #${publishedReleaseNo}` }}
+          </div>
+        </div>
+        <ChevronRight class="w-4 h-4 text-[#2563EB] shrink-0" />
+      </button>
+    </div>
+
     <!-- Layer 3: Common Errors & Quick Troubleshooting (Grouped List Layer, No Outer White Card) -->
     <section class="px-4 pt-5 pb-3 space-y-2.5 flex-1">
       <h3 class="px-1 text-[12px] font-semibold text-[#6B7280] tracking-wide m-0">
@@ -181,12 +200,13 @@
 
 <script setup lang="ts">
 import { ArrowRight, ChevronDown, ChevronRight, Search } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BatchSelectModal from '../components/BatchSelectModal.vue'
 import HardwarePartVisual from '../components/HardwarePartVisual.vue'
 import { useGuideStore } from '../stores/useGuideStore'
+import { apiGetPublishedModel } from '../utils/api'
 
 const { t } = useI18n()
 const store = useGuideStore()
@@ -194,12 +214,38 @@ const route = useRoute()
 const router = useRouter()
 const searchQuery = ref('')
 const showBatchModal = ref(false)
+const publishedReleaseNo = ref<number | null>(null)
+
+async function probePublishedSnapshot() {
+  const code = store.product?.short_code
+  if (!code || !store.product?.has_published_snapshot) {
+    publishedReleaseNo.value = null
+    return
+  }
+  if (store.product.read_mode === 'v1') {
+    router.replace({
+      path: `/s/${code}/tasks`,
+      query: typeof route.query.entry === 'string' ? { entry: route.query.entry } : {},
+    })
+    return
+  }
+  try {
+    const snap = await apiGetPublishedModel(code)
+    publishedReleaseNo.value = (snap.tasks || []).length > 0 ? (snap.release_no ?? 1) : null
+  } catch {
+    publishedReleaseNo.value = null
+  }
+}
+
+onMounted(() => { void probePublishedSnapshot() })
+watch(() => store.product?.short_code, () => { void probePublishedSnapshot() })
 
 const installCount = computed(() => store.stepsForScene('unboxing_install').length)
 const installMins = computed(() => Math.max(3, installCount.value))
 
 const subtitleText = computed(() => {
-  if (store.showNoReturnNotice) return t('landing.heroPromiseShort')
+  const hasFreeSpare = (store.product?.spares || []).some((sp) => sp.allow_free_claim === true)
+  if (store.showNoReturnNotice && hasFreeSpare) return t('landing.heroPromiseShort')
   if (store.lang === 'zh') return '官方分步装机与自助排障指南'
   if (store.lang === 'de') return 'Offizielle Aufbau- & Servicehilfe'
   return 'Official Setup & Support Guide'

@@ -21,7 +21,7 @@ from app.core.config import UPLOAD_DIR, settings
 from app.core.database import get_db
 from app.core.security import generate_short_code, sign_claim_hmac
 from app.core.soft_limiter import get_client_ip, soft_limiter
-from app.models.db_models import ClaimTicket, Merchant, ProductModel, TelemetryEvent
+from app.models.db_models import ClaimTicket, Merchant, ProductModel, Publication, TelemetryEvent
 from app.schemas.api_schemas import (
     H5AiAssistRequest,
     H5AiAssistResponse,
@@ -30,6 +30,7 @@ from app.schemas.api_schemas import (
     H5EventRequest,
     H5StepInspectRequest,
     H5StepInspectResponse,
+    H5VerifyActionRequest,
     LangCode,
 )
 from app.services.ai_assist_svc import (
@@ -38,12 +39,22 @@ from app.services.ai_assist_svc import (
     audit_claim_photo,
     inspect_step_photo,
 )
+from app.services.claim_eligibility_svc import evaluate_claim_eligibility
 from app.services.merchant_svc import (
     effective_model_compliance,
     get_model_unit_return_loss,
     is_bot_user_agent,
     resolve_spare_part_cost,
 )
+from app.services.official_state_svc import (
+    VALID_CHANNELS,
+    evaluate_snapshot_live_validity,
+    raise_for_unavailable_state,
+    resolve_official_product_state,
+    resolve_trusted_channel_and_slice,
+)
+from app.services.release_svc import read_authorized_media_bytes, read_public_published_bundle
+from app.services.source_inbox_svc import resolve_entry_to_model
 from app.services.sticker_svc import render_model_sticker_svg
 
 pillow_heif.register_heif_opener()
@@ -75,6 +86,12 @@ async def _find_model_and_merchant(db: AsyncSession, model_id: str) -> tuple[Pro
     needle = model_id.strip()
     if not needle:
         raise HTTPException(status_code=404, detail="Model not found")
+
+    # E1: Resolve via permanent T06 product_entries registry first (retired entries return 410).
+    via_entry = await resolve_entry_to_model(db, needle)
+    if via_entry is not None:
+        _entry, model, merchant = via_entry
+        return model, merchant
 
     all_models = list((await db.execute(select(ProductModel))).scalars().all())
     needle_l = needle.lower()
@@ -124,6 +141,10 @@ def _effective_compliance(config: dict[str, Any], merchant: Merchant) -> str:
     return "AMAZON_PURE_SUPPORT" if merchant.cross_border_mode else "STANDARD_DIRECT"
 
 
+def _is_batch_published(batch: dict[str, Any]) -> bool:
+    return batch.get("is_active") is True and bool(str(batch.get("content_confirmed_at") or "").strip())
+
+
 def _sanitize_cross_border_config(
     config: dict[str, Any],
     merchant: Merchant,
@@ -145,19 +166,36 @@ def _sanitize_cross_border_config(
         "show_no_return_notice": show_no_return,
     }
 
+    if preview and isinstance(out.get("draft_commercials"), dict):
+        dc = out["draft_commercials"]
+        for key in ("spares", "emergency_contact", "service_commitments", "safety_notice_preset", "safety_notice_custom"):
+            if key in dc and dc[key] is not None:
+                out[key] = copy.deepcopy(dc[key])
+    out.pop("draft_commercials", None)
+    if not preview:
+        out.pop("unit_return_loss", None)
+        out.pop("loss_confirmed_by", None)
+        out.pop("content_confirmed_at", None)
+
     raw_batches = out.get("batches", [])
     cleaned_batches: list[dict[str, Any]] = []
     for batch in raw_batches:
-        batch_confirmed_at = (
-            batch.get("content_confirmed_at")
-            if "content_confirmed_at" in batch
-            else out.get("content_confirmed_at")
-        )
-        if not preview and (not batch.get("is_active", True) or not batch_confirmed_at):
+        if not preview and not _is_batch_published(batch):
             continue
-        if preview and batch.get("draft_content"):
-            batch["content"] = batch["draft_content"]
+        if preview:
+            if isinstance(batch.get("draft_meta"), dict):
+                dm = batch["draft_meta"]
+                if dm.get("batch_code"):
+                    batch["batch_code"] = dm["batch_code"]
+                if dm.get("batch_label_i18n"):
+                    batch["batch_label_i18n"] = dm["batch_label_i18n"]
+                if "batch_thumb_url" in dm and dm["batch_thumb_url"] is not None:
+                    batch["batch_thumb_url"] = dm["batch_thumb_url"]
+            if batch.get("draft_content"):
+                batch["content"] = batch["draft_content"]
         batch.pop("draft_content", None)
+        batch.pop("draft_meta", None)
+        batch.pop("draft_version_no", None)
         content = batch.get("content") or {}
         if force_multilang:
             langs = list(content.get("supported_langs") or ["zh", "en"])
@@ -172,6 +210,11 @@ def _sanitize_cross_border_config(
         cleaned_batches.append(batch)
     out["batches"] = cleaned_batches
 
+    has_eligible_free_spare = any(
+        isinstance(sp, dict) and sp.get("allow_free_claim") is True
+        for sp in (out.get("spares") or [])
+    )
+
     if compliance == "AMAZON_PURE_SUPPORT" or hide_links:
         for sp in out.get("spares", []):
             sp["reorder_url"] = None
@@ -181,14 +224,37 @@ def _sanitize_cross_border_config(
                 out["emergency_contact"].pop("phone", None)
 
     if isinstance(out.get("emergency_contact"), dict):
-        if show_no_return:
-            out["emergency_contact"].setdefault(
-                "no_return_notice",
-                "小件缺损支持凭核销码免费直补，无需整机拆机或寄回",
-            )
-        else:
+        # Never fabricate a default free-replacement promise when policy or explicit notice is absent.
+        if not show_no_return or not has_eligible_free_spare:
             out["emergency_contact"].pop("no_return_notice", None)
     return out
+
+
+def _narrow_config_to_batch(
+    config: dict[str, Any],
+    *,
+    batch_code: str | None = None,
+    guide_id: str | None = None,
+) -> tuple[dict[str, Any], bool]:
+    """Return (scoped_config, is_ambiguous). Never aggregate steps/faults across multiple batches."""
+    batches = list(config.get("batches") or [])
+    if not batches:
+        return config, False
+    gid = (guide_id or "").strip()
+    bcode = (batch_code or "").strip().lower()
+    selected: dict[str, Any] | None = None
+    if gid:
+        selected = next((b for b in batches if str(b.get("guide_id") or "") == gid), None)
+    elif bcode:
+        selected = next((b for b in batches if str(b.get("batch_code") or "").strip().lower() == bcode), None)
+    elif len(batches) == 1:
+        selected = batches[0]
+    else:
+        return {**config, "batches": []}, True
+
+    if selected is None:
+        return {**config, "batches": []}, True
+    return {**config, "batches": [selected]}, False
 
 
 def _build_claim_response(
@@ -228,6 +294,8 @@ def _build_claim_response(
             f"申请补发配件：{ticket.part_name}（已附现场照片，无需退整机）。"
         )
 
+    fb = ticket.financial_basis if isinstance(ticket.financial_basis, dict) else {}
+    cost_promise = str(fb.get("cost_promise") or "unknown")
     return H5ClaimResponse(
         id=ticket.id,
         code=ticket.code,
@@ -240,6 +308,10 @@ def _build_claim_response(
         photo_url=ticket.photo_url,
         status=ticket.status,  # type: ignore[arg-type]
         outcome=ticket.outcome or "UNVERIFIED",  # type: ignore[arg-type]
+        outcome_at=_ensure_utc_iso(ticket.outcome_at),
+        publication_id=ticket.publication_id,
+        policy_ref=ticket.policy_ref,
+        cost_promise=cost_promise,
         remark=ticket.remark,
         ai_audit_note=ticket.ai_audit_note,
         verified_by=ticket.verified_by,
@@ -281,14 +353,127 @@ def healthz() -> dict[str, Any]:
     }
 
 
+def _v1_scene_to_allowed_events(scene: str) -> set[str]:
+    sc = (scene or "").strip().lower()
+    if sc in ("install", "unboxing_install", "setup", "installation"):
+        return {"SCAN", "INSTALL_DONE", "REORDER_CLICK"}
+    if sc in ("fault", "fault_diagnosis", "troubleshooting", "repair"):
+        return {"SCAN", "FAULT_SOLVED", "REORDER_CLICK"}
+    return {"SCAN", "REORDER_CLICK"}
+
+
+def _build_v1_ai_answer(
+    *,
+    narrowed: dict[str, Any],
+    question: str,
+    step_id: str | None,
+    lang: LangCode,
+) -> H5AiAssistResponse:
+    """Answer V1 product questions STRICTLY from live-validated public slice (never legacy config_json)."""
+    from app.services.ai_assist_svc import HAZARD_PATTERNS
+
+    if HAZARD_PATTERNS.search(question):
+        msg = (
+            "检测到可能涉及强电、拆机或高温危险操作。请立即停止操作并断电，联系官方客服人工处理。"
+            if lang == "zh"
+            else "Safety alert: Potential high-voltage, disassembly, or high-temperature hazard detected. Stop immediately and contact official support."
+        )
+        return H5AiAssistResponse(
+            status="HAZARD_ABORT",
+            answer=msg,
+            source="rule_hazard",
+            intent="hazard",
+            matched_card=None,
+            emergency_contact=narrowed.get("support_contact") or None,
+        )
+
+    items = narrowed.get("items") or {}
+    tasks = narrowed.get("tasks") or []
+    q_low = question.lower()
+    best_task = None
+    best_step = None
+    for t in tasks:
+        tpl = t.get("payload") or {}
+        t_text = f"{tpl.get('title', '')} {tpl.get('goal', '')} {tpl.get('summary', '')}".lower()
+        if any(tok for tok in re.split(r"[\s,，。？?]+", q_low) if len(tok) >= 2 and tok in t_text):
+            best_task = t
+            break
+    if step_id and step_id in items and items[step_id].get("item_kind") == "step":
+        best_step = items[step_id]
+    elif best_task is None and tasks:
+        best_task = tasks[0]
+
+    if best_step is not None:
+        spl = best_step.get("payload") or {}
+        return H5AiAssistResponse(
+            status="ANSWERED",
+            answer=str(spl.get("instruction") or spl.get("title") or ""),
+            source="rule_fallback",
+            intent="install",
+            matched_card={
+                "card_type": "install_step",
+                "card_id": best_step["item_id"],
+                "title": str(spl.get("title") or best_step["item_id"]),
+                "summary": str(spl.get("instruction") or spl.get("summary") or "")[:200],
+            },
+            emergency_contact=narrowed.get("support_contact") or None,
+        )
+    if best_task is not None:
+        tpl = best_task.get("payload") or {}
+        return H5AiAssistResponse(
+            status="ANSWERED",
+            answer=str(tpl.get("goal") or tpl.get("summary") or tpl.get("title") or ""),
+            source="rule_fallback",
+            intent="install" if str(tpl.get("scene") or "").lower().startswith("install") else "fault",
+            matched_card={
+                "card_type": "install_step" if str(tpl.get("scene") or "").lower().startswith("install") else "fault_card",
+                "card_id": best_task["item_id"],
+                "title": str(tpl.get("title") or best_task["item_id"]),
+                "summary": str(tpl.get("goal") or tpl.get("summary") or "")[:200],
+            },
+            emergency_contact=narrowed.get("support_contact") or None,
+        )
+    return H5AiAssistResponse(
+        status="ANSWERED",
+        answer=(
+            "当前暂无匹配的已核准操作卡片，请联系官方客服人工协助。"
+            if lang == "zh"
+            else "No matching approved guidance card is available. Please contact official support."
+        ),
+        source="rule_fallback",
+        intent="unknown",
+        matched_card=None,
+        emergency_contact=narrowed.get("support_contact") or None,
+    )
+
+
 @router.get("/g/{model_id}")
-def short_entry_redirect(model_id: str, request: Request):
+async def short_entry_redirect(
+    model_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
     cleaned_id = model_id.strip()
     if not _SHORT_ENTRY_ID_RE.fullmatch(cleaned_id):
         raise HTTPException(status_code=404, detail="Model short code not found")
-    target = f"{settings.public_base_url.rstrip('/')}/s/{quote(cleaned_id, safe='')}"
-    if request.url.query:
-        target = f"{target}?{request.url.query}"
+    state = await resolve_official_product_state(db, model_id_or_code=cleaned_id)
+    if state.status == "entry_retired":
+        raise HTTPException(status_code=410, detail="该二维码入口已停用")
+    dest_id = state.model.id if state.model is not None else cleaned_id
+    target = f"{settings.public_base_url.rstrip('/')}/s/{quote(dest_id, safe='')}"
+    if state.status == "v1_published":
+        target = f"{target}/tasks"
+    qp = dict(request.query_params)
+    if (
+        state.entry is not None
+        and state.entry.token_key
+        and state.entry.token_key != dest_id.lower()
+        and "entry" not in qp
+    ):
+        qp["entry"] = state.entry.token_key
+    if qp:
+        from urllib.parse import urlencode
+        target = f"{target}?{urlencode(qp)}"
     return RedirectResponse(url=target, status_code=302)
 
 
@@ -303,40 +488,129 @@ async def list_h5_models(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     ).all()
     items = []
     for model, merchant in rows:
-        cfg = model.config_json or {}
-        items.append(
-            {
-                "id": model.id,
-                "merchant_id": merchant.id,
-                "merchant_name": merchant.name,
-                "code": model.code,
-                "name_i18n": cfg.get("product_name") or {"zh": model.code, "en": model.code},
-                "brand_name_i18n": cfg.get("brand_name") or {"zh": merchant.name, "en": merchant.name},
-                "currency": cfg.get("currency") or merchant.currency,
-                "unit_save_cost": get_model_unit_return_loss(model, merchant),
-                "cross_border_mode": merchant.cross_border_mode,
-                "compliance_profile": _effective_compliance(cfg, merchant),
-            }
-        )
+        state = await resolve_official_product_state(db, model_id_or_code=model.id)
+        if state.status == "v1_published" and state.snapshot is not None:
+            validity = await evaluate_snapshot_live_validity(
+                db, merchant=merchant, pm=model, snap=state.snapshot, require_all_members_valid=False
+            )
+            if validity.whole_product_blocked:
+                continue
+            cfg = model.config_json or {}
+            comp = _effective_compliance(cfg, merchant)
+            items.append(
+                {
+                    "id": model.id,
+                    "merchant_id": merchant.id,
+                    "merchant_name": merchant.name,
+                    "code": model.code,
+                    "read_mode": "v1",
+                    "release_no": int(state.publication.release_no) if (state.publication and state.publication.release_no is not None) else None,
+                    "name_i18n": cfg.get("product_name") or {"zh": model.code, "en": model.code},
+                    "brand_name_i18n": cfg.get("brand_name") or {"zh": merchant.name, "en": merchant.name},
+                    "currency": cfg.get("currency") or merchant.currency,
+                    "cross_border_mode": comp == "AMAZON_PURE_SUPPORT",
+                    "compliance_profile": comp,
+                }
+            )
+        elif state.status == "legacy_published":
+            cfg = _sanitize_cross_border_config(model.config_json or {}, merchant, preview=False)
+            if not cfg.get("batches"):
+                continue
+            items.append(
+                {
+                    "id": model.id,
+                    "merchant_id": merchant.id,
+                    "merchant_name": merchant.name,
+                    "code": model.code,
+                    "read_mode": "legacy",
+                    "name_i18n": cfg.get("product_name") or {"zh": model.code, "en": model.code},
+                    "brand_name_i18n": cfg.get("brand_name") or {"zh": merchant.name, "en": merchant.name},
+                    "currency": cfg.get("currency") or merchant.currency,
+                    "cross_border_mode": merchant.cross_border_mode,
+                    "compliance_profile": _effective_compliance(cfg, merchant),
+                }
+            )
     return {"items": items}
 
 
 @router.get("/api/h5/models/{model_id}")
 async def get_h5_model(
     model_id: str,
+    response: Response,
     lang: LangCode | None = Query(default=None),
+    entry: str | None = Query(default=None),
+    variant: str | None = Query(default=None),
     preview: int = Query(default=0),
     accept_language: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    model, merchant = await _find_model_and_merchant(db, model_id)
-    config = _sanitize_cross_border_config(model.config_json or {}, merchant, preview=bool(preview == 1))
+    _ = preview  # Public endpoint strictly ignores anonymous preview flags.
+    state = await resolve_official_product_state(db, model_id_or_code=model_id, entry_code=entry)
+    raise_for_unavailable_state(state)
+    assert state.model is not None and state.merchant is not None
+    model, merchant = state.model, state.merchant
+
+    if state.status == "v1_published":
+        response.headers["Cache-Control"] = "no-store"
+        eff_entry = entry or (state.entry.token_key if state.entry is not None else None)
+        pub_view = await read_public_published_bundle(
+            db,
+            token_or_id=model.id,
+            entry_code=eff_entry,
+            requested_lang=lang,
+            requested_variant=variant,
+        )
+        locked_ch = pub_view["locked_channel"]
+        is_amazon = locked_ch == "AMAZON_PURE_SUPPORT"
+        supported_langs = pub_view.get("supported_langs") or ["zh", "en"]
+        effective_lang = _resolve_lang(
+            cross_border_mode=is_amazon,
+            requested_lang=lang or pub_view.get("lang"),
+            accept_language=accept_language,
+            supported_langs=supported_langs,
+        )
+        raw_cfg = model.config_json or {}
+        # Return strictly safe V1 envelope — NEVER expose legacy config_json batches/steps/faults!
+        return {
+            "id": model.id,
+            "merchant_id": merchant.id,
+            "merchant_name": merchant.name,
+            "code": model.code,
+            "currency": raw_cfg.get("currency") or merchant.currency,
+            "cross_border_mode": is_amazon,
+            "effective_lang": effective_lang,
+            "ai_live_enabled": bool(settings.dashscope_api_key.strip() or settings.gemini_api_key.strip()),
+            "read_mode": "v1",
+            "has_published_snapshot": True,
+            "event_id": pub_view["event_id"],
+            "release_no": pub_view["release_no"],
+            "locked_channel": locked_ch,
+            "support_contact": pub_view.get("support_contact") or state.support_contact,
+            "config": {
+                "short_code": model.id,
+                "product_name": raw_cfg.get("product_name") or {"zh": model.code, "en": model.code},
+                "brand_name": raw_cfg.get("brand_name") or {"zh": merchant.name, "en": merchant.name},
+                "channel_compliance_profile": locked_ch,
+                "compliance_options": {
+                    "hide_external_links": is_amazon,
+                    "force_multilang": is_amazon,
+                    "show_no_return_notice": False,
+                },
+                "batches": [],
+                "spares": [],
+                "emergency_contact": pub_view.get("support_contact") or {},
+                "service_commitments": [],
+            },
+        }
+
+    # Legacy published product (never switched to V1)
+    config = _sanitize_cross_border_config(model.config_json or {}, merchant, preview=False)
     is_amazon = config.get("channel_compliance_profile") == "AMAZON_PURE_SUPPORT"
     batches = config.get("batches", [])
-    if preview != 1 and not batches:
+    if not batches:
         raise HTTPException(
             status_code=403,
-            detail="该机型说明书尚未完成厂家官方发布授权，请商家登录后台核对并确认发布（内部预览请携带 ?preview=1）",
+            detail="该机型说明书尚未完成厂家官方发布授权，公开扫码暂不可访问",
         )
     supported_langs = (
         (batches[0].get("content") or {}).get("supported_langs", ["zh", "en"])
@@ -358,8 +632,231 @@ async def get_h5_model(
         "cross_border_mode": is_amazon,
         "effective_lang": effective_lang,
         "ai_live_enabled": bool(settings.dashscope_api_key.strip() or settings.gemini_api_key.strip()),
+        "read_mode": "legacy",
+        "has_published_snapshot": False,
         "config": config,
     }
+
+
+@router.get("/api/h5/models/{model_id}/published")
+async def get_h5_model_published_snapshot(
+    model_id: str,
+    response: Response,
+    entry: str | None = Query(default=None),
+    lang: str | None = Query(default=None),
+    variant: str | None = Query(default=None),
+    pack: str | None = Query(default=None),
+    spec: str | None = Query(default=None),
+    audience_key: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Unified V1 public readback with channel locking, 5D scope narrowing, field whitelist & live validity check."""
+    response.headers["Cache-Control"] = "no-store"
+    return await read_public_published_bundle(
+        db,
+        token_or_id=model_id,
+        entry_code=entry,
+        requested_lang=lang,
+        requested_variant=variant,
+        requested_pack=pack,
+        requested_spec=spec,
+        requested_audience_key=audience_key,
+    )
+
+
+@router.post("/api/h5/models/{model_id}/verify-action")
+async def verify_h5_action(
+    model_id: str,
+    req: H5VerifyActionRequest,
+    response: Response,
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Lightweight server-side live validity check BEFORE every controlled consumer action (P0-R1)."""
+    response.headers["Cache-Control"] = "no-store"
+    eff_entry = (req.entry_code or "").strip() or None
+    state = await resolve_official_product_state(
+        db,
+        model_id_or_code=model_id,
+        entry_code=eff_entry,
+    )
+    raise_for_unavailable_state(state)
+    assert state.model is not None and state.merchant is not None
+
+    if state.status == "legacy_published":
+        return {
+            "valid": True,
+            "read_mode": "legacy",
+            "product_id": state.model.id,
+            "event_id": None,
+            "support_contact": state.support_contact,
+        }
+
+    assert state.publication is not None and state.snapshot is not None
+    cur_ev = state.publication.event_id
+    if req.event_id and req.event_id.strip() != cur_ev:
+        return {
+            "valid": False,
+            "reason_code": "version_changed",
+            "message": "该产品指南已发布新版本，请重新核对当前操作步骤。",
+            "current_event_id": cur_ev,
+            "release_no": state.publication.release_no,
+            "must_reload": True,
+            "support_contact": state.support_contact,
+        }
+
+    pub_view = await read_public_published_bundle(
+        db,
+        token_or_id=state.model.id,
+        entry_code=eff_entry or (state.entry.token_key if state.entry is not None else None),
+        requested_lang=req.lang,
+        requested_variant=req.variant,
+        requested_pack=req.pack,
+        requested_spec=req.spec,
+        requested_audience_key=req.audience_key if req.action != "switch_scope" else None,
+    )
+
+    if pub_view["event_id"] != cur_ev:
+        return {
+            "valid": False,
+            "reason_code": "version_changed",
+            "message": "该产品指南已发布新版本，请重新核对当前操作步骤。",
+            "current_event_id": pub_view["event_id"],
+            "release_no": pub_view.get("release_no"),
+            "must_reload": True,
+            "support_contact": pub_view.get("support_contact") or state.support_contact,
+        }
+
+    if req.action in ("start_task", "advance_step", "resume_bookmark", "submit_result", "open_related_task"):
+        items = pub_view.get("items") or {}
+        if req.task_id and (req.task_id not in items or items[req.task_id].get("item_kind") != "task"):
+            return {
+                "valid": False,
+                "reason_code": "task_invalid",
+                "message": "当前任务核准已撤回或不再适用，已停止继续操作。",
+                "current_event_id": cur_ev,
+                "must_reload": True,
+                "support_contact": pub_view.get("support_contact") or state.support_contact,
+            }
+        task = items.get(req.task_id or "") or {}
+        mode = (task.get("payload") or {}).get("maintenance_mode")
+        if req.action in ("advance_step", "resume_bookmark", "submit_result") and (
+            mode == "professional" or mode == "self_service" and not req.compatible_confirmed
+        ):
+            return {"valid": False, "reason_code": "fit_not_confirmed", "message": "先核对耗材适配或联系官方服务"}
+        for chk_step in (req.step_id, req.next_step_id):
+            if chk_step and (chk_step not in items or items[chk_step].get("item_kind") != "step"):
+                return {
+                    "valid": False,
+                    "reason_code": "step_invalid",
+                    "message": "下一步操作内容核准已撤回或已失效，已阻止继续。",
+                    "current_event_id": cur_ev,
+                    "must_reload": True,
+                    "support_contact": pub_view.get("support_contact") or state.support_contact,
+                }
+        if req.task_id and req.next_step_id:
+            t_item = items.get(req.task_id) or {}
+            t_step_ids = {
+                str(r.get("target_id") or "")
+                for r in (t_item.get("refs") or [])
+                if isinstance(r, dict) and r.get("slot") == "steps"
+            }
+            if t_step_ids and req.next_step_id not in t_step_ids:
+                return {
+                    "valid": False,
+                    "reason_code": "step_not_in_task",
+                    "message": "目标步骤已不再属于当前任务，请重新加载。",
+                    "current_event_id": cur_ev,
+                    "must_reload": True,
+                    "support_contact": pub_view.get("support_contact") or state.support_contact,
+                }
+
+    return {
+        "valid": True,
+        "read_mode": "v1",
+        "product_id": state.model.id,
+        "event_id": cur_ev,
+        "release_no": pub_view.get("release_no"),
+        "locked_channel": pub_view.get("locked_channel"),
+        "audience_key": pub_view.get("audience_key"),
+        "needs_scope_selection": bool(pub_view.get("needs_scope_selection")),
+        "support_contact": pub_view.get("support_contact") or state.support_contact,
+    }
+
+
+@router.get("/api/h5/models/{model_id}/media/{item_id}")
+async def get_h5_model_controlled_media(
+    model_id: str,
+    item_id: str,
+    entry: str | None = Query(default=None),
+    lang: str | None = Query(default=None),
+    variant: str | None = Query(default=None),
+    pack: str | None = Query(default=None),
+    spec: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Controlled media endpoint re-verifying T18/T14/T08/T07 AND final 5D channel/scope slice on every fetch."""
+    mime, raw = await read_authorized_media_bytes(
+        db,
+        model_id_or_code=model_id,
+        item_id=item_id,
+        entry_code=entry,
+        lang=lang,
+        variant=variant,
+        pack=pack,
+        spec=spec,
+    )
+    return Response(
+        content=raw,
+        media_type=mime,
+        headers={
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+        },
+    )
+
+
+@router.get("/api/h5/models/{model_id}/claim-eligibility")
+async def get_h5_claim_eligibility(
+    model_id: str,
+    response: Response,
+    part_sku: str | None = Query(default=None),
+    part_ref: str | None = Query(default=None),
+    audience_key: str | None = Query(default=None),
+    entry: str | None = Query(default=None),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Read-only E6 claim eligibility check (no ticket created, no internal costs leaked)."""
+    response.headers["Cache-Control"] = "no-store"
+    state = await resolve_official_product_state(db, model_id_or_code=model_id, entry_code=entry)
+    if state.status in ("not_found", "entry_retired"):
+        raise HTTPException(status_code=state.http_status, detail=state.detail)
+    assert state.model is not None and state.merchant is not None
+    if state.status in ("v1_suspended", "v1_corrupted"):
+        return {
+            "eligible": False,
+            "reason_code": "product_suspended" if state.status == "v1_suspended" else "product_unavailable",
+            "message": state.detail,
+            "cost_promise": "unknown",
+            "channel": state.support_contact.get("channel") or "STANDARD_DIRECT",
+            "publication_id": None,
+            "audience_key": audience_key,
+            "part_ref": part_ref,
+            "bundle_ref": None,
+            "policy_ref": None,
+            "claim_mode": "manual_only",
+        }
+    published_cfg = _sanitize_cross_border_config(state.model.config_json or {}, state.merchant, preview=False)
+    return await evaluate_claim_eligibility(
+        db,
+        model=state.model,
+        merchant=state.merchant,
+        published_cfg=published_cfg,
+        part_sku=part_sku,
+        part_ref=part_ref,
+        audience_key=audience_key,
+        raise_on_ineligible=False,
+    )
 
 
 @router.get("/api/h5/models/{model_id}/sticker.svg")
@@ -395,7 +892,14 @@ async def create_h5_event(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    model, _merchant = await _find_model_and_merchant(db, req.model_id)
+    eff_entry = (req.entry_code or "").strip() or None
+    state = await resolve_official_product_state(
+        db, model_id_or_code=req.model_id, entry_code=eff_entry
+    )
+    raise_for_unavailable_state(state)
+    assert state.model is not None and state.merchant is not None
+    model = state.model
+
     if req.event_type == "SCAN" and is_bot_user_agent(request.headers.get("user-agent")):
         return {
             "id": None,
@@ -409,22 +913,133 @@ async def create_h5_event(
         }
 
     device_fp = _extract_device_fp(request, req.device_fp_hash)
+    pub_id = (req.publication_id or "").strip() or None
+    aud_key = (req.audience_key or "").strip() or None
+    task_ref = (req.task_ref or "").strip() or None
+
+    if state.status == "v1_published":
+        # Strictly require CURRENT active publication_id — old/superseded events are REJECTED (409)!
+        if not pub_id or pub_id != model.state_event_id:
+            raise HTTPException(
+                status_code=409,
+                detail="事件关联的发布版本已过期、暂停或无效，拒绝计入正式结果",
+            )
+        pub_view = await read_public_published_bundle(
+            db,
+            token_or_id=model.id,
+            entry_code=eff_entry or (state.entry.token_key if state.entry is not None else None),
+            requested_lang=req.lang,
+            requested_variant=req.variant,
+            requested_pack=req.pack,
+            requested_spec=req.spec,
+            requested_audience_key=aud_key,
+        )
+        if pub_view["event_id"] != pub_id:
+            raise HTTPException(status_code=409, detail="正式版本已切换，请重新核验结果")
+        aud_key = pub_view.get("audience_key") or aud_key
+        if task_ref:
+            task_item = (pub_view.get("items") or {}).get(task_ref)
+            if task_item is None or task_item.get("item_kind") != "task":
+                raise HTTPException(status_code=409, detail="目标任务在当前有效版本中不存在或已撤回")
+            mode = (task_item.get("payload") or {}).get("maintenance_mode")
+            if req.event_type in ("INSTALL_DONE", "FAULT_SOLVED") and (
+                mode == "professional" or mode == "self_service" and req.result_basis != "user_confirmed_compatible"
+            ):
+                raise HTTPException(status_code=422, detail="该结果缺少耗材适配确认或仅允许人工处理")
+            scene = str((task_item.get("payload") or {}).get("scene") or "")
+            allowed_events = _v1_scene_to_allowed_events(scene)
+            if req.event_type not in allowed_events:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"事件类型 {req.event_type} 与任务实际场景 ({scene or 'unknown'}) 不匹配",
+                )
+        elif req.event_type in ("INSTALL_DONE", "FAULT_SOLVED"):
+            raise HTTPException(status_code=422, detail="V1 成功事件必须携带有效的 task_ref")
+    elif pub_id is not None:
+        # Legacy model should never accept fabricated V1 publication_id
+        raise HTTPException(status_code=409, detail="旧版机型不接受无效的 publication_id")
+
+    client_ev_id = (req.client_event_id or "").strip() or None
+    if client_ev_id is not None:
+        dup = (
+            await db.execute(
+                select(TelemetryEvent).where(
+                    TelemetryEvent.merchant_id == model.merchant_id,
+                    TelemetryEvent.model_id == model.id,
+                    TelemetryEvent.client_event_id == client_ev_id,
+                )
+            )
+        ).scalar_one_or_none()
+        if dup is not None:
+            return {
+                "id": dup.id,
+                "deduplicated": True,
+                "merchant_id": dup.merchant_id,
+                "model_id": dup.model_id,
+                "event_type": dup.event_type,
+                "fault_id": dup.fault_id,
+                "publication_id": dup.publication_id,
+                "audience_key": dup.audience_key,
+                "task_ref": dup.task_ref,
+                "result_basis": dup.result_basis,
+                "client_event_id": dup.client_event_id,
+                "device_fp_hash": dup.device_fp_hash,
+                "created_at": _ensure_utc_iso(dup.created_at),
+            }
+
     ev = TelemetryEvent(
         merchant_id=model.merchant_id,
         model_id=model.id,
         event_type=req.event_type,
         fault_id=req.fault_id.strip() if req.fault_id else None,
         device_fp_hash=device_fp,
+        publication_id=pub_id,
+        audience_key=aud_key,
+        task_ref=(req.task_ref or "").strip() or None,
+        result_basis=("verified_common_scope" if pub_id and task_ref and not aud_key else (req.result_basis or "").strip() or None),
+        client_event_id=client_ev_id,
     )
     db.add(ev)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        if client_ev_id:
+            dup = (
+                await db.execute(
+                    select(TelemetryEvent).where(
+                        TelemetryEvent.merchant_id == model.merchant_id,
+                        TelemetryEvent.model_id == model.id,
+                        TelemetryEvent.client_event_id == client_ev_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if dup is not None:
+                return {
+                    "id": dup.id,
+                    "deduplicated": True,
+                    "merchant_id": dup.merchant_id,
+                    "model_id": dup.model_id,
+                    "event_type": dup.event_type,
+                    "fault_id": dup.fault_id,
+                    "publication_id": dup.publication_id,
+                    "device_fp_hash": dup.device_fp_hash,
+                    "created_at": _ensure_utc_iso(dup.created_at),
+                }
+        raise
     await db.refresh(ev)
     return {
         "id": ev.id,
+        "deduplicated": False,
         "merchant_id": ev.merchant_id,
         "model_id": ev.model_id,
         "event_type": ev.event_type,
         "fault_id": ev.fault_id,
+        "publication_id": ev.publication_id,
+        "audience_key": ev.audience_key,
+        "task_ref": ev.task_ref,
+        "result_basis": ev.result_basis,
+        "client_event_id": ev.client_event_id,
         "device_fp_hash": ev.device_fp_hash,
         "created_at": _ensure_utc_iso(ev.created_at),
     }
@@ -501,7 +1116,24 @@ async def create_h5_claim(
     if not photo_url or not photo_url.startswith(ALLOWED_IMAGE_PREFIXES) or _resolve_local_image_path(photo_url) is None:
         raise HTTPException(status_code=400, detail="photo_url 不能为空，必须先上传本站有效的现场实拍照片")
 
-    model, merchant = await _find_model_and_merchant(db, req.model_id)
+    state = await resolve_official_product_state(
+        db, model_id_or_code=req.model_id, entry_code=(req.entry_code or "").strip() or None
+    )
+    raise_for_unavailable_state(state)
+    assert state.model is not None and state.merchant is not None
+    model, merchant = state.model, state.merchant
+    published_cfg = _sanitize_cross_border_config(model.config_json or {}, merchant, preview=False)
+    elig = await evaluate_claim_eligibility(
+        db,
+        model=model,
+        merchant=merchant,
+        published_cfg=published_cfg,
+        part_sku=req.part_sku,
+        part_ref=req.part_ref,
+        audience_key=req.audience_key,
+        raise_on_ineligible=True,
+    )
+
     part_name = (req.part_name or "").strip() or "现场实拍待核配件"
     fault_trace = req.fault_trace.strip() if req.fault_trace else None
     cfg = model.config_json or {}
@@ -549,6 +1181,21 @@ async def create_h5_claim(
             spare_part_cost=spare_cost,
             return_loss_avoided=loss_avoided,
             outcome="UNVERIFIED",
+            publication_id=elig.get("publication_id"),
+            audience_key=elig.get("audience_key"),
+            part_ref=elig.get("part_ref"),
+            bundle_ref=elig.get("bundle_ref"),
+            policy_ref=elig.get("policy_ref"),
+            handoff_summary=(req.handoff_summary or "").strip() or None,
+            consent_at=datetime.now(timezone.utc) if req.consent else None,
+            financial_basis={
+                "currency": merchant.currency,
+                "unit_return_loss_snapshot": loss_avoided,
+                "spare_part_cost_snapshot": spare_cost,
+                "cost_promise": elig.get("cost_promise") or "unknown",
+                "claim_mode": elig.get("claim_mode") or "policy_claim",
+                "policy_ref": elig.get("policy_ref"),
+            },
         )
         db.add(draft_ticket)
         try:
@@ -611,14 +1258,64 @@ async def h5_ai_assist(
     accept_language: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> H5AiAssistResponse:
-    model, merchant = await _find_model_and_merchant(db, req.model_id)
-    config = _sanitize_cross_border_config(model.config_json or {}, merchant)
+    eff_entry_ai = (req.entry_code or "").strip() or None
+    state = await resolve_official_product_state(
+        db, model_id_or_code=req.model_id, entry_code=eff_entry_ai
+    )
+    raise_for_unavailable_state(state)
+    assert state.model is not None and state.merchant is not None
+    model, merchant = state.model, state.merchant
+
+    if state.status == "v1_published":
+        pub_view = await read_public_published_bundle(
+            db,
+            token_or_id=model.id,
+            entry_code=eff_entry_ai or (state.entry.token_key if state.entry is not None else None),
+            requested_lang=req.lang,
+            requested_variant=req.variant,
+            requested_pack=req.pack,
+            requested_spec=req.spec,
+        )
+        eff_lang: LangCode = (
+            req.lang if req.lang in ("zh", "en", "de") else (pub_view.get("lang") if pub_view.get("lang") in ("zh", "en", "de") else "zh")  # type: ignore[assignment]
+        )
+        result = _build_v1_ai_answer(
+            narrowed=pub_view,
+            question=req.question.strip(),
+            step_id=req.step_id,
+            lang=eff_lang,
+        )
+        deploy_cfg = merchant.deploy_config_json or {}
+        triggers = deploy_cfg.get("webhook_triggers") or {}
+        if result.status == "HAZARD_ABORT" and merchant.notify_webhook_url and triggers.get("high_risk_fault", True):
+            background_tasks.add_task(
+                send_webhook_notification,
+                merchant.notify_webhook_url,
+                platform=deploy_cfg.get("webhook_platform", "wecom"),
+                title="高频高危操作安全熔断告警",
+                model_code=model.code,
+                voucher_no="HAZARD",
+                part_or_reason=req.question.strip()[:100],
+                verify_url=f"{settings.public_base_url.rstrip('/')}/s/{model.id}/tasks",
+                extra_note="买家提问触发强电/拆机/高温高危关键词，已拦截并弹出官方专线",
+            )
+        return result
+
+    config = _sanitize_cross_border_config(model.config_json or {}, merchant, preview=False)
     is_amazon = config.get("channel_compliance_profile") == "AMAZON_PURE_SUPPORT"
     batches = config.get("batches", [])
+    if not batches:
+        raise HTTPException(status_code=403, detail="该机型说明书尚未完成厂家官方发布授权，暂不可使用问答助手")
+    scoped_config, is_ambiguous = _narrow_config_to_batch(
+        config,
+        batch_code=req.batch_code,
+        guide_id=req.guide_id,
+    )
+    target_batches = scoped_config.get("batches", [])
     supported_langs = (
-        (batches[0].get("content") or {}).get("supported_langs", ["zh", "en"])
-        if batches
-        else ["zh", "en"]
+        (target_batches[0].get("content") or {}).get("supported_langs", ["zh", "en"])
+        if target_batches
+        else (batches[0].get("content") or {}).get("supported_langs", ["zh", "en"])
     )
     effective_lang = _resolve_lang(
         cross_border_mode=is_amazon,
@@ -627,13 +1324,41 @@ async def h5_ai_assist(
         supported_langs=supported_langs,
     )
     client_ip = get_client_ip(request)
-    result = await answer_with_model_config(
-        config,
-        question=req.question.strip(),
-        step_id=req.step_id,
-        lang=effective_lang,
-        allow_live_fn=lambda: soft_limiter.allow_ai_live(client_ip),
-    )
+    # 0ms safety circuit breaker runs BEFORE batch-ambiguity clarification so hazards never bypass abort!
+    from app.services.ai_assist_svc import HAZARD_PATTERNS
+
+    if HAZARD_PATTERNS.search(req.question.strip()):
+        result = await answer_with_model_config(
+            config,
+            question=req.question.strip(),
+            step_id=req.step_id,
+            lang=effective_lang,
+            allow_live_llm=False,
+        )
+    elif is_ambiguous:
+        clarify_msg = (
+            "当前机型存在多个已发布硬件批次，请先选择您的机器对应批次/款式后再提问，或联系官方客服核实。"
+            if effective_lang == "zh"
+            else "Mehrere veröffentlichte Gerätevarianten vorhanden. Bitte wählen Sie zuerst Ihre Variante aus."
+            if effective_lang == "de"
+            else "Multiple published variants exist for this model. Please select your exact batch/variant first or contact support."
+        )
+        return H5AiAssistResponse(
+            status="ANSWERED",
+            answer=clarify_msg,
+            source="rule_fallback",
+            intent="unknown",
+            matched_card=None,
+            emergency_contact=config.get("emergency_contact") or None,
+        )
+    else:
+        result = await answer_with_model_config(
+            scoped_config,
+            question=req.question.strip(),
+            step_id=req.step_id,
+            lang=effective_lang,
+            allow_live_fn=lambda: soft_limiter.allow_ai_live(client_ip),
+        )
     deploy_cfg = merchant.deploy_config_json or {}
     triggers = deploy_cfg.get("webhook_triggers") or {}
     if result.status == "HAZARD_ABORT" and merchant.notify_webhook_url and triggers.get("high_risk_fault", True):
@@ -662,13 +1387,52 @@ async def h5_step_inspect(
     if not photo_url or not photo_url.startswith(ALLOWED_IMAGE_PREFIXES) or _resolve_local_image_path(photo_url) is None:
         raise HTTPException(status_code=400, detail="photo_url 不能为空，必须先上传本站有效的现场实拍照片")
 
-    model, merchant = await _find_model_and_merchant(db, req.model_id)
+    state = await resolve_official_product_state(
+        db, model_id_or_code=req.model_id, entry_code=(req.entry_code or "").strip() or None
+    )
+    raise_for_unavailable_state(state)
+    assert state.model is not None and state.merchant is not None
+    model, merchant = state.model, state.merchant
+
+    if state.status == "v1_published":
+        pub_view = await read_public_published_bundle(
+            db,
+            token_or_id=model.id,
+            entry_code=(req.entry_code or "").strip() or (state.entry.token_key if state.entry is not None else None),
+            requested_lang=req.lang,
+            requested_variant=req.variant,
+            requested_pack=req.pack,
+            requested_spec=req.spec,
+        )
+        step_item = (pub_view.get("items") or {}).get(req.step_id)
+        if step_item is None or step_item.get("item_kind") != "step":
+            raise HTTPException(status_code=409, detail="目标操作步骤不存在或核准已撤回，暂不可核验")
+        spl = step_item.get("payload") or {}
+        return H5StepInspectResponse(
+            verdict="MANUAL_EVIDENCE",
+            confidence=0.0,
+            key_part_visible=False,
+            reason=str(spl.get("expected_result") or spl.get("instruction") or "已记录现场照片，请按官方步骤核对或联系客服"),
+            source="manual_fallback",
+            quality_flag="OK",
+        )
+
     config = _sanitize_cross_border_config(model.config_json or {}, merchant, preview=False)
     is_amazon = config.get("channel_compliance_profile") == "AMAZON_PURE_SUPPORT"
     batches = config.get("batches", [])
+    if not batches:
+        raise HTTPException(status_code=403, detail="该机型说明书尚未完成厂家官方发布授权")
+    scoped_config, is_ambiguous = _narrow_config_to_batch(
+        config,
+        batch_code=req.batch_code,
+        guide_id=req.guide_id,
+    )
+    if is_ambiguous:
+        raise HTTPException(status_code=400, detail="存在多个已发布批次，请先选择您的机器对应批次后再核验")
+    target_batches = scoped_config.get("batches", [])
     supported_langs = (
-        (batches[0].get("content") or {}).get("supported_langs", ["zh", "en"])
-        if batches
+        (target_batches[0].get("content") or {}).get("supported_langs", ["zh", "en"])
+        if target_batches
         else ["zh", "en"]
     )
     effective_lang = _resolve_lang(
@@ -680,7 +1444,7 @@ async def h5_step_inspect(
     _extract_device_fp(request, req.device_fp_hash)
     client_ip = get_client_ip(request)
     return await inspect_step_photo(
-        config,
+        scoped_config,
         model_code=model.code,
         step_id=req.step_id,
         photo_url=photo_url,

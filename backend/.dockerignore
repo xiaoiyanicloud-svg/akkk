@@ -4,4 +4,6 @@ __pycache__/
 .pytest_cache/
 data/*.db
 data/uploads/
+data/guide-materials/
+data/private-sources/
 data/backups/

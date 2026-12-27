@@ -17,6 +17,40 @@ class H5EventRequest(BaseModel):
     event_type: EventType
     fault_id: str | None = Field(default=None, max_length=64)
     device_fp_hash: str | None = Field(default=None, max_length=64)
+    entry_code: str | None = Field(default=None, max_length=96)
+    publication_id: str | None = Field(default=None, max_length=64)
+    audience_key: str | None = Field(default=None, max_length=128)
+    lang: LangCode | None = None
+    variant: str | None = Field(default=None, max_length=64)
+    pack: str | None = Field(default=None, max_length=64)
+    spec: str | None = Field(default=None, max_length=64)
+    task_ref: str | None = Field(default=None, max_length=64)
+    result_basis: str | None = Field(default=None, max_length=64)
+    client_event_id: str | None = Field(default=None, max_length=128)
+
+
+class H5VerifyActionRequest(BaseModel):
+    action: Literal[
+        "start_task",
+        "advance_step",
+        "resume_bookmark",
+        "switch_scope",
+        "restore_page",
+        "submit_result",
+        "open_claim",
+        "open_related_task",
+    ] = "advance_step"
+    event_id: str | None = Field(default=None, max_length=64)
+    entry_code: str | None = Field(default=None, max_length=96)
+    audience_key: str | None = Field(default=None, max_length=128)
+    lang: str | None = Field(default=None, max_length=16)
+    variant: str | None = Field(default=None, max_length=64)
+    pack: str | None = Field(default=None, max_length=64)
+    spec: str | None = Field(default=None, max_length=64)
+    task_id: str | None = Field(default=None, max_length=64)
+    step_id: str | None = Field(default=None, max_length=64)
+    compatible_confirmed: bool = False
+    next_step_id: str | None = Field(default=None, max_length=64)
 
 
 class H5ClaimCreateRequest(BaseModel):
@@ -26,6 +60,11 @@ class H5ClaimCreateRequest(BaseModel):
     fault_trace: str | None = Field(default=None, max_length=256)
     photo_url: str | None = Field(default=None, max_length=512)
     device_fp_hash: str | None = Field(default=None, max_length=64)
+    entry_code: str | None = Field(default=None, max_length=96)
+    audience_key: str | None = Field(default=None, max_length=128)
+    part_ref: str | None = Field(default=None, max_length=64)
+    handoff_summary: str | None = Field(default=None, max_length=1000)
+    consent: bool = False
 
 
 class H5ClaimResponse(BaseModel):
@@ -40,6 +79,10 @@ class H5ClaimResponse(BaseModel):
     photo_url: str
     status: ClaimStatus
     outcome: ClaimOutcome = "UNVERIFIED"
+    outcome_at: str | None = None
+    publication_id: str | None = None
+    policy_ref: str | None = None
+    cost_promise: str = "unknown"
     remark: str | None = None
     ai_audit_note: str | None = None
     verified_by: str | None = None
@@ -54,6 +97,12 @@ class H5AiAssistRequest(BaseModel):
     model_id: str = Field(..., min_length=1, max_length=64)
     question: str = Field(..., min_length=1, max_length=500)
     step_id: str | None = Field(default=None, max_length=64)
+    entry_code: str | None = Field(default=None, max_length=96)
+    variant: str | None = Field(default=None, max_length=64)
+    pack: str | None = Field(default=None, max_length=64)
+    spec: str | None = Field(default=None, max_length=64)
+    batch_code: str | None = Field(default=None, max_length=64)
+    guide_id: str | None = Field(default=None, max_length=64)
     lang: LangCode | None = None
 
 
@@ -81,6 +130,12 @@ class H5StepInspectRequest(BaseModel):
     model_id: str = Field(..., min_length=1, max_length=64)
     step_id: str = Field(..., min_length=1, max_length=64)
     photo_url: str = Field(..., min_length=1, max_length=512)
+    entry_code: str | None = Field(default=None, max_length=96)
+    variant: str | None = Field(default=None, max_length=64)
+    pack: str | None = Field(default=None, max_length=64)
+    spec: str | None = Field(default=None, max_length=64)
+    batch_code: str | None = Field(default=None, max_length=64)
+    guide_id: str | None = Field(default=None, max_length=64)
     lang: LangCode | None = None
     device_fp_hash: str | None = Field(default=None, max_length=64)
 
@@ -150,6 +205,14 @@ class MerchantClaimDTO(BaseModel):
     photo_url: str
     status: ClaimStatus
     outcome: ClaimOutcome = "UNVERIFIED"
+    outcome_at: str | None = None
+    publication_id: str | None = None
+    audience_key: str | None = None
+    part_ref: str | None = None
+    bundle_ref: str | None = None
+    policy_ref: str | None = None
+    handoff_summary: str | None = None
+    consent_at: str | None = None
     spare_part_cost: float = 0.0
     return_loss_avoided: float = 0.0
     net_saved_amount: float = 0.0
@@ -170,6 +233,8 @@ class MerchantClaimsSummaryResponse(BaseModel):
     verified: int
     still_returned: int
     effective_verified: int = 0
+    intercepted_return: int = 0
+    self_fixed_no_part: int = 0
 
 
 class DashboardFunnelDTO(BaseModel):
@@ -213,9 +278,12 @@ class MerchantDashboardResponse(BaseModel):
     hard_net_saved: float = 0.0
     total_spare_cost: float = 0.0
     still_returned_count: int = 0
+    intercepted_return_count: int = 0
+    self_fixed_count: int = 0
     uv_scan_count: int = 0
     funnel: DashboardFunnelDTO = Field(default_factory=DashboardFunnelDTO)
     pilot_milestone: PilotMilestoneDTO = Field(default_factory=PilotMilestoneDTO)
+    period_basis: str = "outcome_at"
     top_faults: list[dict[str, Any]]
     cs_leaderboard: list[CsLeaderboardItem] = Field(default_factory=list)
 

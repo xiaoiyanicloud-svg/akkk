@@ -102,7 +102,7 @@
     <!-- TAB 1: Thermal Sticker Print (Preview Pinned First on Mobile, Flat Parameter Card Below) -->
     <section v-else-if="workspace && activeTab === 'sticker'">
       <div v-if="!selectedProduct || !selectedChannel" class="ak-panel py-12 px-5 text-center text-xs text-[#6B7280]">
-        当前商户暂无机型，请先在「机型编排」创建产品
+        当前商户暂无机型，请先在「产品指南」创建产品
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-[600px]:gap-4 items-start">
@@ -395,6 +395,18 @@
             </a>
           </div>
 
+          <div class="border-t border-[#ECEEF2] px-3 min-[600px]:px-5 py-3 space-y-2">
+            <h3 class="text-xs font-semibold m-0">实扫样贴</h3>
+            <p class="text-xs text-[#667085] m-0">打开批次号显示，打印本批次样贴。用手机扫码核对机型、批次和正式版。每个批次通过后开放批量下载。</p>
+            <label class="flex items-center gap-2 text-xs">
+              <input type="checkbox" v-model="sampleConfirmed" :disabled="!sampleCanCheck || sampleSaving" />
+              已用手机实扫，入口与当前产品核对一致
+            </label>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || !sampleConfirmed || sampleSaving" @click="saveSample('pass')">记录通过</button>
+              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('fail')">记录失败</button>
+            </div>
+          </div>
           <!-- Docked Export Action Bar (Tight 3 Actions Below) -->
           <div class="border-t border-[#ECEEF2] bg-white px-3 min-[600px]:px-5 py-2.5 min-[600px]:py-3.5 grid grid-cols-3 min-[600px]:flex min-[600px]:flex-wrap items-center gap-2">
               <button
@@ -403,7 +415,7 @@
                 @click="downloadStickerSvg"
               >
                 <Download class="w-3.5 h-3.5 shrink-0" />
-                <span class="hidden min-[600px]:inline">下载矢量 SVG</span>
+                <span class="hidden min-[600px]:inline">下载 SVG 样贴</span>
                 <span class="min-[600px]:hidden">下载 SVG</span>
               </button>
 
@@ -429,7 +441,7 @@
               </button>
 
               <button
-                v-if="selectedProduct.guides.length > 1"
+                v-if="selectedProduct.guides.length"
                 type="button"
                 :disabled="batchDownloading"
                 class="col-span-3 h-8.5 min-[600px]:h-9 px-3 rounded-[8px] bg-[#F7F8FA] hover:bg-[#F2F3F5] border border-[#ECEEF2] disabled:opacity-50 text-[#2563EB] text-[11.5px] min-[600px]:text-xs font-medium ak-num inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
@@ -440,7 +452,7 @@
                   {{
                     batchDownloading
                       ? batchProgressText
-                      : `批量下载全部批次 SVG (${selectedProduct.guides.length})`
+                      : `下载批量印刷包 (${selectedProduct.guides.length})`
                   }}
                 </span>
               </button>
@@ -1044,9 +1056,14 @@
       </div>
 
       <div class="px-3.5 min-[600px]:px-5 py-3.5 border-t border-[#ECEEF2] bg-[#F7F8FA] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p class="text-xs text-[#86909C] m-0">
-          {{ backupStatusHint }}
-        </p>
+        <div class="space-y-1 min-w-0">
+          <p class="text-xs text-[#86909C] m-0">
+            {{ backupStatusHint }}
+          </p>
+          <p class="text-[11px] text-[#86909C] m-0">
+            注：离线包仅含公开指南图文与售后核销数据，不含「产品指南」私有原件资料库中的原始文档。
+          </p>
+        </div>
 
         <button
           type="button"
@@ -1095,6 +1112,8 @@ import type {
 } from '../types'
 import {
   apiDownloadOfflineBackup,
+  apiDownloadStickerBatch,
+  apiRecordStickerSample,
   apiGetBackupStatus,
   apiGetWorkspace,
   apiTestMerchantWebhook,
@@ -1133,6 +1152,8 @@ const savingTagline = ref(false)
 const exportingPng = ref(false)
 const batchDownloading = ref(false)
 const batchProgressText = ref('')
+const sampleSaving = ref(false)
+const sampleConfirmed = ref(false)
 const previewLoading = ref(false)
 const copiedShortUrl = ref(false)
 const cacheBust = ref(Date.now())
@@ -1387,7 +1408,7 @@ const amazonPreflightChecks = computed<AmazonCheckItem[]>(() => {
         key: 'english_completeness',
         title: '英文主文案完整性检查（Global 强制回退兜底）',
         passed: false,
-        detail: `${missingEnList.map((x) => `${x.product.model_code} 缺 ${x.missingCount} 处英文`).join('；')}，建议在「机型编排」一键 AI 翻译补齐。`,
+        detail: `${missingEnList.map((x) => `${x.product.model_code} 缺 ${x.missingCount} 处英文`).join('；')}，建议在「产品指南」一键 AI 翻译补齐。`,
         actionLabel: '去补齐英文',
         onFix: () => {
           void router.push({
@@ -1549,44 +1570,61 @@ async function downloadStickerSvg() {
   }
 }
 
+const sampleCanCheck = computed(() => Boolean(
+  selectedProduct.value?.official_status === 'v1_published' && selectedProduct.value.state_event_id
+  && selectedChannel.value && selectedBatchCode.value && showBatchOnSticker.value,
+))
+
+watch([selectedProductId, selectedBatchCode, stickerSize, taglineInput, enableTagline, showBatchOnSticker],
+  () => { sampleConfirmed.value = false },
+)
+
+function currentStickerDesign() {
+  const product = selectedProduct.value
+  const channel = selectedChannel.value
+  if (!product?.state_event_id || !channel) return null
+  return {
+    entry_code: channel.short_code,
+    publication_id: product.state_event_id,
+    size: stickerSize.value,
+    lang: activeTaglineLang.value,
+    tagline: enableTagline.value ? taglineInput.value.trim() : '',
+  }
+}
+
+async function saveSample(result: 'pass' | 'fail') {
+  const design = currentStickerDesign()
+  const product = selectedProduct.value
+  if (!sampleCanCheck.value || sampleSaving.value || !design || !product || (result === 'pass' && !sampleConfirmed.value)) return
+  sampleSaving.value = true
+  try {
+    await apiRecordStickerSample(product.id, {
+      ...design, batch_code: selectedBatchCode.value,
+      request_key: `sample_${Date.now()}_${Math.random().toString(36).slice(2)}`, result,
+    })
+    sampleConfirmed.value = false
+    message.success(result === 'pass' ? '已记录当前版样贴通过' : '已记录失败，重新试扫通过前无法批量下载')
+  } catch (err) {
+    message.error(err instanceof Error ? err.message : '样贴记录失败')
+  } finally {
+    sampleSaving.value = false
+  }
+}
+
 async function downloadAllBatchesSvg() {
-  if (!selectedProduct.value || !selectedChannel.value) return
-  const guides = selectedProduct.value.guides || []
-  if (!guides.length) {
-    message.warning('当前机型暂无硬件批次')
+  const design = currentStickerDesign()
+  const product = selectedProduct.value
+  if (!design || !product || product.official_status !== 'v1_published') {
+    message.warning('先正式发布并试扫当前版本的样贴')
     return
   }
-
   batchDownloading.value = true
+  batchProgressText.value = '正在核对样贴…'
   try {
-    for (let i = 0; i < guides.length; i++) {
-      const g = guides[i]
-      batchProgressText.value = `下载中 ${i + 1}/${guides.length}...`
-      const params = new URLSearchParams({
-        size: stickerSize.value,
-        lang: activeTaglineLang.value,
-        show_batch: '1',
-        batch: g.batch_code,
-        download: '1',
-        t: String(Date.now()),
-      })
-      if (taglineInput.value.trim()) {
-        params.set('tagline', taglineInput.value.trim())
-      }
-      const url = `/api/v1/sticker/${encodeURIComponent(selectedChannel.value.short_code)}.svg?${params.toString()}`
-      const res = await fetch(url)
-      if (!res.ok) throw new Error(`批次 ${g.batch_code} SVG 获取失败`)
-      const blob = await res.blob()
-      triggerFileDownload(
-        blob,
-        `sticker-${selectedChannel.value.short_code}-${g.batch_code}-${stickerSize.value}.svg`,
-      )
-      if (i < guides.length - 1) {
-        await new Promise((r) => setTimeout(r, 220))
-      }
-    }
-    message.success(`已批量导出 ${guides.length} 个批次矢量 SVG 贴纸`)
-  } catch (err: unknown) {
+    const blob = await apiDownloadStickerBatch(product.id, { ...design, batch_codes: product.guides.map(guide => guide.batch_code) })
+    triggerFileDownload(blob, `stickers-${design.entry_code}-${design.size}.zip`)
+    message.success('已下载当前版批量印刷包')
+  } catch (err) {
     message.error(err instanceof Error ? err.message : '批量导出失败')
   } finally {
     batchDownloading.value = false

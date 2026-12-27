@@ -261,6 +261,8 @@ async function sendQuestion(rawText: string) {
       model_id: store.product.product_id,
       question: clean,
       step_id: defaultStepId.value,
+      batch_code: store.activeBatch?.batch_code || null,
+      guide_id: store.activeBatch?.guide_id || null,
       lang: store.lang,
     })
     messages.value.push({

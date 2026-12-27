@@ -2,7 +2,7 @@
   <div v-if="store.product && store.activeBatch" class="px-4 pt-4 space-y-4 pb-[calc(92px+env(safe-area-inset-bottom))]">
     <!-- Lightweight Callout when Entering via "Missing / Damaged Part" Quick Rescue -->
     <div
-      v-if="isClaimFocus"
+      v-if="isClaimFocus && hasFreeClaimPolicy"
       class="px-3.5 py-2.5 rounded-[12px] bg-[#FFFBF5] border border-black/[0.06] border-l-[3px] border-l-[#D97706] flex items-start gap-2.5"
     >
       <PackageCheck class="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" />
@@ -168,7 +168,7 @@
             </div>
 
             <button
-              v-if="item.raw.spare_sku"
+              v-if="item.raw.spare_sku && isEligibleFreeSpare(item.raw.spare_sku)"
               type="button"
               class="w-full py-1.5 px-2 rounded-[8px] text-[11px] font-semibold flex items-center justify-center gap-1 transition cursor-pointer"
               :class="
@@ -269,7 +269,7 @@
             </span>
           </button>
           <button
-            v-if="previewItem.raw.spare_sku"
+            v-if="previewItem.raw.spare_sku && isEligibleFreeSpare(previewItem.raw.spare_sku)"
             type="button"
             class="flex-1 h-11 rounded-[12px] bg-[#111827] text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
             @click="claimFromPreview(previewItem.raw.spare_sku)"
@@ -317,6 +317,14 @@ const previewItem = ref<ParsedUnboxingItem | null>(null)
 
 const isClaimFocus = computed(() => route.query.claim === '1')
 const installStepCount = computed(() => store.stepsForScene('unboxing_install').length)
+const hasFreeClaimPolicy = computed(
+  () => (store.product?.spares || []).some((sp) => sp.allow_free_claim === true),
+)
+
+function isEligibleFreeSpare(sku?: string | null): boolean {
+  if (!sku) return false
+  return Boolean(store.product?.spares.some((s) => s.sku === sku && s.allow_free_claim === true))
+}
 
 function stepCountForSpec(specKey: string): number {
   const steps = store.activeBatch?.content.steps || []
@@ -405,8 +413,8 @@ function toggleAllItems() {
 }
 
 function claimMissingPart(sku: string) {
-  const matched = store.product?.spares.find((s) => s.sku === sku)
-  missingSku.value = matched && matched.allow_free_claim !== false ? sku : null
+  if (!isEligibleFreeSpare(sku)) return
+  missingSku.value = sku
   showCamera.value = true
 }
 

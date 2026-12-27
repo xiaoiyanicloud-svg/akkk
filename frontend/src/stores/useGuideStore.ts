@@ -178,7 +178,7 @@ export const useGuideStore = defineStore('guide', () => {
 
   async function initProduct(
     modelId: string,
-    opts?: { lang?: LangCode; compliance?: ChannelComplianceProfile; batch?: string; demo?: boolean; preview?: boolean },
+    opts?: { lang?: LangCode; entry?: string; compliance?: ChannelComplianceProfile; batch?: string; demo?: boolean; preview?: boolean },
   ) {
     loading.value = true
     error.value = ''
@@ -191,11 +191,18 @@ export const useGuideStore = defineStore('guide', () => {
         complianceOverride.value = opts.compliance
       }
       const preferredLang = opts?.lang || readSavedLang(modelId)
-      const data = await apiGetH5Model(modelId, { lang: preferredLang, preview: opts?.preview })
+      const data = await apiGetH5Model(modelId, { lang: preferredLang, entry: opts?.entry, preview: opts?.preview })
       product.value = data
       activeGuideId.value = data.active_guide_id
       lang.value = data.effective_lang
       i18n.global.locale.value = lang.value
+
+      if (data.read_mode === 'v1') {
+        selectedSpec.value = ''
+        checkedUnboxingIds.value = []
+        await syncClaimStatus()
+        return
+      }
 
       if (opts?.batch) {
         const matchedBatch = data.batches.find(
@@ -225,7 +232,22 @@ export const useGuideStore = defineStore('guide', () => {
       product.value = null
       const status = (err as { status?: number })?.status
       const errLang = lang.value
-      if (status === 403) {
+      if (status === 423) {
+        errorCode.value = 423
+        error.value =
+          (err as { message?: string })?.message ||
+          (errLang === 'zh' ? '该产品指南已暂停分发，请联系官方客服。' : 'This product guide is currently suspended. Please contact support.')
+        try { localStorage.removeItem(`akkk_task_bm_${modelId}`) } catch { /* ignore */ }
+      } else if (status === 409) {
+        errorCode.value = 409
+        error.value =
+          (err as { message?: string })?.message ||
+          (errLang === 'zh' ? '部分核准或授权已变更，已暂停受影响内容，请联系官方客服。' : 'Content is pending re-verification. Please contact support.')
+        try { localStorage.removeItem(`akkk_task_bm_${modelId}`) } catch { /* ignore */ }
+      } else if (status === 410) {
+        errorCode.value = 410
+        error.value = (err as { message?: string })?.message || (errLang === 'zh' ? '该二维码入口已停用。' : 'This QR entry has been retired.')
+      } else if (status === 403) {
         errorCode.value = 403
         error.value =
           (err as { message?: string })?.message ||

@@ -5,17 +5,36 @@ import type {
   AiPolishContentResponse,
   AiRecommendPartsResponse,
   BackupMetadata,
+  CandidatePreviewResponse,
   ChannelComplianceProfile,
   ClaimOutcome,
   ClaimsFilterStatus,
   DashboardRange,
+  ExtractionRunDetailDTO,
+  ExtractionRunSummaryDTO,
+  GuideMaterial,
   LoginResponse,
+  MaterialCategory,
   MerchantClaimDTO,
   MerchantClaimsSummaryResponse,
   MerchantDashboardResponse,
   MerchantInfoDTO,
   MerchantModelOption,
   MerchantTeamUserDTO,
+  PrivateTaskPreviewResponse,
+  ProductEntryDTO,
+  ProductImpactResponse,
+  ProductWorkResponse,
+  ProfileItemKind,
+  PublicationDTO,
+  ReleaseSnapshotDTO,
+  ReviewAction,
+  ReviewDuty,
+  SourceBindingDTO,
+  SourceBindingDecision,
+  SourceRedactionState,
+  SourceRight,
+  SourceVersionDTO,
   WebhookTestResult,
   WeeklyReportPushResponse,
   WorkspaceResponse,
@@ -64,7 +83,7 @@ async function handleUnauthorized(res: Response): Promise<never> {
   throw new ApiError(reason, 401, err)
 }
 
-async function authFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+async function authResponse(url: string, init: RequestInit = {}): Promise<Response> {
   const auth = useAuthStore()
   const headers: Record<string, string> = {
     ...((init.headers as Record<string, string>) || {}),
@@ -80,7 +99,20 @@ async function authFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
     const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))
     throw new ApiError(extractErrorDetail(err, `HTTP ${res.status}`), res.status, err)
   }
-  return res.json()
+  return res
+}
+
+export async function apiLoadTrialImage(url: string, signal: AbortSignal): Promise<Blob> {
+  if (!/^\/api\/v1\/merchant\/products\/[^/]+\/candidates\/[^/]+\/media\/[^/?]+(?:\?|$)/.test(url)) {
+    throw new Error('无效的私有试走图片地址')
+  }
+  const response = await authResponse(url, { signal, cache: 'no-store', redirect: 'error' })
+  return response.blob()
+}
+
+async function authFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const response = await authResponse(url, init)
+  return response.json()
 }
 
 export async function apiLogin(username: string, password: string): Promise<LoginResponse> {
@@ -388,6 +420,415 @@ export function apiUpdateChannelConfig(
   })
 }
 
+interface StickerDesign {
+  entry_code: string
+  publication_id: string
+  size: '50x30' | '60x40'
+  lang: 'zh' | 'en' | 'de'
+  tagline: string
+}
+
+export function apiRecordStickerSample(productId: string, design: StickerDesign & {
+  batch_code: string; request_key: string; result: 'pass' | 'fail'
+}) {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/stickers/sample-check`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(design),
+  })
+}
+
+export async function apiDownloadStickerBatch(productId: string, design: StickerDesign & { batch_codes: string[] }) {
+  const response = await authResponse(`/api/v1/merchant/products/${encodeURIComponent(productId)}/stickers/bulk`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(design),
+  })
+  return response.blob()
+}
+
+export function guideMaterialsApi(productId: string, guideId: string) {
+  const root = `/api/v1/merchant/products/${encodeURIComponent(productId)}/guides/${encodeURIComponent(guideId)}/materials`
+  const url = (item: GuideMaterial) => `${root}/${item.category}/${item.id}`
+  const asMaterial = (source: SourceVersionDTO, category: MaterialCategory): GuideMaterial => ({
+    id: source.source_version_id,
+    source_version_id: source.source_version_id,
+    category,
+    name: source.original_name,
+    media_type: source.mime,
+    size: source.bytes,
+    created_at: source.created_at,
+  })
+  return {
+    async list() {
+      const [{ items }, legacy] = await Promise.all([
+        apiListSources({ product_id: productId }),
+        authFetch<GuideMaterial[]>(root, { cache: 'no-store' }),
+      ])
+      const imported = new Set(items.map(source => source.receipt_key))
+      return [
+        ...items.flatMap(source => {
+          const tags = new Set(source.bindings.filter(binding => (
+            binding.product_id === productId && binding.decision !== 'revoke'
+          )).flatMap(binding => binding.purpose_tags))
+          return Array.from(tags, tag => asMaterial(source, tag))
+        }),
+        ...legacy.filter(item => !imported.has(`legacy:${guideId}:${item.category}:${item.id}`)),
+      ]
+    },
+    async upload(category: MaterialCategory, file: File, receiptKey: string, signal: AbortSignal) {
+      const result = await apiUploadSource({
+        product_id: productId, purpose_tags: [category], receipt_key: receiptKey, file, signal,
+      })
+      return { item: asMaterial(result.receipt, category), duplicate: result.idempotent_replay }
+    },
+    importLegacy: (item: GuideMaterial) => authFetch(`${url(item)}/import`, { method: 'POST' }),
+    async download(item: GuideMaterial) {
+      if (item.source_version_id) return apiDownloadSource(item.source_version_id)
+      const response = await authResponse(url(item), { cache: 'no-store' })
+      return response.blob()
+    },
+    remove: (item: GuideMaterial) => authFetch(url(item), { method: 'DELETE' }),
+  }
+}
+
+// ---- E1 Private Source Inbox (T07/T08) & Permanent Entries (T06) ----
+
+export function apiListSources(params: {
+  product_id?: string
+  unfiled?: boolean
+  purpose_tag?: MaterialCategory
+} = {}): Promise<{ items: SourceVersionDTO[] }> {
+  const qs = new URLSearchParams()
+  if (params.product_id?.trim()) qs.set('product_id', params.product_id.trim())
+  if (params.unfiled) qs.set('unfiled', '1')
+  if (params.purpose_tag) qs.set('purpose_tag', params.purpose_tag)
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return authFetch(`/api/v1/merchant/sources${suffix}`, { cache: 'no-store' })
+}
+
+export function apiUploadSource(payload: {
+  receipt_key: string
+  file?: File
+  pasted_text?: string
+  pasted_name?: string
+  product_id?: string
+  source_id?: string
+  expected_version_no?: number
+  purpose_tags?: MaterialCategory[]
+  redaction_state?: SourceRedactionState
+  signal?: AbortSignal
+}): Promise<{ receipt: SourceVersionDTO; idempotent_replay: boolean }> {
+  const body = new FormData()
+  body.append('receipt_key', payload.receipt_key)
+  if (payload.file) body.append('file', payload.file)
+  if (payload.pasted_text !== undefined) body.append('pasted_text', payload.pasted_text)
+  if (payload.pasted_name) body.append('pasted_name', payload.pasted_name)
+  if (payload.product_id) body.append('product_id', payload.product_id)
+  if (payload.source_id) body.append('source_id', payload.source_id)
+  if (payload.expected_version_no !== undefined) body.append('expected_version_no', String(payload.expected_version_no))
+  if (payload.purpose_tags?.length) body.append('purpose_tags', payload.purpose_tags.join(','))
+  if (payload.redaction_state) body.append('redaction_state', payload.redaction_state)
+  return authFetch('/api/v1/merchant/sources', {
+    method: 'POST',
+    body,
+    signal: payload.signal,
+  })
+}
+
+export function apiGetSourceReceipt(receiptKey: string): Promise<SourceVersionDTO> {
+  return authFetch(`/api/v1/merchant/sources/receipts/${encodeURIComponent(receiptKey)}`, {
+    cache: 'no-store',
+  })
+}
+
+export function apiBindSource(
+  sourceId: string,
+  payload: {
+    version_no: number
+    request_key: string
+    decision: SourceBindingDecision
+    binding_id?: string
+    expected_grant_rev?: number
+    product_id?: string | null
+    context_key?: string
+    purpose_tags?: MaterialCategory[]
+    redaction_state?: SourceRedactionState
+    ai_allowed?: boolean
+    rights?: SourceRight[]
+    allowed_channels?: string[]
+    allowed_locales?: string[]
+    valid_from?: string | null
+    valid_until?: string | null
+    permitted_ranges?: Record<string, any> | Array<Record<string, any>> | null
+    allowed_run_id?: string | null
+    reason?: string
+  },
+): Promise<{ binding: SourceBindingDTO; idempotent_replay: boolean; access_epoch: number }> {
+  return authFetch(`/api/v1/merchant/sources/${encodeURIComponent(sourceId)}/bindings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export async function apiDownloadSource(sourceVersionId: string): Promise<Blob> {
+  const res = await authResponse(`/api/v1/merchant/sources/${encodeURIComponent(sourceVersionId)}/download`, {
+    cache: 'no-store',
+  })
+  return res.blob()
+}
+
+export function apiListProductEntries(productId?: string): Promise<{ items: ProductEntryDTO[] }> {
+  const suffix = productId?.trim() ? `?product_id=${encodeURIComponent(productId.trim())}` : ''
+  return authFetch(`/api/v1/merchant/entries${suffix}`, { cache: 'no-store' })
+}
+
+// ---- E2 Private Knowledge Archive (T10-T14) ----
+
+export function apiGetProductWork(
+  productId: string,
+  params: { item_kind?: ProfileItemKind; item_id?: string; include_archived?: boolean } = {},
+): Promise<ProductWorkResponse> {
+  const qs = new URLSearchParams()
+  if (params.item_kind) qs.set('item_kind', params.item_kind)
+  if (params.item_id) qs.set('item_id', params.item_id)
+  if (params.include_archived) qs.set('include_archived', '1')
+  const suffix = qs.toString() ? `?${qs.toString()}` : ''
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/work${suffix}`, { cache: 'no-store' })
+}
+
+export function apiApplyProductChanges(
+  productId: string,
+  payload: {
+    request_key: string
+    operations: Array<Record<string, any>>
+    reason?: string
+  },
+): Promise<{
+  change_id: string | null
+  draft_revision: number
+  applied: Array<{ item_id: string; item_kind?: string; rev: number; evidence_ids?: string[] }>
+  unchanged: Array<{ item_id: string; rev: number }>
+  idempotent_replay: boolean
+}> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/changes`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function apiGetProductImpact(
+  productId: string,
+  params: { item_id?: string; rev?: number; binding_id?: string; grant_rev?: number },
+): Promise<ProductImpactResponse> {
+  const qs = new URLSearchParams()
+  if (params.item_id) qs.set('item_id', params.item_id)
+  if (params.rev !== undefined) qs.set('rev', String(params.rev))
+  if (params.binding_id) qs.set('binding_id', params.binding_id)
+  if (params.grant_rev !== undefined) qs.set('grant_rev', String(params.grant_rev))
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/impact?${qs.toString()}`, {
+    cache: 'no-store',
+  })
+}
+
+export function apiRecordProductDecisions(
+  productId: string,
+  payload: {
+    request_key: string
+    decisions: Array<{
+      item_id: string
+      rev: number
+      field_code?: string
+      member_key?: string
+      duty: ReviewDuty
+      action: ReviewAction
+      business_person: string
+      authority_ref?: string
+      evidence_set: string[]
+      expected_prev_decision_id?: string | null
+      reason?: string
+    }>
+  },
+): Promise<{ group_id: string; decisions: any[]; idempotent_replay: boolean }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/decisions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function apiPreviewPrivateTask(
+  productId: string,
+  taskId: string,
+): Promise<PrivateTaskPreviewResponse> {
+  return authFetch(
+    `/api/v1/merchant/products/${encodeURIComponent(productId)}/tasks/${encodeURIComponent(taskId)}/preview`,
+    { cache: 'no-store' },
+  )
+}
+
+// ---- E3 Release Snapshots, Checks, Atomic Publish & Suspend (T15-T18) ----
+
+export function apiListCandidates(productId: string): Promise<{ items: ReleaseSnapshotDTO[] }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates`, { cache: 'no-store' })
+}
+
+export function apiCreateCandidate(
+  productId: string,
+  payload: {
+    request_key: string
+    base_event_id: string | null
+    selected_items: Array<{ item_id: string; rev?: number; audience_keys?: string[] }>
+    audience_keys?: string[]
+    retain_from_base?: boolean
+  },
+): Promise<{ snapshot: ReleaseSnapshotDTO; idempotent_replay: boolean }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function apiPreviewCandidate(
+  productId: string,
+  snapshotId: string,
+): Promise<CandidatePreviewResponse> {
+  return authFetch(
+    `/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates/${encodeURIComponent(snapshotId)}/preview`,
+    { cache: 'no-store' },
+  )
+}
+
+export function apiStartTrialSession(
+  productId: string,
+  snapshotId: string,
+  payload: {
+    request_key: string
+    manifest_digest: string
+    audience_key: string
+    case_key: string
+  },
+): Promise<{
+  session_id: string
+  status: string
+  expires_at: string | null
+  req_case: any
+  trial_view: Record<string, any>
+  progress: Record<string, any>
+}> {
+  return authFetch(
+    `/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates/${encodeURIComponent(snapshotId)}/trial-sessions`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function apiPostTrialSessionEvent(
+  productId: string,
+  snapshotId: string,
+  sessionId: string,
+  payload: {
+    event_type:
+      | 'ack_safety'
+      | 'confirm_fit'
+      | 'advance_step'
+      | 'open_handoff'
+      | 'confirm_result'
+      | 'view_scope_options'
+      | 'test_scope_choice'
+      | 'confirm_scope_picker'
+    payload?: Record<string, any>
+  },
+): Promise<{
+  session_id: string
+  status: string
+  progress: Record<string, any>
+  trial_view?: Record<string, any>
+}> {
+  return authFetch(
+    `/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates/${encodeURIComponent(snapshotId)}/trial-sessions/${encodeURIComponent(sessionId)}/events`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function apiRecordReleaseCheck(
+  productId: string,
+  snapshotId: string,
+  payload: {
+    request_key: string
+    manifest_digest: string
+    audience_key: string
+    case_key: string
+    executor_kind: 'human_trial' | 'sample_sticker'
+    result: 'pass' | 'fail' | 'blocked'
+    trial_session_id?: string | null
+    observed?: Record<string, any>
+  },
+): Promise<{ check_id: string; result: string; executor_kind: string; trial_session_id?: string | null; idempotent_replay: boolean }> {
+  return authFetch(
+    `/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates/${encodeURIComponent(snapshotId)}/checks`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    },
+  )
+}
+
+export function apiListPublications(
+  productId: string,
+): Promise<{ product_id: string; state_event_id: string | null; items: PublicationDTO[] }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/publications`, { cache: 'no-store' })
+}
+
+export function apiPublishCandidate(
+  productId: string,
+  payload: {
+    request_key: string
+    snapshot_id: string
+    manifest_digest: string
+    base_event_id: string | null
+    authorized_name: string
+    authorization_ref?: string
+    statement_version?: string
+    agreed: boolean
+  },
+): Promise<{ publication: PublicationDTO; idempotent_replay: boolean }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/publications`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function apiSuspendProduct(
+  productId: string,
+  payload: { request_key: string; expected_event_id: string | null; reason: string },
+): Promise<{ publication: PublicationDTO; idempotent_replay: boolean }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/suspensions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function apiRestorePublication(
+  productId: string,
+  payload: { request_key: string; event_id: string },
+): Promise<{ change_id: string | null; draft_revision: number; applied: any[] }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/restorations`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function apiUploadMedia(file: File): Promise<{ url: string }> {
   const auth = useAuthStore()
   const form = new FormData()
@@ -592,5 +1033,68 @@ export function apiChangeMyPassword(payload: {
 export function apiPushWeeklyReport(): Promise<WeeklyReportPushResponse> {
   return authFetch('/api/v1/merchant/report/push-weekly', {
     method: 'POST',
+  })
+}
+
+// ---- E5 Segmented Extraction & Single-Question Coach (T09) ----
+
+export function apiListExtractions(productId?: string): Promise<{ items: ExtractionRunSummaryDTO[] }> {
+  const qs = productId ? `?product_id=${encodeURIComponent(productId)}` : ''
+  return authFetch(`/api/v1/merchant/extractions${qs}`, { cache: 'no-store' })
+}
+
+export function apiCreateExtraction(payload: {
+  binding_id: string
+  run_id?: string
+  mode?: 'offline_rule' | 'live_llm'
+  chunk_size?: number
+  overlap?: number
+  max_requests?: number
+  process_first_chunk?: boolean
+}): Promise<ExtractionRunDetailDTO> {
+  return authFetch('/api/v1/merchant/extractions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function apiAnswerExtraction(runId: string, questionKey: string, optionKey: string): Promise<ExtractionRunDetailDTO> {
+  return authFetch(`/api/v1/merchant/extractions/${encodeURIComponent(runId)}/answers`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question_key: questionKey, option_key: optionKey }),
+  })
+}
+
+export function apiGetExtraction(runId: string): Promise<ExtractionRunDetailDTO> {
+  return authFetch(`/api/v1/merchant/extractions/${encodeURIComponent(runId)}`, { cache: 'no-store' })
+}
+
+export function apiContinueExtraction(
+  runId: string,
+  payload: { max_chunks?: number; max_requests?: number; chunk_key?: string } = {},
+): Promise<ExtractionRunDetailDTO> {
+  return authFetch(`/api/v1/merchant/extractions/${encodeURIComponent(runId)}/continue`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function apiAdoptExtraction(
+  runId: string,
+  payload: {
+    product_id: string
+    request_key: string
+    candidate_ids: string[]
+    expected_revs?: Record<string, number>
+    reason?: string
+  },
+): Promise<{ run_id: string; adopted_count: number; change_result: any }> {
+  return authFetch(`/api/v1/merchant/extractions/${encodeURIComponent(runId)}/adopt`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
   })
 }

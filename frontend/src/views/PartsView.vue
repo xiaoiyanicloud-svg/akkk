@@ -212,7 +212,33 @@
       </van-popup>
     </template>
 
-    <!-- BRANCH B: No Active Claim -> Clean Step-by-Step Application Flow -->
+    <!-- BRANCH B: No Active Claim -> Clean Step-by-Step Application Flow (or Neutral Support if No Free-Claim Policy) -->
+    <template v-else-if="!freeClaimSpares.length">
+      <section class="bg-white px-4 py-4 border-b border-black/[0.06]">
+        <h2 class="text-[16px] font-bold tracking-[-0.015em] text-[#111827] m-0">
+          {{ store.lang === 'zh' ? '配件核实与支持' : store.lang === 'de' ? 'Ersatzteil-Prüfung & Support' : 'Part Verification & Support' }}
+        </h2>
+        <p class="text-[12px] text-[#6B7280] mt-1 leading-snug m-0">
+          {{
+            store.lang === 'zh'
+              ? '当前机型未开通自动免费补件政策。如发现少件或配件损坏，请联系官方客服人工核实。'
+              : store.lang === 'de'
+                ? 'Für dieses Modell ist kein automatischer Gratis-Ersatz hinterlegt. Bitte kontaktieren Sie den Kundendienst.'
+                : 'No free spare-claim policy is enabled for this model. Please contact official support for verification.'
+          }}
+        </p>
+      </section>
+      <div class="px-4 pt-5">
+        <button
+          type="button"
+          class="w-full h-12 rounded-[14px] bg-[#111827] hover:bg-slate-800 text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 cursor-pointer"
+          @click="router.push({ path: `/s/${store.product.short_code}/service`, query: contextQuery() })"
+        >
+          <span>{{ store.lang === 'zh' ? '联系官方客服' : store.lang === 'de' ? 'Kundendienst kontaktieren' : 'Contact Official Support' }}</span>
+        </button>
+      </div>
+    </template>
+
     <template v-else>
       <section class="bg-white px-4 py-4 border-b border-black/[0.06]">
         <h2 class="text-[16px] font-bold tracking-[-0.015em] text-[#111827] m-0">
@@ -375,7 +401,7 @@ let copyTimer: number | null = null
 let remarkCopyTimer: number | null = null
 
 const freeClaimSpares = computed(() =>
-  (store.product?.spares || []).filter((sp) => sp.allow_free_claim !== false),
+  (store.product?.spares || []).filter((sp) => sp.allow_free_claim === true),
 )
 
 watch(

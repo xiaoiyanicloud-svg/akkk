@@ -71,7 +71,7 @@
             <n-tooltip placement="right" :disabled="isDesktop" :delay="120">
               <template #trigger>
                 <a
-                  :href="`${h5BaseUrl}/demo?preview=1`"
+                  :href="`${h5BaseUrl}/demo`"
                   target="_blank"
                   rel="noopener noreferrer"
                   class="flex items-center justify-center lg:justify-start gap-2.5 h-8.5 px-0 lg:px-2.5 rounded-[8px] text-xs font-medium text-[#2563EB] hover:bg-[#EFF6FF] transition-colors"
@@ -271,7 +271,7 @@
 
             <div class="p-2 divide-y divide-[#F3F4F6]">
               <a
-                :href="`${h5BaseUrl}/demo?preview=1`"
+                :href="`${h5BaseUrl}/demo`"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="min-h-[48px] px-3 rounded-[8px] flex items-center gap-3 text-sm font-medium text-[#2563EB] active:bg-[#EFF6FF] no-underline"
@@ -344,7 +344,7 @@ const navItems = computed(() => {
   if (auth.isOwner) {
     items.push(
       { to: '/dashboard', name: 'dashboard', label: '省钱看板', mobileLabel: '看板', icon: BarChart3 },
-      { to: '/guides', name: 'guides', label: '机型编排', mobileLabel: '编排', icon: Layers },
+      { to: '/guides', name: 'guides', label: '产品指南', mobileLabel: '指南', icon: Layers },
       { to: '/stickers', name: 'stickers', label: '贴纸部署', mobileLabel: '部署', icon: QrCode },
     )
   }
@@ -354,7 +354,7 @@ const navItems = computed(() => {
 const pageTitleMap: Record<string, string> = {
   claims: '客服核销台',
   dashboard: '省钱看板',
-  guides: '机型编排',
+  guides: '产品指南',
   stickers: '贴纸部署',
 }
 

@@ -7,6 +7,7 @@ import type {
   H5StepInspectResponse,
   H5UploadResponse,
   LangCode,
+  PublishedModelSnapshot,
   ResolveProductResponse,
 } from '../types/guide'
 
@@ -65,20 +66,30 @@ export async function apiFetchH5Catalog(): Promise<H5CatalogItem[]> {
 
 export async function apiGetH5Model(
   modelId: string,
-  opts?: { lang?: LangCode; preview?: boolean },
+  opts?: { lang?: LangCode; entry?: string; variant?: string; preview?: boolean },
 ): Promise<ResolveProductResponse> {
   const params = new URLSearchParams()
   if (opts?.lang) params.set('lang', opts.lang)
+  if (opts?.entry) params.set('entry', opts.entry)
+  if (opts?.variant) params.set('variant', opts.variant)
   if (opts?.preview) params.set('preview', '1')
   const qs = params.toString() ? `?${params.toString()}` : ''
 
-  const res = await fetch(`/api/h5/models/${encodeURIComponent(modelId)}${qs}`)
+  const res = await fetch(`/api/h5/models/${encodeURIComponent(modelId)}${qs}`, {
+    cache: 'no-store',
+  })
   if (!res.ok) {
     const err = new Error(await extractErrorMessage(res, `HTTP ${res.status}`)) as Error & { status?: number }
     err.status = res.status
     throw err
   }
-  const raw = (await res.json()) as H5ModelApiResponse
+  const raw = (await res.json()) as H5ModelApiResponse & {
+    read_mode?: 'legacy' | 'v1'
+    event_id?: string | null
+    release_no?: number | null
+    locked_channel?: string
+    support_contact?: Record<string, any>
+  }
   const cfg = raw.config
   const batches = cfg.batches || []
   return {
@@ -97,6 +108,12 @@ export async function apiGetH5Model(
     compliance_options: cfg.compliance_options,
     effective_lang: raw.effective_lang,
     ai_live_enabled: raw.ai_live_enabled,
+    read_mode: raw.read_mode || 'legacy',
+    has_published_snapshot: Boolean(raw.has_published_snapshot),
+    event_id: raw.event_id ?? null,
+    release_no: raw.release_no ?? null,
+    locked_channel: raw.locked_channel,
+    support_contact: raw.support_contact,
     active_guide_id: batches[0]?.guide_id || '',
     batches,
     spares: cfg.spares || [],
@@ -112,9 +129,19 @@ export async function apiRecordH5Event(payload: {
   model_id: string
   event_type: H5EventType
   fault_id?: string | null
-}): Promise<void> {
+  entry_code?: string | null
+  publication_id?: string | null
+  audience_key?: string | null
+  lang?: string | null
+  variant?: string | null
+  pack?: string | null
+  spec?: string | null
+  task_ref?: string | null
+  result_basis?: string | null
+  client_event_id?: string | null
+}): Promise<Record<string, any>> {
   const did = getOrCreateDeviceId()
-  await fetch('/api/h5/events', {
+  const res = await fetch('/api/h5/events', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -125,9 +152,24 @@ export async function apiRecordH5Event(payload: {
       event_type: payload.event_type,
       fault_id: payload.fault_id || null,
       device_fp_hash: did,
+      entry_code: payload.entry_code || null,
+      publication_id: payload.publication_id || null,
+      audience_key: payload.audience_key || null,
+      lang: payload.lang || null,
+      variant: payload.variant || null,
+      pack: payload.pack || null,
+      spec: payload.spec || null,
+      task_ref: payload.task_ref || null,
+      result_basis: payload.result_basis || null,
+      client_event_id: payload.client_event_id || null,
     }),
-    keepalive: true,
   })
+  if (!res.ok) {
+    const err = new Error(await extractErrorMessage(res, `HTTP ${res.status}`)) as Error & { status?: number }
+    err.status = res.status
+    throw err
+  }
+  return res.json()
 }
 
 export async function apiUploadH5Photo(file: File, lang?: LangCode): Promise<H5UploadResponse> {
@@ -198,6 +240,8 @@ export async function apiInspectStepPhoto(payload: {
   model_id: string
   step_id: string
   photo_url: string
+  batch_code?: string | null
+  guide_id?: string | null
   lang?: LangCode
 }): Promise<H5StepInspectResponse> {
   const did = getOrCreateDeviceId()
@@ -211,6 +255,8 @@ export async function apiInspectStepPhoto(payload: {
       model_id: payload.model_id,
       step_id: payload.step_id,
       photo_url: payload.photo_url.trim(),
+      batch_code: payload.batch_code || null,
+      guide_id: payload.guide_id || null,
       lang: payload.lang,
       device_fp_hash: did,
     }),
@@ -236,6 +282,8 @@ export async function apiH5AiAssist(payload: {
   model_id: string
   question: string
   step_id?: string | null
+  batch_code?: string | null
+  guide_id?: string | null
   lang?: LangCode
 }): Promise<H5AiAssistResponse> {
   const res = await fetch('/api/h5/ai-assist', {
@@ -245,6 +293,74 @@ export async function apiH5AiAssist(payload: {
   })
   if (!res.ok) {
     throw new Error(await extractErrorMessage(res, 'AI Assist failed'))
+  }
+  return res.json()
+}
+
+export async function apiGetPublishedModel(
+  modelId: string,
+  opts?: { entry?: string; lang?: string; variant?: string; pack?: string; spec?: string },
+): Promise<PublishedModelSnapshot> {
+  const params = new URLSearchParams()
+  if (opts?.entry) params.set('entry', opts.entry)
+  if (opts?.lang) params.set('lang', opts.lang)
+  if (opts?.variant) params.set('variant', opts.variant)
+  if (opts?.pack) params.set('pack', opts.pack)
+  if (opts?.spec) params.set('spec', opts.spec)
+  const qs = params.toString() ? `?${params.toString()}` : ''
+  const res = await fetch(`/api/h5/models/${encodeURIComponent(modelId)}/published${qs}`, {
+    cache: 'no-store',
+  })
+  if (!res.ok) {
+    const err = new Error(await extractErrorMessage(res, `HTTP ${res.status}`)) as Error & { status?: number }
+    err.status = res.status
+    throw err
+  }
+  return res.json()
+}
+
+export async function apiVerifyH5Action(
+  modelId: string,
+  payload: {
+    action:
+      | 'start_task'
+      | 'advance_step'
+      | 'resume_bookmark'
+      | 'switch_scope'
+      | 'restore_page'
+      | 'submit_result'
+      | 'open_claim'
+      | 'open_related_task'
+    event_id?: string | null
+    entry_code?: string | null
+    audience_key?: string | null
+    lang?: string | null
+    variant?: string | null
+    pack?: string | null
+    spec?: string | null
+    task_id?: string | null
+    step_id?: string | null
+    compatible_confirmed?: boolean
+    next_step_id?: string | null
+  },
+): Promise<{
+  valid: boolean
+  reason_code?: string
+  message?: string
+  current_event_id?: string | null
+  must_reload?: boolean
+  support_contact?: Record<string, any>
+}> {
+  const res = await fetch(`/api/h5/models/${encodeURIComponent(modelId)}/verify-action`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    cache: 'no-store',
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    const err = new Error(await extractErrorMessage(res, `HTTP ${res.status}`)) as Error & { status?: number }
+    err.status = res.status
+    throw err
   }
   return res.json()
 }

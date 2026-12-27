@@ -125,20 +125,32 @@ def _extract_tokens(text: str) -> set[str]:
     return expanded
 
 
+def _has_free_claim_policy(config: dict[str, Any]) -> bool:
+    comp_opts = config.get("compliance_options") or {}
+    if comp_opts.get("show_no_return_notice") is False:
+        return False
+    return any(
+        isinstance(sp, dict) and sp.get("allow_free_claim") is True
+        for sp in (config.get("spares") or [])
+    )
+
+
 def _all_steps(config: dict[str, Any]) -> list[dict[str, Any]]:
-    steps: list[dict[str, Any]] = []
-    for batch in config.get("batches", []):
-        content = batch.get("content") or {}
-        steps.extend(content.get("steps", []))
-    return steps
+    """Read steps strictly from the scoped single batch (never aggregate multiple distinct batches)."""
+    batches = list(config.get("batches") or [])
+    if len(batches) != 1:
+        return []
+    content = batches[0].get("content") or {}
+    return list(content.get("steps") or [])
 
 
 def _all_faults(config: dict[str, Any]) -> list[dict[str, Any]]:
-    faults: list[dict[str, Any]] = []
-    for batch in config.get("batches", []):
-        content = batch.get("content") or {}
-        faults.extend(content.get("fault_cards", []))
-    return faults
+    """Read fault cards strictly from the scoped single batch (never aggregate multiple distinct batches)."""
+    batches = list(config.get("batches") or [])
+    if len(batches) != 1:
+        return []
+    content = batches[0].get("content") or {}
+    return list(content.get("fault_cards") or [])
 
 
 def _find_spare_name(config: dict[str, Any], sku: str | None, lang: LangCode) -> str | None:
@@ -454,40 +466,65 @@ def _rule_fallback_answer(
     has_fault_cue = bool(FAULT_CUE_PATTERNS.search(question))
 
     # 1. Missing/damaged part priority when explicitly asking for spare replacement
+    free_claim_ok = _has_free_claim_policy(config)
     if has_missing_cue and not has_ops_cue:
-        best_spare: dict[str, Any] | None = None
-        best_sp_score = 0
-        for sp in catalog["spares"]:
-            sp_tokens = _extract_tokens(sp["search_blob"])
-            score = len(q_tokens & sp_tokens)
-            if score > best_sp_score:
-                best_sp_score = score
-                best_spare = sp
-        spare_card_id = best_spare["id"] if best_spare and best_sp_score >= 1 else "__SPARE__"
-        matched_card = _make_matched_card(catalog, "spare_claim", spare_card_id, lang)
-        spare_names = ", ".join(sp["name"] for sp in catalog["spares"][:3])
+        eligible_spares = [
+            sp for sp in catalog["spares"]
+            if any(
+                raw_sp.get("sku") == sp["id"] and raw_sp.get("allow_free_claim") is True
+                for raw_sp in (config.get("spares") or [])
+                if isinstance(raw_sp, dict)
+            )
+        ]
+        if free_claim_ok and eligible_spares:
+            best_spare: dict[str, Any] | None = None
+            best_sp_score = 0
+            for sp in eligible_spares:
+                sp_tokens = _extract_tokens(sp["search_blob"])
+                score = len(q_tokens & sp_tokens)
+                if score > best_sp_score:
+                    best_sp_score = score
+                    best_spare = sp
+            spare_card_id = best_spare["id"] if best_spare and best_sp_score >= 1 else "__SPARE__"
+            matched_card = _make_matched_card(catalog, "spare_claim", spare_card_id, lang)
+            spare_names = ", ".join(sp["name"] for sp in eligible_spares[:3])
+            if lang == "zh":
+                ans = (
+                    f"如发现开箱少件或配件破损，无需退回整机！请点击下方卡片拍照上传现场图，"
+                    f"系统将生成 4 位补件核销口令（适用配件：{spare_names}）。"
+                )
+            elif lang == "de":
+                ans = (
+                    f"Bei Fehlteilen oder Defekten laden Sie bitte unten ein Foto hoch, "
+                    f"um Ihren 4-stelligen Service-Code zu erhalten."
+                )
+            else:
+                ans = (
+                    f"For eligible missing or damaged parts, tap the card below to upload 1 site photo "
+                    f"and generate a 4-char support code."
+                )
+            return H5AiAssistResponse(
+                status="ANSWERED",
+                answer=ans,
+                source="rule_fallback",
+                intent="spare_claim",
+                matched_card=matched_card,
+                suggested_part=(best_spare["name"] if best_spare else spare_names) or None,
+                emergency_contact=emergency,
+            )
+
         if lang == "zh":
-            ans = (
-                f"如发现开箱少件或配件破损，无需退回整机！请点击下方卡片拍照上传现场图，"
-                f"系统将立即生成 4 位免费补件口令（常见可补件：{spare_names or '卡扣/密封件'}）。"
-            )
+            ans = "如发现配件缺失或破损，请联系官方客服提供型号与现场照片核实处理（当前机型未开通自动免费补件承诺）。"
         elif lang == "de":
-            ans = (
-                f"Bei Fehlteilen oder Defekten ist kein Rückversand nötig: "
-                f"Laden Sie unten ein Foto hoch, um direkt Ihren 4-stelligen Service-Code zu erhalten."
-            )
+            ans = "Bei fehlenden oder beschädigten Teilen wenden Sie sich bitte mit Modell und Foto an den offiziellen Kundendienst."
         else:
-            ans = (
-                f"No need to return the whole unit for missing or damaged parts. "
-                f"Tap the card below to upload 1 site photo and get your 4-char free part code."
-            )
+            ans = "For missing or damaged parts, please contact official support with your model code and a photo for verification."
         return H5AiAssistResponse(
             status="ANSWERED",
             answer=ans,
             source="rule_fallback",
-            intent="spare_claim",
-            matched_card=matched_card,
-            suggested_part=(best_spare["name"] if best_spare else spare_names) or None,
+            intent="unknown",
+            matched_card=None,
             emergency_contact=emergency,
         )
 
@@ -539,8 +576,8 @@ def _rule_fallback_answer(
                 parts = [f"已为您定位排查卡【{err_code} · {sym_title}】：{sym_desc}"]
                 if prechecks:
                     parts.append("先核对：" + "；".join(prechecks))
-                if spare_name:
-                    parts.append(f"若自检后仍未恢复，可点开卡片直接拍照申请免费补件【{spare_name}】。")
+                if spare_name and free_claim_ok:
+                    parts.append(f"若自检后仍未恢复，可点开卡片提交现场照片联系客服核实配件【{spare_name}】。")
                 answer = "\n".join(parts)
             elif lang == "de":
                 parts = [f"Passende Hilfe [{err_code} · {sym_title}]: {sym_desc}"]
@@ -551,8 +588,8 @@ def _rule_fallback_answer(
                 parts = [f"Matched fix card [{err_code} · {sym_title}]: {sym_desc}"]
                 if prechecks:
                     parts.append("Quick checks: " + " | ".join(prechecks))
-                if spare_name:
-                    parts.append(f"If still unresolved, open the card below to claim [{spare_name}].")
+                if spare_name and free_claim_ok:
+                    parts.append(f"If still unresolved, open the card below to submit a photo for [{spare_name}].")
                 answer = "\n".join(parts)
             return H5AiAssistResponse(
                 status="ANSWERED",
@@ -618,25 +655,37 @@ def _rule_fallback_answer(
             emergency_contact=emergency,
         )
 
-    # 3. Unmatched query: zero hallucination, guide directly to free spare claim / manual check
+    # 3. Unmatched query: zero hallucination, never promise free replacement without policy
     codes_preview = " / ".join(fc["error_code"] for fc in catalog["fault_cards"][:4] if fc["error_code"])
     if lang == "zh":
         ans = (
             "暂未在当前机型官方安装与排障库中匹配到完全对应的条目。"
-            + (f"您可输入具体报错码（如 {codes_preview}）或描述具体部位（如“进水口”“换芯复位”）；" if codes_preview else "")
-            + "若是配件缺失或损坏，请直接点击下方按钮拍照申请免费补件，无需退整机。"
+            + (f"您可输入具体报错码（如 {codes_preview}）或描述具体部位；" if codes_preview else "")
+            + (
+                "若是适用范围内的配件缺失或损坏，可在「补件」页提交现场照片申请核实。"
+                if free_claim_ok
+                else "如需进一步帮助，请联系官方客服提供型号与现象核实。"
+            )
         )
     elif lang == "de":
         ans = (
             "Kein exakter Eintrag in der offiziellen Anleitung gefunden. "
             + (f"Geben Sie einen Fehlercode ({codes_preview}) ein " if codes_preview else "")
-            + "oder laden Sie unten ein Foto für ein kostenloses Ersatzteil hoch."
+            + (
+                "oder nutzen Sie den Ersatzteil-Tab für berechtigte Teile."
+                if free_claim_ok
+                else "oder kontaktieren Sie den offiziellen Kundendienst."
+            )
         )
     else:
         ans = (
             "No exact match in this model's official guide yet. "
-            + (f"Try an error code ({codes_preview}) or ask about setup/filter reset, " if codes_preview else "")
-            + "or upload a site photo below for a 4-char free replacement part code."
+            + (f"Try an error code ({codes_preview}) or ask about setup/care, " if codes_preview else "")
+            + (
+                "or open the Parts tab for eligible replacement parts."
+                if free_claim_ok
+                else "or contact official support with your model code for verification."
+            )
         )
     return H5AiAssistResponse(
         status="ANSWERED",
@@ -722,8 +771,11 @@ async def _call_live_triage_llm(
     if raw_ctype in ("install_step", "daily_operation", "fault_card", "spare_claim") and isinstance(raw_cid, str):
         matched_card = _make_matched_card(catalog, raw_ctype, raw_cid.strip(), lang)
 
-    # Zero-hallucination guard: if LLM claimed a card_id that does not exist, fall back to deterministic local router
-    if raw_cid and matched_card is None:
+    # Zero-hallucination guard: model may ONLY route to a verified catalog card.
+    # Reject both unknown card IDs AND ungrounded free-text replies with no matched card.
+    if matched_card is None:
+        return None
+    if matched_card.card_type == "spare_claim" and not _has_free_claim_policy(config):
         return None
 
     matched_fault_id = matched_card.card_id if matched_card and matched_card.card_type == "fault_card" else None
@@ -1029,20 +1081,20 @@ def _extract_spares_from_text(
     region_profile: Literal["cn", "global"],
 ) -> list[dict[str, Any]]:
     candidates: list[tuple[str, str, str, float, str, str, str, bool]] = [
-        ("卡扣", "蓝色防漏C型卡扣", "Locking C-Clips", 5.0, "/cdn/part_clip.webp", "3分/2分快接通用 · 建议随箱备齐", "Universal quick-fit clip", True),
-        ("密封圈", "食品级硅胶密封圈", "Silicone Seal Ring", 4.0, "/cdn/part_clip.webp", "食品级耐压密封 · 损坏免费补寄", "Food-grade seal ring", True),
-        ("胶圈", "耐压密封胶圈", "Pressure Gasket Ring", 4.0, "/cdn/part_clip.webp", "耐压防渗胶圈 · 开箱破损直补", "Pressure gasket ring", True),
-        ("三通", "进水三通球阀", "3-Way Feed Valve", 16.0, "/cdn/part_valve.webp", "标准4分转3分接口 · 铜质防爆", "Brass 3-way feed valve", True),
-        ("球阀", "进水控制球阀", "Feed Control Valve", 15.0, "/cdn/part_valve.webp", "进水控制开关 · 含密封垫片", "Feed control shutoff valve", True),
+        ("卡扣", "蓝色防漏C型卡扣", "Locking C-Clips", 5.0, "/cdn/part_clip.webp", "3分/2分快接通用 · 售后政策待确认", "Universal quick-fit clip · Policy pending", False),
+        ("密封圈", "食品级硅胶密封圈", "Silicone Seal Ring", 4.0, "/cdn/part_clip.webp", "食品级耐压密封 · 售后政策待确认", "Food-grade seal ring · Policy pending", False),
+        ("胶圈", "耐压密封胶圈", "Pressure Gasket Ring", 4.0, "/cdn/part_clip.webp", "耐压防渗胶圈 · 售后政策待确认", "Pressure gasket ring · Policy pending", False),
+        ("三通", "进水三通球阀", "3-Way Feed Valve", 16.0, "/cdn/part_valve.webp", "标准4分转3分接口 · 铜质防爆", "Brass 3-way feed valve", False),
+        ("球阀", "进水控制球阀", "Feed Control Valve", 15.0, "/cdn/part_valve.webp", "进水控制开关 · 含密封垫片", "Feed control shutoff valve", False),
         ("滤芯", "原厂前置复合滤芯", "OEM Pre-Filter Cartridge", 79.0, "/cdn/ro_ops_filter.webp", "建议每6个月更换 · 换芯后长按复位3秒", "Replace every 6 months · Hold RESET 3s", False),
-        ("滤网", "可拆洗不锈钢滤网", "Stainless Strainer Mesh", 9.0, "/cdn/part_clamp.webp", "建议每3个月清洗 · 破损可免费补寄", "Clean every 3 months", True),
-        ("卡箍", "不锈钢紧固卡箍", "Stainless Hose Clamp", 6.0, "/cdn/part_clamp.webp", "耐高温高强度紧固 · 缺件免费直补", "Heavy-duty hose clamp", True),
-        ("油管", "耐寒供油软管", "Cold-Resistant Fuel Line", 12.0, "/cdn/part_tube.webp", "耐-40℃防裂供油管 · 定期检查无折痕", "Cold-resistant fuel line", True),
-        ("气管", "耐压硅胶导气管", "Silicone Air Hose", 10.0, "/cdn/part_tube.webp", "耐压硅胶管 · 弯折老化建议更换", "Silicone air hose", True),
-        ("水管", "PE 快接水路管", "PE Quick-Fit Tube", 10.0, "/cdn/part_tube.webp", "食品级PE管 · 插入18mm锁紧", "Food-grade PE tube", True),
-        ("垫片", "加厚密封垫片", "Thickened Seal Washer", 3.5, "/cdn/part_clip.webp", "通用加厚垫片 · 缺损免费补发", "Thickened seal washer", True),
-        ("喷嘴", "可拆洗雾化/蒸汽喷嘴", "Detachable Nozzle Tip", 14.0, "/cdn/part_clamp.webp", "定期除垢清理 · 损坏可申请补发", "Detachable nozzle tip", True),
-        ("传感器", "温度/流量传感器", "Temp / Flow Sensor", 18.0, "/cdn/part_clamp.webp", "原厂精密传感组件 · 质保直换", "OEM sensor module", True),
+        ("滤网", "可拆洗不锈钢滤网", "Stainless Strainer Mesh", 9.0, "/cdn/part_clamp.webp", "建议每3个月清洗 · 售后政策待确认", "Clean every 3 months · Policy pending", False),
+        ("卡箍", "不锈钢紧固卡箍", "Stainless Hose Clamp", 6.0, "/cdn/part_clamp.webp", "耐高温高强度紧固 · 售后政策待确认", "Heavy-duty hose clamp · Policy pending", False),
+        ("油管", "耐寒供油软管", "Cold-Resistant Fuel Line", 12.0, "/cdn/part_tube.webp", "耐-40℃防裂供油管 · 定期检查无折痕", "Cold-resistant fuel line", False),
+        ("气管", "耐压硅胶导气管", "Silicone Air Hose", 10.0, "/cdn/part_tube.webp", "耐压硅胶管 · 弯折老化建议更换", "Silicone air hose", False),
+        ("水管", "PE 快接水路管", "PE Quick-Fit Tube", 10.0, "/cdn/part_tube.webp", "食品级PE管 · 插入18mm锁紧", "Food-grade PE tube", False),
+        ("垫片", "加厚密封垫片", "Thickened Seal Washer", 3.5, "/cdn/part_clip.webp", "通用加厚垫片 · 售后政策待确认", "Thickened seal washer · Policy pending", False),
+        ("喷嘴", "可拆洗雾化/蒸汽喷嘴", "Detachable Nozzle Tip", 14.0, "/cdn/part_clamp.webp", "定期除垢清理 · 售后政策待确认", "Detachable nozzle tip · Policy pending", False),
+        ("传感器", "温度/流量传感器", "Temp / Flow Sensor", 18.0, "/cdn/part_clamp.webp", "原厂精密传感组件 · 售后政策待确认", "OEM sensor module · Policy pending", False),
     ]
     found: list[dict[str, Any]] = []
     used_names: set[str] = set()
@@ -1070,19 +1122,19 @@ def _extract_spares_from_text(
                 {
                     "sku": f"SP-{short_code_prefix}-SEAL",
                     "name_i18n": {"zh": "专用密封圈/快接卡扣备件包", "en": "Seal & Quick-Clip Kit"},
-                    "part_cost": 8.0,
+                    "part_cost": 0.0,
                     "reorder_url": reorder_base,
                     "image_url": "/cdn/part_clip.webp",
-                    "spec_desc": {"zh": "通用快接密封备件 · 开箱缺损免费直补", "en": "Quick-fit seal kit · Free replacement if missing"},
-                    "allow_free_claim": True,
+                    "spec_desc": {"zh": "待厂家核实适用规格与售后政策", "en": "Specs & support policy pending confirmation"},
+                    "allow_free_claim": False,
                 },
                 {
                     "sku": f"SP-{short_code_prefix}-FILT",
                     "name_i18n": {"zh": "原厂替换滤芯/滤网", "en": "OEM Replacement Filter"},
-                    "part_cost": 69.0,
+                    "part_cost": 0.0,
                     "reorder_url": reorder_base,
                     "image_url": "/cdn/ro_ops_filter.webp",
-                    "spec_desc": {"zh": "建议每6个月更换 · 换完长按复位3秒", "en": "Replace every 6 months · Hold RESET 3s"},
+                    "spec_desc": {"zh": "待厂家核实替换周期与型号", "en": "Cycle & model compatibility pending"},
                     "allow_free_claim": False,
                 },
             ]
@@ -1091,54 +1143,28 @@ def _extract_spares_from_text(
                 {
                     "sku": f"SP-{short_code_prefix}-CLAMP",
                     "name_i18n": {"zh": "原厂紧固卡箍/卡扣包", "en": "OEM Clamp & Fastener Kit"},
-                    "part_cost": 10.0,
+                    "part_cost": 0.0,
                     "reorder_url": reorder_base,
                     "image_url": "/cdn/part_clamp.webp",
-                    "spec_desc": {"zh": "高强度紧固备件 · 缺损拍照免费补发", "en": "Heavy-duty fastener kit · Free spare claim"},
-                    "allow_free_claim": True,
+                    "spec_desc": {"zh": "待厂家核实适用规格与售后政策", "en": "Specs & support policy pending confirmation"},
+                    "allow_free_claim": False,
                 },
                 {
                     "sku": f"SP-{short_code_prefix}-SEAL",
                     "name_i18n": {"zh": "耐高温密封垫片/软管", "en": "High-Temp Seal & Hose"},
-                    "part_cost": 12.0,
+                    "part_cost": 0.0,
                     "reorder_url": reorder_base,
                     "image_url": "/cdn/part_tube.webp",
-                    "spec_desc": {"zh": "建议每年检查更换 · 耐高温防老化", "en": "Inspect annually · High-temp resistant"},
-                    "allow_free_claim": True,
+                    "spec_desc": {"zh": "待厂家核实适用规格与售后政策", "en": "Specs & support policy pending confirmation"},
+                    "allow_free_claim": False,
                 },
             ]
     return found
 
 
 def _default_service_commitments(template_type: Literal["water_v1", "mech_v1"]) -> list[dict[str, dict[str, str]]]:
-    is_mech = template_type == "mech_v1"
-    return [
-        {
-            "title": {"zh": "小件损坏免费直补", "en": "Free Small-Part Replacement"},
-            "desc": {
-                "zh": "开箱少件或运输小件破损，拍照生成口令即可免费补寄，免寄整机。",
-                "en": "Missing or damaged small parts are dispatched free with a photo code — no full return.",
-            },
-        },
-        {
-            "title": {"zh": "免拆整机退换指导", "en": "No-Return Troubleshooting First"},
-            "desc": {
-                "zh": (
-                    "优先提供油路/电路自查与图文复位方案，减少不必要拆卸与退换耗时。"
-                    if is_mech
-                    else "优先提供水路自查与图文复位方案，减少不必要的拆装与退换耗时。"
-                ),
-                "en": "Step-by-step checks and visual resets help resolve issues without repacking the unit.",
-            },
-        },
-        {
-            "title": {"zh": "官方质保支持", "en": "Official Warranty Support"},
-            "desc": {
-                "zh": "机身专属二维码通道长期有效，随时查阅安装指南与售后技术支持。",
-                "en": "Your unit QR support channel remains accessible for setup, care, and technical help.",
-            },
-        },
-    ]
+    # Never fabricate free-replacement or warranty promises without explicit merchant policy.
+    return []
 
 
 def _default_safety_notice(template_type: Literal["water_v1", "mech_v1"]) -> tuple[Literal["water", "mech"], dict[str, str]]:
@@ -1502,7 +1528,7 @@ async def parse_manual_and_reviews_to_config(
     diagram_img: str | None = None,
 ) -> AiManualParseResponse:
     merged_reviews = _split_reviews(bad_reviews, bad_reviews_text, reviews=reviews)
-    normalized_images = _normalize_base64_images(images)
+    normalized_images = _normalize_base64_images(images, max_count=6)
     if template_type == "water_v1":
         eff_pass = pass_img or "/cdn/ro_s2_pass.webp"
         eff_fail = fail_img or "/cdn/ro_s2_fail.webp"
@@ -1512,6 +1538,23 @@ async def parse_manual_and_reviews_to_config(
         eff_fail = fail_img or "/cdn/h1_s1_fail.webp"
         eff_diagram = diagram_img or "/cdn/h1_s1_diagram.webp"
 
+    # 1. Explicit coverage tracking — never silently truncate manual text or reviews
+    input_chars = len(manual_text or "")
+    total_reviews = len(merged_reviews)
+    llm_text_limit = 12000
+    llm_review_limit = 12
+    coverage: dict[str, Any] = {
+        "input_chars": input_chars,
+        "read_chars": input_chars,
+        "unread_chars": 0,
+        "truncated": False,
+        "total_reviews": total_reviews,
+        "read_reviews": total_reviews,
+        "images_received": len(images or []),
+        "images_valid": len(normalized_images),
+    }
+    warnings: list[str] = []
+
     if settings.dashscope_api_key.strip() or settings.gemini_api_key.strip():
         slug = re.sub(r"[^a-z0-9]", "", model_code.lower())[:8] or "akkk"
         system_prompt = (
@@ -1519,23 +1562,20 @@ async def parse_manual_and_reviews_to_config(
             "and e-commerce bad reviews into a strict JSON object matching AKKK config_json.\n"
             "Requirements:\n"
             "1. Output JSON ONLY with top-level keys: 'summary', 'spares', 'content', 'emergency_contact', 'service_commitments', 'safety_notice_preset', 'safety_notice_custom'.\n"
-            "2. 'spares': 2-4 wearable/small parts [{sku, name_i18n:{zh,en}, part_cost:float, reorder_url:null, "
-            "spec_desc:{zh,en}, allow_free_claim:bool}].\n"
+            "2. 'spares': ONLY parts explicitly grounded in input [{sku, name_i18n:{zh,en}, part_cost:float, reorder_url:null, "
+            "spec_desc:{zh,en}, allow_free_claim:false}]. Never promise free replacement.\n"
             "3. 'emergency_contact': {label, phone, email, note} extracted from manual if present.\n"
             "4. 'content': {schema_version:'1.2', supported_langs:['zh','en'], spec_options:[{key:'std_spec',label:{zh:'标准配置',en:'Standard'}}], "
-            "unboxing_items:[{id, name:{zh,en}, thumb_url:'/cdn/part_host.webp', spare_sku:string|null}], "
-            "steps:[3-4 'unboxing_install' steps + 1-2 'daily_operation' maintenance/reset steps, each with estimated_mins:int], "
-            "fault_cards:[up to 5 top false-fault cards with 2-3 prechecks]}.\n"
-            "5. Enable photo_check on the single most critical connector/seal installation step using "
-            f"pass_ref_img_url='{eff_pass}', fail_ref_img_url='{eff_fail}', poster_url='{eff_diagram}'.\n"
-            "6. Every fault_card must have led_anim_type in ['red_solid','red_fast_blink_3','red_green_alt'], "
-            "fix_steps_ref referencing valid step_ids, and fallback_spare_sku referencing a valid spare sku.\n"
-            "7. NEVER output lithium battery disassembly or high-voltage mains repair steps.\n"
+            "unboxing_items:[...], steps:[...], fault_cards:[...]}.\n"
+            "5. NEVER fabricate steps, parts, SKUs, or free-claim commitments absent from input.\n"
+            "6. NEVER output lithium battery disassembly or high-voltage mains repair steps.\n"
             f"Model code: {model_code} | Product: {product_name or model_code} | Template: {template_type} | Region: {region_profile} | ID prefix: {slug}"
         )
+        sliced_text = (manual_text or "")[:llm_text_limit]
+        sliced_reviews = merged_reviews[:llm_review_limit]
         user_payload = (
-            f"=== RAW MANUAL ===\n{(manual_text or '(See attached manual page images)')[:12000]}\n\n"
-            f"=== TOP BAD REVIEWS ===\n" + ("\n".join(f"- {r}" for r in merged_reviews[:12]) or "- none")
+            f"=== RAW MANUAL ===\n{(sliced_text or '(See attached manual page images)')}\n\n"
+            f"=== TOP BAD REVIEWS ===\n" + ("\n".join(f"- {r}" for r in sliced_reviews) or "- none")
         )
         parsed: dict[str, Any] | None = None
         if normalized_images:
@@ -1575,6 +1615,20 @@ async def parse_manual_and_reviews_to_config(
                     parts=[{"text": user_payload}],
                     timeout=20.0,
                 )
+        if input_chars > llm_text_limit:
+            unread = input_chars - llm_text_limit
+            coverage["read_chars"] = llm_text_limit
+            coverage["unread_chars"] = unread
+            coverage["truncated"] = True
+            warnings.append(
+                f"文本共 {input_chars} 字，当前模型单次仅读取前 {llm_text_limit} 字，末尾 {unread} 字尚未解析，请分段提交核对。"
+            )
+        if total_reviews > llm_review_limit:
+            coverage["read_reviews"] = llm_review_limit
+            coverage["truncated"] = True
+            warnings.append(
+                f"反馈共 {total_reviews} 条，当前模型单次仅读取前 {llm_review_limit} 条，剩余 {total_reviews - llm_review_limit} 条尚未解析。"
+            )
         if isinstance(parsed, dict) and isinstance(parsed.get("content"), dict):
             try:
                 content_raw = parsed["content"]
@@ -1596,7 +1650,7 @@ async def parse_manual_and_reviews_to_config(
                         st["consumable_reorder"] = None
                 validated_content = GuideContentSchema.model_validate(content_raw)
                 validated_spares = [SparePartItem.model_validate(sp) for sp in parsed.get("spares", [])]
-                if validated_content.steps and validated_spares:
+                if validated_content.steps or validated_spares:
                     default_preset, default_custom = _default_safety_notice(template_type)
                     ec_raw = parsed.get("emergency_contact") if isinstance(parsed.get("emergency_contact"), dict) else {}
                     extracted = _extract_contact_from_text(manual_text)
@@ -1612,17 +1666,20 @@ async def parse_manual_and_reviews_to_config(
                     commitments = (
                         [ServiceCommitmentItem.model_validate(c) for c in raw_commits[:3]]
                         if isinstance(raw_commits, list) and raw_commits
-                        else [ServiceCommitmentItem.model_validate(c) for c in _default_service_commitments(template_type)]
+                        else []
                     )
                     preset = parsed.get("safety_notice_preset")
                     eff_preset: Any = preset if preset in ("water", "mech", "general", "custom") else default_preset
                     raw_custom = parsed.get("safety_notice_custom") if isinstance(parsed.get("safety_notice_custom"), dict) else default_custom
+                    base_summary = str(
+                        parsed.get("summary")
+                        or f"AI 已提炼 {install_cnt} 步安装指引、{ops_cnt} 步保养复位卡、{len(validated_content.fault_cards)} 条排查卡与 {len(validated_spares)} 项配件。"
+                    )
+                    if warnings:
+                        base_summary = f"⚠️ {'；'.join(warnings)} | {base_summary}"
                     return AiManualParseResponse(
                         source="live_llm",
-                        summary=str(
-                            parsed.get("summary")
-                            or f"AI 已提炼 {install_cnt} 步安装指引、{ops_cnt} 步保养复位卡、{len(validated_content.fault_cards)} 条排查卡与 {len(validated_spares)} 项配件。"
-                        ),
+                        summary=base_summary,
                         stats={
                             "install_steps": install_cnt,
                             "daily_operation_steps": ops_cnt,
@@ -1630,6 +1687,8 @@ async def parse_manual_and_reviews_to_config(
                             "spares": len(validated_spares),
                             "images_processed": len(normalized_images),
                         },
+                        coverage=coverage,
+                        warnings=warnings,
                         content=validated_content,
                         spares=validated_spares,
                         emergency_contact=merged_ec,
@@ -1638,9 +1697,44 @@ async def parse_manual_and_reviews_to_config(
                         safety_notice_custom={"zh": str(raw_custom.get("zh") or default_custom["zh"]), "en": str(raw_custom.get("en") or default_custom["en"])},
                     )
             except Exception:
-                pass
+                warnings.append("模型返回结构未通过校验，已回退到本地结构化解析（仅保留可核实范围）。")
 
-    return _local_structured_parse_manual(
+    if not manual_text.strip() and not merged_reviews and normalized_images:
+        warnings.append("当前未启用在线视觉识别或识别无结果，仅接收图片但未读取图中文字，请补充文字说明或人工录入。")
+        empty_content = GuideContentSchema(
+            schema_version="1.2",
+            supported_langs=["zh", "en", "de"] if region_profile == "global" else ["zh", "en"],
+            spec_options=[],
+            unboxing_items=[],
+            steps=[],
+            fault_cards=[],
+        )
+        return AiManualParseResponse(
+            source="structured_fallback",
+            summary=f"已接收 {len(normalized_images)} 张图片，但当前离线环境未解析图片正文，未生成任何虚构步骤或配件。",
+            stats={
+                "install_steps": 0,
+                "daily_operation_steps": 0,
+                "fault_cards": 0,
+                "spares": 0,
+                "images_processed": len(normalized_images),
+            },
+            coverage={
+                **coverage,
+                "read_chars": 0,
+                "unread_chars": 0,
+                "truncated": False,
+            },
+            warnings=warnings,
+            content=empty_content,
+            spares=[],
+            emergency_contact={},
+            service_commitments=[],
+            safety_notice_preset="mech" if template_type == "mech_v1" else "water",
+            safety_notice_custom={},
+        )
+
+    fallback = _local_structured_parse_manual(
         model_code=model_code,
         product_name=product_name,
         template_type=template_type,
@@ -1652,6 +1746,20 @@ async def parse_manual_and_reviews_to_config(
         fail_img=eff_fail,
         diagram_img=eff_diagram,
     )
+    fallback.coverage = {
+        "input_chars": input_chars,
+        "read_chars": input_chars,
+        "unread_chars": 0,
+        "truncated": False,
+        "total_reviews": total_reviews,
+        "read_reviews": total_reviews,
+        "images_received": len(images or []),
+        "images_valid": len(normalized_images),
+    }
+    if warnings:
+        fallback.warnings = warnings
+        fallback.summary = f"⚠️ {'；'.join(warnings)} | {fallback.summary}"
+    return fallback
 
 
 # =============================================================================
