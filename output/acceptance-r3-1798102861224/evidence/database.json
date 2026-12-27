@@ -1,0 +1,925 @@
+{
+  "tables": 18,
+  "products": [
+    {
+      "id": "fan730",
+      "state_event_id": "sus_8fb60e51f8f34196"
+    },
+    {
+      "id": "fan731",
+      "state_event_id": "pub_ad22d95f9ccc4dc6"
+    },
+    {
+      "id": "fan732",
+      "state_event_id": "sus_f041573279764830"
+    },
+    {
+      "id": "fan733",
+      "state_event_id": "sus_2459fe7f130e4124"
+    },
+    {
+      "id": "fan734",
+      "state_event_id": "pub_4df508a959c44abd"
+    },
+    {
+      "id": "fan735",
+      "state_event_id": "pub_8daf3e5809bb406f"
+    },
+    {
+      "id": "fan736",
+      "state_event_id": "pub_b3189a64b77e47ec"
+    },
+    {
+      "id": "fan737",
+      "state_event_id": null
+    },
+    {
+      "id": "fan738",
+      "state_event_id": "pub_f57e2892a87b4e38"
+    },
+    {
+      "id": "fan739",
+      "state_event_id": null
+    },
+    {
+      "id": "fan740",
+      "state_event_id": "pub_9d53ab456fcc4f40"
+    },
+    {
+      "id": "fan741",
+      "state_event_id": "pub_1c0dd8e3e5934eb1"
+    },
+    {
+      "id": "fan742",
+      "state_event_id": "pub_fed5c47c3d1d4988"
+    }
+  ],
+  "published": [
+    {
+      "product_id": "fan730",
+      "release_no": 1,
+      "event_id": "pub_b9cc9572e29d43f4",
+      "action": "publish",
+      "snapshot_id": "snp_549ae336aaa34bb8",
+      "occurred_at": "2026-12-24 09:03:55.594787"
+    },
+    {
+      "product_id": "fan731",
+      "release_no": 1,
+      "event_id": "pub_bb8d5dbb9774481d",
+      "action": "publish",
+      "snapshot_id": "snp_f03e4319ff5c4345",
+      "occurred_at": "2026-12-24 09:04:46.176967"
+    },
+    {
+      "product_id": "fan730",
+      "release_no": null,
+      "event_id": "sus_8fb60e51f8f34196",
+      "action": "suspend",
+      "snapshot_id": null,
+      "occurred_at": "2026-12-24 09:05:05.400039"
+    },
+    {
+      "product_id": "fan732",
+      "release_no": 1,
+      "event_id": "pub_ad6b768603874cb1",
+      "action": "publish",
+      "snapshot_id": "snp_2863235ca780414d",
+      "occurred_at": "2026-12-24 09:05:35.458589"
+    },
+    {
+      "product_id": "fan733",
+      "release_no": 1,
+      "event_id": "pub_eca404cbe4844d1d",
+      "action": "publish",
+      "snapshot_id": "snp_086539fa6c6f4152",
+      "occurred_at": "2026-12-24 09:05:35.840512"
+    },
+    {
+      "product_id": "fan734",
+      "release_no": 1,
+      "event_id": "pub_8330a94086c14080",
+      "action": "publish",
+      "snapshot_id": "snp_8879346249094f51",
+      "occurred_at": "2026-12-24 09:05:36.300660"
+    },
+    {
+      "product_id": "fan735",
+      "release_no": 1,
+      "event_id": "pub_8daf3e5809bb406f",
+      "action": "publish",
+      "snapshot_id": "snp_bd4391a43ff4434f",
+      "occurred_at": "2026-12-24 09:05:36.638294"
+    },
+    {
+      "product_id": "fan736",
+      "release_no": 1,
+      "event_id": "pub_62d917b6a5d44716",
+      "action": "publish",
+      "snapshot_id": "snp_b4fbfa4ddddc429a",
+      "occurred_at": "2026-12-24 09:05:36.957186"
+    },
+    {
+      "product_id": "fan733",
+      "release_no": 2,
+      "event_id": "pub_dd7020415f854882",
+      "action": "publish",
+      "snapshot_id": "snp_57f7cfb336784d94",
+      "occurred_at": "2026-12-24 09:06:10.344073"
+    },
+    {
+      "product_id": "fan732",
+      "release_no": 2,
+      "event_id": "pub_31a6f6e53fe94376",
+      "action": "publish",
+      "snapshot_id": "snp_a9c0f66f889a4ab9",
+      "occurred_at": "2026-12-24 09:06:41.640144"
+    },
+    {
+      "product_id": "fan731",
+      "release_no": 2,
+      "event_id": "pub_3ce182d82f2d4020",
+      "action": "publish",
+      "snapshot_id": "snp_e28bccfb938c4008",
+      "occurred_at": "2026-12-24 09:06:50.166455"
+    },
+    {
+      "product_id": "fan734",
+      "release_no": 2,
+      "event_id": "pub_4df508a959c44abd",
+      "action": "publish",
+      "snapshot_id": "snp_54e168984c42464a",
+      "occurred_at": "2026-12-24 09:06:58.097927"
+    },
+    {
+      "product_id": "fan731",
+      "release_no": 3,
+      "event_id": "pub_19b4d4b15c53409c",
+      "action": "publish",
+      "snapshot_id": "snp_8a2b7152f5f44ed5",
+      "occurred_at": "2026-12-24 09:07:20.201523"
+    },
+    {
+      "product_id": "fan731",
+      "release_no": 4,
+      "event_id": "pub_ad22d95f9ccc4dc6",
+      "action": "publish",
+      "snapshot_id": "snp_31125bddd5fa49cd",
+      "occurred_at": "2026-12-24 09:07:23.312240"
+    },
+    {
+      "product_id": "fan736",
+      "release_no": 2,
+      "event_id": "pub_d32bc5059fdc453d",
+      "action": "publish",
+      "snapshot_id": "snp_f3748b80e57249a9",
+      "occurred_at": "2026-12-24 09:07:34.234147"
+    },
+    {
+      "product_id": "fan736",
+      "release_no": 3,
+      "event_id": "pub_b3189a64b77e47ec",
+      "action": "publish",
+      "snapshot_id": "snp_95b032eca5034e38",
+      "occurred_at": "2026-12-24 09:08:18.609069"
+    },
+    {
+      "product_id": "fan732",
+      "release_no": null,
+      "event_id": "sus_f041573279764830",
+      "action": "suspend",
+      "snapshot_id": null,
+      "occurred_at": "2026-12-24 09:08:58.345196"
+    },
+    {
+      "product_id": "fan738",
+      "release_no": 1,
+      "event_id": "pub_2dafda85c0b347e4",
+      "action": "publish",
+      "snapshot_id": "snp_072dcbbd0ada4373",
+      "occurred_at": "2026-12-24 09:09:01.728907"
+    },
+    {
+      "product_id": "fan738",
+      "release_no": 2,
+      "event_id": "pub_f57e2892a87b4e38",
+      "action": "publish",
+      "snapshot_id": "snp_cfa97738a46b4161",
+      "occurred_at": "2026-12-24 09:09:13.483046"
+    },
+    {
+      "product_id": "fan740",
+      "release_no": 1,
+      "event_id": "pub_c0ff493649b54d43",
+      "action": "publish",
+      "snapshot_id": "snp_4dce7e6f1a644557",
+      "occurred_at": "2026-12-24 09:09:54.695632"
+    },
+    {
+      "product_id": "fan740",
+      "release_no": 2,
+      "event_id": "pub_9d53ab456fcc4f40",
+      "action": "publish",
+      "snapshot_id": "snp_b32691baa33b494f",
+      "occurred_at": "2026-12-24 09:09:55.352170"
+    },
+    {
+      "product_id": "fan741",
+      "release_no": 1,
+      "event_id": "pub_81542be038144aa7",
+      "action": "publish",
+      "snapshot_id": "snp_07acf6b116184274",
+      "occurred_at": "2026-12-24 09:10:08.861006"
+    },
+    {
+      "product_id": "fan741",
+      "release_no": 2,
+      "event_id": "pub_1c0dd8e3e5934eb1",
+      "action": "publish",
+      "snapshot_id": "snp_f1176eae800e4600",
+      "occurred_at": "2026-12-24 09:10:09.414350"
+    },
+    {
+      "product_id": "fan733",
+      "release_no": null,
+      "event_id": "sus_2459fe7f130e4124",
+      "action": "suspend",
+      "snapshot_id": null,
+      "occurred_at": "2026-12-24 09:10:21.357324"
+    },
+    {
+      "product_id": "fan742",
+      "release_no": 1,
+      "event_id": "pub_fed5c47c3d1d4988",
+      "action": "publish",
+      "snapshot_id": "snp_a0c44effae14448c",
+      "occurred_at": "2026-12-24 09:10:37.375478"
+    }
+  ],
+  "claims": [
+    {
+      "n": 0
+    }
+  ],
+  "events": [
+    {
+      "model_id": "fan731",
+      "publication_id": "pub_bb8d5dbb9774481d",
+      "audience_key": "STANDARD_DIRECT|zh|rotor|desk|wide",
+      "task_ref": "desk1_task",
+      "event_type": "FAULT_SOLVED",
+      "client_event_id": "ev_pub_bb8d5dbb9774481d_desk1_task_1798103131342",
+      "created_at": "2026-12-24 09:05:31.389345"
+    },
+    {
+      "model_id": "fan731",
+      "publication_id": "pub_bb8d5dbb9774481d",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "task_ref": "world_task",
+      "event_type": "FAULT_SOLVED",
+      "client_event_id": "ev_pub_bb8d5dbb9774481d_world_task_1798103133372",
+      "created_at": "2026-12-24 09:05:33.427813"
+    },
+    {
+      "model_id": "fan736",
+      "publication_id": "pub_b3189a64b77e47ec",
+      "audience_key": null,
+      "task_ref": "humid_task",
+      "event_type": "FAULT_SOLVED",
+      "client_event_id": "ev_pub_b3189a64b77e47ec_humid_task_1798103302738",
+      "created_at": "2026-12-24 09:08:22.776923"
+    }
+  ],
+  "checks": [
+    {
+      "product_id": "fan730",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 2
+    },
+    {
+      "product_id": "fan730",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 1
+    },
+    {
+      "product_id": "fan730",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 2
+    },
+    {
+      "product_id": "fan731",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 45
+    },
+    {
+      "product_id": "fan731",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 20
+    },
+    {
+      "product_id": "fan731",
+      "executor_kind": "trial_session",
+      "result": "active",
+      "n": 2
+    },
+    {
+      "product_id": "fan731",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 45
+    },
+    {
+      "product_id": "fan732",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 8
+    },
+    {
+      "product_id": "fan732",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 2
+    },
+    {
+      "product_id": "fan732",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 8
+    },
+    {
+      "product_id": "fan733",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 6
+    },
+    {
+      "product_id": "fan733",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 2
+    },
+    {
+      "product_id": "fan733",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 6
+    },
+    {
+      "product_id": "fan734",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 12
+    },
+    {
+      "product_id": "fan734",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 3
+    },
+    {
+      "product_id": "fan734",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 12
+    },
+    {
+      "product_id": "fan735",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 2
+    },
+    {
+      "product_id": "fan735",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 1
+    },
+    {
+      "product_id": "fan735",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 2
+    },
+    {
+      "product_id": "fan736",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 12
+    },
+    {
+      "product_id": "fan736",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 5
+    },
+    {
+      "product_id": "fan736",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 12
+    },
+    {
+      "product_id": "fan737",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 2
+    },
+    {
+      "product_id": "fan738",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 6
+    },
+    {
+      "product_id": "fan738",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 2
+    },
+    {
+      "product_id": "fan738",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 6
+    },
+    {
+      "product_id": "fan739",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 1
+    },
+    {
+      "product_id": "fan739",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 1
+    },
+    {
+      "product_id": "fan739",
+      "executor_kind": "trial_session",
+      "result": "active",
+      "n": 1
+    },
+    {
+      "product_id": "fan739",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 1
+    },
+    {
+      "product_id": "fan740",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 7
+    },
+    {
+      "product_id": "fan740",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 3
+    },
+    {
+      "product_id": "fan740",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 7
+    },
+    {
+      "product_id": "fan741",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 6
+    },
+    {
+      "product_id": "fan741",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 3
+    },
+    {
+      "product_id": "fan741",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 6
+    },
+    {
+      "product_id": "fan742",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 4
+    },
+    {
+      "product_id": "fan742",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 2
+    },
+    {
+      "product_id": "fan742",
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 4
+    }
+  ],
+  "trialWithdraw": [
+    {
+      "case_key": "auto_integrity_and_approvals",
+      "checked_at": "2026-12-24 09:09:34.513539",
+      "result": "pass",
+      "executor_kind": "system_auto"
+    },
+    {
+      "case_key": "task:filter_task:success",
+      "checked_at": "2026-12-24 09:09:34.541984",
+      "result": "active",
+      "executor_kind": "trial_session"
+    },
+    {
+      "case_key": "task:filter_task:success",
+      "checked_at": "2026-12-24 09:09:39.175934",
+      "result": "completed",
+      "executor_kind": "trial_session"
+    },
+    {
+      "case_key": "task:filter_task:success",
+      "checked_at": "2026-12-24 09:09:42.019909",
+      "result": "pass",
+      "executor_kind": "human_trial"
+    }
+  ],
+  "decisions": [
+    {
+      "product_id": "fan732",
+      "item_id": "wind_s1",
+      "rev": 1,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:05:34.921100"
+    },
+    {
+      "product_id": "fan735",
+      "item_id": "motor_s2",
+      "rev": 1,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:05:36.369739"
+    },
+    {
+      "product_id": "fan736",
+      "item_id": "humid_s1",
+      "rev": 1,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:05:36.704896"
+    },
+    {
+      "product_id": "fan732",
+      "item_id": "wind_s1",
+      "rev": 1,
+      "duty": "tech",
+      "action": "withdraw",
+      "created_at": "2026-12-24 09:06:15.829236"
+    },
+    {
+      "product_id": "fan732",
+      "item_id": "wind_s1",
+      "rev": 1,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:06:41.206544"
+    },
+    {
+      "product_id": "fan735",
+      "item_id": "motor_s2",
+      "rev": 1,
+      "duty": "tech",
+      "action": "withdraw",
+      "created_at": "2026-12-24 09:06:41.719825"
+    },
+    {
+      "product_id": "fan735",
+      "item_id": "motor_s2",
+      "rev": 1,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:06:41.743413"
+    },
+    {
+      "product_id": "fan736",
+      "item_id": "humid_s1",
+      "rev": 2,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:07:33.670531"
+    },
+    {
+      "product_id": "fan736",
+      "item_id": "humid_s1",
+      "rev": 1,
+      "duty": "tech",
+      "action": "withdraw",
+      "created_at": "2026-12-24 09:07:50.393948"
+    },
+    {
+      "product_id": "fan736",
+      "item_id": "humid_s1",
+      "rev": 1,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:08:18.114121"
+    },
+    {
+      "product_id": "fan739",
+      "item_id": "filter_s2",
+      "rev": 1,
+      "duty": "tech",
+      "action": "approve",
+      "created_at": "2026-12-24 09:09:34.460292"
+    },
+    {
+      "product_id": "fan739",
+      "item_id": "filter_s2",
+      "rev": 1,
+      "duty": "tech",
+      "action": "withdraw",
+      "created_at": "2026-12-24 09:09:40.254923"
+    }
+  ],
+  "rights": [
+    {
+      "grant_rev": 1,
+      "created_at": "2026-12-24 09:04:39.387583",
+      "valid_from": null,
+      "valid_until": null,
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    },
+    {
+      "grant_rev": 2,
+      "created_at": "2026-12-24 09:06:49.291839",
+      "valid_from": null,
+      "valid_until": null,
+      "rights": "[\"internal_read\"]",
+      "allowed_channels": "[]",
+      "allowed_locales": "[]"
+    },
+    {
+      "grant_rev": 3,
+      "created_at": "2026-12-24 09:06:49.312037",
+      "valid_from": null,
+      "valid_until": null,
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[]",
+      "allowed_locales": "[]"
+    },
+    {
+      "grant_rev": 4,
+      "created_at": "2026-12-24 09:06:50.262408",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:07:30.250313",
+      "rights": "[\"internal_read\"]",
+      "allowed_channels": "[]",
+      "allowed_locales": "[]"
+    },
+    {
+      "grant_rev": 5,
+      "created_at": "2026-12-24 09:06:50.282921",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:08:10.271169",
+      "rights": "[\"internal_read\"]",
+      "allowed_channels": "[]",
+      "allowed_locales": "[]"
+    },
+    {
+      "grant_rev": 6,
+      "created_at": "2026-12-24 09:06:50.357828",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:06:51.346213",
+      "rights": "[\"internal_read\"]",
+      "allowed_channels": "[]",
+      "allowed_locales": "[]"
+    },
+    {
+      "grant_rev": 7,
+      "created_at": "2026-12-24 09:06:52.379977",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:16:52.366996",
+      "rights": "[\"internal_read\"]",
+      "allowed_channels": "[]",
+      "allowed_locales": "[]"
+    },
+    {
+      "grant_rev": 8,
+      "created_at": "2026-12-24 09:07:19.395990",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:10:39.383852",
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    },
+    {
+      "grant_rev": 9,
+      "created_at": "2026-12-24 09:07:20.296508",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:12:20.284463",
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    },
+    {
+      "grant_rev": 10,
+      "created_at": "2026-12-24 09:07:20.389640",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:07:21.377742",
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    },
+    {
+      "grant_rev": 11,
+      "created_at": "2026-12-24 09:07:22.442225",
+      "valid_from": null,
+      "valid_until": "2026-12-24 09:17:22.398384",
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    },
+    {
+      "grant_rev": 12,
+      "created_at": "2026-12-24 09:07:23.405707",
+      "valid_from": "2026-12-24 09:07:27.394121",
+      "valid_until": null,
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    },
+    {
+      "grant_rev": 13,
+      "created_at": "2026-12-24 09:07:28.561179",
+      "valid_from": "2026-12-24 09:08:28.549417",
+      "valid_until": null,
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    },
+    {
+      "grant_rev": 14,
+      "created_at": "2026-12-24 09:07:28.586278",
+      "valid_from": "2026-12-24 09:07:27.574655",
+      "valid_until": null,
+      "rights": "[\"internal_read\", \"public_display\", \"display_copy\"]",
+      "allowed_channels": "[\"STANDARD_DIRECT\"]",
+      "allowed_locales": "[\"zh\"]"
+    }
+  ],
+  "media": [
+    {
+      "product_id": "fan740",
+      "item_id": "panelphoto",
+      "rev": 1,
+      "copy_binding_id": "bnd_4102fbbdb9bf4ce6",
+      "bytes": 51513,
+      "digest": "16f0613ecc080c8d507920d7707e1846933ee13a68a709c6a4ed0457525c4a1a"
+    },
+    {
+      "product_id": "fan740",
+      "item_id": "panelphoto",
+      "rev": 2,
+      "copy_binding_id": "bnd_1764fdf77d804546",
+      "bytes": 20182,
+      "digest": "92367a8c5249508a25d52a499146df3f9375373857bef344f25a9150566d95e2"
+    },
+    {
+      "product_id": "fan741",
+      "item_id": "channelphoto",
+      "rev": 1,
+      "copy_binding_id": "bnd_102c9924f3b949dc",
+      "bytes": 51513,
+      "digest": "16f0613ecc080c8d507920d7707e1846933ee13a68a709c6a4ed0457525c4a1a"
+    },
+    {
+      "product_id": "fan741",
+      "item_id": "channelphoto",
+      "rev": 2,
+      "copy_binding_id": "bnd_742ac3eb03644150",
+      "bytes": 20182,
+      "digest": "92367a8c5249508a25d52a499146df3f9375373857bef344f25a9150566d95e2"
+    }
+  ],
+  "retained": [
+    {
+      "item_id": "baseA_s1",
+      "head_rev": 2,
+      "rev": 1,
+      "origin": "retained"
+    },
+    {
+      "item_id": "baseA_service",
+      "head_rev": 1,
+      "rev": 1,
+      "origin": "retained"
+    },
+    {
+      "item_id": "baseA_task",
+      "head_rev": 1,
+      "rev": 1,
+      "origin": "retained"
+    },
+    {
+      "item_id": "baseB_s1",
+      "head_rev": 1,
+      "rev": 1,
+      "origin": "new"
+    },
+    {
+      "item_id": "baseB_service",
+      "head_rev": 1,
+      "rev": 1,
+      "origin": "new"
+    },
+    {
+      "item_id": "baseB_task",
+      "head_rev": 1,
+      "rev": 1,
+      "origin": "new"
+    }
+  ],
+  "multi": [
+    {
+      "audience_key": "STANDARD_DIRECT|zh|default|desk|default",
+      "item_id": "deskX_task",
+      "rev": 1
+    },
+    {
+      "audience_key": "STANDARD_DIRECT|zh|default|desk|default",
+      "item_id": "standX_task",
+      "rev": 1
+    },
+    {
+      "audience_key": "STANDARD_DIRECT|zh|default|stand|default",
+      "item_id": "deskX_task",
+      "rev": 1
+    },
+    {
+      "audience_key": "STANDARD_DIRECT|zh|default|stand|default",
+      "item_id": "standX_task",
+      "rev": 1
+    }
+  ],
+  "sameTasks": [
+    {
+      "from_id": "humid_task",
+      "from_rev": 1,
+      "slot": "steps",
+      "target_id": "humid_s1",
+      "target_rev": 1,
+      "position": 0
+    },
+    {
+      "from_id": "humid_task",
+      "from_rev": 1,
+      "slot": "steps",
+      "target_id": "humid_s2",
+      "target_rev": 1,
+      "position": 1
+    },
+    {
+      "from_id": "humid_task",
+      "from_rev": 1,
+      "slot": "failure_exit",
+      "target_id": "humid_service",
+      "target_rev": null,
+      "position": 0
+    },
+    {
+      "from_id": "humid_task",
+      "from_rev": 2,
+      "slot": "steps",
+      "target_id": "humid_s1",
+      "target_rev": 2,
+      "position": 0
+    },
+    {
+      "from_id": "humid_task",
+      "from_rev": 2,
+      "slot": "steps",
+      "target_id": "humid_s2",
+      "target_rev": 1,
+      "position": 1
+    },
+    {
+      "from_id": "humid_task",
+      "from_rev": 2,
+      "slot": "failure_exit",
+      "target_id": "humid_service",
+      "target_rev": null,
+      "position": 0
+    }
+  ]
+}

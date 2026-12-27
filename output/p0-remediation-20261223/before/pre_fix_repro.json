@@ -1,0 +1,35 @@
+{
+  "P0-01a_v1_only_product": {
+    "fake_check_status": 200,
+    "publish_status": 200,
+    "h5_published_status": 200,
+    "h5_legacy_model_status": 403,
+    "h5_legacy_model_detail": {
+      "detail": "该机型说明书尚未完成厂家官方发布授权，公开扫码暂不可访问"
+    }
+  },
+  "P0-01b_suspended_product": {
+    "h5_published_status": 423,
+    "h5_legacy_model_status": 200,
+    "h5_ai_assist_status": 200,
+    "h5_old_event_write_status": 201
+  },
+  "P0-02_channel_and_field_leak": {
+    "h5_published_status": 200,
+    "slices_returned_in_single_response": [],
+    "leaked_internal_note": true,
+    "exposed_routing_bundle": true,
+    "exposed_media_manifest": true,
+    "cache_control": null
+  },
+  "P0-03_fake_trial_and_stale_candidate": {
+    "publish_with_one_pass_one_fail_and_drifted_step_status": 200,
+    "drifted_step_rev_before_publish": 2,
+    "published_member_still_served": true
+  },
+  "P0-04_revoked_approval_still_public": {
+    "withdraw_status": 200,
+    "h5_published_status_after_withdraw": 200,
+    "withdrawn_step_still_in_response": true
+  }
+}

@@ -1,0 +1,18 @@
+
+> akkk-merchant-admin@1.0.0 build
+> vue-tsc --noEmit && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 4449 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.79 kB │ gzip:   0.54 kB
+dist/assets/index-DvXKmoxr.css  113.24 kB │ gzip:  20.06 kB
+dist/assets/index-B45KUqtP.js   839.80 kB │ gzip: 246.90 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 8.60s

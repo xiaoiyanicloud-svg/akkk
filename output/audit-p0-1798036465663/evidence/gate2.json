@@ -1,0 +1,25 @@
+{
+  "step-inspect": [
+    423,
+    "{\"detail\":\"该产品指南已暂停分发，请联系商家客服\"}"
+  ],
+  "claims": [
+    423,
+    "{\"detail\":\"该产品指南已暂停分发，请联系商家客服\"}"
+  ],
+  "wd_before": [
+    409,
+    409
+  ],
+  "wd_after_same_rev_reapprove_no_republish": [
+    200,
+    200
+  ],
+  "history": [
+    {
+      "event_id": "pub_babe7dd1859346e4",
+      "action": "publish",
+      "release_no": 1
+    }
+  ]
+}

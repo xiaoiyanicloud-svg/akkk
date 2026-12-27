@@ -1,0 +1,63 @@
+"POST /api/v1/merchant/products/vx101/candidates HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx102/decisions HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/candidates HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/candidates/snp_e52ed777c77a4634/preview HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx101/candidates/snp_e52ed777c77a4634/checks HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/candidates/snp_e52ed777c77a4634/preview HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/candidates HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx101/candidates/snp_e52ed777c77a4634/checks HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/candidates/snp_e52ed777c77a4634/preview HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/candidates HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx101/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/vx101/candidates HTTP/1.1" 200 OK
+"POST /api/h5/events HTTP/1.1" 201 Created
+"POST /api/h5/events HTTP/1.1" 201 Created
+"POST /api/h5/events HTTP/1.1" 403 Forbidden
+"GET /api/v1/merchant/products/ro600/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/ro600/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/ro600/publications HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/ro600/publications HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/ro600/publications HTTP/1.1" 200 OK
+"GET /api/h5/models/ro600/published HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/ro600/suspensions HTTP/1.1" 200 OK
+"GET /api/v1/merchant/products/ro600/publications HTTP/1.1" 200 OK
+"POST /api/h5/events HTTP/1.1" 423 Locked
+"GET /api/h5/models/vx102 HTTP/1.1" 200 OK
+"GET /api/h5/models/vx102/published HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx102/decisions HTTP/1.1" 200 OK
+"GET /api/h5/models/vx102 HTTP/1.1" 409 Conflict
+"GET /api/h5/models/vx211/media/vx211photo?entry=vx211direct HTTP/1.1" 200 OK
+"GET /api/h5/models/vx211/media/vx211photo?entry=vx211market HTTP/1.1" 200 OK
+"GET /api/h5/models/vx211/media/vx211photo?entry=vx211direct HTTP/1.1" 403 Forbidden
+"GET /api/h5/models/vx211/media/vx211photo?entry=vx211direct HTTP/1.1" 200 OK
+"GET /api/h5/models/ro600/published HTTP/1.1" 423 Locked
+"GET /api/h5/models/vx102 HTTP/1.1" 409 Conflict
+"GET /api/h5/models/vx102/published HTTP/1.1" 409 Conflict
+"POST /api/h5/events HTTP/1.1" 423 Locked
+"GET /api/h5/models/vx102 HTTP/1.1" 409 Conflict
+"GET /api/h5/models/vx102/published HTTP/1.1" 409 Conflict
+"POST /api/v1/merchant/products/vx102/decisions HTTP/1.1" 200 OK
+"GET /api/h5/models/vx102 HTTP/1.1" 200 OK
+"GET /api/h5/models/vx102/published HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/changes HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/decisions HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/candidates HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/publications HTTP/1.1" 422 Unprocessable Content
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 422 Unprocessable Content
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 422 Unprocessable Content
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/publications HTTP/1.1" 422 Unprocessable Content
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/publications HTTP/1.1" 422 Unprocessable Content
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/publications HTTP/1.1" 422 Unprocessable Content
+"POST /api/v1/merchant/products/vx301/candidates/snp_12a26f9b115e4f50/checks HTTP/1.1" 200 OK
+"POST /api/v1/merchant/products/vx301/publications HTTP/1.1" 200 OK
+"GET /api/h5/models/ro600/published HTTP/1.1" 423 Locked

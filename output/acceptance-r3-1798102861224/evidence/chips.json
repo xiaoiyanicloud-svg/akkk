@@ -1,0 +1,112 @@
+[
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/workspace",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan730/guides/guide_9f6619486ea14786/materials",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/guides/guide_c9871307bff74e31/materials",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/candidates",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/publications",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/work",
+    null
+  ],
+  [
+    "chip-setup",
+    "→ 原子切换。未核准对象、过期候选或未通过试走均无法发布。\n\n当前线上状态\n尚未通过快照发布\n草稿 d2\n刷新\n1. 生成冻结候选 (T15)\n勾选本次要纳入的对象\n联系原渠道客服 r1\n已核准\n桌面版底座检查 · 第1步 r1\n已核准\n桌面版底座检查 r1\n已核准\n联系原渠道客服 r1\n已核准\n立式版支架检查 · 第1步 r1\n已核准\n立式版支架检查 r1\n已核准\n目标渠道\n直销标准版 (STANDARD_DIRECT)\n亚马逊纯支持 (AMAZON_PURE_SUPPORT)\n语言\nzh\nen\nde\n硬件款式\n出厂包装\n安装规格\n加入范围\nSTANDARD_DIRECT|zh|default|desk|default ×\nSTANDARD_DIRECT|zh|default|stand|default ×\n生成冻结候选\n2. 必测试走清单与正式授权 (T17 → T18)\n0 份候选\n\n尚未生成任何冻结候选。\n\n3. 发布与暂停流水 (T18)\n0 条\n\n暂无历史发布记录。",
+    [
+      600,
+      600
+    ]
+  ],
+  [
+    "merchant submitted",
+    "{\"request_key\":\"snp_885497b2cc554c63855666da8a455be0\",\"base_event_id\":null,\"selected_items\":[{\"item_id\":\"deskX_task\",\"rev\":1},{\"item_id\":\"standX_task\",\"rev\":1}],\"audience_keys\":[\"STANDARD_DIRECT|zh|default|desk|default\",\"STANDARD_DIRECT|zh|default|stand|default\"],\"retain_from_base\":true}"
+  ],
+  [
+    "main",
+    "POST",
+    200,
+    "v1/merchant/products/fan737/candidates",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/publications",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/candidates",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/work",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan737/candidates/snp_b19ff703bf57468f/preview",
+    null
+  ],
+  [
+    "trial list",
+    [
+      "成功路径 · 桌面版底座检查\n待试走\nSTANDARD_DIRECT|zh|default|desk|default\n开始实操试走",
+      "失败交接 · 桌面版底座检查\n待试走\nSTANDARD_DIRECT|zh|default|desk|default\n开始实操试走",
+      "成功路径 · 立式版支架检查\n待试走\nSTANDARD_DIRECT|zh|default|desk|default\n开始实操试走",
+      "失败交接 · 立式版支架检查\n待试走\nSTANDARD_DIRECT|zh|default|desk|default\n开始实操试走",
+      "成功路径 · 桌面版底座检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走",
+      "失败交接 · 桌面版底座检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走",
+      "成功路径 · 立式版支架检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走",
+      "失败交接 · 立式版支架检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走"
+    ]
+  ],
+  [
+    "chip-mixed",
+    "ARD_DIRECT|zh|default|desk|default\n开始实操试走\n成功路径 · 桌面版底座检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走\n失败交接 · 桌面版底座检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走\n成功路径 · 立式版支架检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走\n失败交接 · 立式版支架检查\n待试走\nSTANDARD_DIRECT|zh|default|stand|default\n开始实操试走\n正式授权发布（每次切换需重新勾选声明）\n厂家授权人\n授权依据（选填）\n我确认以上冻结候选内容准确，同意正式切换对客生效（声明 v1.0）\n请先完成并全部通过上方必测试走项\n正式授权发布\n3. 发布与暂停流水 (T18)\n0 条\n\n暂无历史发布记录。\n\n已生成冻结候选快照",
+    [
+      600,
+      600
+    ]
+  ]
+]

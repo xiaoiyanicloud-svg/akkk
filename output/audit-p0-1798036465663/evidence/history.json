@@ -1,0 +1,264 @@
+{
+  "before": {
+    "read_mode": "v1",
+    "state_event_id": "sus_24774cb9750f41a1"
+  },
+  "restore_as_draft": 200,
+  "after": {
+    "read_mode": "v1",
+    "state_event_id": "sus_24774cb9750f41a1"
+  },
+  "readback": [
+    423,
+    423
+  ],
+  "fresh_read_after_pause_retro": 423,
+  "r01": 200,
+  "db": [
+    {
+      "product_id": "vx101",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:36:50.751922",
+      "event_id": "pub_dbaa7b3836d64b36"
+    },
+    {
+      "product_id": "vx102",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:37:35.583627",
+      "event_id": "pub_babe7dd1859346e4"
+    },
+    {
+      "product_id": "vx201",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:37:35.933093",
+      "event_id": "pub_c48e55aa9c554bae"
+    },
+    {
+      "product_id": "vx202",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:37:36.246709",
+      "event_id": "pub_d3d4d5f5cdb34047"
+    },
+    {
+      "product_id": "vx203",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:37:36.527113",
+      "event_id": "pub_1b9327e6fa3d495d"
+    },
+    {
+      "product_id": "ro600",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:38:14.989940",
+      "event_id": "pub_a7a4c156ae8945c6"
+    },
+    {
+      "product_id": "ro600",
+      "action": "suspend",
+      "release_no": null,
+      "occurred_at": "2026-12-23 14:38:16.923150",
+      "event_id": "sus_24774cb9750f41a1"
+    },
+    {
+      "product_id": "vx211",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:39:10.806350",
+      "event_id": "pub_58e56f9868ab4771"
+    },
+    {
+      "product_id": "vx301",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:39:57.915024",
+      "event_id": "pub_11e601b006474a43"
+    },
+    {
+      "product_id": "vx303",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:39:58.493659",
+      "event_id": "pub_06cf6ee9c9484763"
+    },
+    {
+      "product_id": "vx304",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:40:14.975759",
+      "event_id": "pub_5ff3c50edeef4ec4"
+    },
+    {
+      "product_id": "vx401",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:40:38.607747",
+      "event_id": "pub_9fb5752e48a04f75"
+    },
+    {
+      "product_id": "vx403",
+      "action": "publish",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:40:51.664099",
+      "event_id": "pub_f81b1f4e4c044b36"
+    }
+  ],
+  "events": [
+    {
+      "model_id": "vx101",
+      "event_type": "FAULT_SOLVED",
+      "publication_id": "pub_dbaa7b3836d64b36",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "task_ref": "vx101_task",
+      "created_at": "2026-12-23 14:37:16.213528"
+    }
+  ],
+  "checks": [
+    {
+      "product_id": "vx101",
+      "case_key": "auto_integrity_and_approvals",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:36:18.839638"
+    },
+    {
+      "product_id": "vx101",
+      "case_key": "task:vx101_task:success",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:36:48.195645"
+    },
+    {
+      "product_id": "vx101",
+      "case_key": "task:vx101_task:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:36:49.820183"
+    },
+    {
+      "product_id": "ro600",
+      "case_key": "auto_integrity_and_approvals",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:37:35.521332"
+    },
+    {
+      "product_id": "ro600",
+      "case_key": "task:old101_task:success",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:38:12.448656"
+    },
+    {
+      "product_id": "ro600",
+      "case_key": "task:old101_task:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:38:14.074506"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "auto_integrity_and_approvals",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:39:57.695976"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "auto_integrity_and_approvals",
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:39:57.695976"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "task:vx301_task:success",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:39:57.748572"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "task:vx301_task:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:39:57.764867"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "task:vx301_task:success",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:39:57.781591"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "task:vx301_task:handoff",
+      "executor_kind": "human_trial",
+      "result": "fail",
+      "checked_at": "2026-12-23 14:39:57.810456"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "task:vx301_task:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:39:57.839705"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "task:vx301_task:success",
+      "executor_kind": "human_trial",
+      "result": "fail",
+      "checked_at": "2026-12-23 14:39:57.856254"
+    },
+    {
+      "product_id": "vx301",
+      "case_key": "task:vx301_task:success",
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "checked_at": "2026-12-23 14:39:57.884932"
+    }
+  ],
+  "withdrawals": [
+    {
+      "product_id": "vx102",
+      "item_id": "vx102_s2",
+      "action": "approve",
+      "created_at": "2026-12-23 14:36:18.905768"
+    },
+    {
+      "product_id": "vx102",
+      "item_id": "vx102_s2",
+      "action": "withdraw",
+      "created_at": "2026-12-23 14:38:47.452638"
+    },
+    {
+      "product_id": "vx102",
+      "item_id": "vx102_s2",
+      "action": "approve",
+      "created_at": "2026-12-23 14:39:43.192165"
+    },
+    {
+      "product_id": "vx403",
+      "item_id": "bounded_s1",
+      "action": "approve",
+      "created_at": "2026-12-23 14:40:51.463240"
+    },
+    {
+      "product_id": "vx403",
+      "item_id": "bounded_s1",
+      "action": "withdraw",
+      "created_at": "2026-12-23 14:40:51.965773"
+    }
+  ],
+  "t05": [
+    {
+      "count(*)": 0
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+[
+  [
+    "case list",
+    [
+      "成功路径 · 识别面板提示\n待试走\nSTANDARD_DIRECT|zh|A|default|default\n开始实操试走",
+      "失败交接 · 识别面板提示\n待试走\nSTANDARD_DIRECT|zh|A|default|default\n开始实操试走"
+    ]
+  ],
+  [
+    "after success",
+    [
+      "成功路径 · 识别面板提示\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走",
+      "失败交接 · 识别面板提示\n待试走\nSTANDARD_DIRECT|zh|A|default|default\n开始实操试走"
+    ]
+  ],
+  [
+    "after both",
+    [
+      "成功路径 · 识别面板提示\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走",
+      "失败交接 · 识别面板提示\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走"
+    ]
+  ],
+  [
+    "publish",
+    "\nsnp_e52ed777c77a4634\n摘要 e7880a1a3f56 · 成员 4 · 有效\n打开试走与授权\n3. 发布与暂停流水 (T18)\n1 条\n正式版 #1\n当前生效\n2026/12/23 22:36:50\n授权人：隔离复验 · 快照 snp_e52ed777c77a4634\n复制为新私稿\n已记录真实交互试走结果\n正式版 #1 已原子生效"
+  ]
+]

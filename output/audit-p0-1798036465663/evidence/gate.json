@@ -1,0 +1,139 @@
+{
+  "ro600": {
+    "views": [
+      423,
+      423
+    ],
+    "events": []
+  },
+  "vx102": {
+    "views": [
+      409,
+      409
+    ],
+    "events": []
+  },
+  "vx101": {
+    "views": [
+      200,
+      200
+    ],
+    "events": [
+      {
+        "event_type": "FAULT_SOLVED",
+        "n": 1
+      }
+    ]
+  },
+  "vx201": {
+    "views": [
+      200,
+      200
+    ],
+    "events": []
+  },
+  "vx202": {
+    "views": [
+      200,
+      200
+    ],
+    "events": []
+  },
+  "vx203": {
+    "views": [
+      200,
+      200
+    ],
+    "events": []
+  },
+  "pausedActions": {
+    "ai-assist": [
+      423,
+      "{\"detail\":\"该产品指南已暂停分发，请联系商家客服\"}"
+    ],
+    "events": [
+      423,
+      "{\"detail\":\"该产品指南已暂停分发，请联系商家客服\"}"
+    ],
+    "step-inspect": [
+      400,
+      "{\"detail\":\"photo_url 不能为空，必须先上传本站有效的现场实拍照片\"}"
+    ],
+    "claims": [
+      400,
+      "{\"detail\":\"photo_url 不能为空，必须先上传本站有效的现场实拍照片\"}"
+    ],
+    "eligibility": false
+  },
+  "after": [
+    {
+      "model_id": "vx101",
+      "event_type": "FAULT_SOLVED",
+      "publication_id": "pub_dbaa7b3836d64b36",
+      "n": 1
+    }
+  ],
+  "claimRows": [
+    {
+      "cnt": 0
+    }
+  ],
+  "channelChecks": {
+    "vx201?entry=vx201direct": [
+      200,
+      "STANDARD_DIRECT|zh|A|default|default",
+      [
+        "vx201a_s1",
+        "vx201a_service",
+        "vx201a_task"
+      ],
+      "no-store",
+      false
+    ],
+    "vx201?entry=vx201market": [
+      200,
+      "AMAZON_PURE_SUPPORT|en|B|default|default",
+      [
+        "vx201b_s1",
+        "vx201b_service",
+        "vx201b_task"
+      ],
+      "no-store",
+      false
+    ],
+    "vx202": [
+      200,
+      null,
+      [],
+      "no-store",
+      false
+    ],
+    "vx203": [
+      200,
+      "STANDARD_DIRECT|zh|A|large|default",
+      [
+        "vx203b_s1",
+        "vx203b_service",
+        "vx203b_task"
+      ],
+      "no-store",
+      false
+    ],
+    "vx202?variant=B": [
+      200,
+      "STANDARD_DIRECT|zh|B|default|default",
+      [
+        "vx202b_s1",
+        "vx202b_service",
+        "vx202b_task"
+      ],
+      "no-store",
+      false
+    ]
+  },
+  "export": {
+    "markerSeen": false,
+    "containsOldRevokedStep": false,
+    "containsSuspendedStep": false
+  }
+}

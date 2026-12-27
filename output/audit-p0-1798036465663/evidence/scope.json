@@ -1,0 +1,55 @@
+{
+  "original": {
+    "status": 200,
+    "tasks": [
+      "bounded_task",
+      "independent_task"
+    ],
+    "version": "pub_f81b1f4e4c044b36"
+  },
+  "ai_only_removed": {
+    "status": 200,
+    "tasks": [
+      "bounded_task",
+      "independent_task"
+    ],
+    "version": "pub_f81b1f4e4c044b36"
+  },
+  "channel_removed": {
+    "status": 200,
+    "tasks": [
+      "independent_task"
+    ],
+    "version": "pub_f81b1f4e4c044b36"
+  },
+  "channel_restored_no_republish": {
+    "status": 200,
+    "tasks": [
+      "bounded_task",
+      "independent_task"
+    ],
+    "version": "pub_f81b1f4e4c044b36"
+  },
+  "expired": {
+    "status": 200,
+    "tasks": [
+      "independent_task"
+    ],
+    "version": "pub_f81b1f4e4c044b36"
+  },
+  "extended_after_expired_no_republish": {
+    "status": 200,
+    "tasks": [
+      "bounded_task",
+      "independent_task"
+    ],
+    "version": "pub_f81b1f4e4c044b36"
+  },
+  "withdraw_one_step": {
+    "status": 200,
+    "tasks": [
+      "independent_task"
+    ],
+    "version": "pub_f81b1f4e4c044b36"
+  }
+}

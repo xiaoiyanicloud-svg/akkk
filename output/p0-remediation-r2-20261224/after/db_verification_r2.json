@@ -1,0 +1,143 @@
+{
+  "table_count": 18,
+  "tables": [
+    "claim_tickets",
+    "evidence_links",
+    "extraction_chunks",
+    "item_revisions",
+    "merchant_users",
+    "merchants",
+    "product_entries",
+    "product_models",
+    "profile_items",
+    "publications",
+    "release_checks",
+    "release_members",
+    "release_snapshots",
+    "review_decisions",
+    "revision_refs",
+    "source_bindings",
+    "source_versions",
+    "telemetry_events"
+  ],
+  "product_models": [
+    {
+      "id": "h1heat",
+      "code": "H1-5KW",
+      "read_mode": "legacy",
+      "state_event_id": null,
+      "row_revision": 0
+    },
+    {
+      "id": "r2med",
+      "code": "R2-MED",
+      "read_mode": "v1",
+      "state_event_id": "pub_ba713f23a7404580",
+      "row_revision": 3
+    },
+    {
+      "id": "r2pack",
+      "code": "R2-PACK",
+      "read_mode": "v1",
+      "state_event_id": "pub_3faa5b0ec6db4925",
+      "row_revision": 3
+    },
+    {
+      "id": "r2trial",
+      "code": "R2-TRIAL",
+      "read_mode": "legacy",
+      "state_event_id": null,
+      "row_revision": 2
+    },
+    {
+      "id": "r2wd",
+      "code": "R2-WD",
+      "read_mode": "v1",
+      "state_event_id": "pub_f1d8ee89c2ca4ccc",
+      "row_revision": 3
+    },
+    {
+      "id": "ro600",
+      "code": "RO-600G",
+      "read_mode": "v1",
+      "state_event_id": "sus_f6d68bf6f73a4679",
+      "row_revision": 3
+    }
+  ],
+  "publications": [
+    {
+      "event_id": "pub_bd3b60686f264990",
+      "product_id": "ro600",
+      "action": "publish",
+      "release_no": 1,
+      "snapshot_id": "snp_aa29a82f90d644a3",
+      "reason": null
+    },
+    {
+      "event_id": "pub_ba713f23a7404580",
+      "product_id": "r2med",
+      "action": "publish",
+      "release_no": 1,
+      "snapshot_id": "snp_07e6ea4750804b0e",
+      "reason": null
+    },
+    {
+      "event_id": "pub_3faa5b0ec6db4925",
+      "product_id": "r2pack",
+      "action": "publish",
+      "release_no": 1,
+      "snapshot_id": "snp_5a72146249ef4ad4",
+      "reason": null
+    },
+    {
+      "event_id": "pub_f1d8ee89c2ca4ccc",
+      "product_id": "r2wd",
+      "action": "publish",
+      "release_no": 1,
+      "snapshot_id": "snp_29832fb80f7d4c3f",
+      "reason": null
+    },
+    {
+      "event_id": "sus_f6d68bf6f73a4679",
+      "product_id": "ro600",
+      "action": "suspend",
+      "release_no": null,
+      "snapshot_id": null,
+      "reason": "现场双上下文紧急暂停测试"
+    }
+  ],
+  "release_checks_by_kind": [
+    {
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "cnt": 13
+    },
+    {
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "cnt": 8
+    },
+    {
+      "executor_kind": "trial_session",
+      "result": "active",
+      "cnt": 1
+    },
+    {
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "cnt": 13
+    }
+  ],
+  "telemetry_events": [
+    {
+      "model_id": "r2med",
+      "event_type": "INSTALL_DONE",
+      "publication_id": "pub_ba713f23a7404580",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|vB|default|default",
+      "task_ref": "ma_t",
+      "result_basis": "user_explicit_confirmed",
+      "client_event_id": "ev_pub_ba713f23a7404580_ma_t_1798102573443"
+    }
+  ],
+  "claim_tickets_count": 0
+}

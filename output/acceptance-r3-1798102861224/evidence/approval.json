@@ -1,0 +1,61 @@
+{
+  "withdrawn": [
+    "pub_ad6b768603874cb1",
+    [
+      200,
+      null,
+      [
+        "lamp_task"
+      ],
+      "STANDARD_DIRECT|zh|A|default|default",
+      []
+    ]
+  ],
+  "reapproved": [
+    "pub_ad6b768603874cb1",
+    [
+      200,
+      null,
+      [
+        "lamp_task"
+      ],
+      "STANDARD_DIRECT|zh|A|default|default",
+      []
+    ]
+  ],
+  "rereleased": [
+    "pub_31a6f6e53fe94376",
+    [
+      200,
+      null,
+      [
+        "lamp_task",
+        "wind_task"
+      ],
+      "STANDARD_DIRECT|zh|A|default|default",
+      []
+    ]
+  ],
+  "pre": [
+    "pub_8daf3e5809bb406f",
+    [
+      200,
+      null,
+      [
+        "motor_task"
+      ],
+      "STANDARD_DIRECT|zh|A|default|default",
+      []
+    ]
+  ],
+  "noReadBetween": [
+    "pub_8daf3e5809bb406f",
+    [
+      409,
+      null,
+      [],
+      null,
+      []
+    ]
+  ]
+}

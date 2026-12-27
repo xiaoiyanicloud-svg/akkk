@@ -1,0 +1,32 @@
+{
+  "home": {
+    "requested": "home",
+    "url": "/api/h5/models/fan741/media/channelphoto?lang=zh&entry=fan741store&variant=A&pack=home&spec=default",
+    "expected_rev": 1,
+    "status": 200,
+    "bytes": 51513,
+    "matches_home": true,
+    "matches_office": false
+  },
+  "office": {
+    "requested": "office",
+    "url": "/api/h5/models/fan741/media/channelphoto?lang=en&entry=fan741abroad&variant=B&pack=default&spec=default",
+    "expected_rev": 2,
+    "status": 200,
+    "bytes": 20182,
+    "matches_home": false,
+    "matches_office": true
+  },
+  "db": [
+    {
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "rev": 2,
+      "binding_refs": "[{\"binding_id\": \"bnd_d165ef42ee364f51\", \"grant_rev\": 1}]"
+    },
+    {
+      "audience_key": "STANDARD_DIRECT|zh|A|home|default",
+      "rev": 1,
+      "binding_refs": "[{\"binding_id\": \"bnd_e02b973a6d684201\", \"grant_rev\": 1}]"
+    }
+  ]
+}

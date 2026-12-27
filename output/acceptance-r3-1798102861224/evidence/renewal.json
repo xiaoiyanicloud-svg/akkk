@@ -1,0 +1,93 @@
+{
+  "baseline": [
+    "pub_19b4d4b15c53409c",
+    200,
+    [
+      200,
+      null,
+      [
+        "desk1_task"
+      ],
+      "STANDARD_DIRECT|zh|rotor|desk|wide",
+      []
+    ]
+  ],
+  "continuous": [
+    "pub_19b4d4b15c53409c",
+    200,
+    [
+      200,
+      null,
+      [
+        "desk1_task"
+      ],
+      "STANDARD_DIRECT|zh|rotor|desk|wide",
+      []
+    ]
+  ],
+  "expiredReissuedWithoutRead": [
+    "pub_19b4d4b15c53409c",
+    403,
+    [
+      200,
+      null,
+      [
+        "desk1_task"
+      ],
+      "STANDARD_DIRECT|zh|rotor|desk|wide",
+      []
+    ]
+  ],
+  "republished": [
+    "pub_ad22d95f9ccc4dc6",
+    200,
+    [
+      200,
+      null,
+      [
+        "desk1_task"
+      ],
+      "STANDARD_DIRECT|zh|rotor|desk|wide",
+      []
+    ]
+  ],
+  "permissionGap": [
+    "pub_ad22d95f9ccc4dc6",
+    403,
+    [
+      200,
+      null,
+      [
+        "desk1_task"
+      ],
+      "STANDARD_DIRECT|zh|rotor|desk|wide",
+      []
+    ]
+  ],
+  "afterGap": [
+    "pub_ad22d95f9ccc4dc6",
+    200,
+    [
+      200,
+      null,
+      [
+        "desk1_task"
+      ],
+      "STANDARD_DIRECT|zh|rotor|desk|wide",
+      []
+    ]
+  ],
+  "futureWithoutRead": [
+    "pub_ad22d95f9ccc4dc6",
+    200,
+    [
+      200,
+      null,
+      [
+        "desk1_task"
+      ],
+      "STANDARD_DIRECT|zh|rotor|desk|wide",
+      []
+    ]
+  ]
+}

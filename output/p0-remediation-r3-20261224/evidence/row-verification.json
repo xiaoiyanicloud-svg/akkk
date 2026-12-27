@@ -1,0 +1,41 @@
+{
+  "tables": 18,
+  "events": [
+    {
+      "model_id": "fan731",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "result_basis": "user_explicit_confirmed",
+      "task_ref": "world_task",
+      "n": 1
+    },
+    {
+      "model_id": "fan731",
+      "audience_key": "STANDARD_DIRECT|zh|rotor|desk|wide",
+      "result_basis": "user_explicit_confirmed",
+      "task_ref": "desk1_task",
+      "n": 1
+    },
+    {
+      "model_id": "fan746",
+      "audience_key": null,
+      "result_basis": "verified_common_scope",
+      "task_ref": "univ_task",
+      "n": 1
+    }
+  ],
+  "revoked_trial_passes": 0,
+  "retained": [
+    {
+      "item_id": "baseA_s1",
+      "head_rev": 2,
+      "rev": 1,
+      "origin": "retained"
+    },
+    {
+      "item_id": "baseB_s1",
+      "head_rev": 1,
+      "rev": 1,
+      "origin": "new"
+    }
+  ]
+}

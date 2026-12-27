@@ -1,0 +1,230 @@
+{
+  "scope": "Isolated synthetic local fixtures only. No real model, production orders or merchant data.",
+  "readback": {
+    "qa600": {
+      "landing_api": 403,
+      "landing_error": "该机型说明书尚未完成厂家官方发布授权，公开扫码暂不可访问",
+      "published": 200,
+      "slices": [
+        "STANDARD_DIRECT|zh|A|default|default"
+      ],
+      "staff_test_marker_in_public_response": false,
+      "task_steps": {
+        "itm_step_reset": 1
+      },
+      "qr_redirect": 302,
+      "qr_location": "http://127.0.0.1:18403/s/qa600",
+      "sticker_svg": 200
+    },
+    "qa700": {
+      "landing_api": 403,
+      "landing_error": "该机型说明书尚未完成厂家官方发布授权，公开扫码暂不可访问",
+      "published": 200,
+      "slices": [
+        "AMAZON_PURE_SUPPORT|en|B|default|default",
+        "STANDARD_DIRECT|zh|A|default|default"
+      ],
+      "staff_test_marker_in_public_response": true,
+      "task_steps": {
+        "qa7_itm_step_reset": 1
+      },
+      "qr_redirect": 302,
+      "qr_location": "http://127.0.0.1:18403/s/qa700",
+      "sticker_svg": 200
+    },
+    "qa800": {
+      "landing_api": 403,
+      "landing_error": "该机型说明书尚未完成厂家官方发布授权，公开扫码暂不可访问",
+      "published": 200,
+      "slices": [
+        "STANDARD_DIRECT|zh|A|default|default"
+      ],
+      "staff_test_marker_in_public_response": false,
+      "task_steps": {
+        "qa8_itm_step_reset": 1
+      },
+      "qr_redirect": 302,
+      "qr_location": "http://127.0.0.1:18403/s/qa800",
+      "sticker_svg": 200
+    },
+    "qa900": {
+      "landing_api": 403,
+      "landing_error": "该机型说明书尚未完成厂家官方发布授权，公开扫码暂不可访问",
+      "published": 200,
+      "slices": [
+        "STANDARD_DIRECT|zh|A|default|default"
+      ],
+      "staff_test_marker_in_public_response": false,
+      "task_steps": {
+        "qa9_itm_step_reset": 1
+      },
+      "qr_redirect": 302,
+      "qr_location": "http://127.0.0.1:18403/s/qa900",
+      "sticker_svg": 200
+    },
+    "ro600": {
+      "landing_api": 200,
+      "landing_error": null,
+      "published": 423,
+      "slices": [],
+      "staff_test_marker_in_public_response": false,
+      "task_steps": {},
+      "qr_redirect": 302,
+      "qr_location": "http://127.0.0.1:18403/s/ro600",
+      "sticker_svg": 200
+    }
+  },
+  "history": [
+    {
+      "product_id": "qa600",
+      "action": "publish",
+      "event_id": "pub_298e02d841004a1d",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 12:55:55.020025",
+      "snapshot_id": "snp_6d6a8ae73db440ed"
+    },
+    {
+      "product_id": "qa700",
+      "action": "publish",
+      "event_id": "pub_2cfc8af650354b28",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 12:56:35.266011",
+      "snapshot_id": "snp_7176090c18c94f12"
+    },
+    {
+      "product_id": "ro600",
+      "action": "publish",
+      "event_id": "pub_67fd3443e57e431e",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 12:56:58.284969",
+      "snapshot_id": "snp_7a224168eb104d4b"
+    },
+    {
+      "product_id": "qa800",
+      "action": "publish",
+      "event_id": "pub_86a14089d03548d8",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 12:57:37.111222",
+      "snapshot_id": "snp_4b20070fe57c4804"
+    },
+    {
+      "product_id": "ro600",
+      "action": "suspend",
+      "event_id": "sus_74db6dcca2ff4cb3",
+      "release_no": null,
+      "occurred_at": "2026-12-23 12:58:56.901590",
+      "snapshot_id": null
+    },
+    {
+      "product_id": "qa900",
+      "action": "publish",
+      "event_id": "pub_c32c211dc7094006",
+      "release_no": 1,
+      "occurred_at": "2026-12-23 13:00:08.052471",
+      "snapshot_id": "snp_d46c0691e6b643ba"
+    }
+  ],
+  "human_checks": [
+    {
+      "product_id": "qa600",
+      "snapshot_id": "snp_6d6a8ae73db440ed",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "success",
+      "result": "pass",
+      "checked_at": "2026-12-23 12:55:54.984150"
+    },
+    {
+      "product_id": "qa700",
+      "snapshot_id": "snp_7176090c18c94f12",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "okA",
+      "result": "pass",
+      "checked_at": "2026-12-23 12:56:35.226108"
+    },
+    {
+      "product_id": "qa700",
+      "snapshot_id": "snp_7176090c18c94f12",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "case_key": "Bfailure",
+      "result": "fail",
+      "checked_at": "2026-12-23 12:56:35.240672"
+    },
+    {
+      "product_id": "ro600",
+      "snapshot_id": "snp_7a224168eb104d4b",
+      "audience_key": "STANDARD_DIRECT|zh|default|default|default",
+      "case_key": "manual_walkthrough",
+      "result": "pass",
+      "checked_at": "2026-12-23 12:56:57.488552"
+    },
+    {
+      "product_id": "qa800",
+      "snapshot_id": "snp_4b20070fe57c4804",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "passedBeforeChange",
+      "result": "pass",
+      "checked_at": "2026-12-23 12:57:37.067974"
+    },
+    {
+      "product_id": "qa900",
+      "snapshot_id": "snp_d46c0691e6b643ba",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "main1",
+      "result": "pass",
+      "checked_at": "2026-12-23 13:00:08.000693"
+    },
+    {
+      "product_id": "qa900",
+      "snapshot_id": "snp_9d966a3e432e41e9",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "main2",
+      "result": "pass",
+      "checked_at": "2026-12-23 13:00:08.015886"
+    }
+  ],
+  "withdrawal": [
+    {
+      "product_id": "qa700",
+      "item_id": "qa7_itm_step_reset",
+      "rev": 1,
+      "duty": "tech",
+      "action": "withdraw",
+      "created_at": "2026-12-23 12:56:35.311536"
+    }
+  ],
+  "edited_step": [
+    {
+      "product_id": "qa800",
+      "item_id": "qa8_itm_step_reset",
+      "rev": 1,
+      "created_at": "2026-12-23 12:57:36.987325"
+    },
+    {
+      "product_id": "qa800",
+      "item_id": "qa8_itm_step_reset",
+      "rev": 2,
+      "created_at": "2026-12-23 12:57:37.083544"
+    }
+  ],
+  "event_after_suspend": [
+    {
+      "event_type": "FAULT_SOLVED",
+      "model_id": "ro600",
+      "publication_id": "pub_67fd3443e57e431e",
+      "created_at": "2026-12-23 12:59:24.832460",
+      "task_ref": "ro6_itm_task_daily"
+    }
+  ],
+  "simulated_text_mode_check": [
+    {
+      "mode": "live_llm",
+      "requested_model": "qwen-plus",
+      "resolved_model": "e5-rule-v1"
+    },
+    {
+      "mode": "live_llm",
+      "requested_model": "qwen-plus",
+      "resolved_model": "local-probe-v1"
+    }
+  ]
+}

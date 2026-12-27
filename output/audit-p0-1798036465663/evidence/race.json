@@ -1,0 +1,50 @@
+{
+  "selected": {
+    "additional304_s1": 1,
+    "additional304_service": 1,
+    "additional304_task": 1,
+    "vx304_s1": 1,
+    "vx304_s2": 1,
+    "vx304_service": 1
+  },
+  "retained": {
+    "vx304_task": 1
+  },
+  "retained_unrelated_draft": [
+    409,
+    {
+      "message": "候选内关键对象在冻结后已发生修订，旧候选已失效，请重新构建并试走",
+      "drifted_items": [
+        {
+          "item_id": "vx304_s2",
+          "frozen_rev": 1,
+          "current_rev": 2,
+          "reason": "head_changed"
+        }
+      ]
+    }
+  ],
+  "vx401": {
+    "pair": [
+      200,
+      409
+    ],
+    "history": [
+      {
+        "action": "publish",
+        "release_no": 1
+      }
+    ],
+    "published": 200,
+    "repeat": 200,
+    "changed": 409
+  },
+  "vx402": {
+    "pair": [
+      409,
+      200
+    ],
+    "history": [],
+    "published": 403
+  }
+}

@@ -1,0 +1,12 @@
+✓ 2071 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.89 kB │ gzip:   0.55 kB
+dist/assets/index-Drfz97FR.css  255.69 kB │ gzip:  63.96 kB
+dist/assets/index-3nvJTyrH.js   673.09 kB │ gzip: 223.52 kB
+✓ built in 6.76s
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.

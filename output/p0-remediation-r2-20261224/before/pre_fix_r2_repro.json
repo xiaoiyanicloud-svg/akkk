@@ -1,0 +1,53 @@
+{
+  "P0-R1_verify_action_endpoint": {
+    "status": 404
+  },
+  "P0-R2_cross_channel_media": {
+    "direct_status": 200,
+    "amazon_status": 200,
+    "same_bytes": true
+  },
+  "P0-R3_auto_resurrection": {
+    "media_after_revoke": 403,
+    "media_after_regrant_no_republish": 200,
+    "after_withdraw": 409,
+    "after_reapprove_no_republish": 200
+  },
+  "P0-R5_synthetic_trial_published_without_session": {
+    "publish_status": 200
+  },
+  "P0-R6_amazon_event_no_entry": {
+    "status": 403
+  },
+  "P0-R4_package_guessed": {
+    "audience_key_returned": "STANDARD_DIRECT|zh|A|large|default",
+    "tasks": [
+      "pk_tl"
+    ]
+  },
+  "P0-R7_retained_dep_false_block": {
+    "selected_dep_heads": {
+      "a_s1": 1,
+      "a_s2": 1,
+      "a_svc": 1,
+      "b_s1": 1,
+      "b_svc": 1,
+      "b_task": 1
+    },
+    "retained_heads": {
+      "a_task": 1
+    },
+    "publish_b_status": 409,
+    "detail": {
+      "message": "候选内关键对象在冻结后已发生修订，旧候选已失效，请重新构建并试走",
+      "drifted_items": [
+        {
+          "item_id": "a_s2",
+          "frozen_rev": 1,
+          "current_rev": 2,
+          "reason": "head_changed"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "zh": [
+    "zh",
+    "/api/h5/models/fan731/media/clipimg?entry=fan731shop&lang=zh&pack=clip&variant=rotor&spec=thin",
+    200
+  ],
+  "de": [
+    "zh",
+    "/api/h5/models/fan731/media/clipimg?entry=fan731shop&lang=de&pack=clip&variant=rotor&spec=thin",
+    403
+  ],
+  "en": [
+    "zh",
+    "/api/h5/models/fan731/media/clipimg?entry=fan731shop&lang=en&pack=clip&variant=rotor&spec=thin",
+    403
+  ],
+  "": [
+    "zh",
+    "/api/h5/models/fan731/media/clipimg?entry=fan731shop&pack=clip&variant=rotor&spec=thin",
+    200
+  ]
+}

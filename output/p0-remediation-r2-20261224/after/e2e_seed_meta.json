@@ -1,0 +1,31 @@
+{
+  "ro600": {
+    "event_id": "pub_bd3b60686f264990",
+    "task_id": "ro_t"
+  },
+  "r2med": {
+    "product_id": "r2med",
+    "event_id": "pub_ba713f23a7404580",
+    "media_id": "md_pic",
+    "media_bytes": 272,
+    "direct_entry": "r2directentry",
+    "amazon_entry": "r2amzentry",
+    "amz_task_id": "ma_t"
+  },
+  "r2pack": {
+    "product_id": "r2pack",
+    "snapshot_id": "snp_5a72146249ef4ad4"
+  },
+  "r2trial": {
+    "product_id": "r2trial",
+    "snapshot_id": "snp_7e014aa85f394850"
+  },
+  "r2wd": {
+    "product_id": "r2wd",
+    "event_id": "pub_f1d8ee89c2ca4ccc",
+    "step2_id": "wd_s2",
+    "step2_ev_ids": [
+      "ev_2a2d97f8e7324900"
+    ]
+  }
+}

@@ -1,0 +1,82 @@
+[
+  [
+    "GET",
+    200,
+    "h5/models/vx201?entry=vx201direct"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx201/published?entry=vx201direct"
+  ],
+  [
+    "http://127.0.0.1:18503/s/vx201/tasks?entry=vx201direct",
+    "试用 · VX201\nVX201\n正式版 #1\n你想做什么？\n\n官方直连 · 中文 · A · 无需登录或输入问题\n\n甲款专用-vx201\n确认图标-vx201a\n遇到问题或不确定？查看人工交接"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx201?entry=vx201market"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx201/published?entry=vx201market"
+  ],
+  [
+    "http://127.0.0.1:18503/s/vx201/tasks?entry=vx201market",
+    "Tria · VX201\nVX201\n正式版 #1\n你想做什么？\n\n亚马逊纯支持 · English · B · 无需登录或输入问题\n\n乙款专用-vx201\n确认图标-vx201b\n遇到问题或不确定？查看人工交接"
+  ],
+  [
+    "POST",
+    403,
+    "h5/events"
+  ],
+  [
+    "Tria · VX201\n返回\nVX201\n正式版 #1\n已记录你自报的完成结果\n\n任务「乙款专用-vx201」已结束。如日后再次遇到异常，可随时重新扫码。\n\n返回任务列表"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx202"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx202/published"
+  ],
+  [
+    "http://127.0.0.1:18503/s/vx202/tasks",
+    "试用 · VX202\nVX202\n正式版 #1\n请选择你手里的款式\n\n同一产品存在多个款式，确认前不会展示具体操作步骤。不确定时请选择「都不像 / 不确定」。\n\nA\nB\n都不像 / 不确定（直接联系人工）"
+  ],
+  [
+    [
+      "",
+      "A",
+      "B",
+      "都不像 / 不确定（直接联系人工）"
+    ]
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx202/published?variant=B"
+  ],
+  [
+    "试用 · VX202\nVX202\n正式版 #1\n你想做什么？\n\n官方直连 · 中文 · B · 无需登录或输入问题\n\n乙款专用-vx202\n确认图标-vx202b\n遇到问题或不确定？查看人工交接"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx203"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/vx203/published"
+  ],
+  [
+    "http://127.0.0.1:18503/s/vx203/tasks",
+    "试用 · VX203\nVX203\n正式版 #1\n你想做什么？\n\n官方直连 · 中文 · A · 无需登录或输入问题\n\n乙款专用-vx203\n确认图标-vx203b\n遇到问题或不确定？查看人工交接"
+  ]
+]

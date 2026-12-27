@@ -1,0 +1,74 @@
+{
+  "same": [
+    422,
+    "{\"detail\":\"切片 STANDARD_DIRECT|zh|A|default|default 内共享对象 humid_s1 引用了冲突修订：r1 与 r2，已阻止构建\"}"
+  ],
+  "heads": [
+    {
+      "humid_s1": 1,
+      "humid_s2": 1,
+      "humid_service": 1,
+      "humid_task": 1
+    },
+    {
+      "humid_s1": 2,
+      "humid_s2": 1,
+      "humid_service": 1,
+      "humid_task": 2
+    }
+  ],
+  "published": 200,
+  "": [
+    [
+      200,
+      "pack",
+      [
+        "humid_task"
+      ],
+      null,
+      [
+        "default",
+        "travel"
+      ]
+    ],
+    {
+      "humid_s2": 1,
+      "humid_service": 1,
+      "humid_task": 1
+    }
+  ],
+  "?pack=default": [
+    [
+      200,
+      null,
+      [
+        "humid_task"
+      ],
+      "STANDARD_DIRECT|zh|A|default|default",
+      []
+    ],
+    {
+      "humid_s1": 1,
+      "humid_s2": 1,
+      "humid_service": 1,
+      "humid_task": 1
+    }
+  ],
+  "?pack=travel": [
+    [
+      200,
+      null,
+      [
+        "humid_task"
+      ],
+      "STANDARD_DIRECT|zh|A|travel|default",
+      []
+    ],
+    {
+      "humid_s1": 2,
+      "humid_s2": 1,
+      "humid_service": 1,
+      "humid_task": 2
+    }
+  ]
+}

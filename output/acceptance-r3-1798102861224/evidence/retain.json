@@ -1,0 +1,136 @@
+{
+  "before": {
+    "pub": {
+      "read_mode": "v1",
+      "state_event_id": "pub_8330a94086c14080"
+    },
+    "draft": [
+      {
+        "item_id": "blade_s1",
+        "head_rev": 1
+      },
+      {
+        "item_id": "blade_s2",
+        "head_rev": 2
+      },
+      {
+        "item_id": "night_s1",
+        "head_rev": 1
+      },
+      {
+        "item_id": "night_s2",
+        "head_rev": 1
+      },
+      {
+        "item_id": "night_s3",
+        "head_rev": 1
+      }
+    ],
+    "live": {
+      "blade_s1": 1,
+      "blade_s2": 1,
+      "blade_service": 1,
+      "blade_task": 1
+    }
+  },
+  "selected": {
+    "night_s1": 1,
+    "night_s2": 1,
+    "night_s3": 1,
+    "night_service": 1,
+    "night_task": 1
+  },
+  "retained": {
+    "blade_s1": 1,
+    "blade_s2": 1,
+    "blade_service": 1,
+    "blade_task": 1
+  },
+  "code": 200,
+  "after": {
+    "pub": {
+      "read_mode": "v1",
+      "state_event_id": "pub_4df508a959c44abd"
+    },
+    "draft": [
+      {
+        "item_id": "blade_s1",
+        "head_rev": 1
+      },
+      {
+        "item_id": "blade_s2",
+        "head_rev": 2
+      },
+      {
+        "item_id": "night_s1",
+        "head_rev": 1
+      },
+      {
+        "item_id": "night_s2",
+        "head_rev": 1
+      },
+      {
+        "item_id": "night_s3",
+        "head_rev": 1
+      }
+    ],
+    "live": {
+      "blade_s1": 1,
+      "blade_s2": 1,
+      "blade_service": 1,
+      "blade_task": 1,
+      "night_s1": 1,
+      "night_s2": 1,
+      "night_s3": 1,
+      "night_service": 1,
+      "night_task": 1
+    }
+  },
+  "drift": [
+    409,
+    "{\"detail\":{\"message\":\"候选内关键对象在冻结后已发生修订，旧候选已失效，请重新构建并试走\",\"drifted_items\":[{\"audience_key\":\"STANDARD_DIRECT|zh|A|default|default\",\"item_id\":\"usb_s1\",\"frozen_rev\":1,\"current_rev\":2,\"r",
+    {
+      "pub": {
+        "read_mode": "v1",
+        "state_event_id": "pub_4df508a959c44abd"
+      },
+      "draft": [
+        {
+          "item_id": "blade_s1",
+          "head_rev": 1
+        },
+        {
+          "item_id": "blade_s2",
+          "head_rev": 2
+        },
+        {
+          "item_id": "night_s1",
+          "head_rev": 1
+        },
+        {
+          "item_id": "night_s2",
+          "head_rev": 1
+        },
+        {
+          "item_id": "night_s3",
+          "head_rev": 1
+        },
+        {
+          "item_id": "usb_s1",
+          "head_rev": 2
+        }
+      ],
+      "live": {
+        "blade_s1": 1,
+        "blade_s2": 1,
+        "blade_service": 1,
+        "blade_task": 1,
+        "night_s1": 1,
+        "night_s2": 1,
+        "night_s3": 1,
+        "night_service": 1,
+        "night_task": 1
+      }
+    }
+  ]
+}

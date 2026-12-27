@@ -1,0 +1,35 @@
+{
+  "before": "pub_5ff3c50edeef4ec4",
+  "selected": {
+    "vx304_s1": 1,
+    "vx304_s2": 1,
+    "vx304_service": 1,
+    "vx304_task": 2
+  },
+  "retained": {},
+  "publishStatus": 409,
+  "after": {
+    "read_mode": "v1",
+    "state_event_id": "pub_5ff3c50edeef4ec4"
+  },
+  "draftVsLive": [
+    [
+      {
+        "item_id": "vx304_s2",
+        "head_rev": 2
+      }
+    ],
+    1
+  ],
+  "history": [
+    {
+      "release_no": 1,
+      "occurred_at": "2026-12-23 14:40:14.975759"
+    }
+  ],
+  "editedAt": [
+    {
+      "created_at": "2026-12-23 14:40:20.638819"
+    }
+  ]
+}

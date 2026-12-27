@@ -1,0 +1,1207 @@
+\n=== PDF PAGE 1 ===\nADD6922 series
+RO Dispenser
+User Manual
+說明書
+
+\n=== PDF PAGE 2 ===\n
+\n=== PDF PAGE 3 ===\nEnglish
+Important Safety Information1
+Product speci�cations2
+Product overview3
+Control Panel (status indicators)4
+Product setup5
+Usage instructions6
+Guarantee and support10
+1
+5
+6
+7
+9
+16
+28
+35
+37
+37
+Daily maintenance7
+Troubleshooting8
+Packing list9
+CONTENTS
+\n=== PDF PAGE 4 ===\n1  Important Safety Information
+Please adhere to the following safety instructions to ensure proper use and to prevent accidents or 
+injuries. All safety precautions are designed to enhance your experience and maintain the longevity 
+of the machine.
+ • Authorized Accessories Only: Only use accessories approved by the manufacturer. Using 
+unauthorized accessories voids the warranty and may lead to malfunction.
+ • Inspect After Unpacking: Carefully inspect the machine for any damage and con�rm that all 
+accessories are included.
+ • Plastic Bag Warning: Keep plastic bags out of reach of babies and children to avoid suﬀocation 
+risks.
+ • Water Quality Requirements:  Use only municipal tap water with this machine to maintain 
+optimal performance.
+ • Avoid Unknown Substances:  Do not pour unknown liquids, non-municipal water, or foreign 
+objects into the raw water tank or �ltered water jug.
+ • Avoid Over�lling: Do not �ll the water tank above the maximum level to prevent over�ow from 
+the outlet.
+ • Handle with Care:  Always handle the machine carefully to avoid accidental dropping, which 
+could cause injury or damage.
+ • Keep Out of Reach of Children and Pets: Position the machine in an area that is inaccessible to 
+children and pets.
+ • Supervised Use:  Children and individuals with limited ability to operate machinery should only 
+use the machine under adult supervision.
+ • Proper Placement:  Place the machine in a cool, dry indoor area away from direct sunlight, 
+heating equipment, or high-temperature areas.
+ • Avoid Combustible Gases:  Do not place the machine in areas where combustible gas leakage 
+may occur or is likely to occur.
+ • Electrical Safety:  Never plug in or unplug the power plug with wet hands to avoid electric shock.
+ • Do Not Modify or Overload: Do not attempt to disassemble, modify, or place heavy objects on 
+the machine, as this may damage the water puri�er.
+1
+\n=== PDF PAGE 5 ===\n • Extended Non-Use:  If the machine will not be used for an extended period, disconnect the 
+power supply and empty both the tap water tank and the �ltered water jug.
+ • Temperature Guidelines:  The machine operates eﬀectively with water inlet temperatures 
+between 5–38°C. Temperatures above 38°C can damage the �lter, while temperatures below 5°C 
+may cause freezing and component damage.
+ • Indoor Use Only:  This machine is intended for indoor use only and must be connected to a 
+properly grounded three-core socket.
+ • This appliance is not intended for use by individuals (including children) with reduced physical, 
+sensory, or mental capabilities, or lack of experience and knowledge, unless supervised by a 
+responsible person.
+ • Children aged 8 and above and vulnerable individuals may use the machine only with proper 
+supervision and instruction to ensure safe usage.
+ • Children should not play with the machine, and maintenance tasks should not be performed by 
+children without supervision.
+User Safety and Accessibility Guidelines
+Additional Precautions
+ • Water Replacement:  Replace the water in the 5L tap water tank with fresh water before �rst-time 
+use or after extended periods of non-use.
+ • Use Authorized Parts:  For �lter maintenance, use only Philips-approved replacement parts.
+ • Cleaning Instructions:  Avoid using gasoline or other organic solvents to clean the exterior of the 
+machine. Disconnect the power before cleaning, and use a damp cloth to gently wipe the surface.
+ • Malfunction Protocol:  If a malfunction occurs, unplug the machine immediately and discontinue 
+use until it is repaired.
+ • Product Updates:  There may be slight diﬀerences between the manual and the actual product 
+due to upgrades. Always refer to the actual product for accurate information.
+ • Hot Water Warning: If hot water is dispensed �rst, followed by ambient or warm water, residual 
+hot water may still come out. To prevent scalding, allow ambient water to �ow for 10 seconds 
+before dispensing at the desired temperature.
+2
+\n=== PDF PAGE 6 ===\nThis appliance is suitable for use in:
+• Staﬀ kitchen areas in oﬃces, shops, and similar environments.
+• Farmhouses, hotels, motels, and other residential settings.
+• Bed and breakfast establishments.
+• Catering and other similar non-retail applications.
+Intended Use in Residential and Commercial Settings
+ • Avoid spillage on the connector.
+ • Misuse may lead to injury; handle with care.
+ • Heating element surfaces may retain heat after use.
+ • Only use potable water.
+ • Keep ventilation openings clear and unobstructed.
+ • Do not use non-recommended methods to accelerate defrosting.
+ • Avoid damaging the refrigerant circuit (if applicable).
+ • Do not use electrical appliances inside the food storage compartment unless recommended by 
+the manufacturer.
+ • Do not store �ammable items, such as aerosol cans, in the appliance.
+ • Position the appliance so that the power cord is not trapped or damaged.
+Safety Warnings and Usage Precautions
+ • Filtered Water Jug:  If the machine has been unused for more than 24 hours, it is advisable to 
+empty the �ltered water jug before use.
+ • Power Cord Safety: If the power cord is damaged, stop using the machine immediately. The 
+power cord should only be replaced by authorized professionals to avoid hazards.
+ • Unauthorized Repairs:  Do not attempt to disassemble or repair the machine yourself. Only 
+authorized personnel should perform repairs to prevent potential risks.
+ • Liability Disclaimer:  The manufacturer is not responsible for any consequences resulting from 
+failure to follow the safety precautions listed above.
+3
+\n=== PDF PAGE 7 ===\nTo avoid food contamination:
+• Regularly clean surfaces that come into contact with food and accessible drainage systems.
+• If water tanks are unused for 48 hours, clean them; �ush the water system if unused for 5 days.
+• If the appliance is left empty for a long time, switch it oﬀ, clean, and dry it to prevent mold 
+growth.
+Food Safety and Cleaning Guidelines
+ • Avoid placing multiple portable sockets or power supplies behind the appliance.
+Refrigerators contain refrigerant and gases in the insulation. Refrigerant and gases must be 
+disposed of professionally as they may cause eye injuries or ignition. ensure that tubing of the 
+refrigerant circuit is not damage prior to proper disposal.
+This marking indicates that this product should not be disposed with 
+other household wastes throughout the EU. To prevent possible harm 
+to the environment or human health from uncontrolled waste disposal, 
+recycle it responsibly to promote the sustainable reuse of material 
+resources. To return your used device, please use the return and 
+collection systems or contact the retailer where the product was 
+purchased. They can take this product for environmental safe recycling.
+Warning! 
+[symbol ISO 7010 W021
+ (2019-07)]
+Warning: Risk of �re / Flammable 
+materials
+4
+\n=== PDF PAGE 8 ===\n2  Product speci�cations
+ADD6922CG/90; ADD6922DG/90
+ADD6922CG/97; ADD6922DG/79
+ADD6922CG/10; ADD6922DG/10
+5-38℃Applicable water temperature
+Municipal tap waterApplicable water source
+0.2L/minRated water �ow rate
+2000L
+Philips Water DispenserProduct name
+Product model
+220-240VRated voltage
+2050-2400WRated heating power
+50-60HzRated frequency
+Rated total water production
+R600a, 21gRefrigerant
+ST/N/SN/TClimate class
+0.6ARated cooling current
+100WRated cooling power
+5
+\n=== PDF PAGE 9 ===\n3  Product overview
+1.4L �ltered
+water jug
+ 
+Reverse Osmosis Filter
+Display panel
+Tap water tank lid
+6.0L tap water tank
+0.35L Ice box
+Top lid
+Power cord
+6
+\n=== PDF PAGE 10 ===\n4  Control Panel (status indicators)
+Flashing Ice cubes making in process
+Constant light
+Flashing
+Constant light
+Flashing
+Flashing
+Flashing
+Ice cubes making completed
+Chilled water making in process
+Chilled water making completed
+Empty the ice box in process
+Waterway cleaning in process
+Filter �ushing in process
+Status Meaning
+4.1 Water-cooling and Ice-making status indicators
+7
+\n=== PDF PAGE 11 ===\nFlashing red light
+Constant white light UV sterilization in process.
+Constant white light Filtration in process
+Flashing white light The �ltration process is on going, so there isn't enough water in the �ltered jug to be taken from the water outlet yet.
+Flashing white light The tap water in the tap water tank has not been replaced for a long time.
+The tap water in the tap water tank is at a low level or the water 
+quality is poor, please empty the remaining water in the tank and 
+re�ll it with fresh tap water
+* The remaining water in the tap water tank will be a mixture of RO drain water and fresh tap water. The tap water tank 
+   should always be fully emptied before re�lling it with fresh tap water.
+Constant white light Ice box is in place.
+Flashing white light Ice box is not in place. Please put it back in time after taking out the ice
+Constant white light Filtered water jug is in place.
+Filtered water jug is not in place. Please put it back before 
+dispensing water.
+The water quality is in low level and recommended to discard the 
+water in the �ltered water jug and �ltered it again
+Flashing white light
+Flashing red light 
+Status Meaning
+Constant white light Filter is within its lifespan, feel free to use.
+The �lter lifespan has almost expired. It is necessary to promptly 
+purchase a replacement �lter.
+The �lter lifespan has expired. It is crucial to replace the �lter promptly.
+Flashing red light
+Constant red light
+White light The water quality is good and safe to drink
+Recommended to discard the water in the �ltered water jug and 
+run the �ltration process againYellow light
+4.2 Water-�ltration and Water-quality status indicators
+8
+\n=== PDF PAGE 12 ===\nProduct Placement:
+Place the dispenser at least 20 cm away from the 
+wall to ensure optimal cooling. 
+5  Product setup
+Preparation:
+1. Insert the water tray base into the slot on the 
+main unit.
+20cm
+2 .Align the tray's buckle with the base and �rmly 
+press to insert.
+Installing the Water Tray:
+9
+\n=== PDF PAGE 13 ===\nNot installed
+Not installed
+Installed
+Installed
+ • Align the Water Jug: Hold the �ltered water jug vertically.
+ • Insert the Jug:  Carefully insert the jug into the main body of the unit.
+ • Ensure Proper Fit:  Push the jug all the way in until you feel it securely slot into place.
+ • Check for Flat Placement:  Make sure the jug is resting �at and snugly within the unit, with no 
+gaps or tilting.
+Installing the Filtered Water Jug:
+Status Check:
+After the unit is powered on and the �ltered water jug is installed, you can hear a "beep" prompt, 
+and at the same time, the "       " changes from "             " to "       " 
+10
+\n=== PDF PAGE 14 ===\nFor optimal performance, please allow the product to remain powered on for at least 2 hours 
+before activating the cooling function. As the product includes a compressor-based refrigeration 
+system, it may have experienced movement during transportation, which could impact its 
+operation if not allowed time to settle. To protect the system, the cooling function is 
+automatically disabled for the �rst 2 hours after the initial power-on. During this settling period, 
+you may still use other functions of the product as normal.
+2 hours wait before cooling activation
+2
+3
+1
+Flushing Process:
+1. Fill the Tap Water Tank:
+ • Open the lid and remove the water tank from the machine.
+ • Fill the tank with fresh tap water, ensuring it does not exceed the maximum �ll line.
+ • Place the water tank back into the machine and secure the lid �rmly.
+To ensure optimal performance, follow these �ushing steps before using the dispenser for the 
+�rst time or after replacing the �lter. 
+ • Place the product in a location away from direct sunlight to prevent microorganism growth.
+Water Flushing (Before First Use)
+11
+\n=== PDF PAGE 15 ===\n3s
+2.  Start the Flushing Process:
+ • After placing the �ltered water jug into the machine, press and hold the "           " button for 3 
+seconds 
+ • During the process, from 0% to 60%, you will see the percentage indicator �ash and hear 3 beeps. 
+At this point, please empty the �ltered water jug.
+ • When you hear a "beep" the �ushing process will begin.
+Important: 
+Ensure the �ltered water jug is properly seated in its slot. If not positioned correctly, water �ltration 
+may be ineﬀective, or leakage could occur.
+12
+\n=== PDF PAGE 16 ===\n • When the progress reaches "90%", and "         " indicator �ashes, you will hear 3 beeps. There is no 
+need to empty �ltered water jug at this stage. Place a container with a volume of no less than 2 
+liters under the water outlet and press "         " . 
+ • When the "          " indicator �ashes and the product emits a "beep beep beep" sound, empty the 
+water from the tap water tank, re�ll it with tap water up to the Max line, and place the tap water 
+tank back
+Important: 
+Do not add water directly to the tap water tank, otherwise the appliance will not recognize that the 
+water has been refreshed.
+Reminder: 
+During this period, you can press "         " to pause the water dispensing.
+13
+\n=== PDF PAGE 17 ===\nReminder: 
+If you exit the �ushing program, "         " and "         " will �ash. At this time, you need to press  "         " 
+to empty the cooling tank.
+Important Notes for Flushing:
+ • Do not exit or unplug the power supply during the �ushing process.
+ • If you hear sounds during �ushing, it indicates that the machine is operating correctly. The 
+�ushing process will stop automatically once it reaches 100%.
+ • If you need to exit the �ushing process, you may press and hold the cleaning button for 3 
+seconds. However, doing so is not recommended.
+ • During the water dispensing process between 90% and 100%, a suction sound may be heard. 
+This is normal and nothing to be concerned about.
+ • If you notice any water leaking, hear abnormal sounds, sense burning smells or see smoke, 
+immediately disconnect the power and contact customer service.
+ • If the water in the tank or jug appears cloudy or milky, this is due to microbubbles created by the 
+�lter and is a normal occurrence.
+ • If you observe black particles, this is likely residual activated carbon from the �lter and is also 
+normal.
+ • The screen displays 100% to indicate the completion of �ushing. You can now start using the 
+product.
+14
+\n=== PDF PAGE 18 ===\nCheck and Adjust the Local Boiling Point:
+To prevent excess steam, ensure the local boiling point is properly calibrated. This is crucial to avoid 
+excessive steam during the process.
+Automatic Boiling Point Calibration:
+ • When extracting hot water (100°C) for the �rst time, the machine will automatically calibrate the 
+boiling point.
+ • The calibration process takes approximately 60 seconds.
+ • Important:  Place a container with a capacity of at least 500 ml under the nozzle during the 
+calibration process to catch the water. Be cautious of steam to avoid burn hazards.
+       Important Notes:
+ • Once calibration is complete, the machine is ready for normal use.
+ • Ensure the water jug is full before performing this calibration (the water-making light should be 
+oﬀ).
+ • During the calibration process, boiled water will �ow from the nozzle, and there may be steam 
+ejection. Stay cautious to prevent burns.
+Boiling Point Calibration
+15
+\n=== PDF PAGE 19 ===\nConstant light Ice box is at full capacity. Ice cube making cycle completed
+Status Meaning
+Flashing light 
+Constant light
+Flashing light
+Ice cube making cycle in progress.
+Water in chilled water tank has 
+eached 5°C. Chilling function paused.
+Water chilling process in progress
+A. Activate Ice cube & Chilled Water production
+Press and hold the "          " button for 3 seconds. The "          " and  "          " �ashes, con�rming
+that the function is activated
+B. Ice Cubes production cycles (batches)
+The"%" indicator shows the progress of each batch.
+When the progress reaches 100% , that means one batch of ice cubes is complete.
+Turn oﬀ Ice making function is not activated
+Flashing
+Turn oﬀ
+Flashing
+Ice making in process
+Chilled water making function is not activated
+Chilled water making in process
+Status Meaning
+3s
+Note: Activating the ice cubes production will also activate the chilled water production.
+6 Usage instructions
+6.1 Ice Cubes and Chilled Water Production
+16
+\n=== PDF PAGE 20 ===\n       Important Note:
+ • Not recommended to take out ice cubes or chilled water during the ice-making process to ensure 
+eﬃciency.
+ • The �rst ice-making cycle takes about 70-110 minutes, depending on the room temperature.
+ • The speed of making chilled water depends on the temperature of the tap water.
+C. Auto re-start of ice cube production cycles
+ • After the ice cubes are being taken or chilled water is dispensed, the machine willautomatically 
+re�ll the ice box and/or chilled water tank.
+ • The "          " or "          " indicator will �ash while re�lling.
+ • Wait until the indicator stays on steadily, which means the ice cubes or chilled water are ready 
+again.
+17
+\n=== PDF PAGE 21 ===\nReminder: 
+If the ice box did not put back for a long time, the product will prompt three "beep" sounds, ice 
+cube making function will be pause.
+D. Taking Ice Cubes
+1. Wait for the "          " light to turn on, then pull out the ice box from the side.
+2. Take out the ice cubes you need, then quickly return the ice box to the machine.
+       Important Note:
+ • Be careful not to dirty the ice box or place other food inside.
+ • Always return the ice box promptly to maintain the cold temperature.
+ • If the ice box is out for too long, there may be a delay before the ice-making function resumes, 
+which is normal. 
+尺寸：148×210mm
+材质：80g双胶纸
+工艺：骑马钉装
+         黑色双面印刷 18
+\n=== PDF PAGE 22 ===\nE. Extracting chilled water
+1. Wait until "          " lights up, short press "          " .
+2. Choose water volume and press "          " to extract chilled water.
+       Important Note:
+The chilled water’s minimum temperature is 5°C. If the "          " is �ashing, the chilled water is still 
+being processed. Taking the chilled water at this time will result in a temperature higher than 5°C.
+19
+\n=== PDF PAGE 23 ===\nShort press "          " again to pause
+3s
+1
+ 2
+How to stop ice cubes and chilled water production:
+1. Empty the Cooling Tank and Ice Box: 
+ • Place a large container under the water outlet. Press and hold "          " for 3 seconds until "          " 
+and "          " �ash. Then press "          " brie�y to start draining the water. Wait until the progress 
+reaches 100%.
+ • While the water is draining, take out the ice box and pour out the ice cubes.
+When you turn oﬀ the ice-making function, the machine will stop making both ice cubes and chilled 
+water. 
+Follow the steps below to empty the chilled water tank and ice box completely to prevent bacterial 
+growth.
+20
+\n=== PDF PAGE 24 ===\n2. Clean the Ice Box: Wipe the ice box with a clean cloth, then place it back. 
+3. Con�rm complete: After the emptying progress reaches 100%, "          " , "          " , "          " will light 
+out and the ice cubes making function will be turned oﬀ.
+       Important Note:
+ • Exit the Emptying Process: If you want to stop the emptying process, press and hold "             " for 3 
+seconds. The ice-making function will then resume.
+ • Do Not Unplug: Avoid unplugging the power during emptying. If you do, the emptying will stop, 
+and the ice-making will continue when the power is turned back on.
+ • Normal Sound: A sound will be heard during the emptying process - this is normal. The sound will 
+stop once the emptying reaches 100%.
+21
+\n=== PDF PAGE 25 ===\nLight oﬀ Chilled water making function is not activated
+Constant light
+Water in chilled water tank has 
+reached 5°C. Chilling function 
+paused
+Flashing light Chilled water making in process
+Status Meaning
+Refer to the status indicator light to understand the status of the cold water.
+Turn oﬀ
+Flashing
+Chilled water making function is not activated
+Chilled water making in process
+Status Meaning
+3s
+How to start chilled water production (without ice cubes production) 
+When the chilled water function is on, the machine will only make chilled water, not ice cubes.
+Using Chilled water function
+1. Activate Chilled Water Function: Press and hold "           " for 3 seconds until "           " �ashes. This 
+means the chilled water function is now active.
+2. Chilled Water Ready: When the progress reaches 100%, the chilled water is ready.
+22
+\n=== PDF PAGE 26 ===\nExtracting chilled water
+1. Wait until "           " lights up, short press "           " . 
+2. Choose water volume and press "           " to extract chilled water
+       Important Note:
+ • The chilled water’s minimum temperature is 5°C. If the "           " is �ashing, the chilled water is still 
+being processed. Taking the chilled water at this time will result in a temperature higher than 5°C.
+ • Once the cooling is completed, if you take out chilled water, the machine will automatically re�ll 
+the tank. The "           " will �ash while it’s re�lling. Wait until it stays on steady, which means the 
+chilled water is ready again.
+23
+\n=== PDF PAGE 27 ===\nShort press "          " again to pause
+3s
+1
+ 2
+Stop chilled water production
+1. Empty the Cooling: 
+ • Place a large container under the water outlet. Press and hold "            " for 3 seconds until "          " 
+and "          " �ash. Then press "          " brie�y to start draining the water. Wait until the progress 
+reaches 100%.
+ • After the emptying progress reaches 100%, "          " will light out and the chilled water function 
+will be turned oﬀ.
+When you turn oﬀ the chilled water function, the machine will stop making chilled water. 
+Follow the steps below to empty the chilled water tank and ice box completely to prevent bacterial 
+growth.
+       Important Note:
+ • Exit the Emptying Process: If you want to stop the emptying process, press and hold "            " for 3 
+seconds. The ice-making function will then resume.
+ • Do Not Unplug: Avoid unplugging the power during emptying. If you do, the emptying will stop, 
+and the ice-making will continue when the power is turned back on.
+ • Normal Sound: A sound will be heard during the emptying process - this is normal. The sound will 
+stop once the emptying reaches 100%.
+24
+\n=== PDF PAGE 28 ===\nChoose your preferred temperature and volume
+6.3 Ambient to Hot Water Production
+1. Unclock the machine: Press the "            " to unlock.
+2.  Adjust Water Temperature:
+ • Press "            " to select Ambient water;
+ • Press "            " repeatedly to choose a temperature 
+between 45°C and 55°C;
+ • Press "            " repeatedly to choose a temperature 
+between 85°C and 100°C
+3.  Set More Temperature Options:
+ • Select a temperature key, then press " - " or " + " 
+brie�y to increase or decrease the temperature.
+25
+\n=== PDF PAGE 29 ===\n12
+4. Adjust Water Volume:
+ • Press "          " to toggle between 150mL and 120mL.
+ • Press "          " to toggle between 250mL and 350mL.
+ • Press "          " to select 500mL.
+ • Press "             " for continuous water dispensing.
+5. Set More Water Volume Options:
+ • Press and hold " - " or " + " to increase or decrease 
+the water volume.
+ • Press "          " and "          " to dispense hot water. 
+Press again or any other button to stop.
+ • Ambient water can be dispensed directly without 
+pressing "          " .
+       Important Note:
+ • Press the "          " for 3 seconds to disable/enable the safety lock.
+ • Press and hold the "          " and "          " buttons for 3 seconds to disable/enable the beep sound 
+prompt.
+26
+\n=== PDF PAGE 30 ===\n       Important Note:
+Always empty the tank before adding fresh water
+Water Change Reminder:
+6.4 Raw water refresh and re�ll
+The machine will prompt you to change water when:
+ • The tap water tank has not been re�lled within    
+48 hours. 
+ • The TDS value ofthe tap water is high.
+ • The water quality level in the tap water tank is low. 
+Steps  to  Change  Water:
+1. Open the lid of the tap watertank.
+2. Lift the tank out and discard any remaining water.
+3. Re�ll the tank with fresh tap water and place it 
+back in the machine, making sure the lid is closed 
+securely.
+27
+\n=== PDF PAGE 31 ===\nWater Change Reminder:
+The  machine  will  prompt you to cleaning the waterway when:
+ • The product hasn't been used for over a week or if it has been used continuously for a month
+ • Reuse the dispenser after long period of disuse
+Steps to do Wateway Cleaning:
+1. Cleaning preparation: 
+    Fill the tap water tank with tap water, place it back in the machine, and put the lid on properly.
+ • Wait until the �ltered water jug is full and the "           " light turns oﬀ. The cleaning function won’t 
+work until this happens.
+7 Daily maintenance
+Waterway Cleaning
+28
+\n=== PDF PAGE 32 ===\nQuit
+Pause
+1
+3 2
+2. Set Up for Cleaning: 
+ • Place a container (at least 2 liters) under the water outlet. Short press the "           " , then "           " , 
+and "         " buttons to start the cleaning process.
+ • During cleaning, short press "           " to pause. To exit the cleaning process, short press the  "           "  
+again
+29
+\n=== PDF PAGE 33 ===\n3. Complete Cleaning: When the "100%" indicator �ashes, the cleaning process is �nished.
+       Important Note:
+Do not put the tap water tank or the �ltered water jug in the dishwasher.
+If you see obvious impurities at the bottom of the tap water tank or �ltered water jug, rinse them 
+with water and clean them using a cleaning brush.
+ It’s recommended to clean both the tap water tank and the �ltered water jug with a brush* at least 
+once a week.
+Clean the Tap Water Tank and Filtered Water Jug:
+       Important Note:
+ • If the ice cube/chilled water function is oﬀ: The machine will dispense 1000ml of water (ambient 
+and hot) to �ush the hot water line.
+ • If the ice cube/chilled water function is on: The machine will dispense 2000ml of water (ambient 
+and hot) to �ush both the cold and hot water lines.
+ * Please buy the cleaning brush yourself.
+30
+\n=== PDF PAGE 34 ===\n30g citric acid
+2. Prepare Cleaning Solution: Fill the tap water tank to the half and add 30g of citric acid*. Stir 
+lightly, then let it soak for 2 hours. 
+Steps to do Descaling:
+Descaling of tap water tank
+1. Empty the Tap Water Tank: Remove and empty the tap water tank.
+           Important Note:
+Do not place the tap water tank back in the dispenser during this time.
+31
+\n=== PDF PAGE 35 ===\n3. Rinse and Re�ll: After 2 hours, discard the citric acid solution. Clean the entire tank with tap 
+water, making sure to rinse it thoroughly. Re�ll the tank with fresh tap water and place it back 
+into the dispenser.
+* Please buy the citric acid yourself.
+       Important Note:
+ • Do not store the �lter in the freezer.
+ • Rinse before use: When you use the machine again, follow the rinsing procedure to prepare it for use.
+Storage of the �lter cartridge (before 7+days non-use)
+If the systemwill not be used for over 7 days, please follow these steps:
+1. Empty the water tank and �ltered jug: Drain both the tap water tank and the �ltered water jug.
+2. Disconnect the power supply: Unplug the machine from the power source.
+3. Store the �lter element: Seal the �lter element and place it in the refrigerator’s fresh compart-
+ment (temperature between 2-5°C).
+32
+\n=== PDF PAGE 36 ===\n1
+2
+Only the orginal Philips �lter cartridge can be used for replacement.
+Reverse Osmosis Filter ADD583 1 year
+Name Model Suggested Replacement Cycle
+1
+2
+Filter Replacement Guidelines
+Filter replacement
+Replace the �lter cartridge when the "           " indicator �ashes on the display panel or based on 
+the recommended cycle.
+Steps to Replace the Filter:
+1. Power oﬀ the machine and remove the water tank.
+2. Use the �lter wrench (provided with the replacement �lter) to twist the old �lter 
+counterclockwise to the "           " position and remove it.
+33
+\n=== PDF PAGE 37 ===\n3s 3s
+12
+       Important Note:
+ • Do not store the �lter in the freezer.
+ • Rinse before use: When you use the machine again, follow the rinsing procedure to prepare it for use.
+4. Reset the �lter indicator by pressing and holding the "            " +  "            " button for 3 seconds 
+until the "            " turns white.
+3. Insert the new �lter into the holder and twist it clockwise tothe "           " Replace the water tank 
+and power onthe machine.
+34
+\n=== PDF PAGE 38 ===\nTurn oﬀ the power for 1-2 minutes, 
+and then reconnect the power.
+Abnormal communication signal 
+within the product's electronic 
+control board.
+Unable to dispense 
+water.
+Filtered water jug is out of water.
+Check if the �ltered jug is installed 
+properly.
+Filtered water jug is not installed 
+properly.
+Check if the tap water tank is 
+installed properly.
+Tap water tank is not installed 
+properly.
+Check if the �ltered jug is installed 
+properly.
+Filtered water jug is not installed 
+properly.
+Check if the tap water tank is 
+installed properly.
+Tap water tank is not installed 
+properly.
+Empty the water in the tap water 
+tank completely, and then re�ll it 
+with tap water.
+Cannot �lter water.
+If "        " is �ashing, wait for it to 
+stop �ashing before dispensing 
+water normally.
+Tap water tank is at a low water 
+level, and "        " �ashes red.
+EU: Communication 
+abnormality of the 
+product.
+Abnormal water �ltration alarm.
+Filter not installed properly or
+clogged.
+Check if the �lter is installed properly 
+or clogged. If the �lter is clogged, 
+please replace it.
+E06: The product is 
+unable to �lter and 
+dispense water 
+normally.
+8 Troubleshooting
+Abnormal heating alarm.
+Abnormal alarm from the water 
+outlet temperature probe.
+When the �ltration is completed,
+extract 500ml of ambient water
+and try extracting the hot water
+again. Please contact customer
+services if the problem cannot be
+solved.
+When the �ltration is completed,
+extract 500ml of ambient water
+and try extracting the hot water
+again. Please contact customer
+services if the problem cannot be
+solved.
+Tap water temperature 
+exceeds 38℃.
+Make sure the tap water temperature 
+does not exceed 38℃.
+Error Causes Solutions
+E04: Cannot extract 
+hot water.
+E02: Cannot extract 
+hot water.
+E01: Cannot extract 
+hot water.
+35
+\n=== PDF PAGE 39 ===\nWater leakage.
+The sealing valve at the bottom of 
+the tap water tank is blocked.
+Filtered cartridge is not changed 
+as required. Change the �lter cartridge.
+The new dispenser hasn't been 
+cleaned.
+Follow the cleaning procedures for 
+the �rst time use.
+Filtered water jug not installed 
+properly.
+Ensure that the �ltered water jug or 
+the tap water tank is installed 
+properly.
+Hold the sealing valve with a 
+thimble or a �nger to remove the 
+blockage.
+Water over�ows from the water 
+drip tray. Empty the water drip tray.
+Odd taste of the 
+water.
+Bad grounding and the power 
+cord is damaged.
+Three-core plug with reliable 
+grounding must be used. Please 
+contact customer services. 
+Leakage of electricity.
+System malfunction or hardware 
+damag.
+Turn oﬀ the power for 1-2 minutes, 
+and then reconnect the power.
+Buttons/display screen 
+does not respond.
+36
+\n=== PDF PAGE 40 ===\n9  Packing list
+Dispenser (with 1 �lter inside)
+Water drip tray
+Filtered water jug
+User manual
+Quick start guide
+Filter replacement guide
+Unpack instruction
+×1
+×1
+×2
+×1
+×1
+×1
+×1
+Please keep this user manual for future reference.
+10  Guarantee and support
+If you need information or have any questions, please visit www.philips.com/support or contact 
+the consumer service center in your country/region. If there is no consumer service center in your 
+country/region, please contact your local distributor.
+Within two years from the date of purchase, you will receive free warranty service for any damage 
+caused by manufacturing process problems, or any damage to components under normal use 
+conditions con�rmed by our maintenance service personnel.
+Warranty service excludes frequently replaced consumables, auxiliary equipment, shipping costs 
+and door-to-door service. Please show proof of purchase to service personnel when servicing.
+37
+\n=== PDF PAGE 41 ===\n繁體中文
+重要事項1 39
+主要技術參數2 40
+結構示意圖3 41
+操作與顯示介面4 42
+首次使用指南5 44
+使用說明6 49
+60
+64
+66產品售後服務指南10
+66
+清潔與保養7
+故障診斷8
+裝箱清單9
+目錄
+\n=== PDF PAGE 42 ===\n1  重要事項
+注： 本專案所有內容均與安全有關， 請用戶務必遵守； 本專案中的注意事項只是為了正確地使用本機器；
+注意事項中解釋了危險、 危害的程度大小及可能發生的事故。
+ • 請勿使用未經廠商許可的其他配件， 若因此造成機器故障， 保修將自動終止；
+ • 請在拆除包裝後檢查機器是否有損傷， 核對配件是否齊全；
+ • 為了避免窒息的危險， 請將塑膠袋遠離嬰兒和兒童；
+ • 本機器的進水水質應符合市政自來水的要求；
+ • 禁止往原水箱及純淨水壺倒入不明液體、 不明水質的水源或其它異物；
+ • 請勿向純淨水壺內加水， 避免超過機器自身設定的最高水位後， 從出水口不斷流出等異常情況；
+ • 請注意輕拿輕放， 以免機器跌落造成砸傷；
+ • 機器應放在兒童及寵物無法觸及的地方；
+ • 兒童及無行為能力人請在監護人監督下使用本機器；
+ • 本機器應放置於室內陰涼乾燥的地方， 避免陽光直射， 擺放位置不得靠近暖氣設備、 電熱產品或其他
+高溫場所；
+ • 機器擺放位置不得處於會出現或有可能出現可燃性氣體洩露的場所；
+ • 切勿用濕手插拔電源插頭， 以免引發觸電危險；
+ • 切勿自行拆卸、 改裝機器或在機器上放置重物， 以免造成損壞；
+ • 長期不使用機器， 務必斷開電源， 排空原水箱和純淨水壺內的水；
+ • 本機器進水溫度要求5-38℃， 進水溫度超過38℃時， 會損壞濾芯， 使濾芯失效； 進水溫度低於5℃時，
+可能造成冰凍， 引起機器元件破裂；
+ • 本機器僅適用於室內安裝與使用， 必須使用有可靠接地的三芯插座；
+ • 初次使用或長期停用後， 建議更換5個原水箱的水再進入使用；
+ • 本機器的維護保養、 更換濾芯， 需使用飛利浦所審定的更換部件；
+ • 嚴禁使用汽油等有機溶劑擦拭本機外殼， 確需清潔時， 斷電後用濕抹布輕擦產品；
+ • 倘若發生故障， 應立即拔掉電源插頭， 切勿將有缺陷的機器置於工作狀態；
+ • 隨著產品升級， 說明書的部分文案可能與實物有差異， 請以產品實物為準；
+ • 如果先取熱水後馬上取常溫水或暖水， 機器會先出一段殘留熱水， 請注意防止燙傷， 建議先放常溫水
+10秒後再取水；
+ • 機器放置超過24小時建議倒掉純淨水壺內的水；
+ • 如果電源軟線損壞， 請停止使用機器， 為了避免危險， 必須由製造商授權的專業人員更換；
+ • 請勿擅自拆解維修本機器或交由非飛利浦授權的售後人員維修， 因不當的維修可能造成危險；
+ • 未按上述注意事項操作所造成的後果， 本公司將不承擔任何責任。
+39
+\n=== PDF PAGE 43 ===\n2  主要技術參數
+ADD6922CG/90; ADD6922DG/90
+ADD6922CG/97; ADD6922DG/79
+ADD6922CG/10; ADD6922DG/10
+5-38℃適用水溫
+市政自來水適用水源
+0.2L/min額定淨水流量
+2000L
+Philips RO 純淨飲水機產品名稱
+產品型號
+220-240V額定電壓
+2050-2400W額定加熱功率
+50-60Hz額定頻率
+額定總淨水量
+R600a, 21g冷媒量
+ST/N/SN/T氣候等級
+0.6A額定製冷電流
+100W額定製冷功率
+40
+\n=== PDF PAGE 44 ===\n3  結構示意圖
+1.4L 純淨水壺
+RO 複合濾芯
+操作面板
+原水箱蓋
+6.0L原水箱
+0.35L 冰盒
+頂蓋
+電源線
+41
+\n=== PDF PAGE 45 ===\n4  操作與顯示介面
+閃燈 正在製冰塊
+長亮
+閃燈
+長亮
+亮燈
+閃燈
+閃燈
+已完成製冰
+正在製冰水
+已完成製冰水
+正在排空冰水箱
+正在進行水路清潔
+正在進行濾芯沖洗
+狀態燈 狀態說明
+功能顯示區
+42
+\n=== PDF PAGE 46 ===\n閃紅燈
+亮白燈 正在殺菌
+亮白燈 正在濾水
+閃白燈 正在濾水，純淨水量不足，暫無法从出水嘴取水
+原水箱缺水或水質狀況差 ，請將原水箱剩餘的水倒掉，再重新加水
+狀態燈 狀態說明
+狀態顯示界面
+閃白燈 原水箱長時間未換水，建議更換
+* 當“        ” 提示換水時，原水箱內剩餘的水是過濾後的廢水或水質較差 ，請務必倒掉再添加自來水 ，以保護濾芯，保證淨水
+   效果
+亮白燈 冰盒已放好
+閃白燈 冰盒已打開，取冰完成請及時放回
+亮白燈 純淨水壺已放好
+純淨水壺未放好，請放回閃白燈
+亮白燈 濾芯壽命期內，請放心使用
+濾芯壽命即將到期，需及時購買濾芯
+濾芯壽命已到期，需及時更換濾芯
+閃紅燈
+亮紅燈
+亮白燈 水質優良，可放心飲用
+水質一般，建議把純淨水壺的水倒掉，並重新過濾亮黃燈
+43
+\n=== PDF PAGE 47 ===\n5  首次使用指南
+產品背部距離牆面建議預留20cm的散熱空間 ，以免影
+響壓縮機製冷效率和壽命 。
+安裝擺放指引
+(1) 安裝接水盤。
+安装配件
+20cm
+① 將接水盤底座插裝進機身 ② 將接水盤的卡扣對準底座插好
+44
+\n=== PDF PAGE 48 ===\n(2) 安裝純淨水壺
+      將純淨水壺垂直插入機身內，直到感覺純淨水壺已經完全緊密 。
+      （機器通電後，安裝好純淨水壺，可 聽 到「 嘀 」的 蜂 鳴，同時“        ”由 「閃爍」 變為 「長亮」。）
+未安裝
+未安裝
+已安裝
+已安裝
+請在通電後靜置2小時，然後再啟用製冷功能。
+因產品內含壓縮機製冷系統 ，受運輸顛簸影響，如未靜置易導致產品損壞 。
+為保證產品安全使用 ，產品在首次通電2小時內，默認無法開啟製冷功能。靜置期間，其他功能可照常使
+用。
+45
+\n=== PDF PAGE 49 ===\n(1) 揭開原水箱蓋，取出原水箱並加水至Max線 ，將
+原水箱放回機器並將蓋子放回 ，然後接通電源。
+請確保水箱與背板完全貼合 ，否則會導致無法正
+常濾水或水箱漏水 。
+(2) 安裝好純淨水壺，長按“          ”鍵3秒，聽到 “嘀”
+提示音，開始進入沖洗。
+請確保純淨水壺與機身完全緊密 ，否則會導致
+無法正常濾水或水箱漏水 。
+新機首次使用或更換濾芯後 ，按以下步驟沖洗，沖洗過程耗時約1.5小時。
+產品安放位置需避免陽光直射，以防微生物滋生。
+產品首次沖洗 / 新濾芯沖洗
+2
+3
+1
+3s
+46
+\n=== PDF PAGE 50 ===\n(3) 在0 - 60%的進度中，當進度百分比閃爍時，產
+品發出“嘀嘀嘀”的提示音，請將純淨水壺的水
+倒掉再放回。
+(4) 當“         ”閃爍，產品發出“嘀嘀嘀”的提示音，將原
+水箱的水倒掉，重新加自來水至Max線再放回 。
+注意： 
+請勿直接往原水箱加水 。
+(5) 當進度到“90%”，“       ”閃爍，產品發出“嘀嘀嘀”
+的提示音，無需倒水，在出水口放置一個大容量
+容器(2公升以上)，按“       ”出水。
+注意： 
+期間可通過按“       ”暫停出水。
+47
+\n=== PDF PAGE 51 ===\n請 注 意：
+· 沖洗期間請勿退出或拔掉電源 。
+· 沖洗期間，機器會發出水管抽空的聲響，屬正常運作，當進度完成至100%時聲響將停止，請勿擔心。
+· 沖洗過程中，再次長按清潔鍵3秒可退出沖洗程式 （不建議退出）。
+· 90%-100%出水過程中，如出現水管抽空的聲響為正常現象，請勿擔心。
+· 觀察產品是否有水流出或積水 ，或發現異響、焦糊味、冒煙等，如有上述情況，請斷開電源連接並與售
+後人員聯繫。
+· 在沖洗過程中，水箱水壺出現白色渾濁為空氣經過高精度濾芯產生的微氣泡導致 ，若出現黑色雜質為濾
+芯活性炭殘留，均為正常現象。
+(6) 螢幕顯示100%說明沖洗完成，可開始使用。
+如果中途退出沖洗，可能會出現“         ”和
+“       ”閃爍，此時需按“       ”將水箱排空。
+48
+\n=== PDF PAGE 52 ===\n6  首次使用指南
+開啟製冰功能
+開啟冰塊功能，產品將同時製冰塊和製冰水 。
+(1) 長按“        ”3秒至“        ”和“        ”閃爍，說明成功開啟。
+製冰功能
+為防止首次使用蒸汽過多，請進行沸點調節。
+當過濾過程完成並第一次提取100℃的水時，沸水將從噴嘴中流出，沸點校準將自動完成。 
+此過程將持續大約60秒 。請確保在此過程中噴嘴下方放置一個容量至少為500毫升的容器 。
+注意： 
+· 沸點校準過程中可能會有蒸汽噴出，請注意燙傷危險。
+· 請在純淨水壺滿水 （製水燈熄滅） 的狀態下操作。
+沸點調節
+不亮 未開啟製冰塊
+閃爍
+不亮
+閃爍
+已開啟製冰塊，正在製冰中
+未開啟製冰水
+已開啟製冰水，正在製水中
+狀態燈 狀態說明
+3s
+49
+\n=== PDF PAGE 53 ===\n(2) 製滿冰盒需要分批完成
+      %表示每批冰塊的製備進度 ，進度每從0到100%，說明完成一批製冰塊 。
+取冰塊操作
+(1) 等待“        ”至長亮，從側邊抽出冰盒。
+(3) 製冷完成後取冰塊/取冰水
+      產品會自動重新補滿冰盒/冰水箱，此時“        ”或“        ”會閃爍。等待變為長亮後，說明冰塊/冰水製
+備再次完成。
+閃爍變常亮
+閃爍變常亮
+冰盒已滿，冰塊製作完成
+冰水已達至5℃，冰水製作
+完成
+狀態燈 狀態說明
+注意：
+· 製冰過程中不建議取冰塊或取冰水 ，以免影響製冰塊和冰水效率 。
+· 首次開啟，預計需等待約70-1 10分鐘完成冰塊和冰水的製作，具體時間受環境溫度影響而有輕微波動 。
+· 製冰水的進度會依據實際原水水溫而定 ，進水溫度越低，製冰水進度越快 。
+50
+\n=== PDF PAGE 54 ===\n注意：
+· 取冰時，請注意勿弄臟冰盒或在冰盒中放入其他食品 。
+· 取完冰塊請及時放回冰盒 ，以免影響冰塊冰水的保冷 。
+· 若冰盒取出時間較長，放回冰盒後將延遲開啟製冰功能 ，屬於正常現象。
+取冰水操作
+(1) 等待“        ”至長亮，短按“        ”。
+長時間未放好冰盒，產品會發出 「嘀嘀嘀」 提醒，同時製冰功能將暫停 。
+(2) 按需要取出冰塊後，請及時放好冰盒。
+51
+\n=== PDF PAGE 55 ===\n注意：
+冰水最低溫度為5℃，當“        ”閃爍說明正在製冰水 ，如此時取冰水，溫度會高於5℃。
+(2) 依次選擇水量，按“        ”進行取水。
+關閉製冰功能
+關閉製冰功能，產品將同時停止製冰塊和製冰水 。
+請務必按照以下步驟完成冰水箱和冰盒的排空 ，以免滋生細菌。
+(1) 在出水口放置大容量杯，長按“        ”3秒至“        ”和“        ”閃爍，短按“        ”出水，等待排空進度從0%
+至100%。
+可再次短按 “        ”暫停。
+3s
+1
+ 2
+52
+\n=== PDF PAGE 56 ===\n(4) 等待排空進度至100%後，“        ”、“        ”、“        ”熄滅，製冰功能關閉。
+(2) 排空出水期間，取出冰盒，將冰盒內的冰塊倒掉。
+(3) 用潔淨的抹布清潔冰盒和排水通道 ，然後將其放
+回原處。
+排空過程如需退出，可再次長按“        ”3秒退出排空，製冰功能將繼續開啟 。
+排空期間請勿拔掉電源，否則將退出排空，通電後製冰功能將繼續開啟 。
+排空期間，機器發出水管抽空的聲響，屬正常運作，當進度完成至100%時聲響將停止，請勿擔心。
+53
+\n=== PDF PAGE 57 ===\n(2) 當進度到100%，說明製冰水完成 。
+開啟冰水功能
+開啟冰水功能，產品只製冰水，不製冰塊 。
+(1) 長按“        ”3秒至“        ”閃爍，說明成功開啟。
+冰水功能
+不亮
+閃爍
+未開啟製冰水
+已開啟製冰水，正在製冰水中
+狀態燈 狀態說明
+3s
+閃爍變常亮 冰水已達至5℃，冰水製作完成
+狀態燈 狀態說明
+參照狀態指示燈了解製冰水的狀態 。
+54
+\n=== PDF PAGE 58 ===\n(2) 依次選擇水量，按“        ”進行取水。
+取冰水操作
+(1) 等待“        ”至長亮，短按“        ”。
+注意：
+冰水最低溫度為5℃，當“        ”閃爍說明正在製冰水 ，如此時取冰水，溫度會高於5℃。
+(3) 製冷完成後取冰水
+      產品會自動重新補滿冰水箱，此時“        ”會閃爍。等待變為長亮後，說明冰塊/冰水製備再次完成 。
+55
+\n=== PDF PAGE 59 ===\n關閉冰水功能
+關閉冰水功能，產品將停止製冰水 。
+請務必按照以下步驟完成冰水箱和冰盒的排空 ，以免滋生細菌。
+(1) 在出水口放置大容量杯，長按“            ”3秒“        ”閃爍，短按“        ”出水，等待排空進度從0%至100%。
+(2) 等待排空進度至100%後，“        ”熄滅，冰水功能關閉。
+排空過程如需退出，可再次長按“            ”3秒 退出排空，冰水功能將繼續開啟 。
+排空期間請勿拔掉電源，否則將退出排空，通電後冰水功能將繼續開啟 。 
+排空期間，機器發出水管抽空的聲響，屬正常運作，當進度完成至100%時聲響將停止，請勿擔心。
+可再次短按“        ”暫停。
+3s
+1
+ 2
+56
+\n=== PDF PAGE 60 ===\n選擇您喜歡的溫度和水量
+(1) 點擊“        ”喚醒螢幕。
+(3) 更多溫度選擇
+      選定任意溫度鍵，短按“ - ”或“ + ”可進行溫度的增
+減調節。
+日常取水功能
+(2) 選擇溫度：
+      按“        ”選擇常溫水
+      連續按“        ”，可選45℃或55℃；
+      連續按“        ”，可選85℃或100℃。
+57
+\n=== PDF PAGE 61 ===\n注 意：
+· 取消/啟用童鎖：長按“        ”3秒。
+· 取消/啟用按鍵提示音“嘀”：長按“        ”+“        ”3秒。
+(4) 選取快捷水量
+      短按“        ”，可選150mL 和 120mL；
+      短按“        ”，可選250mL 和 350mL；
+      短按“        ”，可選500mL；
+      短按“          ”，可連續出水。
+(5) 更多水量選擇
+      選定任意水量鍵，短按“ - ”或“ + ”可進行水量的增
+減微調節，長按“ - ”或“ + ”可加快調節水量。
+(6) 依次按“        ”，“        ”。出水過程中再次按“        ”，即
+可停止出水。
+12
+58
+\n=== PDF PAGE 62 ===\n換水 
+當“        ”指示燈閃爍時，以下情況請更換原水箱中的水：
+(1) 原水箱水位低於或達到最低水位。 
+(2) 自來水的TDS值較高。 
+(3) 原水箱內的水48小時未更換 。 
+換水步驟：
+· 打開原水箱頂蓋 。
+· 向上提起原水箱並倒掉剩餘廢水 。
+· 用自來水注滿原水箱，將其放回機器並蓋上蓋子。 
+注意：請勿直接向原水箱加水，必須先倒掉剩餘廢水 。
+59
+\n=== PDF PAGE 63 ===\n7  首次使用指南
+如果產品超過1周未使用，或連續使用1個月，建議清潔水路。
+如果長時間不使用飲水機，請將產品排空並斷開飲水機的電源 。將濾芯密封並存放在雪櫃中 （2-5℃，請
+勿放置在冰箱裏）。再次使用時，請按照首次使用時的清潔程序進行 。
+(1) 原水箱裝滿水。
+(2) 待純淨水壺濾滿水(即“        ”燈熄滅)，否則無法使用此功能 。
+(3) 放置一個大容量容器(2公升)，依次按“        ”-“        ”-“        ”，啟動清潔程序。 
+水路清潔
+如未開啟冰塊/冰水功能 ，產品將出常溫水和熱水沖洗熱水水路 ，清潔過程預計出水1L。
+如已開啟冰塊/冰水功能 ，產品將出冷熱水沖洗冷熱水水路 ，清潔過程預計出水2L。
+1
+3 2
+60
+\n=== PDF PAGE 64 ===\n(4) 清潔過程，按“        ”暫停。
+      (如需退出清潔程序，長按“        ”3秒。)
+(5) 當“100%”閃爍，代表清潔完成 。
+(1) 當原水箱或純淨水壺底部出現沉積物時，需用
+水進行沖洗，如無法沖洗乾淨，請使用清潔刷
+進行清潔。建議最少每週使用清潔刷清潔原
+水箱一次。
+(2) 請勿將原水箱或純淨水壺放入洗碗機中 。
+原水箱及純淨水壺清洗
+退出
+暫停
+61
+\n=== PDF PAGE 65 ===\n原水箱除垢
+(1) 將原水箱剩餘的水倒掉。
+(2) 加入3公升(約半箱) 自來水，再加入檸檬酸除垢劑
+30g，攪拌溶解後放置2小時，切勿把原水箱放回
+機器。
+(3) 用清水清洗乾淨原水箱，再新加入自來水裝好，放
+回機器上。
+      * 檸檬酸与清潔刷請自行購買。
+30g檸檬酸
+62
+\n=== PDF PAGE 66 ===\n(1) 拔出電源，取出原水箱後取出頂蓋 。
+(2) 使用濾芯扳手*，將已到壽命的濾芯逆時針旋轉至開鎖
+“        ”位置並提出。
+      * 售後濾芯包裝內含扳手。
+(3) 將新的濾芯放入濾芯座並順時針旋入至鎖上“        ”位
+置，蓋上蓋，裝好原水箱。
+濾芯更換
+請根據顯示屏濾芯壽命提示或建議週期更換濾芯 。新的濾芯可從飛利浦經銷商處或經授權的飛利浦服
+務中心購得，其供應型號為：ADD583。
+12
+1
+2
+1
+2
+僅可使用原裝飛利浦濾芯進行更換 。
+RO複合濾芯
+名稱 型號 建議更換周期
+一年ADD583
+63
+\n=== PDF PAGE 67 ===\n(4) 長按“        ”和“        ”3秒，“        ”閃爍，由紅燈轉
+為白燈，說明重置成功。
+（如需撤銷重置，請在2小時內长按“        ”+“        ”3秒。）
+(5) 濾芯更換完成後請按照沖洗程序進行濾芯沖洗 ，完成沖洗後可正常使用產品。
+如超過一周不使用機器，請提前倒掉原水箱和純淨水壺的水 ，同時，將濾芯密封好，放入雪櫃保鮮室
+保存 （攝氏2-5度），切勿放入冰格。再次使用時，遵照沖洗程序進行沖洗 。
+3s 3s
+無法取水
+純淨水壺缺水
+檢查純淨水壺是否安裝到位 ，插裝到
+位會聽到 「嘀」 提示音，且 屏 幕「 水
+壺 」燈 常 亮
+純淨水壺未安裝到位
+檢查原水箱是否安裝到位原水箱未安裝到位
+8 故障診斷
+關閉電源1-2min，再重新連接電源EU故障代碼產品通訊異常 通訊異常警報，電控板內部通訊信號出現異常
+E6故障代碼
+產品無法正常製水
+和取水
+製水異常警報
+濾芯未安裝到位或堵塞
+檢查濾芯是否安裝到位或堵塞，若
+濾芯堵塞請更換濾芯
+E4故障代碼
+無法取熱水 加熱異常警報
+E2故障代碼
+無法取熱水 出水溫度探測異常警報
+先取3杯150ml常溫水，再次嘗試
+是否可正常取熱水
+先取500ml常溫水，再次嘗試是否
+可正常取熱水
+E1故障代碼
+無法取熱水
+原水箱溫度探頭故障警報 ，或者
+加入了超過38℃的原水 確保原水箱加入的自來水低於38℃
+異常現象 潛在原因排查 解決方法
+若         正在閃爍，待         不再閃爍，
+即可正常取水
+64
+\n=== PDF PAGE 68 ===\n檢查原水箱是否安裝到位 ，且是否
+蓋好水箱蓋原水箱未安裝到位或未蓋好水箱蓋
+檢查純淨水壺是否安裝到位 ，插裝到
+位會聽到 「嘀」 提示音，且屏幕
+「水壺」 燈常亮
+純淨水壺未安裝到位
+全部倒掉原水箱水，再重新添加
+自來水
+無故障代碼
+但產品不製水
+原水箱處於低水位，      閃爍紅色
+機器漏水 原水箱底部密封處有異物卡住
+純淨水壺未裝好 檢查純淨水壺是否裝好插緊 ，勿留縫隙
+用頂針檢查產品底部密封彈簧處是
+否存在異物卡住，並進行清理
+接水盤水滿溢出 清空接水盤
+未及時更換濾芯 參考更換濾芯步驟進行換芯和沖洗
+首次使用或換新後未按要求沖洗，
+或過久未使用機器 。
+參考新機首次沖洗/更換濾芯沖洗步
+驟進行沖洗
+飲用水出現異味
+系統出現故障或硬件破損 關閉電源1-2min，再重新連接電源
+機器接地不良或電源軟線破損 必須使用有可靠接地的三孔插座，若電源破損需及時聯系售後更換漏電及機身帶感應電
+按鍵/顯示屏無反應
+65
+\n=== PDF PAGE 69 ===\n9  裝箱清單
+主機
+接水盤
+純淨水壺
+說明書
+快速入門指南
+濾芯更換指南
+開箱指引
+×1
+×1
+×2
+×1
+×1
+×1
+×1
+請妥善保管本説明書
+10  產品售後服務指南
+如果您需要信息或有任何問題 ，請訪問 www.philips.com/support 或聯繫您所在國家/地區的消費者
+服務中心。如果您所在的國家/地區沒有消費者服務中心，請聯繫當地經銷商。自購買之日起兩年內，因
+製造過程問題造成的任何損壞 ，或經我們維修服務人員確認的在正常使用狀況下的部件損壞 ，您將獲
+得免費保修服務。保修服務不包括經常更換的耗材、輔助設備、運輸費用和上門服務。維修時請向服務
+人員出示購買憑證。
+66
+\n=== PDF PAGE 70 ===\n
+\n=== PDF PAGE 71 ===\n
+\n=== PDF PAGE 72 ===\n© 2025 AquaShield
+All rights reserved.
+Philips and the Philips Shield Emblem are registered trademarks of 
+Koninklijke Philips N.V. and are used under license.
+This product has been manufactured by and is sold under the responsibility of 
+Hong Kong AquaShield Health Technology Company Limited 
+and Hong Kong AquaShield Health Technology Company Limited is the warrantor in relation to this product.
+Rev A JAN 25
+Speci�cations are subject to change without prior notice
+Register your product and learn more via the website link below:
+www.philips.com/water

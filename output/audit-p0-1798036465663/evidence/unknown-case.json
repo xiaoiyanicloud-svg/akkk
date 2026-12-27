@@ -1,0 +1,15 @@
+[
+  [
+    [
+      "成功路径 · 甲款专用-vx202\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走",
+      "失败交接 · 甲款专用-vx202\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走",
+      "未知款式 · 未知款式辨识回退\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走",
+      "成功路径 · 乙款专用-vx202\n已通过\nSTANDARD_DIRECT|zh|B|default|default\n重新实操试走",
+      "失败交接 · 乙款专用-vx202\n已通过\nSTANDARD_DIRECT|zh|B|default|default\n重新实操试走",
+      "未知款式 · 未知款式辨识回退\n已通过\nSTANDARD_DIRECT|zh|B|default|default\n重新实操试走"
+    ]
+  ],
+  [
+    "私有真实试走 · 未知款式辨识回退\nSTANDARD_DIRECT|zh|A|default|default · 零工单与统计副作用\n退出试走\nVX202\n官方直连\n请选择你手里的款式\n\n确认具体款式前，系统不会展示任何具体操作步骤。\n\n已核准款式选项（仅展示辨识特征）\n都不像 / 不确定（直接联系人工）\n我已确认：辨识页未提前展示任何未选款任务与步骤\n确认通过此项试走\n标记失败\n标记受阻"
+  ]
+]

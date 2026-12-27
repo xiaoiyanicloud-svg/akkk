@@ -1,0 +1,59 @@
+{
+  "concurrent": [
+    409,
+    200
+  ],
+  "history": [
+    {
+      "event_id": "pub_fed5c47c3d1d4988",
+      "release_no": 1
+    }
+  ],
+  "scopes": {
+    "": [
+      200,
+      "variant",
+      [],
+      null,
+      [
+        "A"
+      ]
+    ],
+    "?lang=en": [
+      200,
+      null,
+      [
+        "clocken_task"
+      ],
+      "STANDARD_DIRECT|en|A|default|default",
+      []
+    ],
+    "?lang=zh": [
+      200,
+      null,
+      [
+        "clockcn_task"
+      ],
+      "STANDARD_DIRECT|zh|A|default|default",
+      []
+    ],
+    "?lang=de": [
+      200,
+      "variant",
+      [],
+      null,
+      [
+        "A"
+      ]
+    ],
+    "?variant=A": [
+      200,
+      "variant",
+      [],
+      null,
+      [
+        "A"
+      ]
+    ]
+  }
+}

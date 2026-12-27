@@ -1,0 +1,61 @@
+[
+  [
+    "buyer",
+    "GET",
+    200,
+    "h5/models/fan742",
+    null
+  ],
+  [
+    "buyer",
+    "GET",
+    200,
+    "h5/models/fan742/published",
+    null
+  ],
+  [
+    "nolang",
+    "Tria · FAN742\nFAN742\n正式版 #1\n请选择你手里的硬件款式\n\n同一产品存在不同款式，确认前不会展示差异性操作步骤。不确定时请选择「都不像 / 不确定」。\n\nA\n都不像 / 已丢失 / 不确定（直接联系人工）",
+    [
+      390,
+      390
+    ]
+  ],
+  [
+    "buyer",
+    "GET",
+    200,
+    "h5/models/fan742/published?variant=A",
+    null
+  ],
+  [
+    "nolang-repeat",
+    "Tria · FAN742\nFAN742\n正式版 #1\n重选\n请选择你手里的硬件款式\n\n同一产品存在不同款式，确认前不会展示差异性操作步骤。不确定时请选择「都不像 / 不确定」。\n\nA\n都不像 / 已丢失 / 不确定（直接联系人工）",
+    [
+      390,
+      390
+    ]
+  ],
+  [
+    "buyer",
+    "GET",
+    200,
+    "h5/models/fan742",
+    null
+  ],
+  [
+    "buyer",
+    "GET",
+    200,
+    "h5/models/fan742/published?lang=en",
+    null
+  ],
+  [
+    "lang-en",
+    "Tria · FAN742\nFAN742\n正式版 #1\n你想做什么？\n\n官方直连 · English · A · 无需登录或输入问题\n\nTimer check\n确认图标-clocken\n遇到问题或不确定？查看人工交接",
+    [
+      390,
+      390
+    ]
+  ]
+]

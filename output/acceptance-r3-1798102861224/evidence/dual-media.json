@@ -1,0 +1,32 @@
+{
+  "home": {
+    "requested": "home",
+    "url": "/api/h5/models/fan740/media/panelphoto?entry=fan740&pack=home&variant=A",
+    "expected_rev": 1,
+    "status": 200,
+    "bytes": 20182,
+    "matches_home": false,
+    "matches_office": true
+  },
+  "office": {
+    "requested": "office",
+    "url": "/api/h5/models/fan740/media/panelphoto?entry=fan740&pack=office&variant=A",
+    "expected_rev": 2,
+    "status": 200,
+    "bytes": 20182,
+    "matches_home": false,
+    "matches_office": true
+  },
+  "db": [
+    {
+      "audience_key": "STANDARD_DIRECT|zh|A|home|default",
+      "rev": 1,
+      "binding_refs": "[{\"binding_id\": \"bnd_4102fbbdb9bf4ce6\", \"grant_rev\": 1}]"
+    },
+    {
+      "audience_key": "STANDARD_DIRECT|zh|A|office|default",
+      "rev": 2,
+      "binding_refs": "[{\"binding_id\": \"bnd_1764fdf77d804546\", \"grant_rev\": 1}]"
+    }
+  ]
+}

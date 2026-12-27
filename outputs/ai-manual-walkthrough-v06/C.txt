@@ -1,0 +1,244 @@
+\n=== PDF PAGE 1 ===\nPlease review the entire guide before operating  the printer.
+* Safety Notice: Do not connect to power until assembly is complete.
+PF002-M SA005
+A1 mini with AMS lite
+Bambu Lab
+Quick Start
+\n=== PDF PAGE 2 ===\n
+\n=== PDF PAGE 3 ===\nWhat’s In The Box
+AMS lite StandAMS lite BodyA1 mini
+Quick Start
+Quick Start
+580mm
+PTFE Tube (×2)
+700mm 
+PTFE Tube (×2)
+Sample
+Filament
+Spool Holder Accessory Box Bambu
+Filament Swatches
+Purge WiperAMS lite Rotary
+Spool Holder
+(×4)
+Build Plate
+\n=== PDF PAGE 4 ===\nAccessory Box
+Spare Filament
+Cutter (×2)
+BT3-6 Screw (×5)
+(For AMS Stand)
+BT2.6-8 Screw (×2)
+(For Scraper) (For Spool Holder)
+M3-8 Screw (×2)
+(For Purge Wiper)
+M3-12 Screw (×1)
+Allen Key H2Unclogging Pin Tool Allen Key H1.5 Heatbed Nozzle Wiper
+Cable Organizer Spool Holder BaseBambu
+Scraper Blade
+Grease
+\n=== PDF PAGE 5 ===\nUnlock 
+② Cut the ziptie wrapped around the toolhead.
+③ Remove the foam padding.
+① Remove the 4 screws to unlock the Z-axis limiter.
+①
+②
+③
+
+\n=== PDF PAGE 6 ===\nLock Heatbed
+① Tighten the 3 screws circled in green to lock the heatbed.
+
+\n=== PDF PAGE 7 ===\nPurge Wiper Installation 
+① Slide in the Purge Wiper unit into the slot at the end of the X-Axis. 
+② Install the 1*M3-12 screw (For Purge Wiper) from the accessory box to fix the 
+     Purge Wiper in place.
+\n=== PDF PAGE 8 ===\nSpool Holder Installation
+① Install the spool holder base plate with the 2*M3-8 screws (For Spool Holder) 
+     from the accessory box.
+② Slide in the spool holder. (match the slot orientation)
+①
+②
+
+\n=== PDF PAGE 9 ===\nAMS lite Assembly
+① Put the AMS lite body on the stand. (cable on the upward end)
+② Secure the AMS lite with the 4*BT3-6 screws (For AMS Stand) from the accessory box.
+①
+②
+\n=== PDF PAGE 10 ===\nAMS lite Assembly
+ ① Slide the rotary spool holders on (all the way in), being careful to match colors to avoid
+      damaging any parts.
+
+\n=== PDF PAGE 11 ===\nAMS lite Assembly
+① Put AMS lite to the right side of the A1 mini. ② Insert 700mm PTFE tubes into  ports
+     3 and 4.
+③ Insert 580mm PTFE tubes into ports 1 and 2. ④ Insert all four PTFE tubes into the
+     toolhead filament hub.
+700mm (long)
+580mm (short)
+
+\n=== PDF PAGE 12 ===\nOrganizer Installation
+① Install the organizer as shown in the diagram. ② Clip the black cable into the smaller hole.
+③ The other four holes are for PTFE tubes. 
+(Recommend distance between A1 mini and AMS lite is 50mm as shown in the diagram.)
+Black Cable
+50mm
+\n=== PDF PAGE 13 ===\nPowering On
+① Plug the AMS lite 4pin connector into
+     the port on the right of the A1 mini.
+     (either one)
+② Turn on the A1 mini using the power
+     switch on the back.
+Please leave safety space for heatbed movement.
+(as shown in the diagram)
+390mm
+24V DC,0.5A
+\n=== PDF PAGE 14 ===\nNetwork Setting
+① Follow the instructions untill you see this
+     screen. Press “Select Wi-Fi” to search for
+     available network.
+② Select your preferred network.
+③ Input the passcode, and then press “OK”.
+\n=== PDF PAGE 15 ===\nQR
+Code
+① Download the Bambu Handy App. Register and log in to
+     your Bambu Lab account.
+② Use Bambu Handy to scan the QR code on the screen, 
+     and bind your printer to your Bambu Lab account.
+③ Follow the instructions on the screen to complete the
+     initial calibration. It is normal to have vibration and noise
+     during the calibration process.
+Printer Binding
+\n=== PDF PAGE 16 ===\nSpool Loading
+① Orient spool installation according to the filament winding direction.  (as shown in 
+     the diagram)
+\n=== PDF PAGE 17 ===\n① The AMS lite supports spools with a width of 40-68 mm and an inner diameter of 53-58 mm.
+② Avoid using AMS lite to print flexible materials, including TPU, TPE, or absorbent PVA.
+     Avoid using materials that are too hard (too high modulus) or too brittle (not enough
+     toughness), including third-party fiber reinforcement materials (PA-CF/GF , PET-CF/GF , 
+     PLA-CF/GF , etc.). Please use external spool placement to print these filament.
+40-68 mm
+53-58 mm
+*Warning 
+
+\n=== PDF PAGE 18 ===\nSpool Loading
+① Push the spool all the way onto the
+     spool retractor.
+② Feed the filament into the filament inlet.
+Note: Press the release button to disengage drive motor if filament stuck.
+
+\n=== PDF PAGE 19 ===\nExternal Spool (for non-AMS use case)
+① Connect the toolhead filament inlet (either one of four) and the filament guide with the 
+     PTFE tube as shown in the diagram.
+② Hang filament spool on spool holder then feed the filament line into the PTFE tube as 
+     shown in the diagram.
+\n=== PDF PAGE 20 ===\nFirst Print
+① Press “Print Files” to access the 
+     preloaded models on the SD card.
+② Select the model you want to print.
+③ Turn on “Use AMS” if you are using
+     filaments on AMS.
+    Turning on “Bed leveling” is recommended.
+    Turn on “Timelapse” for timelapse video
+    recording.
+\n=== PDF PAGE 21 ===\nAMS Mapping
+Map the actual filaments you have to the print file preset filaments.
+Print File Preset Actual FilamentsIn Use
+Note: We recommend using similar colors to match the preset. Otherwise the flush setting 
+           might be compromised.
+\n=== PDF PAGE 22 ===\nSpecification
+Fused Deposition ModelingPrinting Technology
+Body
+Toolhead
+Heatbed
+ Build Volume (W×D×H)
+Chassis
+Hot End
+Extruder Gears
+Nozzle
+Steel
+Stainless Steel
+Max Hot End Temperature 300 ℃
+Nozzle Diameter (Included) 0.4 mm
+Nozzle Diameter (Optional) 0.2 mm, 0.6 mm, 0.8 mm
+Filament Cutter
+Filament Diameter
+Yes
+All-Metal 
+Steel + Extruded Aluminum
+180*180*180 mm³
+1.75 mm
+Compatible Build Plate
+Max Build Plate Temperature
+Max Speed of Tool Head
+Max Acceleration of Tool Head
+Max Hot End Flow
+Part Cooling Fan Closed Loop Control
+Closed Loop Control
+Closed Loop Control
+Ideal
+Not Recommended
+Low Rate Camera (up to1080P)
+Timelapse Supported
+Yes
+Yes
+Yes
+Yes
+347*315*365 mm³
+5.5 kg
+Hot End Fan
+MC Board Cooling Fan
+PLA, PETG, TPU, PVA
+Monitoring Camera
+Filament Run Out Sensor
+Filament Odometry
+Power Loss Recover
+Filament Tangle Sensor
+ Dimensions (W×D×H)
+ Net Weight
+ABS, ASA, PC, PA, PET,
+Carbon/Glass Fiber Reinforced Polymer
+80 ℃
+500 mm/s
+10 m/s²
+28 mm³/s @ABS (Model: 150*150 mm single wall; 
+Material: Bambu ABS; Temperature: 280 ℃)
+Bambu Textured PEI Plate
+Bambu Smooth PEI Plate
+Speed
+Cooling
+Supported Filament
+Sensors
+Physical Dimensions
+Item Specification
+\n=== PDF PAGE 23 ===\nSpecification
+Display 2.4 inches 320*240  IPS Touch Screen
+Connectivity Wi-Fi, Bambu-Bus
+Storage Micro SD Card
+Control Interface
+Motion Controller
+Slicer
+ Slicer Supported OS
+Frequency Range
+Transmitter Power (EIRP)
+Protocol IEEE 802.11 b/g/n
+≤ 21.5 dBm (FCC) 
+≤ 20 dBm (CE/SRRC)
+MacOS, Windows 
+2412 MHz - 2472 MHz (CE)
+2412 MHz - 2462 MHz (FCC)
+2400 MHz - 2483.5 MHz (SRRC)
+Bambu Studio
+Support third party slicers which export standard
+Gcode such as Superslicer, Prusaslicer and Cura,
+ but certain advanced features may not be supported.
+Dual-Core Cortex M4
+Touch Screen, APP, PC Application
+ 
+Input Voltage
+Max PowerElectrical Parameters
+Electronics
+Software
+Wi-Fi
+100-240 VAC, 50/60 Hz
+ 150 W
+
+\n=== PDF PAGE 24 ===\nEnjoy!
+www.bambulab.com

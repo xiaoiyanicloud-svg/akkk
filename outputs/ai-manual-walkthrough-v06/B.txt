@@ -1,0 +1,187 @@
+\n=== PDF PAGE 1 ===\nPlease review the entire guide before operating  the printer.
+* Safety Notice: Do not connect to power until assembly is complete.
+PF002-M
+Bambu Lab A1 mini
+Quick Start
+\n=== PDF PAGE 2 ===\n
+\n=== PDF PAGE 3 ===\nWhat’s In The Box
+A1 mini
+Quick Start
+Quick Start
+520mm
+PTFE Tube
+Sample
+Filament
+Purge WiperSpool Holder Accessory Box
+Build Plate
+\n=== PDF PAGE 4 ===\nAccessory Box
+Spare Filament
+Cutter (×2)
+BT2.6-8 Screw (×2)
+(For Scraper) (For Spool Holder)
+M3-8 Screw (×2)
+(For Purge Wiper)
+M3-12 Screw (×1)
+Allen Key H2Unclogging Pin Tool Allen Key H1.5 Heatbed Nozzle Wiper
+Spool Holder BaseBambu
+Scraper Blade
+Grease
+Cable Organizer
+\n=== PDF PAGE 5 ===\nUnlock 
+② Cut the ziptie wrapped around the toolhead.
+③ Remove the foam padding.
+① Remove the 4 screws to unlock the Z-axis limiter.
+①
+②
+③
+
+\n=== PDF PAGE 6 ===\nLock Heatbed
+① Tighten the 3 screws circled in green to lock the heatbed.
+
+\n=== PDF PAGE 7 ===\nPurge Wiper Installation 
+① Slide in the Purge Wiper unit into the slot at the end of the X-Axis. 
+② Install the 1*M3-12 screw (For Purge Wiper) from the accessory box to fix the 
+     Purge Wiper in place.
+\n=== PDF PAGE 8 ===\nSpool Holder Installation
+① Install the spool holder base plate with the 2*M3-8 screws (For Spool Holder) 
+     from the accessory box.
+② Slide in the spool holder. (match the slot orientation)
+①
+②
+
+\n=== PDF PAGE 9 ===\nPowering On
+① Plug the power cable and turn on the A1 mini using the power switch on the back.
+Please leave safety space for heatbed movement. (as shown in the diagram)
+390mm
+\n=== PDF PAGE 10 ===\nNetwork Setting
+① Follow the instructions untill you see this
+     screen. Press “Select Wi-Fi” to search for
+     available network.
+② Select your preferred network.
+③ Input the passcode, and then press “OK”.
+\n=== PDF PAGE 11 ===\nQR
+Code
+① Download the Bambu Handy App. Register and log in to
+     your Bambu Lab account.
+② Use Bambu Handy to scan the QR code on the screen, 
+     and bind your printer to your Bambu Lab account.
+③ Follow the instructions on the screen to complete the
+     initial calibration. It is normal to have vibration and noise
+     during the calibration process.
+Printer Binding
+\n=== PDF PAGE 12 ===\nExternal Spool Loading (for non-AMS use case)
+① Connect the toolhead filament inlet (either one of four) and the filament guide with the 
+     520mm PTFE tube as shown in the diagram.
+② Install the organizer as shown in the diagram.
+③ Hang filament spool on spool holder then feed the filament line into the PTFE tube as 
+     shown in the diagram.
+\n=== PDF PAGE 13 ===\nFirst Print
+① Press “Print Files” to access the 
+     preloaded models on the SD card.
+② Select the model you want to print.
+③ Turn on “Use AMS” if you are using
+     filaments on AMS.
+    Turning on “Bed leveling” is recommended.
+    Turn on “Timelapse” for timelapse video
+    recording.
+
+\n=== PDF PAGE 14 ===\nSpecification
+Fused Deposition ModelingPrinting Technology
+Body
+Toolhead
+Heatbed
+ Build Volume (W×D×H)
+Chassis
+Hot End
+Extruder Gears
+Nozzle
+Steel
+Stainless Steel
+Max Hot End Temperature 300 ℃
+Nozzle Diameter (Included) 0.4 mm
+Nozzle Diameter (Optional) 0.2 mm, 0.6 mm, 0.8 mm
+Filament Cutter
+Filament Diameter
+Yes
+All-Metal 
+Steel + Extruded Aluminum
+180*180*180 mm³
+1.75 mm
+Compatible Build Plate
+Max Build Plate Temperature
+Max Speed of Tool Head
+Max Acceleration of Tool Head
+Max Hot End Flow
+Part Cooling Fan Closed Loop Control
+Closed Loop Control
+Closed Loop Control
+Ideal
+Not Recommended
+Low Rate Camera (up to1080P)
+Timelapse Supported
+Yes
+Yes
+Yes
+Yes
+347*315*365 mm³
+5.5 kg
+Hot End Fan
+MC Board Cooling Fan
+PLA, PETG, TPU, PVA
+Monitoring Camera
+Filament Run Out Sensor
+Filament Odometry
+Power Loss Recover
+Filament Tangle Sensor
+ Dimensions (W×D×H)
+ Net Weight
+ABS, ASA, PC, PA, PET,
+Carbon/Glass Fiber Reinforced Polymer
+80 ℃
+500 mm/s
+10 m/s²
+28 mm³/s @ABS (Model: 150*150 mm single wall; 
+Material: Bambu ABS; Temperature: 280 ℃)
+Bambu Textured PEI Plate
+Bambu Smooth PEI Plate
+Speed
+Cooling
+Supported Filament
+Sensors
+Physical Dimensions
+Item Specification
+
+\n=== PDF PAGE 15 ===\nSpecification
+Display 2.4 inches 320*240  IPS Touch Screen
+Connectivity Wi-Fi, Bambu-Bus
+Storage Micro SD Card
+Control Interface
+Motion Controller
+Slicer
+ Slicer Supported OS
+Frequency Range
+Transmitter Power (EIRP)
+Protocol IEEE 802.11 b/g/n
+≤ 21.5 dBm (FCC) 
+≤ 20 dBm (CE/SRRC)
+MacOS, Windows 
+2412 MHz - 2472 MHz (CE)
+2412 MHz - 2462 MHz (FCC)
+2400 MHz - 2483.5 MHz (SRRC)
+Bambu Studio
+Support third party slicers which export standard
+Gcode such as SuperSlicer, PrusaSlicer and Cura,
+ but certain advanced features may not be supported.
+Dual-Core Cortex M4
+Touch Screen, APP, PC Application
+ 
+Input Voltage
+Max PowerElectrical Parameters
+Electronics
+Software
+Wi-Fi
+100-240 VAC, 50/60 Hz
+ 150 W
+
+\n=== PDF PAGE 16 ===\nEnjoy!
+www.bambulab.com

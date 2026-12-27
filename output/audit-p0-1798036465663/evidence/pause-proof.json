@@ -1,0 +1,80 @@
+[
+  [
+    "case list",
+    [
+      "成功路径 · 识别面板提示\n待试走\nSTANDARD_DIRECT|zh|A|default|default\n开始实操试走",
+      "失败交接 · 识别面板提示\n待试走\nSTANDARD_DIRECT|zh|A|default|default\n开始实操试走"
+    ]
+  ],
+  [
+    "after success",
+    [
+      "成功路径 · 识别面板提示\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走",
+      "失败交接 · 识别面板提示\n待试走\nSTANDARD_DIRECT|zh|A|default|default\n开始实操试走"
+    ]
+  ],
+  [
+    "after both",
+    [
+      "成功路径 · 识别面板提示\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走",
+      "失败交接 · 识别面板提示\n已通过\nSTANDARD_DIRECT|zh|A|default|default\n重新实操试走"
+    ]
+  ],
+  [
+    "publish",
+    "\nsnp_57c83477d30f46fc\n摘要 d868cb818d77 · 成员 4 · 有效\n打开试走与授权\n3. 发布与暂停流水 (T18)\n1 条\n正式版 #1\n当前生效\n2026/12/23 22:38:14\n授权人：隔离复验 · 快照 snp_57c83477d30f46fc\n复制为新私稿\n已记录真实交互试走结果\n正式版 #1 已原子生效"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/ro600"
+  ],
+  [
+    "GET",
+    200,
+    "h5/models/ro600/published"
+  ],
+  [
+    "pause-before",
+    "净泉 · RO-600G\n返回\nRO-600G\n正式版 #1\n识别面板提示\n1 / 2\n识别面板提示 · 第1步\n\n对照屏幕图标\n\n核对标志：核对标志-old101\n看不清 / 做不到？直接联系人工\n下一步"
+  ],
+  [
+    "suspend result",
+    "#1\n2026/12/23 22:38:14\n授权人：隔离复验 · 快照 snp_57c83477d30f46fc\n复制为新私稿\n正式版 #1 已原子生效\n已执行紧急暂停，线上分发已立即停止"
+  ],
+  [
+    "pause-still-open",
+    "净泉 · RO-600G\n返回\nRO-600G\n正式版 #1\n识别面板提示\n1 / 2\n识别面板提示 · 第1步\n\n对照屏幕图标\n\n核对标志：核对标志-old101\n看不清 / 做不到？直接联系人工\n下一步"
+  ],
+  [
+    "pause-next",
+    "净泉 · RO-600G\n返回\nRO-600G\n正式版 #1\n识别面板提示\n2 / 2\n识别面板提示 · 第2步\n\n第二步-仅授权可见-old101\n\n核对标志：核对标志-old101\n看不清 / 做不到？直接联系人工\n上一步\n核对实际结果"
+  ],
+  [
+    "POST",
+    423,
+    "h5/events"
+  ],
+  [
+    "pause-false-success",
+    "净泉 · RO-600G\n返回\nRO-600G\n正式版 #1\n已记录你自报的完成结果\n\n任务「识别面板提示」已结束。如日后再次遇到异常，可随时重新扫码。\n\n返回任务列表"
+  ],
+  [
+    "GET",
+    423,
+    "h5/models/ro600"
+  ],
+  [
+    "pause-reload",
+    "该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n重新加载"
+  ],
+  [
+    "GET",
+    423,
+    "h5/models/ro600"
+  ],
+  [
+    "pause-rescan",
+    "该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n重新加载"
+  ]
+]

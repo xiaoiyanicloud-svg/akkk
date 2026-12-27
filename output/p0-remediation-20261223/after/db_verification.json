@@ -1,0 +1,171 @@
+{
+  "product_models": [
+    {
+      "id": "h1heat",
+      "code": "H1-5KW",
+      "read_mode": "legacy",
+      "state_event_id": null,
+      "row_revision": 0
+    },
+    {
+      "id": "qa600-e2e",
+      "code": "QA600-E2E",
+      "read_mode": "v1",
+      "state_event_id": "sus_de5b2ca27fa44267",
+      "row_revision": 3
+    },
+    {
+      "id": "qa700-dual",
+      "code": "QA700-DUAL",
+      "read_mode": "v1",
+      "state_event_id": "pub_f4c440ac840c46d7",
+      "row_revision": 3
+    },
+    {
+      "id": "ro600",
+      "code": "RO-600G",
+      "read_mode": "legacy",
+      "state_event_id": null,
+      "row_revision": 0
+    }
+  ],
+  "publications": [
+    {
+      "event_id": "pub_f4c440ac840c46d7",
+      "product_id": "qa700-dual",
+      "action": "publish",
+      "release_no": 1,
+      "authorized_name": "老板"
+    },
+    {
+      "event_id": "pub_1de93627e6014f03",
+      "product_id": "qa600-e2e",
+      "action": "publish",
+      "release_no": 1,
+      "authorized_name": "王总"
+    },
+    {
+      "event_id": "sus_de5b2ca27fa44267",
+      "product_id": "qa600-e2e",
+      "action": "suspend",
+      "release_no": null,
+      "authorized_name": null
+    }
+  ],
+  "release_checks": [
+    {
+      "check_id": "chk_4f09ada50adb4c72",
+      "snapshot_id": "snp_7b0c737d3dfb407f",
+      "audience_key": "STANDARD_DIRECT|zh|default|default|default",
+      "case_key": "auto_integrity_and_approvals",
+      "executor_kind": "system_auto",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_3404708a41444bc7",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "case_key": "auto_integrity_and_approvals",
+      "executor_kind": "system_auto",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_159a329281104237",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "auto_integrity_and_approvals",
+      "executor_kind": "system_auto",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_83b692580e904fea",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "case_key": "task:e700_task_a:success",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_6ce64a0988fd41ab",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "case_key": "task:e700_task_a:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_7097f1fff40942bc",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "case_key": "task:e700_task_b:success",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_2515c77cac254c6d",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "AMAZON_PURE_SUPPORT|en|B|default|default",
+      "case_key": "task:e700_task_b:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_f4c4e25cb4d8417b",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "task:e700_task_a:success",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_e9aa9e9157664692",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "task:e700_task_a:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_d252d769e3624561",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "task:e700_task_b:success",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_c983a62c78814bea",
+      "snapshot_id": "snp_0f95d5d7212a476a",
+      "audience_key": "STANDARD_DIRECT|zh|A|default|default",
+      "case_key": "task:e700_task_b:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_71f44f1cd5ad4b8d",
+      "snapshot_id": "snp_7b0c737d3dfb407f",
+      "audience_key": "STANDARD_DIRECT|zh|default|default|default",
+      "case_key": "task:e600_task:success",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    },
+    {
+      "check_id": "chk_0726196c5e644dc7",
+      "snapshot_id": "snp_7b0c737d3dfb407f",
+      "audience_key": "STANDARD_DIRECT|zh|default|default|default",
+      "case_key": "task:e600_task:handoff",
+      "executor_kind": "human_trial",
+      "result": "pass"
+    }
+  ],
+  "telemetry_events": [
+    {
+      "id": 1,
+      "model_id": "qa600-e2e",
+      "event_type": "INSTALL_DONE",
+      "publication_id": "pub_1de93627e6014f03",
+      "task_ref": "e600_task",
+      "result_basis": "user_explicit_confirmed"
+    }
+  ]
+}

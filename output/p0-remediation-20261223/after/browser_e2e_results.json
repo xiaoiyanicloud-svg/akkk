@@ -1,0 +1,25 @@
+{
+  "checks": {
+    "admin_900_overflow": true,
+    "admin_home_shows_v1_published": true,
+    "admin_600_overflow": true,
+    "r01_consumer_qa600_url": "http://127.0.0.1:5183/s/qa600-e2e/tasks",
+    "r01_h5_390_overflow": true,
+    "r04_no_secret": true,
+    "r04_no_other_channel": true,
+    "r04_no_external_url": true,
+    "r04_no_store_header": true,
+    "r04_no_channel_switcher_ui": true,
+    "r10_withdrawn_task_hidden": true,
+    "r10_independent_task_kept": true,
+    "r03_suspended_ui_shown": true
+  },
+  "network_captures": {
+    "r04_amazon_published": {
+      "url": "http://127.0.0.1:5183/api/h5/models/qa700-dual/published?entry=qa700-amz-e2e",
+      "status": 200,
+      "cache_control": "no-store",
+      "body": "{\"read_mode\":\"v1\",\"product_id\":\"qa700-dual\",\"model_code\":\"QA700-DUAL\",\"event_id\":\"pub_f4c440ac840c46d7\",\"release_no\":1,\"occurred_at\":\"2026-12-23T14:32:04Z\",\"locked_channel\":\"AMAZON_PURE_SUPPORT\",\"audience_key\":\"AMAZON_PURE_SUPPORT|en|B|default|default\",\"lang\":\"en\",\"variant\":\"B\",\"supported_langs\":[\"en\"],\"needs_variant_selection\":false,\"variant_matched\":true,\"variant_options\":[],\"tasks\":[{\"item_id\":\"e700_task_a\",\"item_kind\":\"task\",\"rev\":1,\"payload\":{\"title\":\"Reset Troubleshooting\",\"goal\":\"Clear indicator error\",\"scene\":\"fault\",\"step_ids\":[\"e700_step_a\"]},\"refs\":[{\"slot\":\"failure_exit\",\"target_id\":\"e700_exit\",\"position\":0},{\"slot\":\"steps\",\"target_id\":\"e700_step_a\",\"position\":0}]},{\"item_id\":\"e700_task_b\",\"item_kind\":\"task\",\"rev\":1,\"payload\":{\"title\":\"Independent Maintenance\",\"goal\":\"Clean sensor panel\",\"scene\":\"operation\",\"step_ids\":[\"e700_step_b\"]},\"refs\":[{\"slot\":\"failure_exit\",\"target_id\":\"e700_exit\",\"position\":0},{\"slot\":\"steps\",\"target_id\":\"e700_step_b\",\"position\":0}]}],\"items\":{\"e700_exit\":{\"item_id\":\"e700_exit\",\"item_kind\":\"service\",\"rev\":1,\"payload\":{\"title\":\"Support Contact\",\"message\":\"Contact via Amazon order messages.\"},\"refs\":[]},\"e700_step_a\":{\"item_id\":\"e700_step_a\",\"item_kind\":\"step\",\"rev\":1,\"payload\":{\"title\":\"复位操作\",\"instruction\":\"长按电源键 3 秒\"},\"refs\":[]},\"e700_step_b\":{\"item_id\":\"e700_step_b\",\"item_kind\":\"step\",\"rev\":1,\"payload\":{\"title\":\"独立保养步骤\",\"instruction\":\"擦拭外壳传感器\"},\"refs\":[]},\"e700_task_a\":{\"item_id\":\"e700_task_a\",\"item_kind\":\"task\",\"rev\":1,\"payload\":{\"title\":\"Reset Troubleshooting\",\"goal\":\"Clear indicator error\",\"scene\":\"fault\",\"step_ids\":[\"e700_step_a\"]},\"refs\":[{\"slot\":\"failure_exit\",\"target_id\":\"e700_exit\",\"position\":0},{\"slot\":\"steps\",\"target_id\":\"e700_step_a\",\"position\":0}]},\"e700_task_b\":{\"item_id\":\"e700_task_b\",\"item_kind\":\"task\",\"rev\":1,\"payload\":{\"title\":\"Independent Maintenance\",\"goal\":\"Clean sensor panel\",\"scene\":\"operation\",\"step_ids\":[\"e700_step_b\"]},\"refs\":[{\"slot\":\"failure_exit\",\"target_id\":\"e700_exit\",\"position\":0},{\"slot\":\"steps\",\"target_id\":\"e700_step_b\",\"position\":0}]}},\"support_contact\":{\"channel\":\"AMAZON_PURE_SUPPORT\",\"merchant_name\":\"净泉家用净水科技\",\"model_code\":\"QA700-DUAL\",\"message\":\"Please contact official support via your Amazon order messages.\",\"support_channel\":\"Amazon Order Messages\"},\"expired_policy_ids\":[]}"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "trials": 4,
+  "missing_all": 422,
+  "pass_without_trace": 422,
+  "wrong_audience": 422,
+  "missing_last": 422,
+  "failed_last": 200,
+  "after_failure": 422,
+  "latest_fail": 422,
+  "before_success": {
+    "read_mode": "legacy",
+    "state_event_id": null
+  },
+  "all_traces_without_opening_preview": 200,
+  "after_success": {
+    "read_mode": "v1",
+    "state_event_id": "pub_11e601b006474a43"
+  },
+  "changed_dep": 409,
+  "after_changed": {
+    "read_mode": "legacy",
+    "state_event_id": null
+  },
+  "preview": [
+    401,
+    403,
+    404,
+    200
+  ],
+  "unrelated": 200,
+  "unrelated_included": false
+}

@@ -1,0 +1,61 @@
+{
+  "checks": {
+    "P0_R2_media": {
+      "direct_status": 200,
+      "direct_bytes": 272,
+      "amazon_status": 403,
+      "wrong_variant_status": 403,
+      "passed": true
+    },
+    "P0_R4_pack": {
+      "hasPickerPrompt": true,
+      "noRawSlice": true,
+      "narrowed_to_small": true,
+      "passed": true
+    },
+    "P0_R6_amazon_event": {
+      "event_http_status": 201,
+      "honest_ui_text": true,
+      "zero_external_links": true,
+      "passed": true
+    },
+    "P0_R6_failed_submit_honest": {
+      "never_claims_recorded": true,
+      "shows_honest_failure": true,
+      "has_retry_button": true,
+      "passed": true
+    },
+    "P0_R1_offline_guard": {
+      "blocked_step2_offline": true,
+      "shows_retry_notice": true,
+      "passed": true
+    },
+    "P0_R1_foreground_pause": {
+      "step1Visible": true,
+      "suspend_http_status": 200,
+      "blocked_without_reload": true,
+      "step2_NOT_shown": true,
+      "passed": true
+    },
+    "P0_R1_foreground_withdraw": {
+      "wdStep1Ok": true,
+      "withdraw_http_status": 200,
+      "step2_NOT_shown": true,
+      "blocked_notice": true,
+      "passed": true
+    },
+    "P0_R5_admin_real_trial": {
+      "shows_real_varA": true,
+      "shows_real_varB": true,
+      "no_hardcoded_placeholder": true,
+      "passed": true
+    }
+  },
+  "overflows": {
+    "h5_320_pack": false,
+    "h5_390_pack": false,
+    "h5_430_pack": false,
+    "admin_600": false,
+    "admin_900": false
+  }
+}

@@ -1,0 +1,102 @@
+[
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/workspace",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan730/guides/guide_9f6619486ea14786/materials",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan731/guides/guide_c1a6b3e09c8c45e5/materials",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan731/publications",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan731/candidates",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan731/work",
+    null
+  ],
+  [
+    "main",
+    "GET",
+    200,
+    "v1/merchant/products/fan731/candidates/snp_f03e4319ff5c4345/preview",
+    null
+  ],
+  [
+    "rows",
+    [
+      "成功路径 · Check airflow\n已通过\nAMAZON_PURE_SUPPORT|en|B|default|default\n重新实操试走",
+      "失败交接 · Check airflow\n已通过\nAMAZON_PURE_SUPPORT|en|B|default|default\n重新实操试走",
+      "成功路径 · 夹式风扇指示灯\n已通过\nSTANDARD_DIRECT|zh|rotor|clip|thin\n重新实操试走",
+      "失败交接 · 夹式风扇指示灯\n已通过\nSTANDARD_DIRECT|zh|rotor|clip|thin\n重新实操试走",
+      "未知款式 · 未知包装辨识回退\n已通过\nSTANDARD_DIRECT|zh|rotor|clip|thin\n重新实操试走",
+      "成功路径 · 桌面窄座指示灯\n已通过\nSTANDARD_DIRECT|zh|rotor|desk|thin\n重新实操试走",
+      "失败交接 · 桌面窄座指示灯\n已通过\nSTANDARD_DIRECT|zh|rotor|desk|thin\n重新实操试走",
+      "成功路径 · 桌面宽座指示灯\n已通过\nSTANDARD_DIRECT|zh|rotor|desk|wide\n重新实操试走",
+      "失败交接 · 桌面宽座指示灯\n已通过\nSTANDARD_DIRECT|zh|rotor|desk|wide\n重新实操试走"
+    ]
+  ],
+  [
+    "main",
+    "POST",
+    200,
+    "v1/merchant/products/fan731/candidates/snp_f03e4319ff5c4345/trial-sessions",
+    null
+  ],
+  [
+    "main",
+    "POST",
+    200,
+    "v1/merchant/products/fan731/candidates/snp_f03e4319ff5c4345/trial-sessions/trs_7cca864d51a84534/events",
+    null
+  ],
+  [
+    "trial-packs",
+    "18b121c377 · 成员 13 · 有效\n收起\n私有真实试走 · 未知包装辨识回退\nSTANDARD_DIRECT|zh|rotor|clip|thin · 服务端会话校验 · 零工单与统计副作用\n退出试走\nFAN731\n私有试走\n请选择你收到的出厂包装\n\n同一产品存在不同包装，确认前不会展示差异性操作步骤。不确定时请选择「都不像 / 不确定」。\n\nclip\ndesk\n都不像 / 已丢失 / 不确定（直接联系人工）\n我已核对：以上为真实辨识选项，确认前未展示任何差异性任务步骤\n确认通过辨识回退试走\n标记失败\n标记受阻\n正式授权发布（每次切换需重新勾选声明）\n厂家授权人\n授权依据（选填）\n我确认以上冻结候选内容准确，同意正式切换对客生效（声明 v1.0）\n请填写厂家授权人姓名\n正式授权发布\n3. 发布与暂停流水 (T18)\n1 条\n正式版 #1\n当前生效\n2026/12/24 17:04:46\n授权人：复验人 · 快照 snp_f03e4319ff5c4345\n复制为新私稿",
+    [
+      900,
+      900
+    ]
+  ],
+  [
+    "main",
+    "POST",
+    200,
+    "v1/merchant/products/fan731/candidates/snp_f03e4319ff5c4345/trial-sessions/trs_7cca864d51a84534/events",
+    null
+  ],
+  [
+    "trial-desk",
+    " 份候选\nsnp_f03e4319ff5c4345\n摘要 0818b121c377 · 成员 13 · 有效\n收起\n私有真实试走 · 未知包装辨识回退\nSTANDARD_DIRECT|zh|rotor|clip|thin · 服务端会话校验 · 零工单与统计副作用\n退出试走\nFAN731\n私有试走\n你想做什么？\n\n官方直连 · 中文 · rotor / 包装:desk / 规格:thin · 无需登录或输入问题\n\n桌面窄座指示灯\n确认图标-desk2\n遇到问题或不确定？查看人工交接\n确认通过辨识回退试走\n标记失败\n标记受阻\n正式授权发布（每次切换需重新勾选声明）\n厂家授权人\n授权依据（选填）\n我确认以上冻结候选内容准确，同意正式切换对客生效（声明 v1.0）\n请填写厂家授权人姓名\n正式授权发布\n3. 发布与暂停流水 (T18)\n1 条\n正式版 #1\n当前生效\n2026/12/24 17:04:46\n授权人：复验人 · 快照 snp_f03e4319ff5c4345\n复制为新私稿",
+    [
+      900,
+      900
+    ]
+  ]
+]

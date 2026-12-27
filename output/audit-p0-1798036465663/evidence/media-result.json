@@ -1,0 +1,29 @@
+{
+  "direct": {
+    "status": 200,
+    "channel": "STANDARD_DIRECT",
+    "items": [
+      "vx211a_s1",
+      "vx211a_service",
+      "vx211a_task",
+      "vx211photo"
+    ],
+    "mediaStatus": 200,
+    "bytes": 19060,
+    "match": true
+  },
+  "market": {
+    "status": 200,
+    "channel": "AMAZON_PURE_SUPPORT",
+    "items": [
+      "vx211b_s1",
+      "vx211b_service",
+      "vx211b_task"
+    ],
+    "mediaStatus": 200,
+    "bytes": 19060,
+    "match": true
+  },
+  "revoke": 403,
+  "expanded_again_without_republishing": 200
+}

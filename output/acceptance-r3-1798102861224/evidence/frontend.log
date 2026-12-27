@@ -1,0 +1,18 @@
+
+> akkk-stage0-frontend@0.1.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 2074 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.89 kB │ gzip:   0.55 kB
+dist/assets/index-lGA2FLJE.css  257.69 kB │ gzip:  64.36 kB
+dist/assets/index-dp7rWypp.js   690.71 kB │ gzip: 229.21 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.61s
