@@ -13,7 +13,7 @@
         <button @click="emit('shortcut','light')">换后仍亮</button>
       </div>
       <div v-else class="ling-buttons">
-        <button v-for="text in examples.slice(0,2)" :key="text" class="ling-chip" @click="emit('ask',text)">{{ text }}</button>
+        <button v-for="text in examples.slice(0,3)" :key="text" class="ling-chip" @click="emit('ask',text)">{{ text }}</button>
       </div>
     </GuideInput>
     <p v-else class="ling-tip">当前入口暂无可用的指南，请向购买店铺核实。</p>

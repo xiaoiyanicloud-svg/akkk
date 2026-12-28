@@ -41,6 +41,17 @@ class Settings(BaseSettings):
     gemini_text_model: str = "gemini-2.5-flash"
     gemini_vision_model: str = "gemini-2.5-flash"
 
+    # 小灵统一 LLM 运行时配置（留空即使用本地确定性规则，填入任意一家 API Key 即自动启用）
+    llm_provider: str = "auto"  # auto | dashscope | gemini | openai_compat | disabled
+    llm_api_key: str = ""
+    llm_base_url: str = ""
+    llm_text_model: str = ""
+    llm_timeout_seconds: float = 8.0
+    llm_max_output_tokens: int = 380
+    llm_temperature: float = 0.1
+    ling_llm_enabled: bool = True
+    ling_llm_max_per_minute: int = 30
+
     shared_rate_limits: bool = False
     load_demo_data: bool = True
     merchant_ttl_seconds: int = 86400 * 7

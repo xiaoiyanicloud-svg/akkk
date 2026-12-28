@@ -87,3 +87,21 @@ export function trialLabel(tc: RequiredTrialDTO): string {
   }
 }
 
+export function trialSubtitle(tc: RequiredTrialDTO): string {
+  switch (String(tc.path_kind)) {
+    case 'guide_success':
+    case 'guide_read': return '核对正文步骤与完成结果'
+    case 'guide_handoff': return '验证未解决时能否顺畅交给店铺'
+    case 'guide_question':
+      return tc.expected_terminal === 'handoff'
+        ? '验证缺少依据时只交由店铺核实'
+        : '验证小灵按本版依据准确答复'
+    case 'lookup_answer': return '确认盒标对应完整结果'
+    case 'lookup_unknown': return '验证无法辨认时转人工核实'
+    case 'lookup_failed': return '验证排查后仍未解决时转人工'
+    case 'success': return '完整走通操作并核对结果'
+    case 'handoff': return '确认失败后交接信息完整'
+    default: return '核对适用范围辨识流程'
+  }
+}
+

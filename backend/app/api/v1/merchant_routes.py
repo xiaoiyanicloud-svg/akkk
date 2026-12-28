@@ -338,6 +338,74 @@ async def api_v1_merchant_create_product(
     return await create_product_and_channel(db, merchant=merchant, req=req)
 
 
+class SupportContactUpdateRequest(BaseModel):
+    label: str = Field(default="", max_length=60)
+    phone: str = Field(default="", max_length=40)
+    email: str = Field(default="", max_length=120)
+    service_hours: str = Field(default="", max_length=80)
+    note: str = Field(default="", max_length=200)
+
+
+@router.patch("/merchant/products/{product_id}/support-contact")
+async def api_v1_merchant_update_support_contact(
+    product_id: str,
+    req: SupportContactUpdateRequest,
+    auth: tuple[MerchantUser, Merchant] = Depends(require_owner_auth),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """Update official service contact shown on buyer's Service tab without altering draft/published guide slices."""
+    import copy
+    import re
+    from app.services.official_state_svc import (
+        AMAZON_FORBIDDEN_WORDS,
+        _default_channel_for_model,
+        resolve_safe_support_contact,
+    )
+
+    _user, merchant = auth
+    pm = await db.scalar(
+        select(ProductModel).where(ProductModel.id == product_id, ProductModel.merchant_id == merchant.id)
+    )
+    if pm is None:
+        raise HTTPException(status_code=404, detail="找不到本企业该产品")
+
+    fields = {
+        "label": req.label.strip(),
+        "phone": req.phone.strip(),
+        "email": req.email.strip(),
+        "service_hours": req.service_hours.strip(),
+        "note": req.note.strip(),
+    }
+    url_re = re.compile(r"(?:https?://|www\.|javascript:)", re.I)
+    for k, v in fields.items():
+        if v and url_re.search(v):
+            raise HTTPException(status_code=422, detail=f"字段 {k} 不能包含外部链接")
+
+    channel = _default_channel_for_model(pm, merchant)
+    if channel == "AMAZON_PURE_SUPPORT":
+        amz_off_platform_re = re.compile(
+            r"(微信|企微|加V|公众号|私信|扫码加|下单|返现|好评|wechat|whatsapp|telegram|line\s*id|taobao|tmall|pinduoduo)",
+            re.I,
+        )
+        if fields["phone"] or fields["email"]:
+            raise HTTPException(status_code=422, detail="亚马逊站内支持模式禁止填写站外电话或邮箱")
+        for v in fields.values():
+            if v and (AMAZON_FORBIDDEN_WORDS.search(v) or amz_off_platform_re.search(v)):
+                raise HTTPException(status_code=422, detail="亚马逊站内支持模式包含不允许的引流词")
+
+    cfg = copy.deepcopy(pm.config_json or {})
+    cleaned = {k: v for k, v in fields.items() if v}
+    cfg["emergency_contact"] = cleaned
+    pm.config_json = cfg
+    await db.commit()
+    await db.refresh(pm)
+    return {
+        "product_id": pm.id,
+        "emergency_contact": cleaned,
+        "support_contact": resolve_safe_support_contact(pm, merchant, channel=channel, suspended=False),
+    }
+
+
 @router.put("/merchant/products/{product_id}")
 async def api_v1_merchant_update_product(
     product_id: str,

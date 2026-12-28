@@ -1,4 +1,28 @@
 <template>
+  <section v-if="support" class="official-card">
+    <div class="official-head">
+      <strong>{{ support.label || '官方服务信息' }}</strong>
+      <small>{{ support.merchant_name || '' }}</small>
+    </div>
+    <p v-if="restricted" class="official-line">请在亚马逊原订单消息内联系卖家，切勿使用站外联系方式。</p>
+    <template v-else>
+      <p v-if="support.support_channel" class="official-line">服务渠道：{{ support.support_channel }}</p>
+      <div v-if="support.phone" class="official-item">
+        <span>电话：<b>{{ support.phone }}</b></span>
+        <button type="button" class="link" @click="copyField(String(support.phone), 'phone')">{{ copiedKey === 'phone' ? '已复制' : '复制' }}</button>
+      </div>
+      <div v-if="support.wechat" class="official-item">
+        <span>企微/微信：<b>{{ support.wechat }}</b></span>
+        <button type="button" class="link" @click="copyField(String(support.wechat), 'wechat')">{{ copiedKey === 'wechat' ? '已复制' : '复制' }}</button>
+      </div>
+      <div v-if="support.email" class="official-item">
+        <span>邮箱：<b>{{ support.email }}</b></span>
+        <button type="button" class="link" @click="copyField(String(support.email), 'email')">{{ copiedKey === 'email' ? '已复制' : '复制' }}</button>
+      </div>
+      <p v-if="support.service_hours" class="official-line">服务时间：{{ support.service_hours }}</p>
+      <p v-if="support.note" class="official-line">{{ support.note }}</p>
+    </template>
+  </section>
   <section class="support-path">
     <p><GuideIcon name="box" :size="19"/>{{ model ? '找到购买 ' + model + ' 的订单' : '找到实际购买的那件商品' }}</p>
     <p><GuideIcon name="chat" :size="19"/>{{ restricted ? '在亚马逊订单消息内联系卖家' : '点「联系卖家」，发给店铺客服' }}</p>
@@ -60,6 +84,7 @@ const props = defineProps<{
   failed: boolean
   trial: boolean
   observation?: string
+  support?: Record<string, any> | null
   verify?: () => Promise<boolean>
   context?: () => Promise<string | null>
 }>()
@@ -72,7 +97,17 @@ const attach = ref(false)
 const expanded = ref(false)
 const removeOpen = ref(false)
 const copied = ref(false)
+const copiedKey = ref('')
 const edited = ref(false)
+async function copyField(value: string, key: string) {
+  try {
+    await navigator.clipboard.writeText(value)
+    copiedKey.value = key
+    setTimeout(() => { if (copiedKey.value === key) copiedKey.value = '' }, 1600)
+  } catch {
+    notice.value = '请长按选中上方联系方式进行复制。'
+  }
+}
 const notice = ref('')
 const working = ref(false)
 const undo = ref<string[]>([])
@@ -138,6 +173,12 @@ async function copy(selectOnly = false) {
 
 <style scoped>
 .attach { display:flex; align-items:center; gap:8px; font-size:13px; color:#374151; min-height:44px; }
+.official-card { display:grid; gap:6px; padding:12px 14px; background:#fff; border:1px solid #EAECF0; border-radius:12px; font-size:13px; color:#111827; }
+.official-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.official-head small { color:#6B7280; font-size:12px; }
+.official-line { margin:0; color:#4B5563; line-height:1.5; }
+.official-item { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.official-item .link { min-height:28px; }
 .support-path { border-top: 1px solid #EAECF0; padding: 8px 0 4px; }
 .support-path p { display: flex; gap: 10px; padding: 6px 0; align-items: center; margin-bottom: 2px; }
 .support-path svg { color: #566070; }

@@ -120,8 +120,19 @@ def attach_support_proofs(view, *, entry, lang, variant, pack, spec):
 
 
 def _question_key(raw: str) -> str:
-    # 只去除明确的提问形式，不截去否定、附加诉求、型号和限定条件。
-    text = re.sub(r"(?:怎么弄|怎么做|怎样做|(?:怎么|怎样|如何)操作)[呢呀啊嘛吗？?。！!\s]*$", "", raw.strip())
+    # 只去除明确的礼貌前缀和提问形式，不截去否定、附加诉求、型号和限定条件。
+    text = raw.strip()
+    text = re.sub(
+        r"^(?:请问一下|请问|请教|你好|您好|想问一下|想问|问一下|帮我看看|帮我看下|麻烦问下)[，,\s]*",
+        "",
+        text,
+    )
+    text = re.sub(
+        r"(?:怎么弄|怎么做|怎样做|怎么办|怎么解决|怎么处理|怎么排查|怎么回事|是怎么回事|是什么原因|什么原因|为什么|啥原因"
+        r"|如何解决|如何处理|如何排查|(?:怎么|怎样|如何)操作|有哪些|有什么|怎么看|怎么查)[呢呀啊嘛吗？?。！!\s]*$",
+        "",
+        text,
+    )
     text = re.sub(r"^((?:请问|请教|我想|怎么|怎样|如何|要|应该|\s)*)把(?=.{3})", r"\1", text)
     return _key(text)
 
@@ -240,8 +251,8 @@ def _guide_matches(raw: str, target: dict, model: str) -> bool:
         if query and query == term:
             return True
         if target.get("category") == "fault" and len(term) >= 3 and len(query) == len(term) + 1:
-            # 故障口语中可能补上标题里的部件名末字。只接受来自同一标题的单字。
-            if any(query[pos] in target["title"] and query[:pos] + query[pos + 1:] == term
+            # 故障口语中可能补上标题里的部件名末字，或带“后”时间连接词（如“通电后不亮”）。
+            if any((query[pos] in target["title"] or query[pos] == "后") and query[:pos] + query[pos + 1:] == term
                    for pos in range(1, len(term))):
                 return True
         if _reordered(query, term):

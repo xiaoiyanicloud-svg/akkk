@@ -256,3 +256,176 @@ def test_release_mode_fails_closed(monkeypatch):
         with monkeypatch.context() as patch:
             patch.setattr(settings,field,value)
             assert not guide_directory.release_enabled()
+
+
+def test_bare_headings_colon_headings_and_standalone_checklist():
+    raw = """品牌：极简光研
+产品名称：极简护眼台灯
+完整型号：L2-PRO
+说明书
+产品参数：输入5V/2A，额定功率10W
+开箱清单：灯体×1、电源线×1、说明书×1
+安装教程
+安装底盘：将灯杆插入底座卡槽并顺时针旋紧。
+日常操作与保养
+日常保养：请使用干燥柔软超细纤维布擦拭灯罩。
+故障排查：
+通电不亮：请检查电源线是否插紧，若仍不亮请停止使用并联系店铺。"""
+    f = {"status": "read", "name": "粘贴资料.txt", "binding_id": "b1",
+         "lines": [{"line": n, "text": s} for n, s in enumerate(raw.splitlines(), 1)]}
+    parsed = guide_parse.parse_files([f], model_code=None, consent=True)
+    assert parsed["selected"] == "L2-PRO"
+    assert parsed["notices"] == []
+    assert [(t["category"], t["kind"], t["title"]) for t in parsed["targets"]] == [
+        ("manual", "reference", "产品参数"),
+        ("install", "checklist", "开箱清单"),
+        ("install", "action", "安装底盘"),
+        ("use", "action", "日常保养"),
+        ("fault", "diagnose", "通电不亮"),
+    ]
+    standalone = """型号：L2-PRO
+开箱清单：灯体×1、电源线×1"""
+    f2 = {"status": "read", "name": "清单.txt", "binding_id": "b2",
+          "lines": [{"line": n, "text": s} for n, s in enumerate(standalone.splitlines(), 1)]}
+    parsed2 = guide_parse.parse_files([f2], model_code=None, consent=True)
+    assert parsed2["notices"] == []
+    assert [(t["category"], t["kind"], t["title"]) for t in parsed2["targets"]] == [
+        ("install", "checklist", "开箱清单"),
+    ]
+
+
+def test_device_image_manual_tag_and_live_support_contact(clean_r2_env, monkeypatch):
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "guide_release_mode", "local")
+    png_1x1 = (
+        b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+        b"\x08\x02\x00\x00\x00\x90wS\xde\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0"
+        b"\x00\x00\x03\x01\x01\x00\x18\xdd\x8d\xb0\x00\x00\x00\x00IEND\xaeB`\x82"
+    )
+    with TestClient(app) as client:
+        owner = _login(client, "purespring_boss")
+
+        def post(path, body, status=200):
+            r = client.post(path, headers=owner, json=body)
+            assert r.status_code == status, r.text[:300]
+            return r.json()
+
+        doc = (
+            "品牌：极简光研\n"
+            "产品名称：极简护眼台灯\n"
+            "完整型号：L2-DEV\n"
+            "安装教程\n"
+            "安装底盘：将灯杆插入底座卡槽。\n"
+            "日常操作与保养\n"
+            "日常保养：用干布擦拭灯罩。\n"
+            "故障排查\n"
+            "通电不亮：检查电源线是否插紧。\n"
+        )
+        txt_res = client.post(V + "/sources", headers=owner, data={"receipt_key": key()},
+                              files={"file": ("说明.txt", doc.encode("utf-8"))})
+        assert txt_res.status_code == 200, txt_res.text
+        txt_b, = txt_res.json()["receipt"]["bindings"]
+
+        img_res = client.post(V + "/sources", headers=owner,
+                              data={"receipt_key": key(), "purpose_tags": "manual"},
+                              files={"file": ("lamp.png", png_1x1, "image/png")})
+        assert img_res.status_code == 200, img_res.text
+        img_src = img_res.json()["receipt"]
+        img_b, = img_src["bindings"]
+        grant = post(f"{V}/sources/{img_src['source_id']}/bindings", {
+            "version_no": img_src["version_no"],
+            "request_key": key(),
+            "decision": "grant",
+            "binding_id": img_b["binding_id"],
+            "expected_grant_rev": img_b["grant_rev"],
+            "product_id": img_b["product_id"],
+            "context_key": img_b["context_key"],
+            "purpose_tags": ["manual"],
+            "redaction_state": img_b["redaction_state"],
+            "ai_allowed": False,
+            "rights": ["internal_read", "display_copy", "public_display"],
+            "allowed_channels": img_b["allowed_channels"],
+            "allowed_locales": img_b["allowed_locales"],
+        })["binding"]
+
+        req = {"consent": True, "bindings": [
+            {k: b[k] for k in ("binding_id", "grant_rev")} for b in (txt_b, grant)
+        ]}
+        view = post(INSPECT, req)
+        assert view["notices"] == ["lamp.png · 图片未提取技术事实"]
+        for t in view["targets"]:
+            t["visibility"] = ["public", "assistant"]
+
+        # Step photo restricted to ["manual"] must still be rejected for install targets.
+        bad_targets = deepcopy(view["targets"])
+        bad_targets[0]["photo_id"] = grant["binding_id"]
+        post(ADOPT, dict(**req, model_code="L2-DEV", name="极简护眼台灯", brand="极简光研",
+                         digest=view["digest"], targets=bad_targets, request_key=key()), 403)
+
+        # Whole-machine device_id with purpose_tags=["manual"] succeeds across install/use/fault.
+        draft = post(ADOPT, dict(**req, model_code="L2-DEV", name="极简护眼台灯", brand="极简光研",
+                                 digest=view["digest"], targets=view["targets"],
+                                 device_id=grant["binding_id"], request_key=key()))
+        pid = draft["product_id"]
+        url = f"{V}/products/{pid}"
+        assert draft["device_id"] == grant["binding_id"]
+        assert all(t["valid"] for t in draft["targets"])
+
+        items = [{
+            "item_id": t["item_id"], "rev": t["rev"], "confirmed": True,
+            "duties": t["required_duties"], "person": "purespring_boss", "visibility": t["visibility"],
+        } for t in draft["targets"]]
+        approved = post(url + "/guide-review", {"items": items, "request_key": key()})
+        selected = [{"item_id": t["item_id"], "rev": t["rev"], "audience_keys": approved["audience_keys"]}
+                    for t in approved["targets"]]
+        snap = post(url + "/candidates", {
+            "request_key": key(), "base_event_id": None, "retain_from_base": True, "selected_items": selected,
+        })["snapshot"]
+        base = f"{url}/candidates/{snap['snapshot_id']}"
+        cases = client.get(base + "/preview", headers=owner).json()["required_trials"]
+        for case in cases:
+            params = dict(case_key=case["case_key"], audience_key=case["audience_key"],
+                          manifest_digest=snap["manifest_digest"])
+            session = post(base + "/trial-sessions", dict(**params, request_key=key()))["session_id"]
+            events = f"{base}/trial-sessions/{session}/events"
+            if case["path_kind"] == "guide_question":
+                post(events, {"event_type": "guide_ask", "payload": {"question": case["question"] or "能机洗吗"}})
+            else:
+                for step in case["required_step_ids"]:
+                    post(events, {"event_type": "guide_step", "payload": {"step_id": step}})
+                end_type = "guide_finish" if case["path_kind"] == "guide_success" else "guide_handoff"
+                post(events, {"event_type": end_type, "payload": {"item_id": case["task_id"], "rev": case["task_rev"]}})
+            post(base + "/checks", dict(**params, executor_kind="human_trial", result="pass",
+                                        trial_session_id=session, observed={"external_links_count": 0}, request_key=key()))
+        pub = post(url + "/publications", dict(
+            snapshot_id=snap["snapshot_id"], manifest_digest=snap["manifest_digest"],
+            base_event_id=None, agreed=True, authorized_name="purespring_boss", request_key=key(),
+        ))["publication"]
+
+        live = client.get(f"/api/h5/models/{pid}/published")
+        assert live.status_code == 200, live.text
+        live_json = live.json()
+        assert "暂停或更新中" not in live_json["support_contact"]["message"]
+
+        # Revoking the device_id image binding must immediately block the published guide.
+        post(f"{V}/sources/{img_src['source_id']}/bindings", {
+            "version_no": img_src["version_no"],
+            "request_key": key(),
+            "decision": "revoke",
+            "binding_id": grant["binding_id"],
+            "expected_grant_rev": grant["grant_rev"],
+            "reason": "撤回整机图展示授权",
+        })
+        revoked = client.get(f"/api/h5/models/{pid}/published")
+        assert revoked.status_code in (403, 409, 423) or (
+            revoked.status_code == 200
+            and revoked.json()["tasks"] == []
+            and revoked.json()["directory"]["targets"] == []
+            and revoked.json()["items"] == {}
+        ), revoked.text
+        post(url + "/suspensions", {"request_key": key(), "expected_event_id": pub["event_id"], "reason": "暂停测试"})
+        susp = client.get(f"/api/h5/models/{pid}/published")
+        assert susp.status_code == 423
+        detail = susp.json()["detail"]
+        msg = detail["support_contact"]["message"] if isinstance(detail, dict) else str(detail)
+        assert "暂停" in msg

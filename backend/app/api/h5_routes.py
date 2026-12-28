@@ -44,6 +44,7 @@ from app.services.ai_assist_svc import (
 )
 from app.services.claim_eligibility_svc import evaluate_claim_eligibility
 from app.services.ling_svc import answer_public, attach_support_proofs
+from app.services.ling_llm_svc import answer_public_with_llm, get_ai_runtime_status
 from app.services.merchant_svc import (
     effective_model_compliance,
     get_model_unit_return_loss,
@@ -349,10 +350,12 @@ def _validate_image_bytes(raw: bytes) -> None:
 
 @router.get("/healthz")
 def healthz() -> dict[str, Any]:
+    ai_runtime = get_ai_runtime_status()
     return {
         "status": "ok",
         "database": "sqlite+aiosqlite" if "sqlite" in settings.database_url else "postgresql",
-        "live_ai_configured": bool(settings.dashscope_api_key.strip() or settings.gemini_api_key.strip()),
+        "live_ai_configured": ai_runtime["configured"],
+        "ai_runtime": ai_runtime,
     }
 
 
@@ -1252,7 +1255,11 @@ async def h5_ai_assist(
                 raise HTTPException(409, "请先核对原包装和规格")
             if (req.task_ref or req.step_id) and pub_view.get("variant") not in ("default", req.variant):
                 raise HTTPException(409, "请先核对原款式")
-        result = answer_public(pub_view, req)
+        if hazard:
+            result = answer_public({}, req)
+        else:
+            client_ip = request.client.host if request.client else "unknown"
+            result = await answer_public_with_llm(pub_view, req, client_key=f"{model.id}:{client_ip}")
         deploy_cfg = merchant.deploy_config_json or {}
         triggers = deploy_cfg.get("webhook_triggers") or {}
         if result.status == "HAZARD_ABORT" and merchant.notify_webhook_url and triggers.get("high_risk_fault", True):

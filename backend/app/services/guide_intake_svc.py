@@ -39,6 +39,16 @@ def _reviewed(item):
         and d["evidence_set"] for d in current)
 
 
+def _link_slots(meta):
+    return ["text"] + [
+        s for s, bid in (
+            ("photo", meta["target"].get("photo_id")),
+            ("device", meta.get("device")),
+            ("wrong", meta["target"].get("wrong_id")),
+        ) if bid
+    ]
+
+
 class GuideIntake:
     def __init__(self, db, actor, merchant):
         self.db, self.actor, self.m = db, actor, merchant
@@ -122,9 +132,14 @@ class GuideIntake:
         meta = _meta(row)
         channel = self.channel(pm)
         require(meta["scope"] == scope(channel) and meta["links"], "产品范围已变化", 409)
+        slots = _link_slots(meta)
         device_source = None
-        for link in meta["links"]:
-            version = await self.sources.verify_link(link, pm.id, channel, meta["target"]["category"])
+        for idx, link in enumerate(meta["links"]):
+            slot = slots[idx] if idx < len(slots) else ""
+            version = await self.sources.verify_link(
+                link, pm.id, channel, meta["target"]["category"],
+                allow_manual_fallback=(slot == "device"),
+            )
             if link["display"] and link["parent"]["binding_id"] == meta.get("device"):
                 device_source = version
         return device_source
@@ -416,10 +431,13 @@ class GuideIntake:
             await self.verify_root(pm, root)
             meta = _meta(root)
             data = {}
-            for link in meta["links"]:
+            slots = _link_slots(meta)
+            for idx, link in enumerate(meta["links"]):
                 parent = link["parent"]
+                slot = slots[idx] if idx < len(slots) else ""
                 data[parent["binding_id"]] = await self.sources.load(
-                    parent, pm.id, channel, category=target["category"], display=link["display"])
+                    parent, pm.id, channel, category=target["category"], display=link["display"],
+                    allow_manual_fallback=(slot == "device"))
             # 不继承展示与引用选择。重新选用后需整项重新核准。
             restored = {**meta["target"], "visibility": []}
             if related := restored.get("related"):
@@ -454,9 +472,13 @@ class GuideIntake:
                     "用途已改变，请本人重新核对展示与引用选择", 409)
             # 原件只在写入 T14 前读取。重核原文与图片完整性，不能只相信前端传来的姓名和职责。
             originals = {}
-            for link in meta["links"]:
-                source = await self.sources.load(link["parent"], pm.id, self.channel(pm),
-                    category=meta["target"]["category"], display=link["display"])
+            slots = _link_slots(meta)
+            for idx, link in enumerate(meta["links"]):
+                slot = slots[idx] if idx < len(slots) else ""
+                source = await self.sources.load(
+                    link["parent"], pm.id, self.channel(pm),
+                    category=meta["target"]["category"], display=link["display"],
+                    allow_manual_fallback=(slot == "device"))
                 originals[source.grant.binding_id] = source
             target = meta["target"]
             if related := target.get("related"):

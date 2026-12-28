@@ -96,7 +96,8 @@
       <GuideLing v-else-if="talking && request" ref="conversation" :snapshot="snapshot" :verify="verifyConversation" :request="request"
         :seed="seed" :context="talkContext" :suggestion="suggestion" :target="contextTarget" :step="contextStep"
         :examples="examples" :start-photo="photoFirst" @title="talkTitle=$event" @close="closeTalk"
-        @target="openTarget($event)" @home="home" @manual="manualLookup" @danger="stop"
+        @target="openTarget($event)" @open-category="openCategory($event)" @open-parts="selectTab('parts')"
+        @open-service="selectTab('service')" @open-diagram="openDiagram()" @home="home" @manual="manualLookup" @danger="stop"
         @changed="clearDraft" @handoff="requestHelp"/>
       <template v-else-if="page === 'choose' || page === 'light' || page === 'diagram'">
         <button v-if="device && photo(device)" class="surface exhibit" :disabled="locked" @click="showZoom(device)">
@@ -172,17 +173,17 @@
       </template>
 
       <template v-else-if="page === 'parts'">
-        <div class="heading"><h1>核对随箱物品</h1><p>{{ snapshot.model_code }}</p></div>
-        <h2 v-if="partNames.length">你想核对哪一件？</h2>
-        <p v-else>当前指南没有可核实的随箱清单。请向购买店铺说明遇到的情况。</p>
-        <div v-if="partNames.length" class="surface">
+        <div class="heading"><h1>核对随箱物品</h1><p>{{ snapshot.model_code }}{{ hasListedParts ? ' · 来自已发布开箱清单，点击物品快速核实' : '' }}</p></div>
+        <h2 v-if="hasListedParts">你想核对哪一件？</h2>
+        <p v-else>当前指南暂未列出随箱清单，可选择下方「其他补件」说明情况并联系店铺核实。</p>
+        <div class="surface">
           <button v-for="name in partNames" :key="name" class="row" :disabled="locked" @click="choosePart(name)">
-            <i><GuideIcon :name="name === '不在清单里，或包装不同' ? 'help' : 'box'" /></i>
+            <i><GuideIcon :name="name === OTHER_PART_LABEL ? 'help' : 'box'" /></i>
             <span>{{ name }}<small v-if="partLocations.get(name)">{{ partLocations.get(name) }}</small></span><GuideIcon name="next" />
           </button>
         </div>
         <slot v-if="!trial && !risk" name="claim"/>
-        <p class="state-line">本页用于核对物品。补件条件由购买店铺核实。</p>
+        <p class="state-line">{{ restricted ? '本页用于核对物品。如需补件，请在亚马逊原订单联系卖家。' : (snapshot.support_contact?.phone ? '本页用于核对物品。补件条件由店铺核实，官方支持：' + snapshot.support_contact.phone + '。' : '本页用于核对物品。补件条件由购买店铺核实。') }}</p>
         <button class="link inline" @click="contact('help')">联系店铺核实</button>
       </template>
       <template v-else-if="page === 'reason'">
@@ -205,6 +206,7 @@
           <p v-else>在购买平台打开订单，进入与卖家的会话。</p>
         </div>
         <GuideContact :model="reason === 'wrong_model' ? '' : snapshot.model_code" :model-value="draft ?? ''" :trial="trial" :restricted="restricted" :failed="reason === 'failed' || !!failedId"
+          :support="snapshot.support_contact"
           :observation="observation" :verify="check" :context="contactContext"
           @correct="failedId ? correctFailure() : correct()" @update:model-value="draft = $event">
           <template v-if="risk">
@@ -327,11 +329,23 @@ const seed = ref('')
 const photoFirst = ref(false)
 const talking = computed(() => page.value === 'talk' || page.value === 'ai')
 const taskPage = computed(() => page.value === 'task' || page.value === 'category' || page.value === 'care')
-const examples = computed(() => Array.from(new Set([
-  ...targets.value.filter(t => t.ai_citable === true).map(t => t.title),
-  ...(lookup.value?.title ? [lookup.value.title] : []),
-  ...legacyTasks.value.map(t => t.payload.title as string),
-].filter(Boolean))).slice(0, 3))
+const examples = computed(() => {
+  const citable = targets.value.filter(t => t.ai_citable === true)
+  const picked: string[] = []
+  for (const cat of ['fault', 'install', 'use', 'manual'] as const) {
+    const match = citable.find(t => t.category === cat && !picked.includes(t.title))
+    if (match) picked.push(match.title)
+  }
+  const rest = [
+    ...citable.map(t => t.title),
+    ...(lookup.value?.title ? [lookup.value.title] : []),
+    ...legacyTasks.value.map(t => t.payload.title as string),
+  ]
+  for (const label of rest) {
+    if (label && !picked.includes(label)) picked.push(label)
+  }
+  return picked.slice(0, 3)
+})
 const helpPrompt = computed(() => {
   if (page.value === 'care') return '保养前要注意什么？'
   if (page.value === 'parts') return '找不到随箱物品怎么办？'
@@ -603,14 +617,20 @@ const partLocations = computed(() => {
   }
   return locations
 })
-const partNames = computed(() => {
+const OTHER_PART_LABEL = '其他补件 / 不在清单里'
+const listedPartNames = computed(() => {
   const names = Object.values(props.snapshot.items)
     .filter(item => ['box_item', 'pack_line'].includes(item.item_kind))
     .map(item => item.payload.name).filter((v): v is string => typeof v === 'string' && !!v)
   const listed = targets.value.filter(t => t.kind === 'checklist').flatMap(t => t.steps.map(s => s.title))
-  const parts = Array.from(new Set([...listed, ...names]))
-  return parts.length ? [...parts, '不在清单里，或包装不同'] : []
+  // 兼容旧版在“说明书”下以参考项发布的「开箱清单 / 随箱清单」（如 L3-PRO）
+  const refChecklist = targets.value
+    .filter(t => t.kind !== 'checklist' && ['开箱清单', '随箱清单'].includes(t.title))
+    .flatMap(t => (t.summary || '').split(/[、,，]/).map(s => s.trim()).filter(Boolean))
+  return Array.from(new Set([...listed, ...names, ...refChecklist]))
 })
+const hasListedParts = computed(() => listedPartNames.value.length > 0)
+const partNames = computed(() => [...listedPartNames.value, OTHER_PART_LABEL])
 const risk = ref(false)
 if (!trial) try { risk.value = sessionStorage.getItem(originKey) === 'stop' } catch { /* 会话存储不可用 */ }
 const correctingRisk = ref(false)

@@ -42,6 +42,12 @@
       <button class="ling-main" @click="returnAnswer">回到核对结果</button>
     </template>
     <template v-else>
+      <div v-if="previousTurns.length" class="history-strip" aria-label="本轮已问内容">
+        <div v-for="(turn, i) in previousTurns" :key="i" class="history-item" :class="turn.role">
+          <small>{{ turn.role === 'user' ? '我' : '小灵' }}</small>
+          <span>{{ turn.text }}</span>
+        </div>
+      </div>
       <div v-if="question" class="turn"><p>{{ question }}</p><button v-if="!waiting" class="ling-link" @click="modify">修改描述</button></div>
       <div v-if="waiting" role="status" class="ling-box">正在核对当前指南…</div>
       <template v-else>
@@ -100,8 +106,16 @@
             </template>
             <button v-if="stage === 'offline'" class="ling-alt" @click="modify">重新核实问题</button>
           </template>
+          <div v-if="actionButtons.length && !issue && !waiting" class="ling-buttons action-pills">
+            <button v-for="(act, i) in actionButtons" :key="i" type="button" class="ling-chip action-pill" @click="runAction(act)">
+              {{ act.label }} <GuideIcon name="next" :size="14"/>
+            </button>
+          </div>
           <button v-if="reply?.citation && !issue" class="ling-link left" @click="source"><GuideIcon name="guide" :size="16"/>查看依据 · {{ reply.citation.title }} 第 {{ snapshot.release_no }} 版</button>
         </div>
+        <GuideInput v-if="stage === 'answer' && !waiting && !mismatch && reply?.result !== 'confirm'"
+          label="继续问小灵" placeholder="继续问安装、参数、保养、补件或客服…" :photo="hasPanels" :busy="waiting"
+          @ask="submitFollowUp($event)" @photo="photoStart"/>
         <button v-if="context && !mismatch && !denied" class="ling-main" @click="emit('close')">回到「{{ context }}」</button>
         <button v-if="!context && reply?.result === 'answer' && !reply.expected_marking" class="ling-main" @click="emit('close')">返回刚才的页面</button>
         <button v-if="nextTarget && reply?.result === 'answer'" class="ling-alt" @click="emit('target',nextTarget.item_id)">查看{{ nextTarget.title }}</button>
@@ -130,7 +144,7 @@ import PackageMark from './PackageMark.vue'
 import { compareGuidePhoto } from './compareGuidePhoto'
 import { isGuideHazard } from './guideSafety'
 import { usePanelPictures } from './usePanelPictures'
-import type { GuideFacts, GuidePanel, GuideQuestion, GuideReference, GuideReply, GuideStep, GuideTarget, SharedTaskSnapshot } from './taskRunnerModel'
+import type { GuideAction, GuideCategory, GuideFacts, GuidePanel, GuideQuestion, GuideReference, GuideReply, GuideStep, GuideTarget, GuideTurn, SharedTaskSnapshot } from './taskRunnerModel'
 
 const props = defineProps<{
   snapshot: SharedTaskSnapshot
@@ -148,6 +162,10 @@ const emit = defineEmits<{
   title: [title: string]
   danger: []
   target: [id: string]
+  'open-category': [category: GuideCategory]
+  'open-parts': []
+  'open-service': []
+  'open-diagram': []
   close: []
   home: []
   manual: [variant?: string]
@@ -160,9 +178,12 @@ const consent = ref(false)
 const picker = ref<HTMLInputElement>()
 const input = ref('')
 const question = ref('')
+const history = ref<GuideTurn[]>([])
+const previousTurns = computed(() => history.value.slice(-4))
 const waiting = ref(false)
 const issue = ref('')
 const reply = ref<GuideReply>()
+const actionButtons = computed<GuideAction[]>(() => reply.value?.actions || [])
 const variant = ref('')
 const confirmedFacts = ref<GuideFacts>()
 const facts = computed(() => reply.value?.facts || confirmedFacts.value || {})
@@ -208,6 +229,25 @@ function reset() {
   waiting.value = false
   emit('changed')
 }
+function submitFollowUp(text: string) {
+  if (!text.trim()) return
+  if (question.value && reply.value?.answer) {
+    history.value = [
+      ...history.value,
+      { role: 'user' as const, text: question.value.slice(0, 240) },
+      { role: 'assistant' as const, text: reply.value.answer.slice(0, 240) },
+    ].slice(-6)
+  }
+  void submit(text)
+}
+function runAction(act: GuideAction) {
+  if (act.type === 'open_target' && act.target_id) emit('target', act.target_id)
+  else if (act.type === 'open_category' && act.category) emit('open-category', act.category)
+  else if (act.type === 'open_parts') emit('open-parts')
+  else if (act.type === 'open_service') emit('open-service')
+  else if (act.type === 'open_diagram') emit('open-diagram')
+  else if (act.type === 'open_handoff') handoff()
+}
 function modify() {
   input.value = question.value
   reset()
@@ -249,7 +289,8 @@ async function submit(text: string, observations?: GuideFacts, confirmed = false
   const query: GuideQuestion = {
     question: text, confirmed, facts: observations || {},
     task_ref: follow && previous?.missing === 'attempted' ? previous.task_ref : props.target?.item_id,
-    step_id: props.step?.item_id
+    step_id: props.step?.item_id,
+    history: history.value.slice(-6),
   }
   if (query.task_ref !== props.target?.item_id) delete query.step_id
   const next = follow && question.value ? question.value.replace(/[？?。，,]+$/, '') + '，' + text : text
@@ -339,4 +380,10 @@ defineExpose({ innerBack, handoff })
 .compare strong { display:block; font-size:24px; }
 .compare > div:first-child strong { color:var(--blue); }
 .consent { display:flex; align-items:center; gap:8px; min-height:40px; }
+.history-strip { display:grid; gap:6px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:#F9FAFB; font-size:12px; color:#4B5563; }
+.history-item { display:flex; gap:6px; align-items:baseline; }
+.history-item small { flex:none; font-weight:600; color:#6B7280; }
+.history-item span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.action-pills { margin-top:4px; }
+.action-pill { display:inline-flex; align-items:center; gap:4px; border-color:var(--blue); color:var(--blue); background:var(--soft); font-weight:600; }
 </style>

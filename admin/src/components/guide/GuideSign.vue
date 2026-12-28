@@ -5,7 +5,8 @@
   <section v-if="receipt" class="lbox">
     <div class="row between"><h2>{{ draft.model_code }} {{ draft.name }}</h2><span class="status live">第 {{ receipt.release_no }} 版 · 已签发</span></div>
     <p class="ldetail">由 {{ receipt.authorized_name }} 签发。已逐项验证 {{ receipt.check_ids.length }} 条路径。
-      {{ current?'买家入口和客服按同一正式版提供内容。':'这次签发已完成，请核对当前在用版本。' }}</p>
+      {{ current?'买家入口和客服按同一正式版提供内容。':'这次签发已完成，请核对当前在用版本。' }}<br/>
+      发布事件号：<code>{{ receipt.event_id }}</code></p>
     <div class="row">
       <a v-if="url&&current" class="cmd main" :href="url" target="_blank" rel="noopener">打开买家入口</a>
       <button v-if="current" class="cmd" @click="emit('probe')">模拟买家提问</button>
@@ -31,7 +32,7 @@
         <div class="row between"><h2 class="row"><LingMark/>按买家问法试用</h2><small>{{ passed }} / {{ trials.length }}</small></div>
         <p>逐条查看去向并确认结果。试走不会产生正式记录。</p>
         <button v-for="t in trials" :key="t.case_key" class="lcell" :disabled="busy" @click="running=t;emit('top')">
-          <span class="fill"><b>{{ trialLabel(t) }}</b><small>{{ t.task_title }}</small></span>
+          <span class="fill"><b>{{ trialLabel(t) }}</b><small>{{ trialSubtitle(t) }}</small></span>
           <span class="status" :class="{live:t.latest_result==='pass'}">{{ t.latest_result==='pass'?'已通过':t.latest_result==='fail'?'未通过':'去试走' }}</span>
           <ChevronRight :size="16"/>
         </button>
@@ -54,7 +55,7 @@
         <div class="row"><span class="status">厂家已核准</span><span class="status">{{ passed }} 条试用已通过</span></div>
         <p class="ldetail active">只改变 {{ draft.model_code }} 的指南。其他产品保持原样，未核实内容不对外提供。</p>
         <label class="field">签发负责人<input v-model.trim="name" required maxlength="60" @input="agreed=false"/></label>
-        <label class="field">授权依据<input v-model.trim="reference" required maxlength="150" @input="agreed=false" placeholder="授权记录名称或编号"/></label>
+        <label class="field">授权依据<input v-model.trim="reference" required maxlength="150" @input="agreed=false" placeholder="例如：2026 说明书定稿单 / 内部签发编号"/></label>
         <label class="lradio"><input type="checkbox" v-model="agreed"/>我已核对成品，以商家负责人身份授权发布本版。</label>
         <button class="cmd main" :disabled="busy||!allPassed||!name||!reference||!agreed">发布 {{ draft.model_code }} 第 {{ version }} 版</button>
         <button type="button" class="plain" :disabled="busy" @click="agreed=false;signing=false;emit('stage',3)">回到试用</button>
@@ -68,7 +69,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import type { CandidatePreviewResponse, PublicationDTO, RequiredTrialDTO } from '../../types'
 import { ApiError, apiPreviewCandidate, apiPublishCandidate, apiGetWorkspace, apiListPublications } from '../../utils/api'
-import { lookupKey, publicationReceipt, trialLabel } from './lookupStudio'
+import { useAuthStore } from '../../stores/useAuthStore'
+import { lookupKey, publicationReceipt, trialLabel, trialSubtitle } from './lookupStudio'
 import { guideSections, sectionKeys, readableError, type Draft, type Section } from './guideIntake'
 import LingMark from './LingMark.vue'
 import CandidateTrialRunner from './CandidateTrialRunner.vue'
@@ -83,7 +85,7 @@ const trialBusy=ref(false)
 watch(()=>trialBusy.value||busy.value,v=>emit('working',v),{flush:'sync'})
 onBeforeUnmount(()=>emit('working',false))
 const signing=ref(false)
-const name=ref('')
+const name=ref(useAuthStore().user?.username || '')
 const reference=ref('')
 const agreed=ref(false)
 const current=ref(false)

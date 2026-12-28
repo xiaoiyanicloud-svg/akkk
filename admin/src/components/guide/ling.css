@@ -7,6 +7,7 @@
   & .lband small,.lcell small,.lband b,.lcell b { display:block; }
   & .lband b,.lcell b { margin-bottom:3px; }
   & .lpanel { display:grid; grid-template-columns:minmax(0,1.02fr) minmax(0,1fr); gap:15px; align-items:start; }
+  & .lpanel > .lbox.sticky-preview { position:sticky; top:12px; }
   & .lcell { display:flex; align-items:center; gap:10px; border-bottom:1px solid var(--line); padding:11px 0; text-align:left; width:100%; }
   & .lcell.active { color:var(--blue); border-color:var(--blue); }
   & .lradio { display:flex; align-items:flex-start; gap:9px; font-size:13px; cursor:pointer; }
@@ -50,4 +51,5 @@
 }
 @container guideDesk (max-width:559px) {
   .studio .lpanel { grid-template-columns:minmax(0,1fr); }
+  .studio .lpanel > .lbox.sticky-preview { position:static; }
 }

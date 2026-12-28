@@ -72,11 +72,21 @@ function extractErrorDetail(err: any, fallback: string): string {
   return fallback
 }
 
+function normalizeUnauthorizedReason(message: string): string {
+  const englishAuthErrors = new Set([
+    'Merchant token expired or invalid',
+    'Missing merchant access token',
+    'Merchant user no longer valid',
+    'Merchant tenant not found',
+  ])
+  return englishAuthErrors.has(message.trim()) ? '登录凭证已过期或无效，请重新登录' : message
+}
+
 async function handleUnauthorized(res: Response, token: string): Promise<never> {
   const auth = useAuthStore()
   const err = await res.json().catch(() => ({}))
   if(auth.token!==token)throw new ApiError('当前账号已切换，请重新读取。',409)
-  const reason = extractErrorDetail(err, '登录已过期或账号状态已变更，请重新登录')
+  const reason = normalizeUnauthorizedReason(extractErrorDetail(err, '登录已过期或账号状态已变更，请重新登录'))
   auth.clearAuth()
   if (window.location.pathname !== '/login') {
     window.location.assign(`/login?reason=${encodeURIComponent(reason)}`)
@@ -1063,6 +1073,25 @@ export function apiAdoptExtraction(
 ): Promise<{ run_id: string; adopted_count: number; change_result: any }> {
   return authFetch(`/api/v1/merchant/extractions/${encodeURIComponent(runId)}/adopt`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export interface ProductSupportContactPayload {
+  label?: string
+  phone?: string
+  email?: string
+  service_hours?: string
+  note?: string
+}
+
+export function apiUpdateProductSupportContact(
+  productId: string,
+  payload: ProductSupportContactPayload,
+): Promise<{ product_id: string; emergency_contact: Record<string, string>; support_contact: Record<string, any> }> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/support-contact`, {
+    method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })

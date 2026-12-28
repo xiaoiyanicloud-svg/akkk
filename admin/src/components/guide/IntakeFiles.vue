@@ -13,7 +13,7 @@
           <p>拖到这里，或从电脑选择。请先遮盖个人信息。</p>
         </template>
         <button class="cmd main" :disabled="busy" @click="pick()">{{ packet.uploading?'正在收件…':'选择文件' }}</button>
-        <button class="plain" @click="inboxOpen=!inboxOpen">{{ inboxOpen?'收起收件箱':'从本店收件箱选择' }}</button>
+        <button class="plain" @click="toggleInbox">{{ inboxOpen?'收起收件箱':'从本店收件箱选择' }}</button>
       </div>
       <div v-if="inboxOpen" class="lreading">
         <button v-for="p in packet.inbox" :key="p.source.source_version_id" :disabled="busy||packet.selected.includes(p.source.source_version_id)"
@@ -28,9 +28,10 @@
       <div v-for="p in packet.selection" :key="p.grant.binding_id">
         <div class="lcell">
           <ImageIcon v-if="isImage(p)" :size="16"/><FileText v-else :size="16"/>
-          <span class="fill"><b>{{ p.source.original_name }}</b><small>已收 · v{{ p.source.version_no }} · {{ displayable(p)?'有展示许可':'内部核对' }}</small>
+          <span class="fill"><b>{{ p.source.original_name }}</b><small>已收 · v{{ p.source.version_no }} · {{ displayable(p)?'有展示许可':'内部核对' }} · 用途：{{ purposeLabel(p) }}</small>
             <small v-if="p.source.duplicate_candidates.length">发现相同原件 · 本次只整理一份</small></span>
           <div class="inline-ops">
+            <button class="plain" @click="preview(p)">用途</button>
             <button class="plain" @click="preview(p)">预览</button>
             <button class="plain" :disabled="busy" @click="pick(p.source)">替换</button>
             <button class="plain" :disabled="busy" @click="packet.remove(p)">移除</button>
@@ -99,6 +100,17 @@ const picker=ref<HTMLInputElement>()
 const viewer=ref<HTMLDialogElement>()
 const viewing=ref<Packet>()
 const inboxOpen=ref(false)
+function purposeLabel(p:Packet){
+  return p.grant.purpose_tags.length
+    ? '仅限：'+p.grant.purpose_tags.map(t=>guideSections[materialSections[t]]||t).join('、')
+    : '全部栏目'
+}
+async function toggleInbox(){
+  inboxOpen.value=!inboxOpen.value
+  if(inboxOpen.value){
+    try{await props.packet.load()}catch(e){emit('error',readableError(e))}
+  }
+}
 function toggle(e:Event){emit('consent',(e.target as HTMLInputElement).checked)}
 function pick(source?:SourceVersionDTO){
   replacement.value=source

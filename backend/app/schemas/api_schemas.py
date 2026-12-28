@@ -108,6 +108,18 @@ class LingCitation(BaseModel):
     text: str
 
 
+class LingTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    text: str = Field(..., min_length=1, max_length=240)
+
+
+class LingAction(BaseModel):
+    type: Literal["open_target", "open_category", "open_parts", "open_service", "open_diagram", "open_handoff"]
+    label: str = Field(..., min_length=1, max_length=40)
+    target_id: str | None = Field(default=None, max_length=64)
+    category: Literal["install", "use", "manual", "fault"] | None = None
+
+
 class H5AiAssistRequest(BaseModel):
     model_id: str = Field(..., min_length=1, max_length=64)
     question: str = Field(..., min_length=1, max_length=500)
@@ -124,6 +136,7 @@ class H5AiAssistRequest(BaseModel):
     batch_code: str | None = Field(default=None, max_length=64)
     guide_id: str | None = Field(default=None, max_length=64)
     lang: LangCode | None = None
+    history: list[LingTurn] = Field(default_factory=list, max_length=6)
 
 
 class MatchedCardDTO(BaseModel):
@@ -154,6 +167,7 @@ class H5AiAssistResponse(BaseModel):
     suggestions: list[str] = Field(default_factory=list)
     citation: LingCitation | None = None
     expected_marking: str | None = None
+    actions: list[LingAction] = Field(default_factory=list)
 
 
 class H5StepInspectRequest(BaseModel):

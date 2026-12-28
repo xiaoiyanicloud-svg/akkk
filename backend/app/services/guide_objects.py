@@ -195,7 +195,7 @@ async def make_operations(sources, pm, channel, row, materials, old, digest, *, 
             continue
         require(bid in materials, "请选择本轮已核对的独立图片")
         image = materials[bid]
-        pin = await sources.attach(image, pid, category, channel, display=True)
+        pin = await sources.attach(image, pid, category, channel, display=True, allow_manual_fallback=(slot == "device"))
         links.append({"parent": image.pin, "child": pin, "display": True})
         ev = {"source_role": "physical_photo", "binding_id": pin["binding_id"], "grant_rev": pin["grant_rev"],
               "locator": {"type": "image", "x": 0, "y": 0, "w": 1, "h": 1}}

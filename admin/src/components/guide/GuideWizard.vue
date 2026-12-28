@@ -33,7 +33,8 @@
         :targets="linkTargets"
         :urls="packet.urls" :latest="conflictHead?.targets.find(t=>t.key===editing?.key)" :busy="busy"
         :can-adopt="!!(intake&&model.code&&model.name&&model.brand&&!unresolved&&!conflictHead)"
-        @adopt="adopt($event)" @latest="adoptHead" @save="saveEdit" @cancel="editing=undefined;conflictHead=undefined;top()" @preview="preview"/>
+        @adopt="adopt($event)" @latest="adoptHead" @save="saveEdit" @cancel="editing=undefined;conflictHead=undefined;top()" @preview="preview"
+        @upload-image="uploadStepImage"/>
       <div v-else-if="trace&&intake" class="lbox">
         <div class="row between"><h2>核对整理结果</h2><button class="plain" @click="trace=false">返回上一步</button></div>
         <div v-for="f in intake.files" :key="f.binding_id" class="col">
@@ -105,7 +106,7 @@
           <button class="plain" :disabled="busy" @click="adjust">{{ intake?'调整资料':'新增资料' }}</button>
         </div>
         <div class="lpanel">
-          <article class="lbox">
+          <article class="lbox sticky-preview">
             <div class="row between"><h2>本次私稿</h2><small>仅本店可见</small></div>
             <div class="row">
               <img v-if="device&&packet.urls[device]" class="lthumb" :src="packet.urls[device]" alt="产品图"/>
@@ -113,7 +114,7 @@
             </div>
             <button v-for="t in rows" :key="t.key" class="lcell" :disabled="busy" @click="openEditor(t)">
               <span class="fill"><b>{{ t.title }}</b><small>{{ t.steps[0]?.instruction||t.summary }}</small>
-                <small>{{ guideSections[t.category] }} · 原件第 {{ t.line }} 行 · {{ visibilityLabel(t.visibility) }}</small></span>
+                <small>{{ guideSections[t.category] }} · 原件第 {{ t.line }} 行 · {{ visibilityLabel(t.visibility) }}<template v-if="t.photo_id"> · 已配展示图</template><template v-if="t.wrong_id"> · 含错图对照</template><template v-if="t.aliases.length"> · 别名 {{ t.aliases.length }} 条</template></small></span>
               <ChevronRight :size="16"/>
             </button>
             <p v-if="!rows.length" class="ldetail">没有可用的内容。请核对原件授权或补充资料。</p>
@@ -137,12 +138,20 @@
                 <option v-for="p in images" :key="p.grant.binding_id" :value="p.grant.binding_id">{{ fileLabel(p) }}</option>
               </select>
             </label>
+            <div v-if="restrictedDeviceImage" class="warn row between">
+              <span>当前整机图限定用途，可能无法用于全部栏目。</span>
+              <button type="button" class="plain" :disabled="busy" @click="allowDeviceAll">改为全部栏目可用</button>
+            </div>
             <h2>逐项选择用途</h2>
             <small>默认仅供内部核对。只选买家查看时，小灵不能引用。原件不会对外发送。</small>
+            <div v-if="rows.length" class="row" style="flex-wrap:wrap">
+              <button type="button" class="plain" :disabled="busy" @click="setAllVisibility(['public','assistant'])">全部设为买家查看 + 小灵引用</button>
+              <button type="button" class="plain" :disabled="busy" @click="setAllVisibility([])">全部仅内部核对</button>
+            </div>
             <fieldset v-for="t in rows" :key="t.key" class="col" :disabled="busy">
               <legend>{{ t.title }} · {{ visibilityLabel(t.visibility) }}</legend>
               <div class="row between"><small>{{ guideSections[t.category] }} · 原件第 {{ t.line }} 行</small>
-                <button class="plain" @click="openEditor(t)">核对原文</button>
+                <button class="plain" @click="openEditor(t)">配图与细节</button>
               </div>
               <label class="lradio"><input type="checkbox" :checked="t.visibility.length>0"
                 @change="changePurpose(t,'public',$event)"/>允许买家查看</label>
@@ -156,6 +165,22 @@
           <GuideReview v-else-if="draft" :draft="draft" :busy="busy" :urls="packet.urls"
             @preview="preview" @freeze="freeze" @edit="openEditor"/>
         </div>
+        <details v-if="draft&&!intake" class="lbox" style="margin-top:12px">
+          <summary>官方服务联系（展示在买家“服务”页，可选）</summary>
+          <p v-if="draft.channel==='AMAZON_PURE_SUPPORT'" class="ldetail">亚马逊站内支持模式仅展示站内订单消息入口，严禁填写电话、邮箱或站外联系方式。</p>
+          <form v-else class="col" @submit.prevent="saveContact">
+            <div class="row" style="flex-wrap:wrap">
+              <label class="field" style="flex:1;min-width:160px">服务电话<input v-model.trim="contactForm.phone" maxlength="40" placeholder="例如：400-800-2026"/></label>
+              <label class="field" style="flex:1;min-width:180px">服务邮箱<input v-model.trim="contactForm.email" maxlength="120" placeholder="例如：support@brand.com"/></label>
+            </div>
+            <label class="field">服务时间<input v-model.trim="contactForm.service_hours" maxlength="80" placeholder="例如：每日 9:00-21:00"/></label>
+            <label class="field">补充说明<input v-model.trim="contactForm.note" maxlength="200" placeholder="例如：官方售后支持，不含外部链接"/></label>
+            <div class="row">
+              <button class="cmd" :disabled="busy">保存服务联系</button>
+              <small v-if="contactSaved">{{ contactSaved }}</small>
+            </div>
+          </form>
+        </details>
       </template>
     </main></div>
   </div>
@@ -166,7 +191,7 @@ import { onBeforeRouteLeave } from 'vue-router'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { WorkspaceProduct, PublicationDTO } from '../../types'
 import GuideProbe from './GuideProbe.vue'
-import { apiCreateCandidate, ApiError } from '../../utils/api'
+import { apiCreateCandidate, apiUpdateProductSupportContact, ApiError } from '../../utils/api'
 import { lookupKey } from './lookupStudio'
 import GuideProgress from './GuideProgress.vue'
 import GuideReview from './GuideReview.vue'
@@ -217,6 +242,24 @@ const model=ref<GuideModel>({code:'',name:'',brand:''})
 const device=ref<string>()
 const packet=reactive(useGuidePacket(()=>productId.value,changed))
 const images=computed(()=>packet.images.filter(p=>!intake.value||packet.selected.includes(p.source.source_version_id)))
+const purposeTagMap={install:'installation',use:'operation',manual:'manual',fault:'troubleshooting'} as const
+const selectedDeviceImage=computed(()=>device.value?images.value.find(p=>p.grant.binding_id===device.value):undefined)
+const restrictedDeviceImage=computed(()=>{
+  const p=selectedDeviceImage.value
+  if(!p||!p.grant.purpose_tags.length||p.grant.purpose_tags.includes('manual'))return undefined
+  const needed=new Set(rows.value.map(t=>purposeTagMap[t.category]))
+  return [...needed].some(tag=>!p.grant.purpose_tags.includes(tag))?p:undefined
+})
+function setAllVisibility(next:[]|['public','assistant']){
+  if(!intake.value)return
+  for(const t of intake.value.targets)t.visibility=next.length?['public','assistant']:[]
+  changedPreview.value=true
+}
+function allowDeviceAll(){
+  const p=restrictedDeviceImage.value
+  if(!p)return
+  return act(()=>packet.changeGrant(p,[]))
+}
 const rows=computed<DraftTarget[]>(()=>intake.value?.targets||draft.value?.targets.filter(t=>t.valid)||[])
 const gaps=computed(()=>sectionKeys.flatMap(category=>{
   const packet=intake.value??draft.value
@@ -231,6 +274,34 @@ const unresolved=computed(()=>intake.value?.conflicts[0])
 const saveToken=replayKey(),reviewToken=replayKey(),freezeToken=replayKey()
 let controller:AbortController|undefined
 let alive=true
+const contactForm=reactive({
+  phone:props.product?.emergency_contact?.phone||'',
+  email:props.product?.emergency_contact?.email||'',
+  service_hours:props.product?.emergency_contact?.service_hours||'',
+  note:props.product?.emergency_contact?.note||'',
+})
+const contactSaved=ref('')
+function saveContact(){
+  if(!draft.value)return
+  return act(async()=>{
+    await apiUpdateProductSupportContact(draft.value!.product_id,{...contactForm})
+    contactSaved.value='已保存，买家“服务”页将即时展示。'
+  })
+}
+function uploadStepImage(file:File,slot:'photo'|'wrong',done:(bindingId:string)=>void){
+  return act(async()=>{
+    const before=new Set(packet.inbox.map(p=>p.source.source_version_id))
+    const receipt=lookupKey()
+    await packet.send([{file,receipt}])
+    const failed=packet.errors.find(j=>j.receipt===receipt)
+    if(failed)throw new Error(failed.error||'上传失败，请检查图片格式与大小。')
+    const uploaded=packet.inbox.find(p=>!before.has(p.source.source_version_id))||packet.selection[packet.selection.length-1]
+    if(!uploaded)throw new Error('未找到刚上传的图片，请重试。')
+    await packet.authorize(uploaded)
+    await packet.preview(uploaded)
+    done(uploaded.grant.binding_id)
+  })
+}
 function top(){frame.value?.scrollTo(0,0)}
 function changePurpose(t:DraftTarget,permission:'public'|'assistant',event:Event){
   t.visibility=visibilityChange(t.visibility,permission,event)

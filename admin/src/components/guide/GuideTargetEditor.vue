@@ -87,13 +87,23 @@
         <label class="field">步骤名称<input readonly :value="step.title" /></label>
         <label class="field">操作或说明<textarea readonly :value="step.instruction" rows="3" required/></label>
         <label class="field">如何核对结果<input readonly :value="step.expected_result"/></label>
-        <details>
-          <summary>展示图与常见疑问</summary>
+        <details open>
+          <summary>展示图、错图对照与常见疑问</summary>
           <div class="col">
             <label v-if="!evidence||form.kind==='diagram'" class="field">本项展示图<select v-model="form.photo_id" @change="clearPoints">
               <option v-if="!evidence?.photo_id" :value="undefined">不用图片</option><option v-for="p in images" :key="p.grant.binding_id" :value="p.grant.binding_id">{{ fileLabel(p) }}</option>
             </select></label>
             <small v-else>{{ form.photo_id?'本项沿用已核对的展示图。':'本项没有展示图。' }}更换图片请重新交资料。</small>
+            <div v-if="!evidence||form.kind==='diagram'" class="col" style="padding:10px;border:1px dashed #a3bcff;border-radius:8px;background:#f9fafb">
+              <input ref="stepImgInput" hidden style="display:none" type="file" accept="image/png,image/jpeg,image/webp" @change="onUpload($event, 'photo')"/>
+              <input ref="wrongImgInput" hidden style="display:none" type="file" accept="image/png,image/jpeg,image/webp" @change="onUpload($event, 'wrong')"/>
+              <label class="lradio"><input type="checkbox" v-model="allowUploadDisplay"/>允许制作展示副本用于买家指南</label>
+              <div class="row" style="flex-wrap:wrap">
+                <button type="button" class="plain" :disabled="busy||!allowUploadDisplay" @click="stepImgInput?.click()">上传新图并设为展示图</button>
+                <button v-if="form.kind==='action'&&form.photo_id&&!evidence" type="button" class="plain" :disabled="busy||!allowUploadDisplay" @click="wrongImgInput?.click()">上传错误示例图</button>
+              </div>
+              <small v-if="uploadNote">{{ uploadNote }}</small>
+            </div>
             <label class="field" v-if="form.kind==='action'&&form.photo_id&&!evidence">错误示例 · 对照当前步骤
               <select v-model="form.wrong_id" @change="chooseWrong">
                 <option :value="undefined">不作对照</option>
@@ -128,7 +138,25 @@ import LingMark from './LingMark.vue'
 import GuideTargetView from '@shared/task-runner/GuideTargetView.vue'
 import type { GuideTarget } from '@shared/task-runner/taskRunnerModel'
 const props=defineProps<{original:DraftTarget,targets:DraftTarget[],files:SourceFile[],images:Packet[],busy:boolean,canAdopt:boolean,latest?:RecordTarget,urls:Record<string,string>}>()
-const emit=defineEmits<{save:[target:DraftTarget],adopt:[target:DraftTarget],cancel:[],latest:[],preview:[id:string]}>()
+const emit=defineEmits<{save:[target:DraftTarget],adopt:[target:DraftTarget],cancel:[],latest:[],preview:[id:string],uploadImage:[file:File,slot:'photo'|'wrong',done:(bindingId:string)=>void]}>()
+const stepImgInput=ref<HTMLInputElement>()
+const wrongImgInput=ref<HTMLInputElement>()
+const allowUploadDisplay=ref(false)
+const uploadNote=ref('')
+function onUpload(e:Event,slot:'photo'|'wrong'){
+  const input=e.target as HTMLInputElement
+  const file=input.files?.[0]
+  input.value=''
+  if(!file||!allowUploadDisplay.value)return
+  uploadNote.value='正在上传并授权展示…'
+  emit('uploadImage',file,slot,(bindingId:string)=>{
+    if(slot==='photo'){clearPoints();form.value.photo_id=bindingId}
+    else{form.value.wrong_id=bindingId;form.value.wrong_step=idx.value}
+    form.value.visibility=[]
+    emit('preview',bindingId)
+    uploadNote.value='已上传并选用，请重新核对用途。'
+  })
+}
 const kinds={action:'操作',checklist:'清单',professional:'专业人员处理',diagram:'图解',reference:'资料查阅',diagnose:'故障排查'}
 const evidence=computed(()=>'item_id' in props.original?props.original as RecordTarget:undefined)
 function initialForm(){

@@ -24,7 +24,7 @@ def scope(channel):
     return f"{channel}|zh|default|default|default"
 
 
-def check_rights(b, sv, *, pid, channel, category=None, display=False, internal=False):
+def check_rights(b, sv, *, pid, channel, category=None, display=False, internal=False, allow_manual_fallback=False):
     require(b.product_id in (None, pid), "原件不属于当前产品", 404)
     require(internal == b.context_key.startswith(PREFIX), "请使用原始收件许可", 403)
     require(not extraction._is_customer_feedback_binding(b, sv), "客服记录与买家原话不能用作技术事实", 403)
@@ -43,7 +43,8 @@ def check_rights(b, sv, *, pid, channel, category=None, display=False, internal=
     if display:
         require(sv.mime.startswith("image/"), "图片必须是已允许整张对外展示的独立图", 422)
     if category and b.purpose_tags:
-        require(TAG[category] in b.purpose_tags, "该项不在资料的授权用途内", 403)
+        allowed = {TAG[category]} | ({"manual"} if (allow_manual_fallback and not internal) else set())
+        require(bool(allowed & set(b.purpose_tags)), "该项不在资料的授权用途内", 403)
 
 
 @dataclass
@@ -120,7 +121,7 @@ class Sources:
         self.locking = False
         self.attached = {}
 
-    async def load(self, ref, pid, channel, *, category=None, display=False, internal=False, content=True):
+    async def load(self, ref, pid, channel, *, category=None, display=False, internal=False, content=True, allow_manual_fallback=False):
         bid = ref["binding_id"]
         if self.locking:
             # 与 T08 变更共用同一个 T07 锁，锁后再读许可头，避免先读后等。
@@ -136,7 +137,8 @@ class Sources:
             self.db, merchant_id=self.mid, binding_id=bid, grant_rev=ref["grant_rev"],
             mode="offline_rule", guide_internal=internal)
         require(b and sv and b.grant_rev == ref["grant_rev"], "许可版本变化，请重新读取", 409)
-        check_rights(b, sv, pid=pid, channel=channel, category=category, display=display, internal=internal)
+        check_rights(b, sv, pid=pid, channel=channel, category=category, display=display, internal=internal,
+                     allow_manual_fallback=allow_manual_fallback)
         s = Source(b, sv, {}, {})
         if "digest" in ref:
             require(s.pin == ref, "原文、许可或隔离状态已经变化", 409)
@@ -147,9 +149,10 @@ class Sources:
             s = read_lines(b, sv, raw)
         return s
 
-    async def attach(self, src, pid, category, channel, *, display=False):
+    async def attach(self, src, pid, category, channel, *, display=False, allow_manual_fallback=False):
         b = src.grant
-        check_rights(b, src.version, pid=pid, channel=channel, category=category, display=display)
+        check_rights(b, src.version, pid=pid, channel=channel, category=category, display=display,
+                     allow_manual_fallback=allow_manual_fallback)
         if b.product_id:
             return src.pin
         # 不修改原收件的归属。内部派生许可仅服务本次已选目标，在 T11 同时保存父、子精确版本。
@@ -173,10 +176,11 @@ class Sources:
                                           "grant_rev": child["grant_rev"]}
         return self.attached[fingerprint]
 
-    async def verify_link(self, link, pid, channel, category):
+    async def verify_link(self, link, pid, channel, category, *, allow_manual_fallback=False):
         parent, child = link["parent"], link["child"]
         display = link["display"]
-        src = await self.load(parent, pid, channel, category=category, display=display, content=False)
+        src = await self.load(parent, pid, channel, category=category, display=display, content=False,
+                              allow_manual_fallback=allow_manual_fallback)
         if parent != child:
             derived = await self.load(child, pid, channel, category=category, display=display,
                                       internal=True, content=False)

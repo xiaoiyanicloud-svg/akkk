@@ -115,11 +115,17 @@ def section_index(file):
         text = row["text"].strip()
         if not text:
             continue
-        head = text.strip("【】[] #")
+        pair = re.fullmatch(r"([^：:]{1,90})[：:]\s*(.{1,500})", text)
+        head = text.strip("【】[] #：:") if not pair else ""
         if head in _SECTIONS:
             section = head
+        elif (pair and pair[1].strip() in ("开箱清单", "随箱清单")
+              and not _INFO.match(text) and not _CELLS.search(text)
+              and not text.startswith(("【", "[", "#")) and _safe_text(text)):
+            # 无论是否写在“说明书”标题下，开箱/随箱清单统一归入 install/checklist，自动驱动点检与补件 Tab。
+            label = pair[1].strip()
+            result[row["line"]] = [label, label, pair[2].strip()]
         elif section:
-            pair = re.fullmatch(r"([^：:]{1,90})[：:]\s*(.{1,500})", text)
             if (not pair or _INFO.match(text) or _CELLS.search(text)
                     or text.startswith(("【", "[", "#")) or not _safe_text(text)):
                 section = None
@@ -246,6 +252,9 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
                     declarations.setdefault((scope, bid, _SECTIONS[cells[1]][0], cells[2]), (line, name))
                 else:
                     notices[f"{location} · 请核对型号、指南栏目和适用性标注。"] = None
+                continue
+            if (len(cells) == 1 and not re.fullmatch(r"([^：:]{1,90})[：:]\s*(.{1,500})", text)
+                    and text.strip("【】[] #：:") in _SECTIONS):
                 continue
             cells = sections.get(line, cells)
             if cells[0] not in _SECTIONS:

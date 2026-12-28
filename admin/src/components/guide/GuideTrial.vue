@@ -27,7 +27,9 @@
           <b>{{ answer.citation.title }}</b><br/>{{ answer.citation.text }}
         </div>
       </template>
-      <textarea rows="3" aria-label="试问内容" v-model.trim="question" @input="answer=undefined;canPass=false" :disabled="busy"/>
+      <textarea rows="3" aria-label="试问内容" v-model.trim="question"
+        :placeholder="handoff ? '例如：可以机洗吗？或：支持防水浸泡吗？（请输入本版未提及的问题）' : '请输入买家可能会问的问题'"
+        @input="answer=undefined;canPass=false" :disabled="busy"/>
       <button class="cmd main" :disabled="busy||!question||!session||canPass">试问小灵</button>
     </form>
     <div v-else-if="view&&target" :class="{'trial-body':phase!=='precheck'}">

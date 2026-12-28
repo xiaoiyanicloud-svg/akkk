@@ -56,6 +56,7 @@
     </div>
     <small>仅登记勾选项。内部项不会进入试用。改稿、暂缓或取消勾选均不会下线现有正式版。</small>
     <p class="ldetail" v-if="!draft.can_trial">新版指南暂未开放试用与签发。可以先登记核准，线上内容保持不变。</p>
+    <small v-if="draft.can_trial&&!publishable.length" class="ldetail">请先展开核对每项原文并勾选同意确认，且至少保留一项允许买家查看的内容。</small>
     <button v-if="draft.can_trial" class="cmd main" :disabled="busy||!publishable.length" @click="emit('freeze',publishable,reviews)">
       {{ reviews.length?'登记核准，进入试用':'进入试用' }}
     </button>
@@ -90,7 +91,8 @@ function status(t:RecordTarget){
 watch([()=>props.draft,owner],()=>{
   expanded.value.clear()
   answers.value=Object.fromEntries(props.draft.targets.map(t=>[t.item_id,{
-    item_id:t.item_id,rev:t.rev,person:'',confirmed:false,duties:[...t.required_duties],visibility:visibilityOf(t.visibility),
+    item_id:t.item_id,rev:t.rev,person:!t.approved&&t.receipts.length===0&&owner.value?owner.value:'',
+    confirmed:false,duties:[...t.required_duties],visibility:visibilityOf(t.visibility),
   }]))
 },{immediate:true,deep:true})
 function self(t:RecordTarget){

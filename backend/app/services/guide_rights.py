@@ -96,7 +96,7 @@ async def _load(db, mid, pid, item_ids, pairs, bids, lock):
     return rows
 
 
-def _history(rows, pin, *, pid, channel, category, display, derived, anchor, now):
+def _history(rows, pin, *, pid, channel, category, display, derived, anchor, now, allow_manual_fallback=False):
     """从采用时的精确授权开始检查每次交替，不允许以最新授权覆盖历史断档。"""
     pair = _pin(pin)
     sv = rows.versions[pair]
@@ -141,7 +141,8 @@ def _history(rows, pin, *, pid, channel, category, display, derived, anchor, now
             "allowed_locales", "allowed_run_id", "permitted_ranges", "rights", "purpose_tags",
         )}, valid_from=None, valid_until=None)
         check_rights(projected, sv, pid=pid, channel=channel, category=category,
-                     display=display, internal=derived)
+                     display=display, internal=derived,
+                     allow_manual_fallback=(allow_manual_fallback and not derived))
         if derived:
             require(not b.ai_allowed and b.allowed_channels == [channel] and b.allowed_locales == ["zh"]
                     and b.purpose_tags == [TAG[category]]
@@ -162,19 +163,21 @@ def _bindings(rows, pid, root, meta, channel, now):
             expected.append((object_id(pid, slot, root.item_id), bid))
     links = meta["links"]
     require(category in TAG and len(links) == len(expected), "原件用途或绑定数量不符")
+    device_media_id = object_id(pid, "device", root.item_id) if meta.get("device") else None
     result = {}
     for (media_id, bid), link in zip(expected, links):
         parent, child = link["parent"], link["child"]
         display = media_id is not None
+        is_device = media_id is not None and media_id == device_media_id
         require(link["display"] is display and bid == parent["binding_id"]
                 and _pin(parent) == _pin(child) and parent["digest"] == child["digest"]
                 and parent["epoch"] == child["epoch"], "原件和产品许可不同源")
         args = dict(channel=channel, category=category, display=display,
                     anchor=official._ensure_aware(root.created_at), now=now)
         direct = parent == child
-        _history(rows, parent, pid=pid if direct else None, derived=False, **args)
+        _history(rows, parent, pid=pid if direct else None, derived=False, allow_manual_fallback=is_device, **args)
         if not direct:
-            b = _history(rows, child, pid=pid, derived=True, **args)
+            b = _history(rows, child, pid=pid, derived=True, allow_manual_fallback=False, **args)
             require(b.context_key == f"{PREFIX}{bid}:{parent['grant_rev']}"
                     and b.request_key == PREFIX + studio._digest([pid, parent, TAG[category], channel, display]),
                     "原始许可和产品许可不匹配")

@@ -120,6 +120,16 @@ export interface GuideFacts {
   sealed?: boolean
   attempted?: boolean
 }
+export interface GuideTurn {
+  role: 'user' | 'assistant'
+  text: string
+}
+export interface GuideAction {
+  type: 'open_target' | 'open_category' | 'open_parts' | 'open_service' | 'open_diagram' | 'open_handoff'
+  label: string
+  target_id?: string | null
+  category?: GuideCategory | null
+}
 export interface GuideQuestion {
   question: string
   task_ref?: string
@@ -127,6 +137,7 @@ export interface GuideQuestion {
   facts?: GuideFacts
   confirmed?: boolean
   mode?: 'local' | 'manual'
+  history?: GuideTurn[]
 }
 export type GuideReference = { task_ref?: string; step_id?: string; variant?: string }
 export interface GuideReply {
@@ -143,6 +154,7 @@ export interface GuideReply {
   task_ref?: string
   expected_marking?: string
   reason?: string
+  actions?: GuideAction[]
 }
 
 // 入口仅定位问题。面板只能由用户比对实物后选定，答案由当前版本返回。

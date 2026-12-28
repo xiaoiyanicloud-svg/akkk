@@ -4,6 +4,42 @@
 > 每次任何 AI / 协作者完成一次开发、修复或配置任务并实测通过后，**必须在结束前在本文件顶部新增一条记录**（最新日期在最前），包含：① 日期与任务摘要；② 实际改动的文件与实现内容；③ 实测命令与通过结果（禁止未跑通先写）；④ 下一步待办。如涉及表结构、接口或前后端阶段变化，须同步更新 [AGENTS.md](file:///D:/akkk/AGENTS.md)。
 
 ---
+## 2026-12-28 · 小灵升级为「全产品多通道精灵」（`ling-v1.1`）
+
+- **协议扩展**：`backend/app/schemas/api_schemas.py` 与 `shared/task-runner/taskRunnerModel.ts` 新增 `LingTurn`/`GuideTurn`（`history` 多轮对话）与 `LingAction`/`GuideAction`（`actions` 直达动作：`open_target` / `open_category` / `open_parts` / `open_service` / `open_diagram` / `open_handoff`）。保持 18 张业务表不变，不改动 `answer_public` 既有语义与 `guide_trials.py` 确定性试走逻辑。
+- **四阶段编排引擎**（`backend/app/services/ling_llm_svc.py`，`LING_PROMPT_VERSION = "ling-v1.1"`）：
+  1. Stage 1：`answer_public` 0ms 高危熔断与精确规则优先，命中时自动挂载可执行 `actions`；
+  2. Stage 2：全产品通道路由（官方服务联系、随箱核对/缺件补件、产品图解、精灵能力总览、四大栏目 `install`/`manual`/`use`/`fault`）及基于已核准公开内容的多字段关键词精准召回（仅唯一最高分命中，同分冲突不猜，保留否定词/质保承诺/故障防循环拦截，亚马逊通道严格零站外信息）；
+  3. Stage 3：LLM 上下文新增 `available_channels`、`checklist_parts`、`official_service` 与脱敏 `conversation_history`（过滤 PII 与提示注入）；
+  4. Stage 4：RM 护栏新增 `recommended_actions` 严格白名单校验（剔除虚构 `target_id` 与未发布栏目）。
+- **买家端多轮对话与直达跳转**：`shared/task-runner/GuideLing.vue` 新增历史记录摘要条、回答卡内可点击通道动作按钮及底部持续追问输入框；`GuideLookup.vue` 绑定 `open-category` / `open-parts` / `open-service` / `open-diagram` 直达对应栏目与 Tab。
+- **测试与联验**：扩展 `backend/tests/test_ling_llm_architecture.py` 覆盖全通道无 API 召回、`AMAZON_PURE_SUPPORT` 服务隔离、拒答红线及 `recommended_actions` RM 校验。全量 pytest 首轮 `126 passed, 2 failed`（收紧 `_USE_INTENT_RE` 避免误拦「怎么用蓝牙连接」，补齐 `_OVERVIEW_INTENT_RE`「能帮我做什么」，更新 RM URL 测试问法避开 Stage 2 已命中的「灯罩」词），重跑 `test_ling_llm_architecture.py` + `test_ling_assist.py` `9/9` 通过（有效总计 `128/128`）。`frontend` 与 `admin` `vue-tsc --noEmit && vite build` 均退出码 `0`。重启后端（`/healthz` 返回 `ling-v1.1`、`multi_channel: true`）并在 `L4-PRO` 实测三轮连续追问（`灯罩能用酒精擦吗` → `额定功率多少` → `少了一个螺丝怎么办` 直跳 `补件` Tab）及 `客服电话是多少` 直跳 `服务` Tab、`怎么安装` 直跳 `安装教程`。
+
+## 2026-12-28 · 修复「补件」Tab 缺少旧版开箱清单兼容与「其他补件」兜底选项
+
+- **修改**：[GuideLookup.vue](file:///d:/akkk/shared/task-runner/GuideLookup.vue) 兼容旧版以 `reference` 发布的「开箱清单 / 随箱清单」（按顿号/逗号拆解为可选物品），并始终保留「其他补件 / 不在清单里」选项（即使完全没有开箱清单也不留空死胡同）。
+- **验证**：`frontend` 与 `admin` `vue-tsc --noEmit && vite build` 均退出码 `0`。浏览器实测 `L3-PRO`（`g-00460237c92d452daf3f`）列出 `灯体×1`、`Type-C电源线×1`、`说明书×1` 及 `其他补件 / 不在清单里`（点击进入「没有找到 / 收到时有损坏 / 只想核实清单」）；`L2-PRO`（无清单）正常展示提示文案与可点击的 `其他补件 / 不在清单里`。
+
+## 2026-12-28 · 小灵 AI 就绪架构（Prompt + LLM 编排 + RM 护栏）与买后四 Tab 闭环补齐
+
+- **小灵口语召回增强**：`backend/app/services/ling_svc.py` 扩展 `_question_key` 礼貌前缀与常见故障/操作尾缀归一化（保留否定词、多目标、费用/质保等拒答边界），并支持故障句中「后」连接词（如「通电后不亮」）。`L3-PRO` 实测「通电不亮怎么办」命中 `通电不亮` 并进入防循环 `ask_attempted` → 点击「还没检查过」返回第 11 行原文引用。
+- **小灵大模型 + RM 核验统一层（填 API Key 即启用）**：新增 `backend/app/services/ling_llm_svc.py` 与 `backend/.env.example`，扩展 `app/core/config.py`（支持 `dashscope` / `gemini` / `openai_compat` / `auto` / `disabled`）及 `app/api/h5_routes.py`（`/healthz` 输出脱敏 `ai_runtime`；`v1_published` 非高危分支接入 `answer_public_with_llm`）。保持确定性规则与 0ms 高危熔断优先；预检注入拦截 + 滑窗限流；版本化 `LING_SYSTEM_PROMPT`（`ling-v1.0`）仅喂给已核准 `ai_citable=True` 切片；7 项确定性 RM 护栏（结果合法、置信度阈值、输出高危熔断、外链/亚马逊引流词拦截、免费/质保承诺拦截、PII 拦截、强制引用绑定与故障防循环），由服务端重新装配权威 `citation` 与 `matched_card`，任一失败无感降级回 `rule_fallback`。
+- **买后四 Tab 全贯通（开箱清单 → 补件、步骤配图直传、官方服务联系 → 服务页）**：
+  - `backend/app/services/guide_parse.py` 将 `开箱清单：`/`随箱清单：` 统一归入 `install/checklist`（即使写在「说明书」下），自动驱动 `安装教程` 点检与买家 `补件` Tab。
+  - `backend/app/api/v1/merchant_routes.py` 新增 `PATCH /api/v1/merchant/products/{product_id}/support-contact`（仅 owner，严禁外链，`AMAZON_PURE_SUPPORT` 禁填电话/邮箱与微信等站外引流词）；`official_state_svc.py` 的 `resolve_safe_support_contact` 透传 `label`、`service_hours`、`note`。
+  - `shared/task-runner/GuideLookup.vue`、`GuideMenu.vue`、`GuideContact.vue` 优先展示跨栏目快捷提问（故障优先）、在 `补件` Tab 注明来自已发布开箱清单与官方电话，并在 `服务` Tab 展示 `官方服务信息` 卡片（带一键复制，`AMAZON_PURE_SUPPORT` 仅提示站内订单消息）。
+  - `admin/src/utils/api.ts`、`GuideTargetEditor.vue`、`GuideWizard.vue`、`ProductDesk.vue` 默认展开「展示图、错图对照与常见疑问」并支持显式授权后内联上传步骤图/错误示例图、展示配图/别名状态标签、在向导步骤 3 与产品总览直接编辑官方服务联系。
+- **测试与联验**：新增 `backend/tests/test_ling_llm_architecture.py`，更新 `test_bare_headings_colon_headings_and_standalone_checklist`（`test_guide_workflow.py`）。全量 pytest `125 passed, 1 failed`（新增测试发现 `AMAZON_FORBIDDEN_WORDS` 未拦「加微信」），补齐 `_AMAZON_OFF_PLATFORM_RE` 后重跑 `test_ling_llm_architecture.py` + `test_guide_workflow.py` + `test_ling_assist.py` `16/16` 通过（有效总计 `126/126`）。`admin` 与 `frontend` 类型检查及 `vite build` 均退出码 `0`。重启本地 `GUIDE_RELEASE_MODE=local` 后端后经真实浏览器完成 `L3-PRO` 口语排查验证与 `L4-PRO`（`g-4030e2ebf1614527bab6`，`pub_cebec6b9159c4d6f`）建档、配置服务联系、16/16 试走、签发及四 Tab 实测（`指南`/`AI助手`/`补件`/`服务` 全通，零 `>=400` 请求）。
+
+## 2026-12-28 · 新建产品发布与买家端实测问题修复优化（P0–P2）
+
+- **P0-1 整机图跨栏目用途与提示**：`backend/app/services/guide_sources.py`、`guide_objects.py`、`guide_intake_svc.py`（提取 `_link_slots` 统一 `verify_root`/`review`/`restore`）、`guide_rights.py` 仅对 `slot == "device"` 整机图父绑定允许 `purpose_tags=["manual"]` 回落；步骤图 `photo_id`、错误示例 `wrong_id` 及内部派生许可仍严格限定原栏目用途，撤权仍即时失效。`admin/src/components/guide/IntakeFiles.vue` 展示原件用途摘要并增加「用途」按钮；`GuideWizard.vue` 在限定用途整机图不覆盖全部栏目时提供一键放宽提示。
+- **P0-2 买家直达页「问小灵」入口回落**：`frontend/src/views/PublishedTaskView.vue` 新增 `effectiveEntryCode` 回落至服务端已解析的 `snapshot.entry_code`（保留 `route.query.entry` 在 `matchesOrigin` 中的严格校验），`LandingView.vue` 跳转 v1 任务页时透传 `entry`。不放宽后端 `/api/h5/ai-assist` 的 `409` 安全校验。
+- **P0-3 本地规则解析**：`backend/app/services/guide_parse.py` 支持裸栏目标题（`说明书`/`安装教程`/`日常操作与保养`/`故障排查`）、带冒号标题（`故障排查：`）与独立 `开箱清单：`/`随箱清单：` 行，消除误报「缺少明确的型号、标题或正文」。
+- **P1/P2 体验与文案**：`backend/app/services/official_state_svc.py` 为 `resolve_safe_support_contact` 增加 `suspended` 参数（已发布正常态不再误报「暂停或更新中」）；`GuideWizard.vue` 与 `ling.css` 增加左侧预览列宽屏吸顶与「全部设为买家查看 + 小灵引用 / 全部仅内部核对」快捷按钮；`GuideReview.vue` 单一负责人无确认函时默认预选本人单选框（仍须显式勾选确认）并补充禁用原因提示；`lookupStudio.ts`、`GuideSign.vue` 新增 `trialSubtitle` 消除重复标题、预填 `签发负责人`、完善 `授权依据` 占位文案并在回执展示 `发布事件号`；`GuideTrial.vue` 补充无依据试问示例占位；`admin/src/utils/api.ts` 将英文 401 提示统一转为中文；`IntakeFiles.vue` 打开收件箱时自动刷新。
+- **测试与联验**：新增 `test_bare_headings_colon_headings_and_standalone_checklist` 与 `test_device_image_manual_tag_and_live_support_contact`（`backend/tests/test_guide_workflow.py`）。全量 pytest `121 passed, 1 failed`（新增测试断言误将预期图片提示判为空），修复并补充 `_link_slots` 后重跑 `test_guide_workflow.py` `9/9` 及针对性回归（`test_guide_workflow.py` + `test_guide_conditions.py` + `test_ling_assist.py`）`14/14` 通过；`admin` 与 `frontend` 类型检查及 `vite build` 均退出码 `0`。重启本地 `GUIDE_RELEASE_MODE=local` 后端后经真实浏览器完成 `L3-PRO`（`g-00460237c92d452daf3f`，`pub_46a15aab8ece4f26`）建档、采用（HTTP `200` 零 `403`）、核准、13/13 试走、签发及直达 H5 `/s/g-00460237c92d452daf3f/tasks` 实测（四栏与整机图正常渲染，点击「日常保养」本地命中引用答复）。
+- **已观察但本轮未改**：`POST /api/h5/ai-assist` 及本地规则对口语化提问「通电不亮怎么办」未命中标题「通电不亮」（`reason: no_match`），后续可单独优化本地关键词匹配。
+
 ## 2026-12-28 · R03–R04 独立 PostgreSQL、Nginx、多进程与恢复
 
 - 新增 `deploy/acceptance/` 环境、合成验收脚本与[复验命令](../deploy/acceptance/README.md)。更新 `.gitignore`、部署说明、开发队列、商用前交接和 AGENTS。仅本机 Docker Desktop，数据卷独立，只有 127.0.0.1:18443 映射主机。未接真实库、外部模型或生产网络。

@@ -65,6 +65,31 @@
                 <span class="status" :class="{live: c.active}">{{ c.status }}</span><ChevronRight :size="16" />
               </button>
             </article>
+            <article class="sheet">
+              <div class="band row between">
+                <b>官方服务联系（买家“服务”页）</b>
+                <button v-if="studio?.channel !== 'AMAZON_PURE_SUPPORT'" class="plain" @click="toggleContactEdit">{{ editingContact ? '收起' : '编辑' }}</button>
+              </div>
+              <div class="pad col">
+                <small v-if="studio?.channel === 'AMAZON_PURE_SUPPORT'">亚马逊站内支持模式仅展示站内订单消息入口，严禁填写站外电话或邮箱。</small>
+                <template v-else-if="!editingContact">
+                  <small v-if="contactSummary">{{ contactSummary }}</small>
+                  <small v-else>暂未设置官方服务电话、邮箱或服务时间。</small>
+                </template>
+                <form v-else class="col" @submit.prevent="saveDeskContact">
+                  <div class="row" style="flex-wrap:wrap">
+                    <label class="field" style="flex:1;min-width:150px">服务电话<input v-model.trim="deskContact.phone" maxlength="40" placeholder="例如：400-800-2026"/></label>
+                    <label class="field" style="flex:1;min-width:170px">服务邮箱<input v-model.trim="deskContact.email" maxlength="120" placeholder="例如：support@brand.com"/></label>
+                  </div>
+                  <label class="field">服务时间<input v-model.trim="deskContact.service_hours" maxlength="80" placeholder="例如：每日 9:00-21:00"/></label>
+                  <label class="field">补充说明<input v-model.trim="deskContact.note" maxlength="200" placeholder="例如：官方售后支持"/></label>
+                  <div class="row">
+                    <button class="cmd main" :disabled="contactSaving">{{ contactSaving ? '保存中…' : '保存服务联系' }}</button>
+                    <small v-if="contactNotice">{{ contactNotice }}</small>
+                  </div>
+                </form>
+              </div>
+            </article>
             <div class="row tools">
               <button v-if="variants.length" class="plain" @click="proceed">{{ call }}</button>
               <button v-if="guide?.targets.length" class="plain" @click="emit('wizard','edit')">维护本款指南</button>
@@ -249,7 +274,7 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { House, Layers, ChevronLeft, ChevronRight, ChevronDown, FileText, BookOpen, Wrench, Droplet, CircleHelp, Box, ArrowRight, History, Check, Image as ImageIcon } from 'lucide-vue-next'
 import type { MaterialCategory, WorkspaceProduct } from '../../types'
-import { apiDownloadSource } from '../../utils/api'
+import { apiDownloadSource, apiUpdateProductSupportContact } from '../../utils/api'
 import { getStudio, type Studio, type LookupSource, type EvidenceSelection, type DeskSection, type LookupRow } from './lookupStudio'
 import LookupEditor from './LookupEditor.vue'
 import LookupRelease from './LookupRelease.vue'
@@ -264,6 +289,52 @@ const emit = defineEmits<{
   coach: [], legacy: [], legacyRelease: [], refresh: []
   wizard:[mode:WizardMode]
 }>()
+const deskContact = ref({
+  phone: '',
+  email: '',
+  service_hours: '',
+  note: '',
+})
+const editingContact = ref(false)
+const contactSaving = ref(false)
+const contactNotice = ref('')
+const contactSummary = computed(() => {
+  const ec = props.product.emergency_contact || {}
+  return [
+    ec.phone ? '电话：' + ec.phone : '',
+    ec.email ? '邮箱：' + ec.email : '',
+    ec.service_hours ? '时间：' + ec.service_hours : '',
+    ec.note || '',
+  ].filter(Boolean).join(' · ')
+})
+function toggleContactEdit() {
+  editingContact.value = !editingContact.value
+  contactNotice.value = ''
+  if (editingContact.value) {
+    const ec = props.product.emergency_contact || {}
+    deskContact.value = {
+      phone: ec.phone || '',
+      email: ec.email || '',
+      service_hours: ec.service_hours || '',
+      note: ec.note || '',
+    }
+  }
+}
+async function saveDeskContact() {
+  if (contactSaving.value) return
+  contactSaving.value = true
+  contactNotice.value = ''
+  try {
+    await apiUpdateProductSupportContact(props.product.id, { ...deskContact.value })
+    contactNotice.value = '已保存，买家“服务”页即时生效。'
+    emit('refresh')
+    editingContact.value = false
+  } catch (e: any) {
+    contactNotice.value = e?.message || '保存失败，请检查输入。'
+  } finally {
+    contactSaving.value = false
+  }
+}
 const guide=ref<Draft>()
 const primary=computed<{mode:WizardMode,label:string}>(()=>{
   const saved=readPending()

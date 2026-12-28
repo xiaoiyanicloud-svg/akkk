@@ -225,7 +225,7 @@ async function probePublishedSnapshot() {
   if (store.product.read_mode === 'v1') {
     router.replace({
       path: `/s/${code}/tasks`,
-      query: typeof route.query.entry === 'string' ? { entry: route.query.entry } : {},
+      query: { entry: typeof route.query.entry === 'string' && route.query.entry.trim() ? route.query.entry.trim() : code },
     })
     return
   }

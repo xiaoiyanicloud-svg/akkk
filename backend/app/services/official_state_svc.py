@@ -317,8 +317,9 @@ def resolve_safe_support_contact(
     merchant: Merchant,
     *,
     channel: str | None = None,
+    suspended: bool = True,
 ) -> dict[str, Any]:
-    """Build minimal verified human-handoff contact safe for suspended/blocked states."""
+    """Build minimal verified human-handoff contact safe for live or suspended/blocked states."""
     eff_ch = channel or _default_channel_for_model(pm, merchant)
     cfg = pm.config_json or {}
     em = cfg.get("emergency_contact") if isinstance(cfg.get("emergency_contact"), dict) else {}
@@ -331,14 +332,24 @@ def resolve_safe_support_contact(
         contact["message"] = "Please contact official support via your Amazon order messages."
         contact["support_channel"] = "Amazon Order Messages"
     else:
-        contact["message"] = "该产品当前暂停或更新中，请通过官方客服渠道联系人工协助。"
+        contact["message"] = (
+            "该产品当前暂停或更新中，请通过官方客服渠道联系人工协助。"
+            if suspended
+            else "如需进一步协助，请通过原购买平台官方客服联系人工处理。"
+        )
         contact["support_channel"] = "原购买平台官方客服"
         if merchant.contact_wechat:
             contact["wechat"] = str(merchant.contact_wechat).strip()
+        if em.get("label"):
+            contact["label"] = str(em["label"]).strip()
         if em.get("phone"):
             contact["phone"] = str(em["phone"]).strip()
         if em.get("email"):
             contact["email"] = str(em["email"]).strip()
+        if em.get("service_hours"):
+            contact["service_hours"] = str(em["service_hours"]).strip()
+        if em.get("note"):
+            contact["note"] = str(em["note"]).strip()
     return contact
 
 
@@ -1326,7 +1337,7 @@ def resolve_trusted_channel_and_slice(
     if eff_entry:
         mqp_base["entry"] = eff_entry
 
-    support_contact = resolve_safe_support_contact(pm, merchant, channel=locked_channel)
+    support_contact = resolve_safe_support_contact(pm, merchant, channel=locked_channel, suspended=False)
     supported_langs = sorted({parsed_slices[k]["lang"] for k in channel_slices if parsed_slices[k]["lang"] in VALID_LANGS})
 
     # Pre-clean each remaining slice to compare ACTUAL consumer guidance equality (no fake disambiguation!)

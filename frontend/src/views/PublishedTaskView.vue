@@ -14,7 +14,7 @@
     :verify="verifyLookup"
     :target="target"
     :request="requestGuide"
-    :context="entryCode && reqLang ? resolveContact : undefined"
+    :context="effectiveEntryCode && reqLang ? resolveContact : undefined"
     :run="runTarget"
     @bookmark="bookmarkTarget"
     :busy="busy"
@@ -146,6 +146,7 @@ const malformed = ['entry', 'lang', 'variant', 'pack', 'spec'].some(key =>
 
 const shortCode = computed(() => String(route.params.shortCode || '').trim())
 const entryCode = computed(() => (typeof route.query.entry === 'string' ? route.query.entry.trim() : undefined))
+const effectiveEntryCode = computed(() => entryCode.value || snapshot.value?.entry_code?.trim() || undefined)
 const bookmarkKey = computed(() => 'ak_task_bm_v2_' + JSON.stringify([
   shortCode.value, entryCode.value, reqLang.value || snapshot.value?.lang, snapshot.value?.locked_channel,
   selectedVariant.value || snapshot.value?.variant, selectedPack.value || snapshot.value?.pack,
@@ -365,7 +366,7 @@ async function verifyLookup(variant?: string) {
 
 // 复制当下才取凭据。选择面板仅核实本次查询，不改写正在进行的操作任务。
 async function resolveContact(ref: GuideReference): Promise<string | null> {
-  const entry = entryCode.value
+  const entry = effectiveEntryCode.value
   const before = snapshot.value
   if (!before?.event_id || !entry || !reqLang.value || busy.value || navigator.onLine === false) return null
   if (ref.step_id && !ref.task_ref || ref.variant && selectedVariant.value && ref.variant !== selectedVariant.value) return null
@@ -388,7 +389,9 @@ async function resolveContact(ref: GuideReference): Promise<string | null> {
 }
 async function requestGuide(query: GuideQuestion): Promise<GuideReply> {
   const view = snapshot.value
-  if (!view?.event_id || !entryCode.value || !reqLang.value || !matchesOrigin(view) || view.scope_matched === false) {
+  const entry = effectiveEntryCode.value
+  const lang = reqLang.value || (view?.supported_langs?.length === 1 ? language(view.lang) : undefined)
+  if (!view?.event_id || !entry || !lang || !matchesOrigin(view) || view.scope_matched === false) {
     return { status: 'ANSWERED', source: 'rule_fallback', event_id: view?.event_id || undefined,
       result: 'handoff', reason: 'scope', answer: '缺少原入口或语言，请重新扫码，或直接联系购买店铺核实。' }
   }
@@ -396,7 +399,7 @@ async function requestGuide(query: GuideQuestion): Promise<GuideReply> {
   try {
     const response = await apiH5AiAssist({
       ...query, event_id: view.event_id, model_id: view.product_id,
-      entry_code: entryCode.value, lang: reqLang.value, ...selection(),
+      entry_code: entry, lang, ...selection(),
     })
     if (response.status === 'HAZARD_ABORT' || response.result === 'hazard') return response
     if (current !== reqSeq || snapshot.value !== view || response.event_id !== view.event_id) {
@@ -432,13 +435,13 @@ const runTarget: VerifyTarget = async (item, operation, index, next) => {
   })
   if (!ok || !result) return ok
   dismissBookmark()
-  if (!entryCode.value || !item.recordable || item.scope !== 'product' || item.kind !== 'action') return true
+  if (!effectiveEntryCode.value || !item.recordable || item.scope !== 'product' || item.kind !== 'action') return true
   const task = view.tasks.find(t => t.item_id === item.item_id && t.rev === item.rev)
   const type = resolveEventTypeFromScene(task?.payload.scene)
   if (!type) return true
   if (pendingEventPayload.value?.task_ref !== item.item_id) {
     pendingEventPayload.value = {
-      model_id: view.product_id, event_type: type, entry_code: entryCode.value,
+      model_id: view.product_id, event_type: type, entry_code: effectiveEntryCode.value,
       publication_id: view.event_id, audience_key: view.audience_key, lang: view.lang,
       variant: selectedVariant.value || view.variant, pack: selectedPack.value || view.pack, spec: selectedSpec.value || view.spec,
       task_ref: item.item_id, result_basis: 'user_explicit_confirmed',
@@ -464,13 +467,13 @@ function bookmarkTarget(item: GuideTarget, index: number) {
 }
 
 async function recordScan(view: SharedTaskSnapshot) {
-  if (didScan || !view.event_id || !entryCode.value || initialTarget || route.query.preview || route.query.demo) return
+  if (didScan || !view.event_id || !effectiveEntryCode.value || initialTarget || route.query.preview || route.query.demo) return
   didScan = true
   try {
     await apiRecordH5Event({
       model_id: view.product_id,
       event_type: 'SCAN',
-      entry_code: entryCode.value,
+      entry_code: effectiveEntryCode.value,
       publication_id: view.event_id,
       lang: view.lang, audience_key: view.audience_key, ...selection(),
       client_event_id: 'scan_' + visit + '_' + Math.random().toString(36).slice(2),
@@ -501,7 +504,7 @@ async function verifyActionOnServer(params: {
     const payload = {
       action: params.action,
       event_id: snapshot.value.event_id,
-      entry_code: entryCode.value,
+      entry_code: effectiveEntryCode.value,
       audience_key: snapshot.value.audience_key,
       lang: reqLang.value,
       variant: selectedVariant.value || confirmed?.variant,
@@ -715,7 +718,7 @@ async function handleChooseOutcome(_outcome: 'resolved') {
   window.scrollTo({ top: 0 })
 
   const evType = resolveEventTypeFromScene(currentTask.value.payload?.scene)
-  if (!evType || !entryCode.value) {
+  if (!evType || !effectiveEntryCode.value) {
     submitState.value = 'ended_local'
     return
   }
@@ -723,7 +726,7 @@ async function handleChooseOutcome(_outcome: 'resolved') {
   pendingEventPayload.value = {
     model_id: snapshot.value.product_id || shortCode.value,
     event_type: evType,
-    entry_code: entryCode.value,
+    entry_code: effectiveEntryCode.value,
     publication_id: snapshot.value.event_id,
     audience_key: snapshot.value.audience_key,
     lang: snapshot.value.lang,
