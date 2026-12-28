@@ -4,6 +4,43 @@
 > 每次任何 AI / 协作者完成一次开发、修复或配置任务并实测通过后，**必须在结束前在本文件顶部新增一条记录**（最新日期在最前），包含：① 日期与任务摘要；② 实际改动的文件与实现内容；③ 实测命令与通过结果（禁止未跑通先写）；④ 下一步待办。如涉及表结构、接口或前后端阶段变化，须同步更新 [AGENTS.md](file:///D:/akkk/AGENTS.md)。
 
 ---
+## 2026-12-28 · Q10 放行与 L 批开发快照
+
+- 用户放行 Q10，授权本地开发至 L10，并要求同步至一物一灵仓库。源码提交 `cb4c1bd` 含 admin、frontend、backend、shared 下 78 个源文件与测试变更。配套文档收录 Q7、Ling 交互原型和评审图册。
+- L01 核对 155 份 Q10 工程指纹，隔离接口探测记录见本机 `output/platform-l-20261228/before.log`。建稿前的检查与草稿查询仍返回 404。独立候选、组件测试和 Q 批已通过的回归均不计入 L10 联合验收。
+- 同步前执行 `git fetch origin master` 和 `git rev-list --left-right --count HEAD...origin/master`，基线差异为 0/0。本机测试口令、测试副本和运行记录保留在本地。
+- 后续接通商家建稿、正式目录与服务端试走，执行三端同版本、跨品类联合验收。
+
+## 2026-12-28 · 四大指南、小灵与商家资料辅助首发（设计归档，未改业务代码）
+
+- 新增 [首批 MVP 离线原型](prototypes/ling/index.html)、源稿、[场景与截图索引](prototypes/ling/README.md)、[走查记录](prototypes/ling/walkthrough.md)。覆盖 Q7 净水机、L2 台灯和 T8 随行杯。商家可演练先收材料、核对差异、预览整款、试用和签发。前台按适用性显示目录，任务内可提问，客服依据本单人工确认。样例状态、示意图、资料和问答均为本地模拟。
+- 新增 [L 交付单](platform-ling-delivery.md)，更新 [开发任务队列](platform-development-queue.md)及新窗口指令，增加 L01–L10、L07a–c、D01–D24 和跨品类复验。同步入口 `docs/README.md`、`platform-first-delivery.md`、`platform-interaction-revision.md`、`platform-mvp-design.md` 与旧原型索引。保留 Q10 已有自测及历史同宽对照。
+- 实测 `node -` 调用 Playwright 与 Chrome，离线打开本地文件。97 个直达场景、168 组不同宽度页面、11 组连续操作通过，未捕获页面脚本异常和 HTTP(S) 请求。`python -I -B -` 核对源稿嵌入、场景编号、PNG 宽度、相对链接及用例编号。`git diff --check -- docs/README.md docs/progress-log.md` 通过。
+- 本轮未修改应用、数据库、配置、AGENTS 阶段或真实数据，未重跑业务回归，未使用外部模型或实际发布。首批 MVP 仍需在 Q10 检查放行后从 L01 接续，先做 L07a、L07b 的收件到整款初稿，再按队列完成实现与独立验收。
+
+## 2026-12-28 · 平台 MVP 第一批 Q10 本地验收及五项重点修正
+
+- 按 [G01–G03、Q01–Q10](platform-development-queue.md) 推进，基线 `4d2d79e`。最新 [Q7 原型](prototypes/q7/README.md) 已用 Chrome 操作，58 张参考图逐一核对，首批及相邻实测状态有 [48 组同宽对照](../output/platform-q-20261228-0149/compare.html)。[总报告](../output/platform-q-20261228-0149/README.md)列出 C01–C12、接口、账本、隔离环境与复验入口。保留 18 表，未改变数据库结构。
+- **正式知识与版本**。新增 `backend/app/api/{lookup_routes,support_routes}.py`、`backend/app/services/{lookup_studio_svc,lookup_release_svc}.py`，接入 `main.py`、`knowledge_studio_svc.py`、`release_svc.py`、`official_state_svc.py` 和 `h5_routes.py`。适配、面板展示及专业服务按各自依据冻结。未认款不给专属型号，受限渠道不发链接，发布重验必测清单和已消费的会话。两次签发、原码回读、撤权和同店不同入口均有反例。
+- **商家和买家**。`admin/src/components/guide/` 的 ProductDesk、LookupEditor、LookupRelease、LookupTrial、KnowledgeArchiveDrawer、ReleaseCenterDrawer 与 GuideBuilderForm 贯通四栏、原件、私稿、按职责登记及私有试走。`frontend/src/` 的 App、router、PublishedTaskView 与 `shared/task-runner/` 的 GuideLookup、GuideContact、PackageMark 和共享状态处理认款、外盒、放大、改选、交接及旧任务。按需加载旧路由和 Vant，入口 JS 从 737.93 降至 341.27 kB。
+- **客服与经营**。`admin/src/components/SupportDesk.vue`、`VoucherVerifyView.vue`、`DashboardSavingsView.vue`、两端 API 和类型、`merchant_routes.py`、`api_schemas.py`、`merchant_svc.py` 分离答复、核销和实际结果。买家 `useGuideStore.ts`、`VoucherView.vue`、`syncCopy.ts` 保留原页签回执，短码只能取进度。
+- **复核后修正五项**。收紧查单隐私和经营权限，纠正核销自动记拦退，防止错款与跨单答复，修正「暂存并返回」清空及回执误用，阻断旧会话签发和撤权后继续。新增 `test_lookup_release.py`、`test_lookup_studio.py`、`test_q_finance.py`，扩展 E6、R3 和闭环测试。[暂停与丢回执](../output/platform-q-20261228-0149/c10/stop.log)和[只读库核对](../output/platform-q-20261228-0149/ledger.log)证明 Q7 无完成及补件，Q8 显式完成后重试只计一次。
+- **实际命令**。在本批隔离副本中执行 `python -m pytest --collect-only -q` 和 `python -m pytest -v --assert=plain --tb=short --durations=10`，基线 79/79，最终 [92/92](../output/platform-q-20261228-0149/acceptance-suite.log)，有 Starlette 测试客户端弃用提示。分别执行 `vue-tsc --noEmit -p <应用>/tsconfig.json` 和 `npm --prefix <应用> run build`，双端均退出 0。执行 `node prototype.cjs`、各端 Chrome 走查、`node audit.cjs` 与 `python -X utf8 -B -I ledger.py`。320 / 390 / 430 和 600 / 900 / 1440 px 通过。证据内有首轮中断和最终重跑记录。
+- **下一步**。停在 Q10 待用户检查，未进入 V01。暂缓仅在本次编辑保留，无回执的旧工单需回原渠道核实。历史部分项以 API 复核，未执行独立验收、真机实扫与软键盘、PostgreSQL 实库、Nginx、多 worker 限流、外部付费模型和商业验证。未上线、未操作真实客户数据、未提交推送。
+
+## 2026-12-28 · Q7 前后台交互原型离线归档
+
+- 将最新交互稿原样保存到 [source/q7.fragment.html](prototypes/q7/source/q7.fragment.html)。用 `render.py` 导出[独立 HTML](prototypes/q7/index.html)，补齐离线资源、按场景重开与宽度切换。新增[四角色索引和参考截图](prototypes/q7/README.md)。已在文档首页、开发任务表及开工提示词、首批交付单、交互修订说明中加入入口。本次归档仅涉及文档与原型，未改变业务代码、开发阶段或验收状态。
+- 用 `node -` 执行 Playwright，在 Chrome 的 `offline: true` 上下文从本地文件走查，按 320 / 390 / 430 / 600 / 900 / 1440 px 分场景生成 58 张 PNG。复测索引 32/32 个直达地址，预期内容和截图尺寸匹配，页面报错和 HTTP(S) 请求均为 0。另测角色切换、改宽保留操作、重置及客服查口令。
+- 用 `python -B -I -c` 复核索引 98 处链接、58 张 PNG 像素宽度及源稿与原始文件逐字节一致性，均通过。执行 `git diff --check` 未发现已跟踪文档空白问题。
+- 接下来由开发窗口按任务索引对比实装，留存同宽页面和差异说明。原型使用合成数据，C01–C12 的真实接口、权限及并发验收仍需独立执行。
+
+## 2026-12-28 · 平台交互迭代准备与新窗口交接（文档与静态预检）
+
+- 新增[开发任务表](platform-development-queue.md)与[首批开发交付单](platform-first-delivery.md)，按 Codex 独立负责本地开发编排 23 张任务和 12 条首批验收用例。更新 [README](README.md) 的历史表数口径及设计入口。没有变更应用、表、配置、架构或阶段。
+- 在 `4d2d79e` 工作区执行 `git status`、`git diff --check`、`node --version`、`npm --version` 和 Python 静态检查。两份任务文档 69 处相对链接存在，任务依赖顺序与 C01–C12 编号校验通过。核对两端锁文件的直接依赖声明一致。后端 11 个测试文件静态识别 79 个顶层测试函数，未收集或执行 pytest。
+- 当前未发现项目虚拟环境及两端本地 Vite 可执行文件。本次未安装依赖、构建、运行应用测试或调用外部模型。接续 G01–G03 后开展 Q01–Q10。前一次后端回归中断与独立复验待办仍保留。
+
 ## 2026-12-24 · P1 接续复核（进行中）
 
 - 本次保留工作区既有修改，未修改业务代码；复核对象为首家商户 P1（验收报告第 05–11 项）及相关测试。

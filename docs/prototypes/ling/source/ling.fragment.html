@@ -1,0 +1,1683 @@
+<div id="cc-q7">
+ <div class="switcher" aria-label="设计演练视角"></div>
+ <div class="screen" aria-live="polite"></div>
+</div>
+<style>
+#cc-q7{--paper:light-dark(#fff,#202329);--wash:light-dark(#F5F6F8,#15181d);--ink:light-dark(#111827,#F4F6FB);--line:light-dark(#EAECF0,#363b45);--sub:light-dark(#566070,#b0b8c7);--grey:light-dark(#f9fafb,#292e37);--blue:light-dark(#2563EB,#96b8ff);--soft:light-dark(#edf3ff,#203454);--rev:light-dark(#fff,#14171e);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);container:yw / inline-size;overflow-wrap:anywhere}
+#cc-q7 *{box-sizing:border-box;min-width:0}
+#cc-q7 :is(h1,h2,h3,p,figure,ul){margin:0;padding:0}
+#cc-q7 h1{font-size:clamp(20px,3cqw,27px);line-height:1.35;font-weight:650;letter-spacing:-.5px}
+#cc-q7 h2{font-size:17px;font-weight:650;line-height:1.5}
+#cc-q7 h3{font-size:14px;font-weight:600;line-height:1.5}
+#cc-q7 :is(button,input,select){font:inherit;line-height:1.45;color:inherit;background:none;border:0;border-radius:0;margin:0;box-shadow:none;text-align:left;font-size:13px;padding:0}
+#cc-q7 button{cursor:inherit;touch-action:manipulation}
+#cc-q7 button:disabled{cursor:default;opacity:.5}
+#cc-q7 :is(button:hover:not(:disabled),button:focus-visible){color:var(--blue)}
+#cc-q7 :is(input,select){background:var(--paper);border-radius:6px;border:1px solid color-mix(in srgb,var(--ink) 21%,transparent);padding:9px 12px;width:100%;height:40px}
+#cc-q7 :is(.hint,small){color:var(--sub);font-size:12px;font-weight:400;line-height:1.65}
+#cc-q7 .label{font-size:11px;letter-spacing:.9px;font-weight:600;color:var(--sub);font-variant-numeric:tabular-nums}
+#cc-q7 .blue{color:var(--blue)}
+#cc-q7 .num{font-variant-numeric:tabular-nums;letter-spacing:.4px}
+#cc-q7 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#cc-q7 .apart{justify-content:space-between}
+#cc-q7 .fill{flex:1}
+#cc-q7 .col{display:flex;flex-direction:column;gap:14px}
+#cc-q7 .tight{gap:4px}
+#cc-q7 .gap{margin-top:16px}
+#cc-q7 .divider{border-bottom:1px solid var(--line)}
+#cc-q7 .switcher{display:flex;gap:2px;align-items:center;flex-wrap:wrap;margin:1px 0 12px;padding-right:84px}
+#cc-q7 .switcher button{padding:7px 14px;color:var(--sub);border-radius:6px;font-weight:500}
+#cc-q7 .switcher [aria-pressed=true]{background:var(--ink);color:var(--rev)}
+#cc-q7 .switcher small{padding-left:12px}
+#cc-q7 .screen{background:var(--wash);border:1px solid var(--line);border-radius:10px;overflow:clip}
+#cc-q7 .mast{background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 22px;min-height:58px}
+#cc-q7 .mark{display:flex;gap:8px;align-items:center;font-size:17px;letter-spacing:1px;white-space:nowrap;font-weight:680}
+#cc-q7 .ic{display:inline-block;vertical-align:middle;flex:none}
+#cc-q7 .tabs{display:flex;gap:24px;flex-wrap:wrap}
+#cc-q7 .tabs button{padding:16px 0 14px;border-bottom:2px solid transparent;color:var(--sub);font-size:13px}
+#cc-q7 .tabs button[aria-pressed=true]{color:var(--ink);border-color:var(--blue);font-weight:650}
+#cc-q7 .identity{display:flex;gap:8px;align-items:center;color:var(--sub);font-size:12px}
+#cc-q7 .avatar{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--ink);background:var(--wash);font-size:12px}
+#cc-q7 .desk{display:grid;grid-template-columns:176px minmax(0,1fr);min-height:530px}
+#cc-q7 .rail{background:var(--paper);border-right:1px solid var(--line);padding:18px 10px;display:flex;flex-direction:column;gap:4px}
+#cc-q7 .rail button{padding:10px 11px;display:flex;align-items:center;gap:9px;width:100%;border-radius:6px;color:var(--sub)}
+#cc-q7 .rail [aria-pressed=true],#cc-q7 .picked{background:var(--soft);color:var(--blue);font-weight:600}
+#cc-q7 .rail .label{padding:13px 11px 5px}
+#cc-q7 .rail small{padding:9px 11px}
+#cc-q7 .page{padding:20px 24px 24px;display:flex;flex-direction:column;gap:16px}
+#cc-q7 .topline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#cc-q7 .crumb{color:var(--sub);font-size:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#cc-q7 .crumb button{font-size:12px}
+#cc-q7 .sheet{background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:clip}
+#cc-q7 .pad{padding:18px}
+#cc-q7 .band{padding:12px 18px;border-bottom:1px solid var(--line);background:var(--grey)}
+#cc-q7 .cmd{display:inline-flex;align-items:center;gap:6px;justify-content:center;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:var(--paper);padding:8px 13px;border-radius:6px;font-weight:550;min-height:37px}
+#cc-q7 .cmd.main{color:var(--rev);background:var(--ink);border-color:var(--ink)}
+#cc-q7 .cmd.main:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 86%,var(--blue));color:var(--rev)}
+#cc-q7 .plain{display:inline-flex;align-items:center;gap:4px;color:var(--blue);font-weight:500}
+#cc-q7 .hero{display:grid;grid-template-columns:39% 1fr;min-height:198px}
+#cc-q7 .device{display:grid;place-items:center;background:var(--grey);position:relative;isolation:isolate;overflow:hidden}
+#cc-q7 .device:before{content:"";position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(var(--line) 1px,transparent 1px);background-size:24px 24px;opacity:.75}
+#cc-q7 .device svg{max-height:228px;max-width:100%;display:block}
+#cc-q7 .welcome{padding:22px 24px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#cc-q7 .status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+#cc-q7 .status:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%}
+#cc-q7 .status.live:before{background:var(--blue)}
+#cc-q7 .listrow{display:flex;align-items:center;gap:12px;padding:13px 17px;width:100%;border-bottom:1px solid var(--line);text-align:left}
+#cc-q7 button.listrow:hover:not(:disabled){background:var(--grey)}
+#cc-q7 .listrow:last-child{border-bottom:0}
+#cc-q7 .listrow b{display:block;font-size:14px;font-weight:600}
+#cc-q7 .listrow small{display:block;margin-top:2px}
+#cc-q7 .note{background:var(--soft);border-left:3px solid var(--blue);padding:12px 16px;font-size:13px}
+#cc-q7 .note>.fill{flex:1 1 180px}
+#cc-q7 .split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+#cc-q7 .pair{display:grid;grid-template-columns:minmax(210px,1fr) minmax(225px,.95fr);gap:18px}
+#cc-q7 .drawing{background:var(--grey);border-radius:6px;display:grid;place-items:center;padding:12px 8px}
+#cc-q7 .drawing svg{width:100%;max-width:226px;height:auto;display:block}
+#cc-q7 .copy{text-align:left;line-height:1.8;padding:13px 15px;background:var(--grey);border-left:2px solid var(--line);user-select:text;font-size:14px}
+#cc-q7 .ticket{font-size:26px;letter-spacing:3px;font-weight:600;font-family:Consolas,monospace}
+#cc-q7 .phoneback{padding:18px;background:var(--wash)}
+#cc-q7 .phone{width:100%;max-width:388px;margin:auto;border:1px solid var(--line);border-radius:14px;background:var(--paper);overflow:clip}
+#cc-q7 .phone .device svg{max-height:188px}
+#cc-q7 .phone h1{font-size:21px}
+#cc-q7 .phone .cmd{min-height:56px;width:100%;font-size:15px}
+#cc-q7 .phone .listrow{min-height:56px}
+#cc-q7 .phone .listrow b{font-size:15px}
+#cc-q7 .phone .mini{padding:13px 17px}
+#cc-q7 .dock{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--paper)}
+#cc-q7 .dock button{display:flex;flex-direction:column;gap:5px;align-items:center;padding:11px 0;font-size:12px;color:var(--sub)}
+#cc-q7 .dock [aria-pressed=true]{font-weight:600;color:var(--blue)}
+#cc-q7 .trace{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+#cc-q7 .trace>div{padding:15px 16px;position:relative}
+#cc-q7 .trace>div:before{content:"";display:block;height:3px;background:var(--line);margin:0 -16px 12px}
+#cc-q7 .trace .ok:before{background:var(--blue)}
+#cc-q7 .trace b,#cc-q7 .trace small{display:block}
+#cc-q7 .fine{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#cc-q7 .fine button{border:1px solid var(--line);border-radius:7px;padding:10px;text-align:center}
+#cc-q7 .fine .picked{border-color:var(--blue)}
+#cc-q7 .cs{padding:22px;max-width:840px;width:100%;margin:auto;min-height:480px}
+#cc-q7 .cs .query{display:flex;align-items:center;gap:10px}
+#cc-q7 .query input{flex:1}
+#cc-q7 .query button{flex:none;white-space:nowrap;min-width:66px}
+#cc-q7 .badge{font-size:12px;color:var(--blue);background:var(--soft);padding:3px 7px;border-radius:4px}
+#cc-q7 .key{font-family:Consolas,monospace;font-weight:500;letter-spacing:.2px}
+#cc-q7 .hand{display:grid;grid-template-columns:1fr minmax(272px,350px);gap:18px;align-items:start}
+@container yw (max-width:870px){
+#cc-q7 .page{padding:16px}
+#cc-q7 .tabs{gap:16px}
+#cc-q7 .mast{padding:0 16px}
+#cc-q7 .desk{grid-template-columns:1fr}
+#cc-q7 .rail{display:flex;flex-direction:row;flex-wrap:wrap;border:0;border-bottom:1px solid var(--line);padding:6px 12px;gap:2px}
+#cc-q7 .rail button{width:auto;padding:7px 10px}
+#cc-q7 .rail :is(.label,small){display:none}
+#cc-q7 .hero{grid-template-columns:36% 1fr}
+}
+@container yw (max-width:710px){
+#cc-q7 .mast{flex-wrap:wrap;gap:0 12px;padding:11px 15px 0}
+#cc-q7 .tabs{order:3;width:100%;gap:10px 18px}
+#cc-q7 .tabs button{padding:10px 0}
+#cc-q7 .switcher{padding-right:0}
+#cc-q7 .switcher small{display:none}
+#cc-q7 .hand{grid-template-columns:1fr}
+#cc-q7 .welcome{padding:16px}
+#cc-q7 .rail .ic{display:none}
+#cc-q7 .rail button:nth-child(n+2):nth-child(-n+6){display:none}
+#cc-q7 .rail{justify-content:space-between}
+#cc-q7 .pair{gap:12px}
+}
+@container yw (max-width:560px){
+#cc-q7 .split,#cc-q7 .pair,#cc-q7 .hero{grid-template-columns:1fr}
+#cc-q7 :is(.page,.cs){padding:12px;gap:12px}
+#cc-q7 .switcher{display:grid;grid-template-columns:repeat(4,1fr)}
+#cc-q7 .switcher button{text-align:center;padding:8px 1px;font-size:12px}
+#cc-q7 .rail{display:none}
+#cc-q7 .pad{padding:14px}
+#cc-q7 .device svg{max-height:166px}
+#cc-q7 .phoneback{padding:0}
+#cc-q7 .phone{border:0;border-radius:0}
+#cc-q7 .listrow{padding:13px;gap:8px;flex-wrap:wrap}
+#cc-q7 .listrow>.fill{flex:1 1 115px}
+#cc-q7 .listrow>.status{max-width:85px}
+#cc-q7 .trace{grid-template-columns:repeat(2,minmax(0,1fr))}
+#cc-q7 .tabs{gap:0 14px}
+#cc-q7 .identity{font-size:11px}
+#cc-q7 .mark{font-size:15px}
+#cc-q7 .crumb{gap:5px}
+#cc-q7 .mast{padding:9px 12px 0}
+}
+@media(pointer:coarse){#cc-q7 button:not(:disabled){min-height:44px}#cc-q7 :is(input,select){font-size:16px;height:46px}}
+#cc-q7 .topline h1{font-size:23px}
+#cc-q7 .rail .label{font-size:12px;letter-spacing:0;margin-top:10px}
+#cc-q7 .page{padding:18px 21px;gap:14px}
+#cc-q7 .listrow{padding:12px 16px}
+#cc-q7 .pad{padding:16px}
+#cc-q7 .cols2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}
+#cc-q7 .stamp{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:550}
+#cc-q7 .seg{display:flex;align-items:center;gap:2px;padding:3px;background:var(--wash);border-radius:6px;width:fit-content;max-width:100%}
+#cc-q7 .seg button{padding:6px 10px;font-size:12px;text-align:center;border-radius:4px;color:var(--sub)}
+#cc-q7 .seg [aria-pressed=true]{background:var(--paper);font-weight:600;color:var(--ink);box-shadow:0 1px 3px #0001}
+#cc-q7 .pairtop{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+#cc-q7 .work{background:var(--paper);border-radius:9px;border:1px solid var(--line);overflow:clip}
+#cc-q7 .work>.pad{padding:18px}
+#cc-q7 .work .device{border-radius:6px;min-height:180px}
+#cc-q7 .work .device svg{max-height:204px}
+#cc-q7 .stack{display:grid;gap:9px}
+#cc-q7 .ov{padding:15px 17px;background:var(--soft);display:grid;gap:8px;border-radius:7px}
+#cc-q7 .quiet{background:var(--grey);border-radius:7px;padding:12px;display:grid;gap:5px}
+#cc-q7 .variant{display:flex;gap:13px;align-items:center;width:100%;padding:11px 12px;border-radius:6px;border:1px solid var(--line)}
+#cc-q7 .variant .drawing{width:102px;flex:0 0 35%;background:transparent;padding:0}
+#cc-q7 .variant b{font-size:14px;display:block}
+#cc-q7 .variant[aria-pressed=true]{background:var(--soft);border-color:var(--blue)}
+#cc-q7 .workfoot{border-top:1px solid var(--line);padding:13px 16px}
+#cc-q7 .field{display:grid;gap:7px;font-size:13px;font-weight:550}
+#cc-q7 textarea{resize:vertical;min-height:85px;display:block;width:100%;border:1px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:6px;padding:10px;background:var(--paper);color:var(--ink);font:inherit;line-height:1.7}
+#cc-q7 .mgr .sheet .band{background:var(--paper)}
+#cc-q7 .register{display:grid;grid-template-columns:28px 1fr 1fr .8fr;align-items:center;width:100%;padding:13px 10px;border-bottom:1px solid var(--line);gap:7px;font-size:13px}
+#cc-q7 .register[aria-pressed=true]{color:var(--blue);font-weight:600;background:var(--soft)}
+#cc-q7 .register small{font-variant-numeric:tabular-nums}
+#cc-q7 .ledge{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--line)}
+#cc-q7 .ledge button{padding:13px;display:flex;align-items:center;gap:9px;font-size:13px}
+#cc-q7 .ledge button+button{border-left:1px solid var(--line)}
+#cc-q7 .smallrule{font-size:12px;line-height:1.6;color:var(--sub)}
+#cc-q7 .slot{display:flex;gap:9px;align-items:flex-start;font-size:13px}
+#cc-q7 .slot input[type=checkbox]{appearance:auto;width:17px;height:17px;flex:none;margin-top:2px;accent-color:var(--blue);padding:0}
+#cc-q7 .slot span{flex:1}
+#cc-q7 .slot b{display:block}
+#cc-q7 button.ready{color:var(--blue)}
+#cc-q7 .claimbox{background:var(--grey);padding:11px 14px;border-radius:6px;display:grid;gap:8px}
+#cc-q7 .phone .pad{padding:17px}
+#cc-q7 .phone .device:after{content:"查看图解  ›";position:absolute;bottom:9px;right:12px;font-size:12px;color:var(--blue)}
+#cc-q7 .phone .device:has(svg){min-height:147px}
+#cc-q7 .phone .still .device:after{display:none}
+#cc-q7 .phone .variant{min-height:69px}
+#cc-q7 .phone .mini button{min-height:37px}
+#cc-q7 .phone .listrow{padding:14px 17px}
+#cc-q7 .phone .plain{min-height:35px}
+#cc-q7 .phone :is(input:not([type=checkbox]),textarea){font-size:16px}
+#cc-q7 .phone .big{border:none;width:100%;display:grid;gap:5px;text-align:center;justify-items:stretch}
+#cc-q7 .big .drawing svg{max-width:202px}
+#cc-q7 .detail .drawing svg{max-width:none}
+#cc-q7 .detail .drawing{padding:10px 0}
+#cc-q7 .switcher button[aria-pressed=true]:is(:hover,:focus-visible),#cc-q7 .cmd.main:focus-visible{color:var(--rev)}
+#cc-q7 .phone .summaryhead{padding:12px 17px}
+#cc-q7 .summaryhead h1{font-size:19px}
+#cc-q7 .summaryhead button{font-size:13px}
+#cc-q7 .phone .equipment .device svg{max-height:153px}
+#cc-q7 .phone .equipment .device{min-height:132px}
+#cc-q7 .phone .listrow{padding:12px 17px}
+#cc-q7 .trial-info{display:none}
+@container yw (max-width:670px){#cc-q7 .trial-info{display:inline-block;font-size:11px;color:var(--sub)}#cc-q7 .switcher small{display:none}}
+@media(pointer:coarse){#cc-q7 .switcher button,#cc-q7 .tabs button,#cc-q7 .rail button{min-height:44px}}
+#cc-q7 .noedge{border-bottom:0}
+#cc-q7 .under{border-top:1px solid var(--line);padding-top:12px}
+#cc-q7 .annotate{font-size:12px;display:inline-flex;align-items:center;gap:5px;color:var(--blue)}
+#cc-q7 .slot input:disabled{opacity:.5}
+#cc-q7 .warn{font-size:13px;padding:11px;background:var(--grey);border-left:3px solid var(--ink)}
+#cc-q7 .carea{width:100%;max-width:850px;margin:0 auto}
+#cc-q7 .rail [aria-pressed=true]{background:var(--soft);color:var(--blue)}
+#cc-q7 .stamp .ic{color:var(--blue)}
+#cc-q7 .desk{min-height:490px}
+#cc-q7 .status{line-height:1.65}
+#cc-q7 .ql{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#cc-q7 .ql .cmd{font-size:12px;min-height:33px}
+#cc-q7 .phone .ql .cmd{min-height:44px}
+@container yw (max-width:870px){#cc-q7 .rail .label{margin:0}#cc-q7 .rail button:nth-child(n+2):nth-child(-n+6){display:none}#cc-q7 .rail{gap:6px;justify-content:flex-start;padding:6px 12px}#cc-q7 .page{padding:15px}}
+@container yw (max-width:720px){#cc-q7 .cols2{grid-template-columns:1fr 1fr;gap:10px}#cc-q7 .work>.pad{padding:12px}#cc-q7 .band{padding:11px 13px}#cc-q7 .topline h1{font-size:20px}}
+@container yw (max-width:585px){#cc-q7 .cols2{grid-template-columns:1fr}#cc-q7 .page{padding:11px}#cc-q7 .pairtop{display:flex;flex-wrap:wrap}#cc-q7 .work>.pad{padding:14px}#cc-q7 .switcher{padding:0}#cc-q7 .seg button{padding:6px 8px}#cc-q7 .ql .cmd{font-size:13px}}
+@container yw (max-width:560px){#cc-q7 .rail{display:none}#cc-q7 .cs{padding:12px}#cc-q7 .phoneback{padding:0}#cc-q7 .pad{padding:13px}#cc-q7 .desk{min-height:unset}}
+@media(pointer:coarse){#cc-q7 :is(.cmd,.plain,.seg button,.ql button,.phone .mini button,.phone .plain){min-height:44px}}
+@container yw (min-width:586px) and (max-width:710px){
+#cc-q7 .page{padding:12px;gap:10px}
+#cc-q7 .work .device{min-height:129px}
+#cc-q7 .work .device svg{max-height:152px}
+#cc-q7 .work .variant{padding:8px;gap:8px}
+#cc-q7 .work .variant .drawing{flex-basis:29%}
+#cc-q7 .work .col{gap:10px}
+#cc-q7 .work .listrow{padding:10px 4px}
+#cc-q7 .work .variant b{font-size:13px}
+#cc-q7 .hand{grid-template-columns:minmax(0,1fr) minmax(272px,1.15fr);gap:10px}
+#cc-q7 .work .register{grid-template-columns:22px 1fr 1.15fr 0.9fr;padding:12px 4px}
+#cc-q7 .work .copy{padding:10px}
+}
+#cc-q7 .phoneback{padding:0;background:var(--wash)}
+#cc-q7 .phone{container:ph / inline-size}
+#cc-q7 .fullphone{max-width:none;border:none;border-radius:0}
+#cc-q7 .phBody{background:var(--wash)}
+#cc-q7 .shop,#cc-q7 .taskbar{padding:9px 18px;background:var(--paper);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px}
+#cc-q7 .taskbar{display:grid;grid-template-columns:1fr auto 1fr;text-align:center;gap:4px}
+#cc-q7 .taskbar>:last-child{justify-self:end}
+#cc-q7 .taskbar>:first-child{justify-self:start;color:var(--ink)}
+#cc-q7 .taskbar b{font-size:15px}
+#cc-q7 .shop button,#cc-q7 .taskbar button{font-size:13px;min-height:39px;justify-content:center}
+#cc-q7 .shop button{border:1px solid var(--line);color:var(--ink);border-radius:22px;padding:5px 12px;gap:7px}
+#cc-q7 .modelref{font-weight:600;padding-left:12px;border-left:1px solid var(--line);color:var(--sub)}
+#cc-q7 .wordmark{display:flex;align-items:center;gap:5px;font-weight:650;letter-spacing:1px;font-size:16px}
+#cc-q7 .wordmark .wave{color:var(--blue)}
+#cc-q7 .spread{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:18px 16px 20px}
+#cc-q7 .spread>.art,#cc-q7 .spread>.directions{display:flex;flex-direction:column;justify-content:center;gap:14px}
+#cc-q7 .gh{display:flex;flex-direction:column;gap:6px}
+#cc-q7 .gh p,#cc-q7 .stateLine,#cc-q7 .orderHelp p,#cc-q7 .lightbox p{font-size:14px;line-height:1.65;color:var(--sub)}
+#cc-q7 .stateLine{color:var(--ink);font-size:14px}
+#cc-q7 .sectionlabel{font-size:16px;letter-spacing:.2px;font-weight:620}
+#cc-q7 .phone .spread.landing{gap:0;padding:0}
+#cc-q7 .landing .art{position:relative;display:block;min-height:198px;overflow:hidden;background:linear-gradient(118deg,var(--paper),color-mix(in srgb,var(--line) 72%,var(--paper)))}
+#cc-q7 .landing .art:before{content:"";position:absolute;inset:0;background-image:linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(var(--line) 1px,transparent 1px);opacity:.5;background-size:24px 24px;mask-image:linear-gradient(90deg,transparent 12%,black)}
+#cc-q7 .landing .titleblock{position:relative;z-index:1;display:inline-flex;flex-direction:column;align-items:flex-start;gap:10px;padding:28px 0 0 20px;pointer-events:none}
+#cc-q7 .titleblock h1{font-size:18px;font-weight:600;letter-spacing:0}
+#cc-q7 .titleblock strong{font-family:Arial,sans-serif;font-size:44px;line-height:1;letter-spacing:-1.5px;display:block;margin-bottom:9px}
+#cc-q7 .titleblock .plain{pointer-events:auto;font-weight:450;font-size:13px;color:var(--sub);gap:0}
+#cc-q7 .phone .modelpic{position:absolute;inset:0 0 0 33%;width:67%;display:flex;justify-content:center;align-items:center;cursor:zoom-in}
+#cc-q7 .phone .modelpic .device{min-height:0;width:100%;background:none;position:relative;overflow:visible;margin-left:0}
+#cc-q7 .phone .modelpic .device:before,#cc-q7 .phone .device:after{display:none}
+#cc-q7 .phone .modelpic .device svg{width:100%;max-height:187px;overflow:visible;transition:transform .2s}
+#cc-q7 .tagpic{position:absolute;bottom:10px;right:11px;background:var(--paper);color:var(--ink);font-weight:550;font-size:12px;display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:20px;border:1px solid var(--line);box-shadow:0 1px 3px #1118270c}
+#cc-q7 .tagpic .ic{color:var(--blue)}
+#cc-q7 .landing .directions{gap:11px;padding:17px 16px 19px}
+#cc-q7 .menu{display:grid;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:clip}
+#cc-q7 .option,#cc-q7 .chooser{display:flex;align-items:center;gap:13px;padding:12px 15px;width:100%;border-bottom:1px solid var(--line);min-height:66px;text-align:left;transition:background .12s,color .12s}
+#cc-q7 .option:last-child,#cc-q7 .chooser:last-child{border-bottom:0}
+#cc-q7 .option b,#cc-q7 .chooser b{display:block;font-size:16px;font-weight:600;line-height:1.5;letter-spacing:.1px}
+#cc-q7 .option .glyph{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--wash);flex:none;color:var(--ink)}
+#cc-q7 .option>.ic:last-child,#cc-q7 .chooser>.ic:last-child{color:var(--sub)}
+#cc-q7 .option small,#cc-q7 .chooser small{display:block;font-size:13px;line-height:1.5;margin-top:2px}
+#cc-q7 .option.lead{background:var(--ink);color:var(--rev);border:0;padding-block:15px}
+#cc-q7 .lead small,#cc-q7 .lead>.ic:last-child{color:color-mix(in srgb,var(--rev) 80%,var(--ink))}
+#cc-q7 .lead .glyph{background:color-mix(in srgb,var(--ink) 85%,var(--rev));color:var(--rev)}
+#cc-q7 .option.tiny{min-height:56px;gap:12px}
+#cc-q7 .tiny b{font-weight:550;font-size:15px}
+#cc-q7 .option:active,#cc-q7 .chooser:active{background:var(--soft)}
+#cc-q7 .chooser .drawing{padding:0;width:41%;max-width:150px;flex:none;background:none}
+#cc-q7 .chooser{min-height:88px}
+#cc-q7 .dock{padding:2px 6px 2px;gap:4px}
+#cc-q7 .dock button{position:relative;justify-content:center;min-height:58px;padding:8px 2px;gap:3px}
+#cc-q7 .dock [aria-pressed=true]:before{content:"";position:absolute;top:-3px;height:3px;width:24px;background:var(--blue);border-radius:0 0 4px 4px}
+#cc-q7 .phone .cmd{border-radius:10px;font-size:16px;gap:8px}
+#cc-q7 .phone .subtask{width:100%;display:flex;gap:6px;justify-content:center;align-items:center;min-height:48px;text-align:center;font-size:14px;font-weight:500;color:var(--blue)}
+#cc-q7 .progressline{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:12px}
+#cc-q7 .progressline span{display:inline-flex;align-items:center;gap:6px}
+#cc-q7 .progressline i{font:600 11px/1 Arial;width:19px;height:19px;background:var(--line);display:grid;place-items:center;border-radius:50%}
+#cc-q7 .progressline em{height:1px;flex:1;max-width:42px;background:var(--line)}
+#cc-q7 .progressline .here{color:var(--blue);font-weight:600}
+#cc-q7 .progressline .here i,#cc-q7 .past i{background:var(--blue);color:var(--paper)}
+#cc-q7 .exhibit,#cc-q7 .goBig,#cc-q7 .lightbox .detail{border:1px solid var(--line);border-radius:12px;overflow:clip;background:var(--paper)}
+#cc-q7 .figcap,#cc-q7 .goBig span{display:flex;align-items:center;justify-content:center;gap:5px;padding:10px;font-size:13px;color:var(--sub);line-height:1.5}
+#cc-q7 .goBig{display:grid;text-align:center;width:100%;padding-top:10px;cursor:zoom-in}
+#cc-q7 .goBig .drawing,#cc-q7 .detail .drawing{background:none;padding:0}
+#cc-q7 .goBig span{color:var(--blue)}
+#cc-q7 .goBig .drawing svg{max-width:206px;max-height:145px}
+#cc-q7 .compare{display:flex;gap:10px}
+#cc-q7 .compare .drawing{padding:8px 8px 0}
+#cc-q7 .lightbox{display:grid;justify-items:center;text-align:center;gap:18px;padding:22px 12px;max-width:650px;margin:auto}
+#cc-q7 .lightbox .detail{width:100%;padding:18px 0}
+#cc-q7 .partmark{display:flex;align-items:center;gap:15px}
+#cc-q7 .partmark strong{font:650 36px/1.15 Arial,sans-serif;letter-spacing:.5px}
+#cc-q7 .partmark span{font-size:13px;color:var(--sub);border-left:1px solid var(--line);padding-left:14px}
+#cc-q7 .phone .doneMark{background:var(--soft);color:var(--blue);display:grid;place-items:center;width:45px;height:45px;border-radius:50%}
+#cc-q7 .noteeditor{display:flex;flex-direction:column;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px;gap:10px}
+#cc-q7 .noteeditor textarea{min-height:105px;line-height:1.6;padding:10px;border-color:var(--line);background:var(--grey)}
+#cc-q7 .noteeditor textarea:focus{border-color:var(--blue)}
+#cc-q7 .phone .caption{text-align:center;font-size:12px;color:var(--sub)}
+#cc-q7 .orderHelp .plain,#cc-q7 .noteeditor .plain{min-height:40px}
+#cc-q7 .serviceSteps{display:grid;border-top:1px solid var(--line);padding-top:8px;gap:8px}
+#cc-q7 .serviceSteps>div,#cc-q7 .question,#cc-q7 .resumer,#cc-q7 .fact{display:flex;align-items:center;gap:10px;padding:6px 0;justify-content:flex-start;font-size:14px}
+#cc-q7 .serviceSteps .ic{color:var(--sub)}
+#cc-q7 .fact{font-size:13px;border-top:1px solid var(--line)}
+#cc-q7 .fact .plain{margin-left:auto;flex:none}
+#cc-q7 .question{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px}
+#cc-q7 .question span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#cc-q7 .resumer{border-bottom:1px solid var(--line);justify-content:space-between;padding:0 0 6px}
+#cc-q7 .forget{width:36px;height:36px;display:grid;place-items:center;color:var(--sub)}
+@container ph (min-width:640px){
+#cc-q7 .shop,#cc-q7 .taskbar{padding:12px 25px}
+#cc-q7 .wordmark{font-size:18px}
+#cc-q7 .spread,#cc-q7 .phone .spread.landing{grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);gap:30px;padding:28px;min-height:375px;align-items:stretch}
+#cc-q7 .phone .spread.landing{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0;padding:0}
+#cc-q7 .landing .directions{padding:26px 28px;gap:14px}
+#cc-q7 .landing .art{min-height:414px;border-right:1px solid var(--line)}
+#cc-q7 .landing .titleblock{display:flex;flex-direction:row;justify-content:space-between;align-items:center;padding:24px 24px 0}
+#cc-q7 .titleblock h1{font-size:21px;display:flex;align-items:center;gap:10px}
+#cc-q7 .titleblock strong{font-size:29px;margin:0}
+#cc-q7 .phone .modelpic{inset:60px 0 0;width:100%}
+#cc-q7 .phone .modelpic .device svg{max-height:310px}
+#cc-q7 .tagpic{right:18px;bottom:18px;padding:8px 13px;font-size:13px}
+#cc-q7 .sectionlabel{font-size:17px}
+#cc-q7 .option{padding:16px;min-height:76px}
+#cc-q7 .exhibit .device svg{max-height:280px}
+#cc-q7 .goBig .drawing svg{max-width:278px;max-height:212px}
+#cc-q7 .goBig{padding:28px 10px 16px}
+#cc-q7 .compare .goBig{padding:8px}
+#cc-q7 .goBig span{margin-top:12px}
+#cc-q7 .dock{padding:0 24px;gap:10px}
+#cc-q7 .dock button{flex-direction:row;gap:8px;font-size:14px;min-height:62px}
+#cc-q7 .dock [aria-pressed=true]:before{width:52px;top:-1px}
+#cc-q7 .phone .gh h1{font-size:24px}
+#cc-q7 .contacting .art,#cc-q7 .assistDesk .art{justify-content:flex-start}
+}
+@container ph (max-width:639px){
+#cc-q7 .exhibit .device svg{max-height:145px}
+#cc-q7 .phone .exhibit .device{min-height:120px}
+#cc-q7 .phone .partsDesk .exhibit{display:none}
+#cc-q7 .phone .spread{gap:14px}
+#cc-q7 .spread>.art,#cc-q7 .spread>.directions{gap:10px}
+#cc-q7 .phone .spread.landing{gap:0}
+#cc-q7 .landing .directions{gap:10px}
+#cc-q7 .phone .goBig{padding-top:14px}
+#cc-q7 .phone .contacting .art{gap:8px}
+#cc-q7 .serviceSteps{gap:2px}
+}
+@container ph (max-width:354px){
+#cc-q7 .option,#cc-q7 .option.lead{padding:12px 11px;gap:9px}
+#cc-q7 .option b,#cc-q7 .chooser b{font-size:15px}
+#cc-q7 .option small,#cc-q7 .chooser small{font-size:12px}
+#cc-q7 .option .glyph{width:32px;height:32px}
+#cc-q7 .phone .spread{padding:14px 12px}
+#cc-q7 .phone .spread.landing{padding:0}
+#cc-q7 .phone .landing .directions{padding:12px 11px 15px}
+#cc-q7 .landing .titleblock{padding:25px 0 0 14px}
+#cc-q7 .titleblock h1{font-size:16px}
+#cc-q7 .titleblock strong{font-size:37px}
+#cc-q7 .landing .art{min-height:173px}
+#cc-q7 .phone .gh h1{font-size:19px}
+#cc-q7 .taskbar{padding:6px 10px}
+#cc-q7 .progressline{gap:6px}
+#cc-q7 .progressline em{max-width:16px}
+}
+@media(hover:hover){
+#cc-q7 .option:hover,#cc-q7 .chooser:hover{background:var(--soft);color:var(--ink)}
+#cc-q7 .option.lead:hover{background:color-mix(in srgb,var(--ink) 85%,var(--blue));color:var(--rev)}
+#cc-q7 .modelpic:hover .device svg{transform:translateY(-2px)}
+#cc-q7 .goBig:hover,#cc-q7 .shop button:hover{border-color:var(--blue)}
+}
+@media(pointer:coarse){#cc-q7 .phone :is(.plain,.forget,.taskbar button,.shop button){min-height:44px}#cc-q7 .forget{width:44px}}
+@media(prefers-reduced-motion:reduce){#cc-q7 .phone *{transition:none!important}}
+
+#cc-q7 .compactNav{display:none}
+#cc-q7 .steps{display:flex;align-items:center;gap:10px;margin:0;padding:10px 0}
+#cc-q7 .steps span{display:flex;align-items:center;gap:7px;color:var(--sub);font-size:13px}
+#cc-q7 .steps em{height:1px;background:var(--line);flex:1}
+#cc-q7 .steps i{display:flex;justify-content:center;align-items:center;font:550 12px/1 Arial;background:var(--line);border-radius:50%;width:22px;height:22px}
+#cc-q7 .steps .here{color:var(--blue);font-weight:600}
+#cc-q7 .steps .here i{background:var(--blue);color:var(--paper)}
+#cc-q7 .steps .past i{color:var(--blue)}
+#cc-q7 .citation{display:grid;gap:9px;padding:14px;background:var(--wash);border-radius:8px}
+#cc-q7 .citation .copy{background:var(--paper)}
+#cc-q7 .citation button.cmd{justify-self:start}
+#cc-q7 .cs{max-width:930px}
+#cc-q7 .csSplit{display:grid;grid-template-columns: minmax(238px,.8fr) minmax(0,1.22fr);gap:20px;align-items:start}
+#cc-q7 .caseSelect{display:flex;flex-direction:column;gap:18px}
+#cc-q7 .caseSelect>.tight> b,#cc-q7 .caseSelect label{color:var(--sub);font-size:13px;font-weight:500}
+#cc-q7 .pickbar{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#cc-q7 .pickbar:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,1fr)}
+#cc-q7 .pickbar button{min-height:42px;background:var(--paper);border:1px solid var(--line);padding:6px;font-size:14px;text-align:center;border-radius:6px}
+#cc-q7 .pickbar button[aria-pressed=true]{background:var(--soft);border-color:var(--blue);color:var(--blue);font-weight:600}
+#cc-q7 .pickbar button:hover{border-color:var(--blue)}
+#cc-q7 .reply{font-size:16px;line-height:1.7;background:var(--wash);border-radius:6px;border:0}
+#cc-q7 .note{border-radius:6px}
+#cc-q7 .cmd{min-height:40px}
+#cc-q7 button:focus-visible,#cc-q7 select:focus-visible,#cc-q7 input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#cc-q7 [aria-pressed=true]:focus-visible{outline-offset:-3px}
+#cc-q7 .taskbar :focus-visible,#cc-q7 .shop :focus-visible{outline-offset:0}
+#cc-q7 .switcher button{text-align:center}
+#cc-q7 .switcher button[aria-pressed=true]:hover{color:var(--rev)}
+#cc-q7 .steps .past i{background:var(--soft)}
+@container yw (max-width:870px){
+#cc-q7 .compactNav{display:flex;gap:18px;padding:8px 16px;align-items:center;background:var(--paper);border-bottom:1px solid var(--line)}
+#cc-q7 .compactNav label{display:flex;gap:8px;align-items:center;margin-right:auto}
+#cc-q7 .compactNav select{border:none;background:var(--wash);padding:6px 10px;height:34px;font-weight:570}
+#cc-q7 .compactNav .plain{color:var(--sub)}
+#cc-q7 .desk .rail{display:none}
+#cc-q7 .csSplit{gap:14px}
+}
+@container yw (max-width:610px){
+#cc-q7 .steps{gap:5px}
+#cc-q7 .steps span{gap:3px;font-size:12px}
+#cc-q7 .csSplit{grid-template-columns:minmax(222px,1fr) minmax(0,1.35fr);gap:12px}
+#cc-q7 .reply{font-size:15px}
+}
+@container yw (max-width:560px){
+#cc-q7 .csSplit{grid-template-columns:1fr}
+#cc-q7 .caseSelect{gap:12px}
+#cc-q7 .compactNav{gap:11px;padding:7px 11px}
+#cc-q7 .compactNav .ic{display:none}
+#cc-q7 .compactNav label{max-width:48%}
+#cc-q7 .compactNav .plain{font-size:12px}
+#cc-q7 .steps i{display:none}
+#cc-q7 .steps{gap:5px}
+#cc-q7 .steps span{font-size:12px}
+#cc-q7 .steps .here{border-bottom:2px solid currentColor}
+}
+@media(pointer:coarse){#cc-q7 .pickbar button,#cc-q7 .compactNav :is(select,.plain),#cc-q7 .cs select{min-height:44px}#cc-q7 .cs :is(input,select){font-size:16px}}
+#cc-q7 .phone .phBody button.cmd,#cc-q7 .phone .phBody button.option,#cc-q7 .phone .phBody button.chooser{min-height:56px}
+#cc-q7 .phone .phBody button.chooser{min-height:84px}
+#cc-q7 .phone .phBody button.subtask{min-height:48px}
+#cc-q7 .phone .phBody .menu .option.lead{min-height:72px}
+#cc-q7 .phone .phBody button:focus-visible{outline-offset:-3px}
+#cc-q7 .phone .phBody button.lead:focus-visible{outline-color:var(--rev)}
+#cc-q7 .phone .phBody button.lead:active{background:color-mix(in srgb,var(--ink) 80%,var(--blue));color:var(--rev)}
+#cc-q7 .phone .option .ic{stroke-width:1.8px}
+#cc-q7 .phone .stateLine{line-height:1.65}
+#cc-q7 .noteeditor .row:empty{display:none}
+#cc-q7 .phone .pieces[hidden]{display:none}
+#cc-q7 .serviceSteps{color:var(--sub)}
+@container ph (max-width:639px){
+#cc-q7 .phone .modelpic .device{transform:translateY(-6px)}
+#cc-q7 .phone .modelpic .device svg{max-height:175px}
+#cc-q7 .phone .modelpic .device svg>text:last-child{font-size:15px}
+#cc-q7 .phone .tagpic{bottom:7px;right:9px}
+#cc-q7 .phone .landing .art:before{opacity:.8}
+}
+@container ph (max-width:355px){
+#cc-q7 .phone .modelpic .device svg{max-height:148px}
+#cc-q7 .phone .modelpic .device{transform:translateY(-10px)}
+#cc-q7 .phone .modelpic .device svg>text:last-child{font-size:17px}
+}
+
+
+
+/* 首批 MVP · 一物一灵 */
+#cc-q7 .lingArea{max-width:970px;margin:auto;padding:15px 16px 18px;display:grid;gap:14px}
+#cc-q7 .lingArea h1{font-size:23px;line-height:1.32}
+#cc-q7 .lmark{display:inline-flex;align-items:center;justify-content:center;color:var(--blue);flex:none}
+#cc-q7 .lmark svg{display:block}
+#cc-q7 .lh{display:flex;gap:8px;align-items:center;font-size:15px;line-height:1.4}
+#cc-q7 .lh small{font-size:12px;color:var(--sub)}
+#cc-q7 .lingLogo{color:var(--ink);font-weight:650;letter-spacing:.2px}
+#cc-q7 .catalogue{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#cc-q7 .chapter{display:flex;justify-content:space-between;align-items:center;padding:14px 13px;gap:6px;border:1px solid var(--line);background:var(--paper);border-radius:12px;text-align:left;min-height:91px}
+#cc-q7 .chapter .chapterName{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#cc-q7 .chapter b{font-size:16px;letter-spacing:.2px}
+#cc-q7 .chapter small{line-height:1.4;font-size:12px}
+#cc-q7 .chapter svg{width:42px;height:auto;flex:none}
+#cc-q7 .chapter:hover,#cc-q7 .lchip:hover,#cc-q7 .lhot:hover{border-color:var(--blue)}
+#cc-q7 .lhero{display:flex;align-items:center;gap:12px;position:relative;overflow:hidden;margin:-15px -16px 0;padding:0 18px;background:linear-gradient(108deg,var(--grey),var(--wash));min-height:151px}
+#cc-q7 .lhero:after,#cc-q7 .illustration:before{content:'';position:absolute;inset:0;opacity:.42;pointer-events:none;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:21px 21px;mask-image:linear-gradient(90deg,transparent,#000)}
+#cc-q7 .lhero .lhead{display:grid;gap:5px;z-index:1}
+#cc-q7 .lhero strong{font-size:37px;font-weight:750;letter-spacing:-1.4px;line-height:1.02}
+#cc-q7 .lhero .lmodel{font-size:17px;font-weight:640}
+#cc-q7 .lhero .plain{min-height:27px;font-size:12px;color:var(--sub);justify-self:start}
+#cc-q7 .lhero .lheroArt{flex:1;position:relative;z-index:1;display:flex;justify-content:center}
+#cc-q7 .phone .lhero .device{background:none;min-height:0;min-width:0;margin:0;width:100%;overflow:visible}
+#cc-q7 .phone .lhero .device:after,#cc-q7 .phone .lingArea .device:after{display:none}
+#cc-q7 .phone .lhero .device svg{max-height:157px}
+#cc-q7 .lhero .lheroArt .caption{position:absolute;bottom:3px;right:0;padding:4px 8px;background:var(--paper);border:1px solid var(--line);border-radius:50px;font-size:11px;color:var(--sub);display:flex;align-items:center;gap:5px}
+#cc-q7 .lguide{display:grid;gap:11px}
+#cc-q7 .lhome{background:var(--paper);border:1px solid color-mix(in srgb,var(--blue) 24%,var(--line));box-shadow:0 3px 9px color-mix(in srgb,var(--blue) 4%,transparent);padding:12px 13px 9px;border-radius:14px;display:grid;gap:8px}
+#cc-q7 .lhome .lh{font-size:15px}
+#cc-q7 .lhome .lprompt{display:flex;align-items:center;border:1px solid var(--line);background:var(--grey);border-radius:10px;gap:4px;padding:4px 5px 4px 11px}
+#cc-q7 .lprompt input{width:100%;flex:1;color:var(--ink);border:0;background:transparent;padding:0;font:inherit;font-size:14px;min-height:37px}
+#cc-q7 .lprompt button{width:37px;height:37px;padding:0;display:grid;place-items:center;border-radius:9px}
+#cc-q7 .lprompt .post{background:var(--ink);color:var(--rev)}
+#cc-q7 .fastLane{display:flex;align-items:center;flex-wrap:wrap;gap:4px 13px}
+#cc-q7 .phone .fastLane .plain{color:var(--sub);font-size:12px;min-height:29px;padding:0;gap:5px}
+#cc-q7 .phone .fastLane .plain:hover{color:var(--blue)}
+#cc-q7 .lquick{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#cc-q7 .lchip{border:1px solid var(--line);border-radius:30px;color:var(--ink);background:var(--paper);min-height:36px;display:inline-flex;gap:5px;align-items:center;justify-content:center;padding:6px 11px;font-size:13px;text-align:left;line-height:1.4}
+#cc-q7 .lchip[aria-pressed=true]{background:var(--soft);color:var(--blue);border-color:var(--blue)}
+#cc-q7 .lstrip{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border-radius:10px;background:var(--paper);border:1px solid var(--line);padding:12px;min-height:60px}
+#cc-q7 .lstrip b{font-size:14px}
+#cc-q7 .lstrip small,#cc-q7 .lh small{display:block}
+#cc-q7 .lstrip>.blue{font-size:12px}
+#cc-q7 .lbox{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:15px;display:grid;gap:13px;align-content:start}
+#cc-q7 .lbox strong{font-weight:630}
+#cc-q7 .lbox p{font-size:14px;line-height:1.7}
+#cc-q7 .lbox .cmd:not(.main){background:var(--paper)}
+#cc-q7 .ltip{border-left:3px solid var(--blue);background:var(--soft);padding:10px 12px;line-height:1.65;font-size:14px;border-radius:0 8px 8px 0}
+#cc-q7 .lturn{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#cc-q7 .lturn>p{border-radius:15px 15px 2px 15px;max-width:94%;padding:11px 15px;background:var(--soft);font-size:15px;white-space:pre-wrap}
+#cc-q7 .lfacts{display:flex;gap:6px;flex-wrap:wrap}
+#cc-q7 .lfacts span{line-height:1.6;font-size:13px;background:var(--wash);padding:4px 8px;border-radius:5px}
+#cc-q7 .lcompare{border-top:1px solid var(--line);border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding:13px 0;text-align:center}
+#cc-q7 .lcompare>div+div{border-left:1px solid var(--line)}
+#cc-q7 .lcompare strong{font-weight:670;font-size:24px;letter-spacing:.3px;display:block}
+#cc-q7 .lcompare .drawing{max-width:116px;margin:auto}
+#cc-q7 .lcompare svg{height:62px;max-width:100%}
+#cc-q7 .lquiet{color:var(--sub);font-size:13px}
+#cc-q7 .lcompact{display:grid;gap:5px}
+#cc-q7 .illustration{position:relative;overflow:hidden;border-radius:10px;background:var(--grey);border:1px solid var(--line);display:grid;place-items:center;min-height:136px}
+#cc-q7 .illustration>*{position:relative;z-index:1}
+#cc-q7 .illustration>svg{display:block;width:100%;max-height:182px}
+#cc-q7 .phone .illustration .device{background:transparent;width:100%;max-width:300px}
+#cc-q7 .lhot{color:var(--ink);position:absolute;background:var(--paper);border:1px solid var(--line);border-radius:20px;font-size:12px;padding:6px 10px;box-shadow:0 3px 10px #17295613}
+#cc-q7 .lhot[aria-pressed=true]{color:var(--rev);background:var(--ink);font-weight:600}
+#cc-q7 .lcheck{display:flex;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:12px}
+#cc-q7 .lcheck button:first-child{display:flex;align-items:center;gap:11px;flex:1;min-height:45px;text-align:left}
+#cc-q7 .lcheck i{display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--line);border-radius:50%}
+#cc-q7 .lcheck [aria-pressed=true] i{background:var(--blue);color:var(--paper)}
+#cc-q7 .lcheck small{display:block}
+#cc-q7 .lfoot{padding:12px 16px;border-top:1px solid var(--line);background:var(--paper);display:grid;gap:10px}
+#cc-q7 .lfoot .lstrip{border:0;padding:2px 0;min-height:44px}
+#cc-q7 .lfield{font:inherit;background:var(--grey);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;width:100%;resize:vertical;line-height:1.6}
+#cc-q7 .lweak{display:inline-flex;color:var(--blue);font-size:12px;align-items:center;gap:5px;font-weight:550}
+#cc-q7 .wpage{max-width:1020px;margin:auto;width:100%}
+#cc-q7 .wzone{display:grid;gap:9px;justify-items:center;border:1px dashed color-mix(in srgb,var(--blue) 45%,var(--line));border-radius:11px;padding:20px 12px;text-align:center;background:var(--grey)}
+#cc-q7 .wzone>.ic{color:var(--blue)}
+#cc-q7 .wthumb{width:110px}
+#cc-q7 .wthumb .device{min-height:80px}
+#cc-q7 .wthumb svg{height:86px;max-width:100%}
+#cc-q7 .lradio{display:flex;align-items:flex-start;gap:10px}
+#cc-q7 .lradio input[type=checkbox]{appearance:auto;accent-color:var(--blue);margin:3px 0;width:18px;height:18px;padding:0;flex:none}
+#cc-q7 .lradio small{display:block;margin-top:4px}
+#cc-q7 .lsteps{display:flex;gap:9px;align-items:center}
+#cc-q7 .lsteps i{display:block;flex:1;height:3px;border-radius:2px;background:var(--line)}
+#cc-q7 .lsteps i.on{background:var(--blue)}
+#cc-q7 .lband{display:flex;gap:12px;align-items:center;padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:10px;flex-wrap:wrap}
+#cc-q7 .lband>.fill{flex:1 1 170px}
+#cc-q7 .lband small{display:block;margin-top:4px;line-height:1.55}
+#cc-q7 .lpanel{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:15px;align-items:start}
+#cc-q7 .lpanel .lbox{padding:18px}
+#cc-q7 .lcall{background:var(--soft);color:var(--blue);padding:8px 13px;min-height:38px;border-radius:7px;display:inline-flex;align-items:center;gap:7px;justify-content:center;font-weight:600}
+#cc-q7 .lcell{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:11px 0;text-align:left;width:100%}
+#cc-q7 .lcell:last-child{border-bottom:0}
+#cc-q7 .lcell b{display:block}
+#cc-q7 .lcell:disabled{opacity:.55}
+#cc-q7 .linline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#cc-q7 .lpre{white-space:pre-wrap;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--grey);font-size:14px;line-height:1.8}
+#cc-q7 .lhotspot{color:var(--blue);font-size:13px;display:flex;align-items:center;gap:6px}
+#cc-q7 .lstamp{display:inline-flex;font-size:12px;padding:3px 7px;align-items:center;gap:5px;border-radius:5px;background:var(--soft);color:var(--blue)}
+@container yw (max-width:355px){
+ #cc-q7 .lingArea{padding:12px;gap:12px}
+ #cc-q7 .chapter{padding:11px 9px;gap:3px;min-height:81px}
+ #cc-q7 .chapter b{font-size:15px}
+ #cc-q7 .chapter svg{width:32px}
+ #cc-q7 .chapter small{font-size:11px}
+ #cc-q7 .catalogue{gap:8px}
+ #cc-q7 .lhome{padding:11px 10px 8px}
+ #cc-q7 .fastLane{gap:4px 10px}
+ #cc-q7 .lhero{margin:-12px -12px 0;padding:0 12px;min-height:133px}
+ #cc-q7 .lh{gap:5px}
+ #cc-q7 .lhero strong{font-size:31px}
+ #cc-q7 .phone .lhero .device svg{max-height:130px}
+ #cc-q7 .lhome .lh small{font-size:11px}
+}
+@container yw (max-width:700px){
+ #cc-q7 .lpanel{gap:10px}
+ #cc-q7 .lpanel .lbox{padding:13px;gap:11px}
+ #cc-q7 .lpanel .lchip{font-size:12px;padding:6px 9px}
+}
+@container yw (max-width:559px){#cc-q7 .lpanel{grid-template-columns:1fr}}
+@container yw (min-width:670px){
+ #cc-q7 .phone .lmain{grid-template-columns:43% 1fr;padding:24px;gap:24px;align-items:center}
+ #cc-q7 .lmain .lhero{margin:0;flex-direction:column;border-radius:12px;min-height:320px;padding:22px}
+ #cc-q7 .lmain .lhero .lhead{width:100%}
+ #cc-q7 .lmain .lhero .device svg{max-height:230px}
+ #cc-q7 .lingArea:not(.lmain){max-width:540px}
+ #cc-q7 .lfoot{max-width:540px;margin:auto}
+}
+@media(pointer:coarse){#cc-q7 .lchip,#cc-q7 .lhot,#cc-q7 .lcall,#cc-q7 .fastLane button.plain,#cc-q7 .lprompt button{min-height:44px}#cc-q7 .lprompt button{min-width:44px}}
+
+</style>
+<script>
+(()=>{
+const root=document.getElementById('cc-q7')
+const stage=root.querySelector('.screen'), switcher=root.querySelector('.switcher')
+const icons={book:'M12 6C9 4 5 4 2 5v15c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1Z M12 6v15',tool:'M14 6a5 5 0 0 0-6 6L2 18l4 4 6-6a5 5 0 0 0 6-6l-3 3-4-4Z',drop:'M12 2C9 7 5 10 5 14a7 7 0 1 0 14 0c0-4-4-7-7-12Z M9 14c0 2 1 3 3 3',help:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2 M12 17v.2',next:'m9 5 7 7-7 7',back:'m15 5-7 7 7 7',file:'M4 3h10l5 5v13H4Z M14 3v6h5 M8 13h7 M8 17h6',home:'M3 10 12 3l9 7v11h-7v-7h-4v7H3Z',layers:'m12 3 10 5-10 5L2 8Z M2 12l10 5 10-5 M2 16l10 5 10-5',box:'m12 2 9 5v10l-9 5-9-5V7Z M3 7l9 5 9-5 M12 12v10 M7 5l9 5',chat:'M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H9l-6 4V5Z M8 9h9 M8 13h6',copy:'M8 8h12v13H8Z M16 5V3H4v13h1',yes:'m4 12 5 5L20 6',play:'m6 3 14 9-14 9Z',arrow:'M3 12h17m-6-6 6 6-6 6',head:'M3 13a9 9 0 1 1 18 0 M3 13v5h4v-6H3 M21 13v5h-4v-6h4 M20 18c0 3-3 3-7 3',clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Z M12 7v5l3 2'}
+const ico=(k,w=17)=>'<svg class="ic" width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.65" aria-hidden="true"><path d="'+icons[k]+'"/></svg>'
+Object.assign(icons,{filter:'M9 4V2h6v2M7 5h10v3H7ZM8 8v11l1 2h6l1-2V8M8 12h8m-8 4h8M10 21v1m4-1v1',signal:'M9 18h6m-5 3h4M8 15c0-3-3-3-3-7a7 7 0 0 1 14 0c0 4-3 4-3 7Z M10 8l2 2 2-2m-2 2v4',loupe:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M10 7v6m-3-3h6',scan:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M6 12h12',swap:'M3 8h17l-4-4m5 12H4l4 4',undo:'M3 11h12a6 6 0 0 1 0 12h-2M8 6l-5 5 5 5',x:'M6 6l12 12M18 6 6 18',label:'M3 4h11l8 8-10 10-9-9ZM8 8h.1',down:'m6 9 6 6 6-6',pencil:'m4 15 12-12 5 5L9 20l-6 1Zm10-10 5 5',boxok:'m12 2 9 5v9l-9 6-9-6V7Zm-9 5 9 5 9-5M12 12v10M7.5 4.5l9 5',list:'M8 6h13M8 12h13M8 18h13M3 6h1m-1 6h1m-1 6h1'})
+const wave='<svg class="wave" width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><path fill="currentColor" d="M14.8 1.5C10.5 6.5 4 13 4 18.1a11 11 0 0 0 21.9 1.2c-4.6 3.2-8.8 3.2-12.2 1.5-1.8-.9-3.3-2.4-6-2.4 1.9-2.3 4.9-2.2 8.2-.7 3.1 1.4 6.2 1.7 9.7-1.7l-1.9-4c-3.1 3.2-5.3 3.4-7.6 2.2-2.9-1.6-5.1-2.1-7.1-1.2 2.6-3.1 5.3-2.3 7.5-1.6 2 .8 3.7.6 5.5-1.6z"/></svg>'
+const supportBrand='<span class="wordmark">'+wave+'澄川净水</span>'
+const two=(left,right,cl='')=>'<div class="spread '+cl+'"><div class="art">'+left+'</div><div class="directions">'+right+'</div></div>'
+const group=(body,cl='')=>'<div class="menu '+cl+'">'+body+'</div>'
+const optRow=(a,k,t,d='',main=false)=>b(a,'<span class="glyph">'+ico(k,22)+'</span><span class="fill"><b>'+t+'</b>'+(d?sub(d):'')+'</span>'+ico(main?'arrow':'next',main?20:16),'option'+(main?' lead':''))
+const miniRow=(a,k,t,d='')=>b(a,ico(k,19)+'<span class="fill"><b>'+t+'</b>'+(d?sub(d):'')+'</span>'+ico('next',16),'option tiny')
+const guideHeading=(title,desc='')=>'<div class="gh"><h1>'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div>'
+const stepper=(n,steps)=>'<div class="progressline" aria-label="第 '+n+' 步，共 '+steps.length+' 步">'+steps.map((s,i)=>'<span class="'+(i+1<n?'past':i+1===n?'here':'future')+'"><i>'+(i+1<n?ico('yes',12):i+1)+'</i>'+s+'</span>').join('<em></em>')+'</div>'
+const intentName=()=>({fit:'查滤芯型号',pack:'核对滤芯包装',check:'换后提示仍亮'}[x.intent]||'对照实物')
+const topright=()=>link('help',ico('head',17)+'找客服')
+const diagram=(art,cap='')=>'<div class="exhibit">'+art+(cap?'<div class="figcap">'+cap+'</div>':'')+'</div>'
+const expanded=(a,figure,cap='放大查看')=>b('zoom:'+a,figure+'<span>'+ico('loupe',15)+cap+'</span>','goBig')
+const homeFigure=()=>'<div class="titleblock"><div><h1><strong>Q7</strong>厨下净水机</h1></div>'+link('wrong','型号不符'+ico('next',13))+'</div>'+b('c:manual',device(null)+'<span class="tagpic">'+ico('scan',16)+' 面板图解</span>','modelpic','aria-label="查看机身面板图解"')
+const menuTitle=(t)=>'<h2 class="sectionlabel">'+t+'</h2>'
+const lineform=(a,t)=>b(a,t,'subtask')
+const whiteButton=(a,t)=>b(a,t,'cmd alt')
+const viewChoice=(id,word,cue)=>b('select:'+id,panel(id==='b')+'<span class="fill"><b>'+word+'</b>'+sub(cue)+'</span>'+ico('next',17),'chooser')
+const caseInfo=()=>({checked:'已经查过了，无需重复操作。',risk:'请停止操作，联系专业人员。',wrong:'先让店铺确认型号，再按对应指南操作。',mismatch:'先别拆封，请店铺核对包装标记。',missing:'请店铺先核对清单与补件条件。',unknown:'看不清也可以直接请店铺核实。',prior:'不必重复检查，可直接请店铺核实。'}[x.reason]||'')
+const primaryPages=['home','ai','parts','service']
+const detailScreen=()=>!primaryPages.includes(x.c)||!!x.zoom
+const namedIntent=()=>({choose:intentName(),answer:'适配结果',package:'确认包装',match:'核对结果',install:'安装服务',manual:'面板图解',fault:'换后提示仍亮',observe:'查看提示',result:'核对现象',end:'观察结果',missing:'核对物品',assist:'联系店铺',summary:'联系店铺',clarify:'确认现象'}[x.c]||'产品指南')
+
+const brand='<span class="mark"><svg width="27" height="27" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="7" fill="var(--ink)"/><path d="M6 10h18M6 16h12M12 22h12" stroke="var(--rev)" stroke-width="2.2"/><circle cx="23" cy="16" r="2" fill="var(--blue)"/></svg>一物一灵</span>'
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const b=(a,t,cl='cmd',more='')=>'<button type="button" class="cursor-interaction '+cl+'" data-a="'+a+'" '+more+'>'+t+'</button>'
+const tab=(a,t,selected)=>b(a,t,'','aria-pressed="'+!!selected+'"')
+const main=(a,t,off=false)=>b(a,t,'cmd main',off?'disabled':'')
+const link=(a,t)=>b(a,t,'plain')
+const stat=(t,live=false)=>'<span class="status '+(live?'live':'')+'">'+t+'</span>'
+const sub=t=>'<small>'+t+'</small>'
+const sheet=(t,more='')=>'<div class="sheet '+more+'">'+t+'</div>'
+const band=(t,x='')=>'<div class="band row apart"><h3>'+t+'</h3>'+x+'</div>'
+const title=(t,x='')=>'<div class="topline"><h1>'+t+'</h1>'+x+'</div>'
+const info=(t,x='')=>'<div class="note row"><div class="fill">'+t+'</div>'+x+'</div>'
+const row=(a,t,d='',right='',ic='')=>{const val=(ic?ico(ic,18):'')+'<div class="fill"><b>'+t+'</b>'+sub(d)+'</div>'+right+(a?ico('next',15):'');return a?b(a,val,'listrow'):'<div class="listrow">'+val+'</div>'}
+const cols=(a,d,cl='split')=>'<div class="'+cl+'"><div class="col">'+a+'</div><div class="col">'+d+'</div></div>'
+const pad=t=>'<div class="pad col">'+t+'</div>'
+const text=t=>'<div class="copy">'+t+'</div>'
+const act=(...items)=>'<div class="row">'+items.join('')+'</div>'
+const underline=(t,x='')=>'<div class="row apart"><h2>'+t+'</h2>'+x+'</div>'
+let uid=0
+function device(bar=false){
+const id='q'+(++uid)
+return '<div class="device"><svg viewBox="0 0 318 232" width="320" role="img" aria-label="Q7 净水机示意图，面板位于机身正面上方"><defs><linearGradient id="'+id+'f"><stop stop-color="#d0d5dc"/><stop offset=".06" stop-color="#fafbfc"/><stop offset=".67" stop-color="#f4f5f7"/><stop offset="1" stop-color="#d8dde4"/></linearGradient><linearGradient id="'+id+'s" x2=".85" y2="1"><stop stop-color="#d5d9df"/><stop offset="1" stop-color="#8c96a5"/></linearGradient><linearGradient id="'+id+'p" x2="1" y2=".3"><stop stop-color="#121926"/><stop offset=".48" stop-color="#363e4b"/><stop offset="1" stop-color="#0e1421"/></linearGradient><radialGradient id="'+id+'g"><stop stop-color="#18263f" stop-opacity=".23"/><stop offset="1" stop-color="#18263f" stop-opacity="0"/></radialGradient></defs>'+
+'<ellipse cx="155" cy="204" rx="119" ry="17" fill="url(#'+id+'g)"/><g stroke="#8994a4" stroke-width=".65" stroke-linejoin="round"><path d="M82 183v10l12 3v-12m89 8v12l12 1 8-4v-11m33-28v10l8-3v-12" fill="#414a57"/><path d="M63 42Q63 37 69 35L131 19Q137 17 154 19L244 27Q250 28 250 35L198 57Z" fill="#fbfcfe"/><path d="M198 52 Q200 47 206 45L246 29Q252 26 252 36V160Q252 165 247 169L201 200Z" fill="url(#'+id+'s)"/><path d="M63 43Q63 34 72 35L193 47Q204 48 204 59V192Q204 203 195 202L70 184Q63 183 63 174Z" fill="url(#'+id+'f)"/><path d="M199 49Q204 50 204 60V191" stroke="#fbfdff" fill="none" stroke-width="2"/><path d="M210 47v144M244 33v135" fill="none" opacity=".7"/></g>'+
+Array.from({length:9},(_,i)=>'<path d="M221 '+(131+i*3.5)+'l17-10" stroke="#758193" stroke-width="1.3" stroke-linecap="round"/>').join('')+
+'<g transform="matrix(1 .115 0 1 72 44)"><rect width="123" height="37" rx="6" fill="url(#'+id+'p)"/><text x="10" y="22" fill="#fff" font-size="9" font-family="Arial" letter-spacing="1.4">Q7</text><path d="M42 16h13m-13 5h8" stroke="#aab5c5" stroke-width="1.5"/>'+(bar===null?'<rect x="85" y="10" width="26" height="17" rx="3" fill="none" stroke="#a7ceff" stroke-dasharray="3 2"/>':bar?'<rect x="84" y="16" width="28" height="5" rx="2" fill="#a7ceff"/>':'<circle cx="98" cy="18.5" r="10" stroke="#535e70" fill="none" stroke-width="2.2"/><path d="M98 8.5a10 10 0 1 1-9 6" stroke="#a9d3ff" fill="none" stroke-width="2.2"/><circle cx="98" cy="18" r="1.6" fill="#e4f0ff"/>')+'<path d="M-7 43h135" stroke="#a8b1bd" stroke-width=".6"/><path d="M-7 44h135" stroke="white"/><g fill="#768294"><text x="61" y="91" text-anchor="middle" font-family="Arial" letter-spacing="3" font-weight="600" font-size="8">CHENG</text><text x="61" y="101" text-anchor="middle" font-size="4.5" font-family="Arial" letter-spacing="1.4">WATER SYSTEM</text></g><path d="M-2 128h130" stroke="#b7bfc9" stroke-width=".8"/><path d="M0 130h125" stroke="#fff" stroke-width=".8"/></g><g stroke="var(--blue)" fill="none"><circle cx="170" cy="74" r="17" stroke-width="1"/><path d="M187 74h72l9-9h17" stroke-dasharray="3 2"/></g><circle cx="285" cy="65" r="3" fill="var(--blue)"/><text x="287" y="54" font-size="11" fill="var(--blue)" text-anchor="end">面板</text></svg></div>'
+}
+const panel=(bar=false)=>'<div class="drawing"><svg viewBox="0 0 200 75" role="img" aria-label="'+(bar?'右侧为横条':'右侧为圆环')+'"><rect x="2" y="4" width="196" height="67" rx="8" fill="#ced4dd"/><rect x="4" y="6" width="192" height="62" rx="7" fill="#18202d"/><path d="M14 6h102L80 68H5V14Z" fill="#252e3e"/><text x="20" y="42" font-family="Arial" font-size="15" fill="#f7faff" letter-spacing="2">Q7</text><path d="M70 34h22M70 41h13" stroke="#b9c4d6" stroke-width="2.2"/>'+(bar?'<rect x="128" y="33" width="48" height="8" rx="3" fill="#d9eaff"/><rect x="128" y="33" width="30" height="8" rx="3" fill="#76acff"/>':'<circle cx="151" cy="37" r="16" stroke="#647083" stroke-width="3" fill="none"/><path d="M151 21a16 16 0 1 1-14 8" stroke="#94c4ff" stroke-width="3" fill="none"/><circle cx="151" cy="37" r="2" fill="white"/>')+'</svg></div>'
+const packet=(m)=>'<div class="drawing"><svg viewBox="0 0 217 116" role="img" aria-label="外盒完整印字 '+m+'"><path d="M32 20 50 8h134l-18 12Z" fill="#f8fafc" stroke="#b9c1cd"/><path d="M166 20l18-12v82l-18 14Z" fill="#9ca8b8" stroke="#b0b8c3"/><path d="M32 20h134v84H32Z" fill="#fff" stroke="#bdc5ce"/><path d="M32 20h134v18H32Z" fill="#222c39"/><text x="40" y="32" font-family="Arial" font-size="9" letter-spacing="2" fill="white">CHENG</text><rect x="44" y="48" width="89" height="35" stroke="#2563EB" fill="#eff5ff"/><text x="88" y="71" font-family="Consolas" font-size="18" font-weight="bold" text-anchor="middle" fill="#162236">'+m+'</text><path d="M44 92h33m3 0h22" stroke="#a8b1bf" stroke-width="3"/></svg></div>'
+const start={role:'c',m:'home',central:'',meter:1,caseRef:0,lastChannel:'unknown',followSoon:false,confirmReturn:false,problemRef:0,problemChannel:'unknown',rev:5,noAI:false,face:'',packCode:'',closedBox:false,unitHere:false,cardHere:false,hot:0,askFrom:'',words:'',risk:false,fixRisk:false,photoOK:true,correction:false,corrected:false,tech:false,after:false,scope:'all',touched:false,waiting:false,focus:'b',view:'draft',pro:false,clip:'',sg:'',doc:'table',back:'daily',flag:'',reason:'',lim:'',cid:'',question:'',notes:[],mark:'',seen:false,zoom:'',slot:'',unavailable:false,readOnly:false,review:'',opsnote:'',activeRelease:'',aiReason:'',cases:[],sticky:false,origin:'',alerts:[],infoChoice:'',dispute:false,chosen:'',earlier:false,history:[],fversion:0,sim:0,ownerhelp:false,terms:false,c:'home',s:'guide',o:'queue',onboard:'',provisioned:false,version:3,added:false,paused:false,phase:0,proof:'',checks:[],test:'',checkStep:0,paper:'',outcome:'',verified:false,summary:false,problem:false,csPanel:'?',channel:'unknown',issue:'fit',selected:'',asked:false,lookup:'',receipt:'',retry:false,sticker:'',msg:'',intent:''}
+let x={...start}
+const active=()=>!x.paused
+const newPanel=()=>active()&&x.added
+const edition=()=>'第 '+x.version+' 版'
+const qr=()=>stat(x.paused?'已暂停':'在用 · '+edition(),active())
+const roles={c:'消费者',m:'商家后台',s:'客服台',o:'平台运营'}
+const categories=[['manual','产品说明书','book'],['install','安装指南','tool'],['daily','日常操作与保养','drop'],['fault','故障排查','help']]
+const nav=(items,sel)=>'<div class="tabs">'+items.map(([a,t])=>tab(a,t,a===sel)).join('')+'</div>'
+const mast=(items,sel,user='澄川净水',person='沈')=>'<header class="mast">'+brand+nav(items,sel)+'<div class="identity">'+user+'<span class="avatar">'+person+'</span></div></header>'
+const picked=(p,t,j)=>tab('m:'+p,ico(j)+t,(x.m===p||(p==='source'&&['doc','approve'].includes(x.m))||(p==='daily'&&x.m==='edit')))
+function merchant(){
+const stand=['sticker','money','create'].includes(x.m)
+const navtop=mast([['m:home','产品指南'],['role:s','客服核销台'],['m:money','省钱看板'],['m:sticker','贴纸部署']],stand&&x.m!=='create'?'m:'+x.m:'m:home')
+const rail='<aside class="rail">'+picked('home','产品总览','home')+picked('coach','小灵建档','ling')+picked('tryai','模拟问答','chat')+'<div class="label">指南内容</div>'+categories.map(([p,t,j])=>picked(p,t,j)).join('')+'<div class="label">版本管理</div>'+picked('source','资料与核准','file')+picked('publish','试走与发布','layers')+picked('history','版本记录','clock')+'</aside>'
+const bread=stand?'':['home','daily','publish'].includes(x.m)?'':'<div class="crumb">'+link('m:home',ico('back',14)+' Q7 产品总览')+ico('next',12)+'国内直销 · 中文</div>'
+const indexItem=['daily','manual','install','fault'].includes(x.m)?x.m:x.m==='edit'?'daily':''
+const compactNav='<div class="compactNav"><label>'+ico('book',16)+'<select data-jump aria-label="指南目录"><option value="home" '+(!indexItem?'selected':'')+'>指南目录</option>'+categories.map(([k,t])=>'<option value="'+k+'" '+(k===indexItem?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'+link('m:source','资料')+link('m:publish','发布')+link('m:history','版本')+'</div>'
+const workStep=['edit','approve','publish'].includes(x.m)&&!x.test&&!x.pro&&!x.paused?stageStrip(x.m==='edit'?1:x.m==='approve'?2:x.phase===4?4:x.phase>=2?3:1):''
+const body='<main class="page mgr '+(x.m==='create'?'wpage':'')+'">'+bread+workStep+(x.msg?info(esc(x.msg)):'')+business()+chapterPanel()+'</main>'
+return navtop+(stand?body:'<div class="desk">'+rail+compactNav+body+'</div>')
+}
+const stageStrip=n=>'<div class="steps">'+['核对原表','登记回执','确认与试走','授权发布'].map((t,i)=>'<span class="'+(n>i+1?'past':n===i+1?'here':'')+'"><i>'+(n>i+1?ico('yes',14):i+1)+'</i>'+t+'</span>').join('<em></em>')+'</div>'
+const small=(msg)=>'<div class="smallrule">'+msg+'</div>'
+const hint=(msg)=>'<div class="quiet">'+msg+'</div>'
+const label=(msg)=>'<span class="stamp">'+msg+'</span>'
+const slot=(id,t,d,ck=false,off=false)=>'<label class="slot"><input type="checkbox" data-bind="'+id+'" '+(ck?'checked ':'')+(off?'disabled':'')+'><span><b>'+t+'</b>'+sub(d)+'</span></label>'
+const seg=(name,values,sel)=>'<div class="seg">'+values.map(([id,t])=>tab(name+':'+id,t,sel===id)).join('')+'</div>'
+const box=(name,stuff,tag='')=>'<div class="work">'+band(name,tag)+pad(stuff)+'</div>'
+const ft=(z)=>'<div class="workfoot row apart">'+z+'</div>'
+const warning=t=>'<div class="warn" role="alert">'+t+'</div>'
+const pair=(a,b)=>'<div class="cols2">'+a+b+'</div>'
+const panelRow=(id,t,d,sel,a)=>b(a||'pick:'+id,panel(id==='b')+'<span class="fill"><b>'+t+'</b>'+sub(d)+'</span>'+ico(sel?'yes':'next',16),'variant','aria-pressed="'+!!sel+'"')
+const compact=(id,t,d,act)=>'<div class="listrow"><div class="fill"><b>'+t+'</b>'+sub(d)+'</div>'+act+'</div>'
+const known=()=>x.proof==='B'&&x.phase>=1
+const checkpoint=()=>x.paused?'m:history':x.pro?'m:history':x.phase>=2?'m:publish':known()?'m:approve':'m:edit'
+const call=()=>x.paused?'检查停发原因':x.pro?'看发布回执':x.phase===4?'继续授权':x.phase===3?'继续试走':x.phase===2?'确认范围':x.added?'补齐售后依据':x.phase===1?'登记厂家答复':x.waiting?'继续核对':'核对原表'
+const routeText=()=>x.paused?'暂停分发':!x.added?'圆环款可查，其他情况找客服':x.pro?'两款均可查，横条款需要专业服务':'适配查询已更新，服务范围待核实'
+const sticky=()=>x.opsnote&&x.opsnote!=='closed'?info(x.opsnote==='ready'?'已登记新结果，待平台复核。':'平台交班 · 核对 Q7-CN 样贴与当前版本。',link('m:sticker','查看样贴')):''
+const workcall=()=>x.paused?'整款暂停，现有入口已停止分发。':x.pro?'横条款适配与专业服务已发布。':x.added?'已发布适配查询，专业服务尚未发布。':x.phase===0?(x.waiting?'已暂存 · 缺少厂家确认':'新增横条款，先确定对应耗材。'):x.phase===1?'私稿已保存 · 登记两项独立依据':'核对清单，试走买家会用到的路径。'
+const stripe=()=>info(workcall(),main(checkpoint(),call()+ico('arrow')))
+const srcTitle=()=>({table:'Q7 耗材对照表',photo:'横条面板实物图',note:'售后摘录',tech:'技术核准回执',after:'售后服务回执'}[x.doc])
+const diffTasks=()=>row('m:daily','适配查询','圆环沿用 Q7-A。横条查 Q7-B。',stat(x.added?'沿用':'新增',true),'drop')+row('m:fault','换后提示仍亮',scopePro()?'仅横条款明确转专业人员。':'横条款只给通用人工核实入口。',stat(scopePro()?'更新':'本次不发',scopePro()),'help')+row('m:manual','面板图解','同角度图片，未认款时不提供对应耗材结论。',stat('共同依据'),'book')
+function daily(){
+const live=x.view==='live'
+const isB=x.focus==='b'
+const avail=!isB||(live?newPanel():known()||x.added)
+const sel=seg('view',[['live','线上第 '+x.version+' 版'],['draft','本次改款']],x.view)
+const how=live?x.pro:x.after
+const infoB=avail?'横条面板 · Q7-B':'横条面板 · '+(live?'暂未收录':'待确认')
+const preview=live&&x.paused?warning('当前指导已暂停。'):!avail?hint('<b>'+(live?'这款还没出现在指南里':'横条款还缺一条依据')+'</b>'+sub(live?'看到其他图案的用户只能找店铺确认。':'保存前不生成滤芯标记。')):hint('<b>'+(!isB?'圆环款对应 Q7-A':how?'横条款对应 Q7-B':'横条款对应 Q7-B')+'</b>'+sub(isB?(how?'更换需要专业人员。':'关于更换，请向店铺进一步核实。'):'请对照包装印字，确认完整标记。'))
+const left=box('面板与买家答案',device(isB)+'<div class="stack">'+panelRow('a','圆环面板','旧款 · 保留原判断',!isB)+panelRow('b',infoB,live?(x.added?'已公开':'当前只给人工核实'):'新增款式 · 同一机身码',isB)+'</div>'+preview,link('m:manual','看图解'))
+const right=box('横条款改动',small('客服反馈　·　Q7　/　国内直销')+text('“图上画的是圆圈，我这台是横杠。到底买哪种？”')+'<div class="stack">'+compact('','适配标记',x.tech?'技术依据已登记':known()?'Q7-B 已存私稿':'对照表第 2 页',link('doc:table','查看原表'))+compact('','服务方式',x.after?'售后已确认':'不影响单独查询',link('doc:after',x.after?'查看回执':'待核实'))+'</div>'+small('影响 2 处　·　查滤芯型号、换后提示仍亮')+'<div class="ov"><b>'+workcall()+'</b>'+main(checkpoint(),call()+'　'+ico('arrow'))+'</div>'+act(link('m:source','资料与回执'),link('m:history','版本记录')))
+return '<div class="crumb">'+link('m:home','Q7 厨下净水机')+ico('next',13)+'日常操作与保养</div>'+title('查滤芯型号',sel)+sticky()+pair(left,right)+(x.problem?info(newPanel()?'适配答案已发布，客服可在原会话核对并回复。':'客服已补充横条款问题。核对实物后再回复，未核实内容暂不公开。'):'')
+}
+const paper=()=>'<div>'+['','A','B'].map((id,i)=>{const d='<small>'+(i?'0'+(i+2):'行')+'</small><span>'+['面板','圆环','横条'][i]+'</span><b>'+['包装标记','Q7-A','Q7-B'][i]+'</b><span>'+(i?(x.proof===id?'已选':'选这行'):'依据')+'</span>';return i&&x.m==='edit'?b('proof:'+id,d,'register','aria-pressed="'+(x.proof===id)+'"'):i?'<div class="register"><small>0'+(i+2)+'</small><span>'+(i===1?'圆环':'横条')+'</span><b>Q7-'+id+'</b><span>已读</span></div>':'<div class="register">'+d+'</div>'}).join('')+'</div>'
+function evidence(){
+const file=x.doc
+const head=title(srcTitle(),link('m:'+x.back,ico('back')+' 返回原位置'))
+if(file==='table')return head+sheet(band('修订 2 · 第 2 页',sub('仅供内部核对'))+pad(paper()+small('只引用第 4 行到横条款。原表与公开图片分别获准。')+act(!x.paused&&!x.added&&x.phase<3?main('useRow','用第 4 行核对新款'):link('m:daily','返回适配查询'),link('doc:photo','对照实物图'))))
+if(file==='photo')return head+sheet(band('Q7 · 正面上方',stat(x.photoOK?'获准展示':'仅供内部核对',x.photoOK))+pad(device(true)+panel(true)+sub(x.photoOK?'仅限本店 Q7 中文直销指南。':'图片可以内部核对，发布前还缺对客展示许可。')+(!x.added&&!x.paused?act(b('pic',x.photoOK?'演练缺少展示许可':'演练已补齐展示许可')):'')+link('doc:table','查看对应原表')))
+if(file==='note')return head+sheet(pad(text('买家说面板是“一道杠”，示意图却是圆环。')+small('只用于定位疑点，不作为技术授权或兼容依据。')+link('m:daily','回到受影响的指南')))
+return head+sheet(band(file==='tech'?'技术确认 · J-041':'售后确认 · S-012',sub('演练回执'))+pad(text(file==='tech'?'Q7 横条面板与图一致。适用完整包装标记为 Q7-B，圆环款不变。':'Q7 横条款的更换及换后异常，需要由专业人员处理。费用与时效另行核实。')+small('适用范围　澄川净水 Q7 · 横条款 · 国内直销 · 中文')+act(known()&&!x.pro&&x.phase<3&&!x.paused?main('m:approve','前往登记'):link('m:daily','返回本次改款'))))
+}
+
+function edit(){
+const cur=x.proof
+const smart=x.ownerhelp?'<div class="ov">'+label('定位结果 · 仅本表')+'<div>第 3 行是圆环，第 4 行是横条。外形不同，两个标记应分别保留。</div>'+act(link('proof:B','选中第 4 行'),link('assist','收起'))+'</div>':link('assist',ico('file',15)+' 定位横条款原文')
+return title('核对横条款的耗材',link('m:daily','回看买家答案'))+pair(box('厂家原表',panel(true)+small('Q7 耗材对照表　/　修订 2 · 第 2 页')+paper()+smart,link('doc:photo','看实物')),box('这一行能用吗？',small('适用对象　Q7 横条面板 · 中文直销')+(cur?packet('Q7-'+cur):hint('在原表中选择与实物对应的一行。'))+(cur==='A'?warning('第 3 行只适用于圆环。横条款不应使用 Q7-A。'):cur==='B'?hint('<b>横条款对应 Q7-B</b>'+sub('保留圆环款原答复。下一步单独登记厂家确认。')):'')+act(main('draft','保存横条款私稿',cur!=='B'),link('defer','稍后再核'))+sub('暂缓会保留本次选择。未核准的内容不会对外展示。')))
+}
+function approve(){
+const full=x.after&&x.tech
+const receipt=(kind)=>{
+const tech=kind==='tech',code=tech?'J-041':'S-012',open=x.central===kind,locked=tech&&x.added
+const source=tech?'Q7 横条面板对应 Q7-B。原圆环款仍为 Q7-A。':'横条款的更换及换后异常由专业人员处理。费用和时效需另行核实。'
+return sheet(band(tech?'技术确认':'售后确认',stat(locked?'沿用正式版':x[kind]?'已登记':tech?'适配必需':'可稍后补充',!!x[kind]))+pad('<div class="row apart"><div class="col tight"><b>'+(tech?'横条款对应 Q7-B':'由谁更换')+'</b>'+sub('回执 '+code+'　/　'+(tech?'技术负责人':'售后负责人'))+'</div>'+b('receipt:'+kind,(open?'收起':'核对 '+code)+ico('down',15))+'</div>'+(open?'<div class="citation"><b>澄川 Q7　·　横条款</b>'+sub('国内直销　/　简体中文')+text(source)+act(link('doc:'+kind,'查看完整回执'),tech&&!x.tech?link('oldproof','对照旧款回执'):'')+(x.dispute&&tech?warning('J-032 只证明圆环款，不能用于本次核准。'):'')+(locked?sub('已发布的技术确认仍然有效。'):x[kind]?link('revoke:'+kind,'撤回本次登记'):main('record:'+kind,tech?'登记横条款技术确认':'登记售后确认'))+'</div>':'')+(!open?small(tech?'只确认适用型号，不包含更换方式。':'未登记时，更换方式交由店铺核实。'):'')))
+}
+return title('核对厂家回执',sub('澄川 Q7 · 横条款私稿'))+receipt('tech')+receipt('after')+info(full?'两项已登记，下一步核对发布范围。':x.tech?(x.added?'适配已发布，补齐售后确认后才能更新服务说明。':'可以只发布适配查询，服务说明留到下次。'):'先核对技术回执 J-041。',main('approve',full?'确认本次发布范围':'只发适配查询',!x.tech||x.added&&!x.after))
+}
+function business(){
+if(x.m==='coach')return owner.read?ownerList():ownerChoice()
+if(x.m==='entry')return ownerEntry()
+if(x.m==='tryai')return ownerTrial()
+if(x.m==='dispute')return reviewMismatch()
+if(x.m==='daily')return daily()
+if(x.m==='source')return title('本款资料与核准',sub('澄川 Q7 · 仅本店'))+ownerBand()+sheet(band('资料原件')+row('doc:table','Q7 耗材对照表','第 2 页 · 修订 2　/　内部核对','','file')+row('doc:photo','面板正视图',x.photoOK?'横条面板 · 可用展示副本':'缺少横条图对客展示许可','','file')+row('doc:note','脱敏售后原话','仅用于定位问题','','chat'))+sheet(band('本次回执')+row('doc:tech','技术 · J-041','对应完整耗材标记',stat(x.tech?'已登记':'未登记',x.tech))+row('doc:after','售后 · S-012','更换与异常处理人',stat(x.after?'已登记':'未登记',x.after)))+stripe()
+if(x.m==='doc')return evidence()
+if(x.m==='edit')return x.paused||x.added?history():x.phase>=3?publish():edit()
+if(x.m==='approve')return x.paused||x.pro?history():x.phase>=3?publish():approve()
+if(x.m==='fault')return title('换后提示仍亮',qr())+sheet(band('正式买家路径',sub('不带入试走结果'))+row('demo:start','没查过提示','先认款，核对能否本人查看。','','play')+row('demo:failed','已按说明查过，还是亮','直接交接，无需再做。','','play')+row('demo:unsure','看不清或做不到','只带已知情况，不代替用户声明失败。','','play'))+info('选择一行可按正式入口查看对应去向。',link('m:daily','回到适配差异'))
+if(x.m==='create')return wizardPage()
+if(x.m==='home')return wLaunch()+sheet('<div class="hero">'+device(x.added)+'<div class="welcome"><div class="row apart"><span class="label">澄川净水　 /　厨下系列</span>'+qr()+'</div><h1>Q7 厨下净水机</h1><div class="hint">国内直销　·　简体中文　·　机身码与客服入口</div>'+act(b('role:c','查看买家指南 '+ico('arrow',15)),link('m:history','版本记录'))+'</div></div>')+ownerBand()+sheet(band('产品指南',link('m:source',ico('file',15)+' 原始资料'))+row('m:manual','产品说明书','部件热点、型号标签与取水键',stat(x.paused?'已暂停':'可查阅',active()),'book')+row('m:install','安装指南','开箱清单、专业安装与选配件组装',stat('服务入口'),'tool')+row('m:daily','日常操作与保养','日常取水、清洁与滤芯核对',stat(x.paused?'已暂停':!x.added?'新款待发布':'已更新',active()),'drop')+row('m:fault','故障排查','出水异常与提示灯',stat(x.paused?'已暂停':!x.pro?'服务待补充':'已更新',active()),'help'))+sticky()
+if(x.m==='install')return title('安装指南')+sheet(band('买家看到的内容')+pad(underline('开箱准备与交付')+text('先点检主机和定位卡，缺件可查看放置图。由专业人员完成安装和调试，确认交付后再看取水教程。接水盘是独立选配件，可按图自行组装。')+sub('当前没有核准的自行安装步骤、费用和时效。')))+act(link('m:home','返回产品总览'))
+if(x.m==='manual')return title('产品说明书')+sheet('<div class="hero">'+device()+'<div class="welcome"><h2>正面显示区</h2><p>看机身上方黑色面板的右侧。图案形状用于辨认款式，不能单凭形状判断耗材是否到期。</p>'+sub('买家端只展示当前有权使用的图片。')+'</div></div>')+cols(sheet(band('圆环款',stat('已核准',true))+pad(panel())),sheet(band('横条款',stat(x.added?'已发布':x.phase>=2?'已核准':'私稿',true))+pad(panel(true))))+act(link('m:daily','查看共同引用的指南 '+ico('arrow')))
+if(x.m==='publish')return publish()
+if(x.m==='history')return history()
+if(x.m==='sticker')return sticker()
+return finance()
+}
+
+const scopePro=()=>x.paused?x.pro:x.scope==='all'&&x.after
+const releaseText=()=>!frozenNew()?'仅保留圆环款原判断，其他款式联系店铺。':scopePro()?'圆环款仍为 Q7-A。横条款对应 Q7-B，明确由专业人员处理。':'圆环款仍为 Q7-A。横条款只查 Q7-B，服务方式请向店铺核实。'
+const chooseScope=()=>x.paused?'':sheet(band('本次带给买家的内容')+pad((!x.added&&x.after?seg('scope',[['all','适配与服务'],['fit','仅适配查询']],x.scope):stat(x.added?'补充专业服务':'仅适配查询',true))+text(releaseText())+(!x.after?link('m:approve','补充售后依据'):'')+link('m:approve','返回核准记录')))
+const tests=()=>[['a','圆环旧机','原包装标记仍是 Q7-A'],['b','新增横条',scopePro()?'显示 Q7-B，仅专业处理':'显示 Q7-B，不给更换结论'],['u','无法辨认','不展示任一专用标记'],['f','已查仍亮','直接交给客服，不再重复检查']]
+const frozenNew=()=>x.added||!x.paused
+const needs=()=>tests().filter(([id])=>frozenNew()||id!=='b')
+const passed=()=>needs().every(([id])=>x.checks.includes(id))
+const actions=()=>x.paused?row('','恢复依据','取自第 '+x.version+' 版，重新核过授权，本次不带未发私稿',stat('重新检查',true)):diffTasks()
+function publish(){
+if(x.paused&&x.phase<2)return title('当前指导已暂停')+stripe()
+if(!x.paused&&x.pro)return history()
+if(x.phase<2)return title('试走与发布')+stripe()+sheet(band('尚未进入试走')+actions())
+
+if(x.phase===2)return title('确认本次发布范围')+chooseScope()+sheet(band('Q7　/　国内直销 · 中文',sub('基于'+edition()))+actions())+(x.paused||x.photoOK?info('不会覆盖其他私稿。试走期间依据有变化，须重新准备。',main('freeze','冻结内容并试走')):info('横条图仅供内部核对，暂不能开始试走。',main('doc:photo','查看图片许可')))
+if(x.test){
+const test=needs().find(r=>r[0]===x.test)
+return title('私下试走',b('endtest','退出本次试走'))+cols(sheet(band('请按这张任务单操作')+pad(underline(test[1])+text(test[2])+sub('使用冻结的内容。试走不保存买家结果，不受理真实申请。')+(x.checkStep?info(x.checkStep===1?'所选分支与演练案例不符，请重新进入该案例。':'实际去向与预期一致。',main(x.checkStep===1?'redo':'pass',x.checkStep===1?'重新试走':'确认此项通过')):''))),phone(true),'hand')
+}
+
+if(x.phase===4)return title(x.paused?'授权恢复':'授权本次发布')+sheet(band('负责人确认',sub(needs().length+' 条路径已核对'))+pad(underline('澄川 Q7　/　国内直销 · 中文')+text(releaseText())+small(x.paused?'保留原入口，只恢复上次发布的范围。':'入口地址不变。无法确认款式时只提供人工核实。')+slot('terms','我已核对适用范围、厂家依据与服务方式','沈宁 · 本次授权仅用于演练',x.terms)+act(main('issue',x.paused?'授权恢复 · 演练':'授权发布 · 演练',!x.terms),link('backtests','再看一次'))))
+return title('按买家路径试走',sub('已通过 '+x.checks.length+' / '+needs().length))+sheet(band('本次必须检查',sub('私有试走'))+needs().map(([k,t,d])=>row('trial:'+k,t,d,stat(x.checks.includes(k)?'已通过':'去试走',x.checks.includes(k)),'play')).join(''))+act(main('authorize','查看并授权发布',!passed()),x.paused?link('m:history','维持暂停'):link('amend','重新选范围，作废本轮试走'))
+}
+function history(){
+
+return title('版本记录',qr())+sheet(band('正式入口　/　Q7-CN',sub('国内直销'))+pad(underline(x.paused?'已暂停所有正式指导':routeText())+sub('机身码与客服入口共用当下的有效内容。已受理的记录仍保留。')+(x.paused?act(x.phase>=2?main('m:publish','继续恢复检查'):main('restore','重新检查并准备恢复')):x.asked?info('将停止整款分发。原聊天和买家本地保存的内容无法收回。',act(main('pause','确认暂停'),link('cancel','取消'))):act(main('role:c','回读买家页面'),b('m:sticker','检查样贴'),link('ask','暂停分发')))))+(x.added&&!x.pro&&!x.paused?info('适配查询已发布。专业服务仍需单独发布。',link(checkpoint(),call())):'')+sheet(band('操作记录')+(x.paused?row('','沈宁 · 暂停整款','当前服务依据需复核','','clock'):'')+x.history.map(h=>row('','第 '+esc(h[0])+' 版 · 沈宁授权',esc(h[1]),stat(h[2]?'重新恢复':'发布'),'layers')).join('')+row('','第 3 版 · 沈宁授权','仅圆环款可查询，其余款式联系店铺。','','layers'))
+}
+function sticker(){
+
+return title('贴纸部署',qr())+(x.opsnote?info(x.opsnote==='ready'?'已登记实扫通过，等待平台复核。':x.opsnote==='closed'?'平台已复核本次样贴。':'平台退回核对 · 请重验机身码、版式和当前版本。'):'')+sheet(band('Q7-CN　/　机身永久入口',sub('演练批次 26-12'))+pad(underline('单张平贴　·　中文　·　国内直销')+sub('确认同一主机、当前版本、批次和版式。核对实物扫码后，由商家登记结果。')+text(x.paused?'当前整款已停止分发。':x.opsnote==='ready'?'重验已登记，等平台复核。':x.sticker==='ok'?'本次样贴已登记通过。批量文件可按版式复核，尚未印刷。':x.sticker==='fail'?'实扫与预期不一致。停止批印，检查入口和版式。':'未核对当前样贴。暂不开放批量文件。')+(active()?act(main('sticker:ok','模拟实扫通过'),b('sticker:fail','模拟不一致'),link('role:c','查看当前入口')):link('m:history','查看暂停原因'))))+info('新发布后需重新核对样贴。商家登记通过仅说明本次样贴自报结果。')
+}
+function finance(){
+return title('省钱看板',sub('演练单 · A309'))+sheet(band('按实际处理结果入账')+row('','补件处理',x.verified?'已核销。未记录发货成本。':'受理待核实。',stat(x.verified?'已核销':'待处理',x.verified))+row('','退货结果',x.outcome?'原渠道已完成退货。':x.corrected?'错关联的退货凭据已撤下，原核销保留。':'尚无是否保留的有效凭据。',stat(x.outcome?'仍退货':'待核'))+row('','可确认的拦退收益','不把核销、自报、浏览或失联折算为拦退。','¥ 0')+row('','实际成本与净额','原渠道支出未核实，暂不报净额。','待核'))+sheet(band('试点记录')+pad(text('客服发出、买家打开、得到答案和实际接手分开观察。尚未导入可比较的现场记录。')+act(link('readclaim','看本单接待'),link('m:home','查看产品'))))
+}
+
+const part=()=>x.selected==='b'?'Q7-B':'Q7-A'
+const pbar=(trial)=>{const stopped=x.paused&&!trial
+if(!detailScreen())return '<header class="shop">'+supportBrand+(x.c!=='home'?'<span class="modelref">Q7</span>':'')+'<span class="fill"></span>'+(x.c==='service'?sub('店铺服务'):topright())+'</header>'
+return '<header class="taskbar">'+(stopped?sub('澄川 Q7'):link('backstep',ico('back',18)+'返回'))+'<b>'+(x.zoom?'查看大图':getName())+'</b>'+(stopped?sub('店铺服务'):['assist','summary'].includes(x.c)?link('c:home',ico('home',16)+'指南'):topright())+'</header>'}
+const phone=(trial=false)=>{
+const tabset=[['home','book','指南'],['ai','ling','AI助手'],['parts','box','补件'],['service','head','服务']]
+return '<div class="phone '+(trial?'trialphone':'fullphone')+'">'+pbar(trial)+'<div class="phBody">'+consumer(trial)+(!trial&&aiMenu()?aiFoot():'')+'</div>'+(tabset.some(([n])=>n===x.c)&&!trial&&!x.paused&&!x.risk?'<nav class="dock" aria-label="产品服务">'+tabset.map(([p,i,t])=>tab('c:'+p,ico(i,20)+'<span>'+t+'</span>',p===x.c)).join('')+'</nav>':'')+'</div>'
+}
+const mobileTitle=(a,d='')=>'<div class="col tight"><h1>'+a+'</h1>'+sub(d)+'</div>'
+
+let memo=null,ask='',codes=[],raw='',lastOut=''
+let stack=[],returning=null,parkedAI='',undone=null,parked=null,previewAI='',noteFold=false
+const getScene=()=>({fields:Object.fromEntries(['c','intent','selected','notes','receipt','reason','zoom','mark','unavailable','aiReason','seen','askFrom','askLabel','askCue','hot','words','face','closedBox','packCode','tip','fog'].map(k=>[k,x[k]])),memo,ask,previewAI,noteFold,undone})
+function putBack(o){Object.assign(x,o.fields);memo=o.memo;ask=o.ask;previewAI=o.previewAI;noteFold=o.noteFold;undone=o.undone}
+function snapshot(){return {scene:getScene(),path:stack.slice(),version:x.version}}
+function toGuide(){clearBuyer();stack=[];noteFold=false;undone=null;previewAI=''}
+function nextPage(o){if(x.c!==o.fields.c||x.zoom!==o.fields.zoom)stack=[...stack.slice(-8),o]}
+function stepBack(){if(stack.length)putBack(stack.pop());else if(x.zoom)x.zoom='';else toGuide()}
+function park(){if(x.paused||x.reason==='risk'||x.risk||!detailScreen()&&!memo)return;parked=snapshot()}
+function resume(){if(!parked||parked.version!==x.version||x.paused)return;const hold=parked;parked=null;stack=hold.path.slice();putBack(hold.scene)}
+const resumeTitle=()=>parked&&parked.version===x.version?({unpack:'继续开箱点检',water:'继续取水教程',partmap:'继续看部件图',arrange:'继续安装准备',choose:'继续认面板',answer:'查看适配结果',package:'继续核对外盒',match:'查看包装结果',observe:'继续看提示',result:'核对观察结果',assist:'继续编辑给客服的话',missing:'继续核对物品',fault:'继续排查提示',end:'查看上次结果'}[parked.scene.fields.c]||'回到刚才的页面'):''
+const resumeUI=()=>resumeTitle()?'<div class="resumer">'+link('resume',ico('clock',16)+resumeTitle()+ico('next',14))+b('forget',ico('x',17),'forget','aria-label="收起上次任务"')+'</div>':''
+const topStrip=()=>previewAI?'<div class="question">'+ico('chat',16)+'<span class="fill">'+esc(previewAI)+'</span>'+link('reask','改一下')+'</div>':''
+const announce=m=>'<p class="stateLine" role="status">'+m+'</p>'
+const noOrder=()=>'<div class="orderHelp">'+link('order',(x.unavailable?'收起其他联系方法':'找不到订单，或是别人送的？')+ico('down',15))+(x.unavailable?'<p>请下单人通过原订单代问。也可以查看随箱服务卡上已有的官方联系方式，无需在这里填写个人信息。</p>':'')+'</div>'
+const msgForBuyer=()=>x.notes.length?x.notes.join(''):''
+const contextText=()=>memo===null?msgForBuyer():memo
+function service(){
+const parts=x.notes.length&&memo===null?'<div class="pieces">'+link('pieces',ico('list',16)+(noteFold?'收起已知情况':'按句删减'))+(noteFold?x.notes.map((t,i)=>'<div class="fact"><span class="fill">'+esc(t)+'</span>'+link('dropnote:'+i,'移除')+'</div>').join(''):'')+'</div>':''
+const plain=x.c==='service'&&!x.notes.length&&memo===null
+const left=guideHeading(x.reason==='risk'?'请先停止操作':x.reason==='wrong'?'请店铺协助认款':plain?'联系购买店铺':'回原订单找客服',caseInfo()||'在购买平台打开订单，进入与卖家的会话。')+'<div class="serviceSteps">'+miniRowStatic('box',x.reason==='wrong'?'找到实际购买的那件商品':'找到购买 Q7 的订单')+miniRowStatic('chat','点「联系卖家」，发给店铺客服')+'</div>'+noOrder()
+const right='<div class="noteeditor"><div class="row apart"><label for="cc-notes"><b>给客服的话</b></label>'+link('cleartext','清空')+'</div><textarea id="cc-notes" data-edit rows="3" maxlength="350" placeholder="可以写下你想核实的情况">'+esc(contextText())+'</textarea><div class="row apart">'+parts+(undone!==null?link('undo',ico('undo',14)+'撤销删除'):memo!==null&&x.notes.length?link('resettext','恢复原句'):'')+'</div></div>'+main('copytext',ico('copy')+' 选中整段，方便复制',!contextText().trim())+'<p data-copyhint class="caption">只在这里编辑，不会自动发送。</p>'
+return two(left+(!x.risk&&x.seen&&['checked','prior'].includes(x.reason)?lineform('untried','刚才选错了，我还没检查'):'')+(x.risk?riskCorrection():''),right,'contacting')
+}
+const miniRowStatic=(k,s)=>'<div>'+ico(k,19)+'<span>'+s+'</span></div>'
+const askBox=()=>'<div class="noteeditor ask"><label for="cc-ask"><b>描述你看到的情况</b></label><textarea id="cc-ask" data-utterance maxlength="160" rows="3" placeholder="例如，换过滤芯，灯还是亮着">'+esc(ask)+'</textarea>'+main('askai','查找官方指南 '+ico('arrow'))+'<p class="caption">演练按关键词匹配，请勿输入订单或联系方式。</p></div>'
+const riskCorrection=()=>x.fixRisk?warning('只有刚才描述有误、实际未发生异常时，才更正本次选择。'+act(b('clearRisk','确认是我描述错了'),link('keepRisk','保留提示'))):lineform('riskMistake','刚才描述有误')
+const retag=()=>lineform('changePanel',ico('swap',16)+' 面板选错了，重新选')
+const packFig=()=>expanded('pack',packet(part()),'放大包装标记')
+const panelTitle=()=>x.selected==='b'?'横条款':'圆环款'
+const guideSteps=()=>x.intent==='pack'?['选面板','核对外盒']:x.intent==='check'?['选面板','看提示','核对结果']:['选面板','看型号']
+const doneMark=()=>'<div class="doneMark">'+ico('yes',24)+'</div>'
+const insertPic=(id)=>b('zoom:'+id,(id==='pack'?packet(part()):panel(id==='b'))+sub('放大查看'),'big')
+function consumer(trial){
+const includeB=trial?frozenNew():newPanel(), hasPro=trial?scopePro():x.pro
+if(!trial&&x.paused&&!['service','assist','summary'].includes(x.c))return pad(mobileTitle('这款指南正在核实','请先停止操作。旧版指导已暂停。')+main('help','联系店铺核实'))
+if(!trial&&x.risk&&!['assist','summary','service'].includes(x.c))return two(guideHeading('请先停止操作','刚才描述了异常情况，暂时不要继续按指南操作。')+riskCorrection(),main('riskHelp','联系购买店铺')+noOrder(),'safe')
+if(x.zoom)return '<div class="lightbox">'+guideHeading(x.zoom==='pack'?'核对完整印字':'面板右侧的标记')+'<div class="detail">'+(x.zoom==='pack'?packet(part()):panel(x.zoom==='b'))+'</div><p>'+(x.zoom==='pack'?'注意最后一个字母，外盒应写着 '+part()+'。':x.zoom==='b'?'横向短条，下方没有圆圈。':'中间有一个小点，外圈是圆环。')+'</p>'+main('zoomout','返回刚才的位置')+'</div>'
+if(x.c==='summary')return service()
+if(x.c==='assist'||x.c==='service')return service()
+
+if(x.c==='home'||x.c==='ai'||isLing())return guides()
+if(x.c==='manual')return two(diagram(device(null),'看正面上方黑色面板的右侧'),guideHeading('找准面板标记','标记用来区分款式，不能用来判断滤芯是否到期。')+'<div class="compare">'+expanded('a',panel(),'圆环款')+(includeB?expanded('b',panel(true),'横条款'):'')+'</div>'+main('intent:fit','对照面板查滤芯')+lineform('unknown','我的面板和图里不同'))
+
+if(x.c==='install')return two(diagram(device(null),'澄川 Q7 · 厨下净水机'),guideHeading('这款需要专业人员安装','请先联系购买店铺，确认所在地区能否提供安装服务、费用和可约时间。')+main('help','查看联系方法')+noOrder())
+
+if(x.c==='clarify')return two(topStrip()+guideHeading('你现在是哪种情况？','是否换过、查过，会影响下一步。'),group(optRow('c:fault','signal','换过了，提示还亮')+optRow('repeated','head','按说明查过，还是亮')+optRow('intent:fit','filter','还没买，想查型号'))+lineform('unknown','说不准，让店铺核实'))
+if(x.c==='parts')return two(guideHeading('核对随箱物品','Q7 标准装')+diagram(device(null),'包装不同？先找店铺核实。'),menuTitle('你想核对哪一件？')+group(optRow('missing:main','box','主机','随箱 1 台')+optRow('missing:card','file','定位卡','随箱 1 张')+optRow('missing:other','help','不在清单里，或包装不同'))+announce('本款暂未开放直接申领。补件条件由购买店铺核实。')+link('help','查看已有申请的联系方法'),'partsDesk')
+if(x.c==='missing')return two(guideHeading(x.mark==='main'?'主机':x.mark==='card'?'定位卡':'包装与清单','请选择实际情况，会帮你整理给店铺的话。'),group(optRow('condition:absent','help','没有找到')+optRow('condition:broken','box','收到时有损坏')+optRow('condition:ask','list','只想核对清单'))+lineform('backstep','选错了，返回清单'))
+if(x.c==='fault')return two(diagram(device(null),'Q7 · 机身正面上方'),topStrip()+guideHeading('换完后，检查过提示吗？','已经查过就不用再做一遍。')+group(optRow('repeated','head','查过了，还是亮','直接联系店铺')+optRow('intent:check','scan','还没有查过','先看机身面板'))+lineform('unknown','我说不准，想请客服帮忙'))
+
+if(x.c==='choose')return two(diagram(device(null),'找正面上方的黑色面板'),topStrip()+stepper(1,guideSteps())+guideHeading('右边的图案和哪张一样？','请对照实物，别只看机身型号。')+group(viewChoice('a','圆环','中间有一个小点')+(includeB?viewChoice('b','横条','短横线，没有外圈'):'') )+whiteButton('unknown','都不像，或看不清'),'identify')
+if(x.c==='answer')return two(packFig(),stepper(2,guideSteps())+guideHeading('适用的滤芯型号')+'<div class="partmark"><strong>'+part()+'</strong><span>'+panelTitle()+'</span></div>'+announce(x.selected==='b'&&hasPro?'请核对外盒最后的 B。这款需要专业人员更换，请联系原店铺。':'请认准最后的字母 '+part().slice(-1)+'。更换方式请向店铺核实。')+main('havebox','我有外盒，继续核对')+retag()+lineform('c:home','查完了，返回指南'),'lookupAnswer')
+if(x.c==='package')return two(packFig(),stepper(2,guideSteps())+guideHeading('外盒上写的是 '+part()+' 吗？',panelTitle()+' · 请核对完整标记，先别拆封。')+group(optRow('matched','yes','完整标记一致')+optRow('mismatch','swap','不一样')+optRow('unknown','help','看不清，想请店铺核实'))+retag())
+if(x.c==='match')return two(packFig(),doneMark()+guideHeading('包装标记相符',panelTitle()+'对应 '+part()+'。这次只核对了包装。')+announce(x.selected==='b'&&hasPro?'这款由专业人员更换。':'更换前，请联系店铺核实操作方式。')+main('help','查看联系方法')+lineform('c:home','返回指南'))
+if(x.c==='observe')return two(expanded('a',panel(),'放大查看圆环'),stepper(2,guideSteps())+guideHeading('看一下原来的提示','只看机身正面，无需再次更换滤芯。')+main('c:result','看过了，核对结果')+whiteButton('unknown','没找到，或看不清')+retag())
+if(x.c==='result')return two(expanded('a',panel(),'圆环款'),stepper(3,guideSteps())+guideHeading('原来的提示还亮吗？')+group(optRow('repeated','signal','还亮','让店铺接手，不重复检查')+optRow('c:end','yes','已经不亮了')+optRow('unknown','help','看不清'))+lineform('backstep','我还没看，返回上一步'))
+if(x.c==='end')return two(doneMark()+guideHeading('提示已不亮','只记录这次看到的现象。'),main('c:home','返回指南')+lineform('backstep','更正刚才的选择'),'complete')
+
+return pad(mobileTitle('需要核实当前信息')+main('help','联系店铺'))
+}
+const items=[['fit','查滤芯型号'],['step','说提示还亮，经过不明'],['fail','已查，提示仍亮'],['id','型号还不清楚']]
+function reply(){
+if(!active())return '这款的指导正在核对，请先不要继续。我在这里帮您核实。'
+if(x.issue==='step')return '您已经按说明检查过一次了吗？如果试过还亮，就不用再做了，我来核实。'
+if(x.issue==='fail')return '您已经按说明查过了，不用再试。这次我来核实后续处理方式，在这里回复您。'
+if(x.issue==='id')return '方便看看机器外侧的完整型号吗？看不清也没关系，我来继续核实。'
+if(x.csPanel==='b'&&!newPanel())return '横条款的适配信息还需核实。请先别拆封，我来帮您核对。'
+if(x.csPanel!=='?')return x.csPanel==='a'?'Q7 圆环款对应 Q7-A，请核对完整标记。':'Q7 横条款对应 Q7-B，请核对完整标记。'+(x.pro?'更换由专业人员处理。':'更换方式我再帮您核实。')
+return x.channel==='web'?'请先看机身正面的面板图案，再确认适用的滤芯。〔Q7 适配查询入口〕':newPanel()?'面板右侧是圆环还是横条？看不清也可以继续问我。':'请看一下面板右侧，是空心圆环吗？如果不一样或看不清，我来核实。'
+}
+function cs(){
+const send=x.s==='guide'
+const canLink=active()&&x.channel==='web'&&x.issue==='fit'&&x.csPanel==='?'
+const chosen=x.issue==='fit'&&active()
+const opt=(k,arr)=>'<select aria-label="'+(k==='channel'?'接待渠道':k==='issue'?'咨询内容':'面板款式')+'" data-field="'+k+'" '+(k==='channel'&&x.channel==='text'?'disabled':'')+'>'+arr.map(([q,t])=>'<option value="'+q+'" '+(x[k]===q?'selected':'')+'>'+t+'</option>').join('')+'</select>'
+
+const askChannel=opt('channel',[['unknown','未核实 · 仅文字'],['web','国内直销 · 可发入口'],['text','仅站内支持 · 仅文字']])
+const client=k=>'接待 '+String(k).padStart(2,'0')
+const channelLine=k=>k==='web'?'国内直销':k==='text'?'纯站内支持':'渠道未核实 · 仅文字'
+const picker=(what,options,active)=>'<div class="pickbar">'+options.map(([k,t])=>tab(what+':'+k,t,k===active)).join('')+'</div>'
+const switchCase=()=>'<div class="row apart"><h1>'+client(x.meter)+'</h1>'+link('newcs',ico('swap',16)+'开始下一单')+'</div>'
+const side='<div class="caseSelect"><label class="col tight">原会话渠道'+askChannel+'</label>'+(x.channel==='text'?small('本次接待只用站内文字。'):'')+'<div class="col tight"><b>买家问什么</b>'+picker('caseIssue',[['fit','查滤芯型号'],['step','提示还亮'],['fail','已查仍亮'],['id','机型不明']],x.issue)+'</div>'+(chosen?'<div class="col tight"><b>确认过的面板</b>'+picker('caseFace',[['?','未确认'],['a','圆环'],['b','横条']],x.csPanel)+'</div>':'')+'</div>'
+const details=sheet(band(x.issue==='id'?'先核对机型':'澄川 Q7',x.issue==='id'?stat('待核实'):qr())+pad(underline(canLink?'发一页面板比对图':'在原会话回复',sub(canLink?'仅本店直销':'仅文字'))+'<div class="copy reply" data-copy>'+esc(reply())+'</div>'+act(main('ready',ico('copy')+' 选中回复'),canLink?link('openbuyer','模拟打开指南 '+ico('arrow')):'')+sub(x.summary?'已选中文字，请核对原会话后复制粘贴。':'不会自动发给买家。')))
+const pendingFor=type=>x.cases.some(t=>t.n===x.meter&&t.type===type)
+const missing=chosen&&!newPanel()?info(pendingFor('bar')?'已交给负责人核实横条款。':'实物是图里没有的横条？',pendingFor('bar')?link('s:pending','看跟进'):link('problem','交给负责人核实')):''
+const guide=switchCase()+(x.analyzing?act(askChannel,x.channel==='text'?small('本次接待只用站内文字'):'')+deskWork():deskNav(side,details)+'<div class="csSplit">'+side+'<div class="col">'+details+missing+(x.issue==='fail'?info('已查仍亮，无需重复操作。',pendingFor('fail')?link('s:pending','查看本单跟进'):link('follow','登记待跟进')):'')+'</div></div>')
+const qty=x.cases.length
+const caseCard=t=>{
+const bar=t.type==='bar',tag=(bar?'B':'F')+String(t.n).padStart(2,'0')
+const answer=bar?(newPanel()?'已发布横条款适配答案。请先核对实物，再回原会话答复。':'实物与图示不同，正等待负责人核实。不能仅凭描述推断适配型号。'):'买家说已按说明查过，提示仍亮。请回这笔原会话跟进，无需重复操作。'
+const primary=bar&&!newPanel()?sub('发布后可在这里核对新答案。'):bar&&x.origin!==tag?main('refreshproblem:'+tag,'核对新版答案'):x.followSoon===tag?info('确认已回到'+client(t.n)+'答复买家？当前接待不会被修改。',act(main('finishfollow:'+tag,'确认结束 '+tag),link('keepfollow','暂不结束'))):main('followup:'+tag,'登记已在原会话答复')
+return sheet(band('跟进 '+tag+'　/　Q7 '+(bar?'横条款':'提示仍亮'),stat(bar?(newPanel()?'答案已更新':'待核实'):'周宁跟进',!bar||newPanel()))+pad(small(client(t.n)+'　·　'+channelLine(t.channel))+text(answer)+(bar&&x.origin===tag&&newPanel()?hint('横条款适用 Q7-B。'+(x.pro?'更换由专业人员处理。':'更换方式请先向店铺核实。')):'')+primary))
+}
+const pending=title('待跟进',link('s:guide','返回'+client(x.meter)))+(qty?x.cases.map(caseCard).join(''):sheet(pad(underline('没有待跟进的接待')+sub('有待核实的实物差异或售后问题时，可在接待页登记。'))))
+const claim=title(x.readOnly?'处理记录 · 只读':'查口令',x.readOnly?link('moneyback','返回省钱看板'):sub('本店演练口令 A309'))+sheet(pad((x.readOnly?'':'<div class="query"><input autocomplete="off" autocapitalize="characters" enterkeyhint="search" data-code aria-label="本次核销口令" maxlength="200" placeholder="输四位口令或粘贴买家原话" value="'+esc(raw||x.lookup)+'"><button type="button" data-a="lookup" class="cursor-interaction cmd main">查询</button></div>')+'<div data-result>'+claimDetails()+'</div>'))+(x.readOnly?'':sub('修改输入即收起旧详情。只查本店，不会自动核销。'))
+if(x.readOnly)return '<main class="col cs">'+claim+'</main>'
+return mast([['s:guide','当前接待'],['s:claim','查口令'],['s:pending','待跟进'+(qty?' · '+qty:'')]],'s:'+x.s,'澄川客服','周')+'<main class="col cs">'+(send?guide:x.s==='pending'?pending:claim)+'</main>'
+}
+function claimDetails(){
+
+if(codes.length>1)return '<div class="col">'+underline('这段话里有多个口令')+sub('请根据当前会话选一个，只查这一笔。')+act(...codes.map(k=>b('choosecode:'+k,esc(k))))+'</div>'
+if(x.retry)return warning('本店未找到唯一申请。请核对四位口令和物品，或回原会话人工核实。')
+if(x.lookup!=='A309')return sub('还未选中申请。')
+const details=underline('<span class="ticket">A309</span>',stat(x.verified?(x.outcome?'已核销 · 最终仍退货':'已核销 · 结果待核'):'待核销',true))+row('','Q7　·　定位卡','历史申请 · 第 3 版　/　国内直销　/　已同意提交')+text(x.verified?'已登记处理记录。寄送和费用仍需在原渠道核实。':'请先在原渠道核实物品和处理记录，不能根据口令直接承诺补寄。')
+if(x.readOnly)return details+sub('只展示状态与入账依据。客服在原接待中处理。')
+return '<div class="col">'+details+(x.verified?'<div data-copy class="copy">您这笔定位卡申请已登记。寄送安排与费用，我会在原会话和您核对。</div>'+act(main('claimreply','选中本单回复'),!x.outcome?link('returned','登记后续结果'):link('correct','登记有误，申请更正'))+(x.confirmReturn?info('确认已核实 A309 定位卡的最终退货凭据？将登记“仍退货”，该笔不计拦退收入。',act(main('returnOK','确认 A309 仍退货'),link('returnCancel','取消'))):'')+(x.correction?info('确认退货凭据与本单不符？将退回结果待核，保留核销记录。',act(main('corrected','确认更正'),link('stopcorrect','取消'))):x.corrected?sub('更正记录 · 原退货凭据与本单不符，核销仍保留。'):'')+(x.summary?sub('可复制后回原会话粘贴。'):''):x.asked?info('确认本店已有实际处理记录？核销不表示已寄出或已拦退。',act(main('verified','确认核销 A309'),link('cancel','取消'))):act(main('ask','核对实际处理'),link('dismiss','暂不处理')))+'</div>'
+}
+function ops(){
+const top=mast([['o:queue','交付队列'],['o:inspect','入口巡检'],['o:review','试点复核'],['o:quality','AI 抽查']],x.o==='other'?'o:queue':'o:'+x.o,'平台运营','运')
+const opTitle=x.paused?'整款已暂停':x.opsnote==='ready'?'等平台复核':x.opsnote==='flag'?'待商家重验':x.sticker==='fail'?'样贴不一致':!x.added?'横条款尚未发布':x.sticker==='ok'?'待复核试点':'新版待实扫'
+const rail=(ok,t,d)=>'<div class="'+(ok?'ok':'')+'"><b>'+t+'</b>'+sub(d)+'</div>'
+let content=title('交付队列',sub('2 家演示企业 · 按风险与待办排序'))+sheet(band('企业与机型',sub('当前需处理'))+row('o:inspect','澄川净水　/　Q7','国内直销　·　机身码 Q7-CN　·　'+edition(),stat(opTitle,active()),'box')+row('o:other','行川器具　/　Q7','仅站内支持　·　预留入口 XC-Q7',stat(x.provisioned?'待首份依据':'待开通'),'box'))+sheet(band('澄川净水　/　交付进度',link('o:inspect','查看入口 '+ico('arrow')))+'<div class="trace">'+rail(true,'已开通','首位负责人在用')+rail(active(),'正式分发',active()?edition():'已暂停')+rail(active()&&x.sticker==='ok','样贴确认',x.sticker==='ok'?'商家已登记':x.sticker==='fail'?'实扫不符':'待实扫')+rail(false,'试点复核','缺连续对照记录')+'</div>'+pad(underline('下一位负责人')+sub(x.paused?'商家负责人核实当前授权与服务，重新试走后再发。':x.opsnote==='ready'?'平台复核本次商家样贴登记。':x.opsnote==='flag'?'商家负责人核对入口、版式和实物。':x.sticker==='fail'?'商家负责人暂停批印，核对机身码和版式。':!x.added?'商家技术与售后确认新款依据，负责人试走后发布。':x.sticker==='ok'?'平台运营与商家核实试点记录。':'商家负责人实扫本版样贴，登记结果。')))
+if(x.o==='quality')content=opsReview()
+if(x.o==='other')content=title('行川器具　/　Q7',stat('未发布'))+sheet(band('XC-Q7　·　预留入口')+row('','服务范围','仅站内支持。没有任何可对外分发的指南。')+row('','可复用','实物核对版式、核准清单和反例。')+row('','本企业需重新提供','产品图片、适配依据、核准答复、服务路径与展示许可。'))+info('公开型号同为 Q7，企业、入口与正式版本独立。',link('o:queue','返回队列'))+(x.provisioned?sheet(band('开通回执　/　行川器具',stat('待首份依据',true))+row('','负责人已绑定 · 站内支持','本店原件 0 份　·　已核准事实 0 项　·　公开内容 0 项')+row('','下一步交给商家','由本店负责人录入实际图样、适配证明和服务方式，未授权前保留入口。')):sheet(band('开通负责人　/　已核验本企业主体')+pad('<div class="fine">'+b('onboard:conflict','模拟账号已被占用',x.onboard==='conflict'?'picked':'')+b('onboard:unique','模拟独立账号可用',x.onboard==='unique'?'picked':'')+'</div>'+(x.onboard==='conflict'?'<div role="alert">此账号不可用，请换一个。原有账号归属不会改变。</div>':x.onboard==='unique'?text('开通空白工作区，仅沿用核对模板。原件、图片、正式答复和发布权限不会从其他商家带入。'):sub('首位负责人确认后才可进入建档。'))+act(main('provision','开通独立工作区 · 演练',x.onboard!=='unique')))))
+if(x.o==='inspect')content=title('入口巡检　/　Q7-CN',qr())+sheet(band('澄川净水　·　Q7',sub('国内直销 · 中文'))+row('','公开内容',routeText(),stat(active()?'已校验':'阻断',active()))+row('','客服入口',active()?'按当前有效目标读取，发送前再次核对。':'不再发放具体指导。',stat(active()?'可用':'停止',active()))+row('','样贴　/　26-12',x.sticker==='ok'?'商家自报实扫通过，未验证批量投放。':x.sticker==='fail'?'最近一次实扫报告不一致。':'尚无本版对应的通过记录。',stat(active()&&x.sticker==='ok'&&x.opsnote!=='ready'?'样贴已登记':'禁止批印'))+row('','补件申请','已受理记录独立保留，不根据停发或换版改写。',sub('仅看状态')))+info('平台运营只能复查交付状态，不能代商家授权或发布。',link('o:review','试点复核'))
+
+if(x.o==='inspect')content+=sheet(band('样贴复核　/　'+edition(),stat(x.opsnote==='closed'?'本轮已复核':x.opsnote==='ready'?'等待复核':x.opsnote==='flag'?'商家核实中':'尚未退回'))+pad(x.paused?text('指导已暂停，不再接受当前样贴登记。'):x.opsnote==='flag'?text('已交给沈宁核实机身码、版式与版本。请在商家后台的贴纸部署登记新结果。'):x.opsnote==='ready'?text('商家已重新登记通过。平台核对版本和登记范围，仅结束这次复核。')+act(main('ops:close','本次复核通过'),link('ops:flag','仍不一致，要求重验')):text(x.opsnote==='closed'?'本次样贴已复核，不代表整批贴纸已经投放。':'如发现机身码与版式不一致，可要求商家重新核对。')+act(b('ops:flag','退回商家核对样贴'))))
+if(x.o==='review')content=title('试点复核',sub('澄川净水 · Q7'))+sheet(band('试点问题　/　滤芯适配')+row('','机身主动扫码','需单独核实买家是否能发现并使用样贴。',stat('待记录'))+row('','客服带入','核对主动处理时间、重复追问与未接通。',stat('待记录'))+row('','维护工作','记录厂家回执、核对、试走与返工用时。',stat('待记录')))+info('目前不足以判断净节省。维持单款试点，暂不扩款。',link('o:queue','交付队列'))
+return top+'<main class="page">'+content+'</main>'
+}
+
+const clearBuyer=()=>{Object.assign(x,{c:'home',intent:'',selected:'',notes:[],receipt:'',reason:'',zoom:'',mark:'',unavailable:false,aiReason:'',words:'',face:'',packCode:'',closedBox:false,askFrom:'',hot:0});memo=null;ask=''}
+const addNotes=(...notes)=>{x.notes=[...new Set([...x.notes,...notes.filter(Boolean)])];memo=null}
+function contact(reason,...parts){x.c='assist';x.zoom='';if(reason)x.reason=reason;if(parts.length)addNotes(...parts)}
+const clearQuery=()=>{x.correction=false;x.confirmReturn=false;x.followSoon=false;codes=[];raw='';x.lookup='';x.retry=x.readOnly=x.summary=x.asked=false}
+const newGoal=(v)=>{const changed=x.notes.includes('我换过滤芯，提示还亮。');clearBuyer();x.c='choose';x.intent=v;addNotes(v==='fit'?'我想查适用的滤芯。':v==='pack'?'我想核对手里的滤芯外盒。':changed?'我换过滤芯，提示还亮。':'我想核实面板提示。')}
+const onFail=()=>{x.seen=true;contact('checked','我按说明查过，提示仍亮。','请帮我核实下一步。')}
+const fault=()=>{clearBuyer();addNotes('我换过滤芯，提示还亮。');if(x.seen)contact('prior','请帮我核实下一步。');else x.c='fault'}
+
+// 一物一灵 · 首批四类指南共用的产品与任务视图。仅供合成样例演练。
+Object.assign(icons,{camera:'M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',up:'M12 20V4M5 11l7-7 7 7',ling:'M12 2C8 9 3 10 3 15a8 8 0 0 0 14 4 M11 14q5 0 6-6 1 6 6 6-5 1-6 6-1-5-6-6Z'})
+const spirit=(w=27)=>'<span class="lmark"><svg aria-hidden="true" width="'+w+'" height="'+w+'" viewBox="0 0 32 32"><path d="M25 19a11 11 0 1 1-11-13" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/><circle cx="13.6" cy="17" r="4.4" fill="currentColor"/><path d="M23 1Q24 8 31 9Q24 10 23 17Q22 10 15 9Q22 8 23 1" fill="currentColor"/></svg></span>'
+const ls=(body,cl='')=>'<section class="lingArea '+cl+'">'+body+'</section>'
+const lb=(body)=>'<section class="lbox">'+body+'</section>'
+const lh=(t,d='')=>'<div class="lh">'+spirit()+'<b class="lingLogo">'+t+'</b>'+(d?'<span class="fill"></span>'+sub(d):'')+'</div>'
+const lc=(a,t,sel=false)=>b(a,t,'lchip','aria-pressed="'+sel+'"')
+const lq=(...els)=>'<div class="lquick">'+els.join('')+'</div>'
+const li=(t)=>'<div class="ltip">'+t+'</div>'
+const lt=(t)=>'<p class="lquiet">'+t+'</p>'
+const la=(a,t)=>b(a,t,'lcall')
+const lmeta=(...terms)=>'<div class="lfacts">'+terms.filter(Boolean).map(i=>'<span>'+esc(i)+'</span>').join('')+'</div>'
+const lcell=(a,t,d,tag)=>b(a,'<span class="fill"><b>'+t+'</b>'+sub(d)+'</span>'+(tag?'<span class="lstamp">'+tag+'</span>':'')+ico('next',15),'lcell')
+const progress=(n,txt)=>'<div class="lsteps">'+[1,2,3].map(i=>'<i class="'+(n>=i?'on':'')+'"></i>').join('')+sub('0'+n+' / 03　'+txt)+'</div>'
+
+const trayDraw=(n,bad=false)=>{
+const top=n===1?0:n===2?17:38,blue='var(--blue)'
+const base='<path d="M49 104l45-28h175l-43 28Z" fill="#b7c3d0"/><path d="M49 104v23l177 1v-24Z" fill="#e5eaf1"/><path d="M226 104l43-28v22l-43 30Z" fill="#9ea9b8"/><path d="M62 100l34-19h155l-30 19Z" fill="#758399"/>'
+return '<div class="illustration"><svg role="img" aria-label="'+(bad?'盖板翘起':'盖板与盘体')+'" viewBox="0 0 320 165" stroke="#606f83" stroke-width="1.3" stroke-linejoin="round">'+base+'<g transform="translate(0 '+top+') '+(bad?'rotate(-9 51 64)':'')+'"><path d="M53 60l42-26h171l-42 26Z" fill="#f9fbff"/><path d="M53 60v5h171v-5Z" fill="#d3dbe7"/><path d="M224 60l42-26v5l-42 26Z" fill="#8390a6"/>'+Array.from({length:10},(_,i)=>'<path d="M'+(102+i*15)+' 40l-24 14" stroke="#758298" stroke-width="3" stroke-linecap="round"/>').join('')+'</g>'+(bad?'<circle cx="225" cy="87" r="22" fill="none" stroke="'+blue+'" stroke-width="2"/><text x="200" y="45" fill="'+blue+'" stroke="none" font-size="14">边角翘起</text>':n===3?'<path d="M54 102h168" stroke-width="3" stroke="'+blue+'"/><text x="115" y="75" fill="'+blue+'" stroke="none" font-size="14">四边齐平</text>':'<path d="M137 68v25m-6-7 6 7 6-7M201 67v25m-6-7 6 7 6-7" fill="none" stroke="'+blue+'" stroke-width="2"/><text x="123" y="23" stroke="none" fill="'+blue+'" font-size="13">沥水盖板</text><text x="123" y="148" stroke="none" fill="'+blue+'" font-size="13">接水盘</text>')+'</svg></div>'
+}
+function trayPages(){
+ const n=x.c
+ if(n==='installHub')return ls(guideHeading('安装教程','主机和选配件有不同的安装方式。')+group(optRow('ling:unpack','box','Q7 主机','开箱点检 · 专业安装 · 交付',true)+optRow('ling:tray','layers','台面接水盘','独立选配件 · 可自行组装'))+li('主机安装交给专业人员。没有选配接水盘也能正常使用主机。')+lineform('ling:first','主机已交付，直接看取水教程'))
+ if(n==='tray')return ls(progress(1,'核对配件')+guideHeading('先核对这两件','接水盘与盖板单独包装，仅适用于图示款。')+trayDraw(1)+main('ling:trayFit','和图一致，开始组装')+whiteButton('lhelp:tray','实物不一样或有缺件'))
+ if(n==='trayFit')return ls(progress(2,'放置盖板')+guideHeading('把盖板平放到盘体上','对准四边的凹槽，轻轻放下。如果放不平，请先停下。')+trayDraw(2)+lq(lc('ling:trayBad','看翘起示例'),lc('ling:trayGood','看正确示例'))+main('ling:trayCheck','放好了，核对结果')+lineform('lhelp:tray','做不到，请店铺协助'))
+ if(n==='trayBad'||n==='trayGood'){
+  const bad=n==='trayBad'
+  return ls(guideHeading(bad?'这一侧翘起来了':'四边都贴合','看盖板边缘与盘体的接缝。')+trayDraw(3,bad)+li(bad?'如果边角悬空，先别用力压。请核对两件是否配套。':'确认四个角都在凹槽内，盖板没有翘起。')+main('backstep','回到组装步骤')+whiteButton(bad?'ling:trayGood':'ling:trayBad',bad?'看看正确效果':'查看翘起示例')+lineform('lhelp:tray','实物不同，找店铺'))
+ }
+ if(n==='trayCheck')return ls(progress(3,'结果核对')+guideHeading('你的盖板四边齐平吗？')+trayDraw(3)+group(optRow('ling:trayEnd','yes','四边齐平，已装好')+optRow('lhelp:trayFail','head','仍然翘起，找店铺')+optRow('backstep','back','还没放好，回到上一步')+optRow('lhelp:tray','help','不确定，先核实')))
+ return ls(doneMark()+guideHeading('接水盘已装好','你确认了选配件的组装结果。主机仍需由专业人员安装。')+main('c:home','回到指南')+lineform('backstep','更正结果'))
+}
+
+const chipNames={installHub:'安装教程',tray:'台面接水盘',trayFit:'台面接水盘',trayGood:'正确示例',trayBad:'错误示例',trayCheck:'台面接水盘',trayEnd:'组装结果',unpack:'安装教程',locate:'安装教程',arrange:'安装教程',handover:'安装教程',usage:'使用教程',first:'日常取水',water:'日常取水',waterDone:'核对结果',care:'日常保养',library:'产品说明书',partmap:'部件图解',trouble:'故障排查',dry:'出水异常',lights:'提示灯',askStep:'问小灵',photo:'看图认款',picConfirm:'确认面板',readBack:'核对你的描述',verdict:'核对结果',ref:'官方依据',explain:'小灵答疑',fallback:'继续使用指南',weak:'待核实',aiIntro:'问小灵',careEnd:'日常保养',success:'取水结果',checkBox:'核对外盒',last:'提示灯',more:'补充说明'}
+const isLing=()=>Object.hasOwn(chipNames,x.c)
+const getName=()=>chipNames[x.c]||namedIntent()
+const moreFace=()=>'<div class="lhome">'+lt('也可以补一句，我会保留刚才的外盒标记。')+'<div class="lprompt"><input data-utterance autocomplete="off" aria-label="补充面板图案" maxlength="60" placeholder="比如，右边是圆环" value="'+esc(ask)+'">'+b('askai',ico('up',20),'post','aria-label="补充描述"')+'</div>'+(x.aiReason?lt(esc(x.aiReason)):'')+'</div>'
+const aiChip=(label='问小灵',d='说说卡在哪一步',a='ling:askStep')=>b(a,spirit()+'<span class="fill"><b>'+label+'</b>'+sub(d)+'</span><span class="blue">问小灵</span>'+ico('next',14),'lstrip')
+const aiMenu=()=>!x.noAI&&!x.paused&&!x.risk&&!x.zoom&&['installHub','tray','trayFit','trayGood','trayBad','trayCheck','unpack','locate','arrange','handover','usage','first','water','waterDone','care','library','partmap','trouble','dry','lights','choose','answer','package','fault','observe','result','parts','missing','manual'].includes(x.c)
+const aiCue=()=>({installHub:'主机可以自己装吗？',tray:'没有接水盘怎么办？',trayFit:'一侧翘起来了，怎么办？',trayGood:'盖板没有放平，怎么办？',trayBad:'能用力压平吗？',trayCheck:'盖板还是翘起怎么办？',unpack:'定位卡放在哪里？',locate:'还是没找到怎么办？',arrange:'能自己安装吗？',handover:'已装好，怎么开始用？',first:'还没交付，可以用吗？',water:'取水键在哪儿？',waterDone:'按了却没水？',care:'清洁前要注意什么？',library:'我想看面板上的图标',partmap:['这条标记是什么意思？','型号这行怎么看？','取水键在哪儿？'][x.hot||0],trouble:'说说你看到的现象',dry:'已经试过了怎么办？',lights:'怎么分辨面板图案？',answer:'手里的滤芯能用吗？',package:'能帮我核对外盒吗？',choose:'看不清面板，帮我认款',fault:'我按说明查过了，还是亮',observe:'我按说明查过了，还是亮',result:'我按说明查过了，还是亮',parts:'找不到定位卡怎么办？',missing:'需要填订单号吗？',manual:'面板在哪里？'}[x.c]||'想查什么，直接问我')
+const aiFoot=()=>'<div class="lfoot">'+aiChip(aiCue(),'当前页面 · '+getName())+'</div>'
+const chapterArt=i=>'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">'+[
+ '<path d="M5 16l18-9 19 9-19 9z" fill="var(--soft)"/><path d="M5 16v18l18 9 7-3m-7-15v18m19-27v8M14 12l19 9v6"/><path stroke="var(--blue)" stroke-width="2" d="M42 28a6 6 0 0 1-7 8l-6 7-4-4 7-6a6 6 0 0 1 8-7l-4 4 3 2z"/>',
+ '<path d="M6 7h30a4 4 0 0 1 4 4v20H6z" fill="var(--soft)"/><path d="M6 13h34M12 37h12m-6-6v6"/><path d="M19 17l8 5-8 5z" fill="var(--blue)" stroke="var(--blue)"/><circle cx="37" cy="35" r="8" fill="var(--paper)"/><path d="M37 31v5l3 1" stroke="var(--blue)"/>',
+ '<path d="M5 9q12-3 19 3 7-6 19-3v30q-12-3-19 3Q17 36 5 39z" fill="var(--soft)"/><path d="M24 12v30m6-24 7-2m-7 8 7-2m-7 8 7-2M11 16l7 2m-7 4 7 2" stroke="var(--blue)"/>',
+ '<circle cx="21" cy="21" r="15" fill="var(--soft)"/><path d="M32 31l4 4m-2 2 4-4 7 7-4 4z"/><path d="M10 22h6l3-9 5 17 3-8h5" stroke-width="2.3" stroke="var(--blue)"/>'
+ ][i]+'</svg>'
+const chapters=[['installHub','安装教程','开箱与安装准备'],['usage','使用教程','取水与日常保养'],['library','产品说明书','查部件与图解'],['trouble','故障排查','按现象找原因']]
+const chapterGrid=()=>'<div class="catalogue">'+chapters.map(([k,t,d],i)=>b('ling:'+k,'<span class="chapterName"><b>'+t+'</b>'+sub(d)+'</span>'+chapterArt(i),'chapter')).join('')+'</div>'
+const composer=(home=false)=>'<div class="lhome">'+(home?lh('问小灵','Q7 专属 AI'):'')+'<div class="lprompt"><input data-utterance autocomplete="off" aria-label="向小灵提问" maxlength="160" value="'+esc(ask)+'" placeholder="'+(home?'滤芯换了，怎么还亮着？':'说说你遇到的情况')+'">'+b('ling:photo',ico('camera',20),'','aria-label="看图认款"')+b('askai',ico('up',20),'post','aria-label="提问"')+'</div>'+(x.aiReason?lt(esc(x.aiReason)):'')+(home?'<div class="fastLane">'+link('intent:fit',ico('filter',15)+' 查滤芯型号')+link('intent:pack','核对外盒')+link('c:fault','换后仍亮')+'</div>':'')+'</div>'
+const lhome=()=>ls('<div class="lhero"><div class="lhead"><strong>Q7</strong><div class="lmodel">厨下净水机</div>'+link('wrong','型号不符 '+ico('next',13))+'</div>'+b('ling:partmap',device(null)+'<span class="caption">'+ico('scan',14)+' 看图解</span>','lheroArt')+'</div><div class="lguide">'+resumeUI()+chapterGrid()+(x.noAI?lb(lh('小灵暂不可用')+lt('指南仍可查看。')+act(link('intent:fit','查滤芯型号'),link('intent:pack','核对外盒'),link('c:fault','换后仍亮'))+link('lact:restore','恢复模拟助手')):composer(true))+'</div>','lmain')
+const sketch=(mode)=>{
+ const water=mode==='water'||mode==='waterDone'
+ const key=mode==='locate'||mode==='unpack'
+ const caption=water?'轻触取水键':key?'上层内衬':'型号标签'
+ return '<div class="illustration"><svg viewBox="0 0 320 173" role="img" aria-label="'+caption+'" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" stroke="#6a778c">'+(water?
+ '<path fill="#e6eaf0" d="M168 141V38Q168 20 152 20H96Q80 20 80 38V54H97V40Q97 36 101 36H146Q151 36 151 41V141Z"/><path d="M155 130V39Q155 32 146 32H99Q92 32 92 40V52" stroke="#fff" stroke-width="3"/><path d="M131 139h55v10h-55zM177 96v42h-36V96q0-7 7-7h22q7 0 7 7Z" fill="#b9c2cf"/><rect x="147" y="95" width="24" height="30" rx="7" fill="#142339"/><path d="M159 101q-12 15 0 17 12-2 0-17" stroke="#fff"/><circle cx="159" cy="110" r="22" stroke="var(--blue)" stroke-width="2"/><path d="M183 110h21l19-20h49" stroke="var(--blue)"/><text x="222" y="82" font-size="13" fill="var(--blue)" stroke="none">取水键</text><path d="M85 57v44m7-44v44" stroke="var(--blue)" stroke-dasharray="4 5"/><path d="M57 87l9 59h44l9-59z" fill="#b5d7ff" fill-opacity=".35"/><path d="M61 113h54" stroke="var(--blue)"/>':
+ key?'<path d="M53 76l100-45 108 32-98 50z" fill="#d6dce4"/><path d="M53 76v42l110 39v-44z" fill="#f8fafc"/><path d="M163 157l98-51V63l-98 50z" fill="#c5cddd"/><path d="M53 76l-20-27 105 33 25 31zM163 113l33 12 97-51-32-11z" fill="#eef1f6"/><path d="M72 74l80-36 89 27-78 39z" fill="#fafbfe"/><path d="M110 56l44-19 42 13-43 21z" stroke="var(--blue)" fill="#dbeafe" stroke-width="2"/><path d="M130 54l20 6m-11-11 20 6m-7-20 19-18h40" stroke="var(--blue)"/><text x="214" y="21" font-size="13" fill="var(--blue)" stroke="none">定位卡</text><text x="92" y="120" font-size="17" fill="#35435b" stroke="none">Q7</text>':
+ '<rect x="91" y="20" width="138" height="137" rx="12" fill="#e1e5eb"/><rect x="105" y="49" width="106" height="77" rx="4" fill="#fff"/><path d="M119 96h74m-74 9h45M119 81h43" /><text x="119" y="73" font-size="14" fill="#111827" stroke="none">型号　Q7</text><rect x="112" y="55" width="80" height="24" rx="4" stroke="var(--blue)" stroke-width="2"/>')+'</svg></div>'
+}
+const hotspots=[['面板标记','正面右侧的图案用于分辨款式。单看形状不能判断滤芯寿命。','c:manual','放大对照图'],['型号标签','只在能直接看见标签时核对「型号」一栏。不要为了找标签移动设备。','wrong','型号对不上'],['取水键','取水键在配套龙头上，标有水滴图案。主机面板用于显示。','ling:first','查看取水教程']]
+const detailManual=()=>{
+ const i=x.hot||0, item=hotspots[i]
+ return ls('<div class="illustration">'+(i===0?device(null):sketch(i===1?'id':'water'))+b('hot:0','01 面板','lhot','style="top:9px;left:9px" aria-pressed="'+(i===0)+'"')+b('hot:1','02 型号','lhot','style="bottom:10px;right:9px" aria-pressed="'+(i===1)+'"')+b('hot:2','03 取水键','lhot','style="bottom:10px;left:9px" aria-pressed="'+(i===2)+'"')+'</div>'+lb(underline('0'+(i+1)+'　'+item[0],sub('Q7 · 第 '+(i+2)+' 页'))+'<p>'+item[1]+'</p>'+link(item[2],item[3]+ico('next')))+group(hotspots.map(([t],j)=>miniRow('hot:'+j,j===0?'signal':j===1?'label':'drop',t,j===i?'正在查看':'')).join('')))
+}
+const lcheck=(id,name,d)=>'<div class="lcheck">'+b('tick:'+id,'<i>'+(x[id]?ico('yes',16):'')+'</i><span><b>'+name+'</b>'+sub(d)+'</span>','','aria-pressed="'+!!x[id]+'"')+link(id==='cardHere'?'ling:locate':'lhelp:unit',id==='cardHere'?'在哪儿？':'没找到')+'</div>'
+function guides(){
+ if(x.c==='installHub'||x.c.startsWith('tray'))return trayPages()
+ switch(x.c){
+ case 'home':return lhome()
+ case 'unpack':return ls(progress(1,'开箱点检')+guideHeading('先看箱里有什么','标准装 · 本款由专业人员安装。')+sketch('unpack')+lcheck('unitHere','Q7 主机','1 台 · 箱内主体')+lcheck('cardHere','安装定位卡','1 张 · 上层内衬')+main('ling:arrange',x.unitHere&&x.cardHere?'已核对，查看安装准备':'核对两项后继续',!(x.unitHere&&x.cardHere))+lineform('ling:first','已由专业人员装好，直接看使用教程'))
+ case 'locate':return ls(sketch('locate')+guideHeading('看看上层内衬','定位卡是一张扁平纸卡，可能和资料放在一起。')+main('lact:card','找到了，回到清单')+whiteButton('lhelp:card','仍未找到，请店铺核实'))
+ case 'arrange':return ls(progress(2,'安装准备')+guideHeading('请让专业人员安装','本页仅指导准备和交付核对。')+lb(underline('安装前留好两样东西')+text('主机和定位卡放在一起，保留随箱资料。')+li('安装区域、费用和时间由购买店铺核实。')+link('lhelp:install','帮我整理预约信息'))+main('ling:handover','师傅已经装好，核对交付')+lineform('backstep','返回修改点检结果'))
+ case 'handover':return ls(progress(3,'安装交付')+guideHeading('安装人员确认可以使用了吗？')+lb(text('请由安装人员完成安装和调试，并当面说明操作方法。确认前不试机。'))+main('lact:ready','已确认，开始取水教程')+whiteButton('lhelp:install','还没交付，联系店铺'))
+ case 'usage':return ls(guideHeading('你想做什么？','Q7 · 使用与保养')+group(optRow('ling:first','drop','日常取水','首次使用也从这里开始',true)+optRow('ling:care','layers','日常保养','清洁与服务边界'))+menuTitle('滤芯与提示')+group(miniRow('intent:fit','filter','查滤芯型号')+miniRow('intent:pack','boxok','核对手里的滤芯')+miniRow('c:fault','signal','换过了，提示还亮')))
+ case 'first':return ls(progress(1,'确认使用条件')+guideHeading('先确认可以取水','只适用于已交付的 Q7 配套龙头。')+sketch('water')+main('lact:ready','已交付，图示一致')+whiteButton('lhelp:tap','龙头不同，或还不确定')+lineform('ling:unpack','还没安装，先看开箱准备'))
+ case 'water':return ls(progress(2,'取水与停止')+guideHeading('轻触水滴键','把杯子放在出水口下方，轻触一次取水，再触一次停止。')+sketch('water')+li('只操作图示配套龙头。找不到同样的按键，请先核实。')+main('ling:waterDone','我试过了，核对结果')+lineform('lhelp:tap','按键不同，无法操作'))
+ case 'waterDone':return ls(progress(3,'核对结果')+guideHeading('刚才出水和停止都正常吗？')+group(optRow('ling:success','yes','都正常')+optRow('lhelp:dry','drop','没有出水','已试过，请店铺接手')+optRow('lact:risk','help','出水异常或无法停止')+optRow('backstep','back','还没试，回去看看')))
+ case 'success':return ls(doneMark()+guideHeading('这次取水正常','已按你的选择确认，不代表设备其他功能已检查。')+main('c:home','回到产品指南')+lineform('backstep','选错了，重新核对'))
+ case 'care':return ls(guideHeading('保养前先分清位置')+lb(underline('外观清洁',stat('可自行查看'))+text('仅看可触及的外壳。按本款说明使用干燥软布，不拆外壳。')+link('ling:careEnd','外观已检查'))+lb(underline('耗材与内部维护')+text('可先核对包装标记。更换方式按本款已发布说明核实。')+act(link('intent:fit','查型号'),link('intent:pack','核对包装')))+lineform('lhelp:care','请店铺核实维护方式'))
+ case 'careEnd':return ls(guideHeading('已做外观检查','没有将外观检查记录为换芯或故障解决。')+main('ling:usage','看其他使用教程'))
+ case 'library':return ls(guideHeading('产品说明书','澄川 Q7 · 中文版 · '+edition())+lb(underline('部件与按键',link('ling:partmap','查看图解 '+ico('next')))+b('ling:partmap',device(null),'illustration','aria-label="打开部件图解"'))+group(miniRow('page:0','scan','面板标记','第 2 页')+miniRow('page:1','label','型号标签','第 3 页')+miniRow('page:2','drop','配套龙头','第 4 页')+miniRow('ling:care','layers','清洁与保养','第 5 页')+miniRow('ling:unpack','box','包装清单与安装服务','第 6 页')))
+ case 'partmap':return detailManual()
+ case 'trouble':return ls(guideHeading('现在看到什么现象？','先看实际情况，不确定也可以继续。')+group(optRow('ling:lights','signal','提示灯一直亮','区分刚换过和只看到灯亮')+optRow('ling:dry','drop','按了取水键，没有出水')+optRow('lact:risk','help','漏水、焦味或其他危险','停止操作，联系人工')+optRow('ling:askStep','chat','说不清楚，问小灵'))+lineform('lhelp:other','直接找店铺'))
+ case 'lights':return ls(guideHeading('关于提示灯，哪项最接近？')+group(optRow('repeated','head','按说明查过，仍然亮')+optRow('intent:check','scan','换过滤芯，还没查看提示')+optRow('page:0','signal','想知道图标是什么意思')+optRow('lhelp:signal','chat','都不确定，先问店铺')))
+ case 'dry':return ls(guideHeading('刚才试过取水了吗？','只核对这一次的情况，不重复操作。')+group(optRow('lhelp:dry','head','已经试过，没有出水')+optRow('ling:first','drop','还没试过，查看取水教程')+optRow('lhelp:tap','help','按键不同或没法确认')))
+ default:return assistantView()
+ }
+}
+
+// 用确定的样例模拟提取、一次确认、正式事实比对。不会上传文字或图片。
+const riskWords=q=>/漏电|冒烟|火花|着火|焦味|电击|烧焦|漏水|危险|强电|高压|拆机|触电|短路|异味|起火|带电|电池|水停不下|无法停止/.test(q)
+const shape=k=>k==='a'?'圆环':k==='b'?'横条':'未辨认'
+const factMark=k=>k==='a'?'Q7-A':k==='b'&&newPanel()?'Q7-B':''
+function readTerms(s){
+ const q=s.replace(/\s/g,'').toUpperCase()
+ const tried=/查过|检查了|看过|试过|核对过|查了|对照过|照做了|试了/.test(q)&&!/(没|未|还没|尚未|没来得及|没有)(有|按.{0,4})?(查|检|看|试|核)/.test(q)
+ const changed=/换过|换完|换了|更换后|刚换|换好|已经换|已换/.test(q)&&!/(没|没有|不确定|不敢|不想|未|不用|还没)换/.test(q)
+ const lights=/还亮|仍亮|一直亮|没灭|不灭|闪|还在亮|还是亮|仍然亮|亮着|还在闪|亮灯/.test(q)&&!/不亮了|已经灭/.test(q)
+ const ring=/圆圈|圆环|圆的|圈圈|圈形/.test(q),bar=/横条|横杠|横线|一道杠/.test(q)
+ const face=ring===bar||/不(是|像|确定)|好像|看不清|可能|怀疑|认不/.test(q)?'':ring?'a':'b'
+ const marks=[...q.matchAll(/Q7[-－—]([A-Z0-9]+)(?![A-Z0-9])/g)]
+ const code=marks.length===1&&!/不确定|好像|看不清|可能|不是|似乎/.test(q)?'Q7-'+marks[0][1]:''
+ const box=/外盒|盒子|包装|买对|买错|已经买|能用|能拆|核对滤芯/.test(q)||!!code
+ const kind=riskWords(q)?'risk':/L2|台灯|灯座/.test(q)?'wrong':/压平|翘起|翘边|盖板/.test(q)?'tray':/接水盘/.test(q)?'accessory':/退款|退货|投诉|免费|赔|催单|人工|找客服/.test(q)?'support':/没水|没出水|没有出水|不出水/.test(q)?'dry':lights?(tried?'fail':changed?'changed':'lights'):/图标|什么意思|含义|标记在哪|面板在哪/.test(q)?'mark':/型号不对|不是Q7|型号不符/.test(q)?'wrong':box||face||/什么滤芯|哪款|哪种|适配|型号|查滤芯|买滤芯|买.+滤芯|滤芯规格/.test(q)?'fit':/定位卡|缺件|补件|少件|清单|找不到卡/.test(q)?'missing':/安装|装机|装好|交付/.test(q)?'install':/取水|水滴键|接水|使用/.test(q)?'water':/保养|清洁/.test(q)?'care':'other'
+ return {kind,code,face,box,tried,changed,sealed:/没拆|未拆/.test(q)}
+}
+const utter=()=>x.words?'<div class="lturn"><p>'+esc(x.words)+'</p>'+link('lact:revise',ico('pencil',14)+' 修改描述')+'</div>':''
+const answerBox=(body)=>lb(lh('小灵','澄川 Q7 · '+edition())+body)
+const knownCard=()=>lmeta(x.face&&shape(x.face)+'面板',x.packCode&&'外盒 '+x.packCode,x.closedBox&&'尚未拆封')
+const localModes=()=>lq(lc('c:home','手动查指南'),lc('help','联系店铺'))
+const pHints=['圆环，盒子写的是 Q7-B，能用吗？','我按说明查过了，还是亮','能自己安装吗？','有焦味，想查滤芯型号']
+const cited={
+ id:['核对型号栏里的完整标记','看能够直接看到的机身标签，只核对型号一栏。找不到时请让店铺协助。','机身型号 · 第 3 页','page:1','看标签示意图'],
+ tray:['先看看边角翘起的位置','别强行按压。请对照四边和凹槽。仍然放不平，请保留原件联系店铺核实。','接水盘说明 · 图 2','ling:trayBad','查看错误示例'],
+ accessory:['这是单独选配的部件','Q7 标准包装不含接水盘。只有单独选购了接水盘，才需要核对盘体和盖板。','接水盘说明 · 图 1','ling:tray','核对两件配件'],
+ unpack:['定位卡在上层内衬','先找上层和资料放在一起的薄纸卡，找不到也可以联系店铺核实。','随箱清单 · 第 6 页','ling:locate','查看放置示意'],
+ locate:['先保留包装','我可以把没找到定位卡的情况写好，交给店铺核对。','随箱清单 · 第 6 页','lhelp:card','整理给客服'],
+ install:['这款需要专业人员安装','先保留随箱资料，联系购买店铺安排服务。具体费用和时间由店铺核实。','安装服务 · 第 6 页','ling:unpack','查看安装准备'],
+ ready:['还没确认交付时请先等一等','请安装人员确认调试完成。已交付可以直接看取水教程。','取水说明 · 第 4 页','ling:first','看取水教程'],
+ water:['找配套龙头上的水滴键','看龙头下方带有水滴图案的按键，主机的黑色面板只用于显示。','配套龙头 · 第 4 页','page:2','看按键位置'],
+ mark:['面板上的形状用来认款','先看机身正面黑色面板的右侧。形状和亮灯状态含义不同，不能据此推断寿命。','面板图解 · 第 2 页','page:0','打开部件图解'],
+ care:['先分清外壳和内部维护','只看可直接触及的外壳，不要拆开机身。','清洁与保养 · 第 5 页','ling:care','查看保养说明'],
+ missing:['普通咨询无需订单号','需要核实的物品和遇到的情况可以先整理给店铺，无需在这里上传凭据。','随箱清单 · 第 6 页','c:parts','核对随箱物品'],
+ dry:['按过却没有出水','不必再次操作。我可以把观察到的现象整理给购买店铺。','出水异常 · 人工接手','lhelp:dry','交给客服'],
+ ref:['这项结论来自厂家正式指南','只查当前已经发布且适用于此入口的范围。','产品说明书','ling:library','查说明书']
+}
+const contextFacts={installHub:'install',tray:'accessory',trayFit:'tray',trayBad:'tray',trayGood:'tray',trayCheck:'tray',unpack:'unpack',locate:'locate',arrange:'install',handover:'ready',first:'ready',water:'water',waterDone:'dry',care:'care',library:'mark',partmap:'mark',lights:'mark',manual:'mark',parts:'unpack',missing:'missing',dry:'dry'}
+const riskNow=()=>{parked=null;stack=[];parkedAI='';previewAI='';x.risk=true;x.fixRisk=false;clearBuyer();contact('risk','我遇到异常情况，需要人工协助。')}
+function parseBuyer(forced=''){
+ let raw=ask.trim()
+ if(!raw){if(x.c==='home')x.c='ai';x.aiReason='可以直接输入问题，或选下面的例子。';return}
+ if(x.c==='readBack'&&!x.face&&x.packCode){
+  const add=readTerms(raw)
+  if(add.kind==='risk'){riskNow();return}
+  if(add.face&&!add.code){if(x.closedBox)raw+='，还没拆';raw+='，外盒标记是 '+x.packCode}
+  else if(add.kind==='other'){contact('unknown','我不能确定面板图案。','外盒标记是 '+x.packCode+'，请帮我认款。');return}
+ }
+ const q=readTerms(raw)
+ if(q.kind==='risk'){riskNow();return}
+ if(x.noAI){x.c='fallback';return}
+ const from=x.askFrom||x.c
+ x.aiReason='';x.words=raw;ask='';previewAI=''
+ const kind=forced||(from==='partmap'&&x.hot===1&&/型号|标签/.test(raw)?'id':'')||(q.kind==='other'&&/这一步|怎么弄|不明白|怎么看|为什么|没看懂|在哪|怎么办|放哪|找不到/.test(raw)&&contextFacts[from])||q.kind
+ if(kind==='support'||kind==='wrong'){clearBuyer();contact(kind,kind==='wrong'?'实物型号和页面不同，想核实本机。':'想核实售后处理方式。');return}
+ if(['lights','fail','changed'].includes(kind)){
+  clearBuyer()
+  if(q.changed)addNotes('我换过滤芯，提示还亮。')
+  if(kind==='fail'||x.seen){onFail();return}
+  previewAI=raw
+  if(q.changed&&/没查|未查|没有查|还没看|没检查/.test(raw)){newGoal('check');return}
+  x.c=kind==='changed'?'fault':'lights';return
+ }
+ if(kind==='fit'){
+  const keep=x.selected&&['answer','package','choose'].includes(from)&&!/(选错|不是|不确定|看不清)/.test(raw)
+  x.face=q.face||(keep?x.selected:'');x.packCode=q.code;x.closedBox=q.sealed
+  x.intent=q.box?'pack':'fit';x.notes=[];memo=null;x.selected='';x.reason='';parked=null
+  if(x.face||x.packCode)x.c='readBack'
+  else {previewAI=raw;newGoal(x.intent)}
+  return
+ }
+ if(kind==='dry'&&(q.tried||from==='waterDone')){clearBuyer();contact('dry','已试过取水，没有出水。请帮我核实。');return}
+ if(kind==='dry'&&!forced){x.c='dry';return}
+ if(cited[kind]){x.c='explain';x.tip=kind;return}
+ x.c='weak'
+}
+function agreeFace(k){
+ x.face=k;x.selected='';x.notes=[];memo=null
+ addNotes('我确认是'+shape(k)+'面板。',x.packCode?'外盒标记是 '+x.packCode+'。':'',x.closedBox?'还没有拆封。':'')
+ if(!factMark(k)){contact('unknown','请帮我核实这款的适配信息。');return}
+ x.selected=k
+ if(x.packCode){x.c='verdict';return}
+ x.c=x.intent==='pack'?'package':'answer'
+}
+function assistantView(){
+ if(x.c==='ai'||x.c==='askStep'){
+  const inStep=x.c==='askStep'
+  if(x.noAI)return ls(lh('小灵暂不可用')+lt('你可以直接使用已发布的指南。')+chapterGrid()+link('lact:restore','恢复模拟助手'))
+  return ls(lh('小灵 · Q7 专属 AI',edition())+(inStep?lb(lt('你正在看 · '+x.askLabel)+guideHeading('这一步想问什么？')+b('lact:cue',esc(x.askCue)+ico('arrow'),'lcall')+link('backstep','返回当前步骤')):guideHeading('这台 Q7，哪里需要帮忙？','可以说现象，也可以告诉我你刚试过什么。'))+composer()+(!inStep?group(pHints.slice(0,3).map((t,i)=>miniRow('example:'+i,i===0?'filter':i===1?'signal':'tool',t)).join('')):'')+localModes()+lt('离线演练使用样例规则。请勿输入个人信息。'))
+ }
+ if(x.c==='readBack'){
+  return ls(utter()+answerBox(guideHeading(x.face?'我理解的是这台和这个包装，对吗？':'还差一个面板特征')+knownCard()+(x.face?((x.face==='a'||newPanel())?diagram(panel(x.face==='b'),shape(x.face)+'面板'):lt('当前公开指南没有对应图，确认后可请店铺核实。'))+main('lact:agree','对，按这个核对')+lineform('lact:repick','面板选错了，重新认款'):group(viewChoice('a','圆环','中间有点，外面是圈')+(newPanel()?viewChoice('b','横条','短横线'):'') )+moreFace())+lineform('unknown','不确定，请店铺帮我看'))+lt('仅按你确认的款式查官方指南。'))
+ }
+ if(x.c==='verdict'){
+  const expected=factMark(x.selected)
+  if(!expected)return ls(guideHeading('适配信息需重新核实')+main('help','联系店铺'))
+  const match=x.packCode===expected
+  return ls(utter()+answerBox(guideHeading(match?'包装标记相符':'先别拆封，两个标记不同')+'<div class="lcompare"><div>'+panel(x.selected==='b')+sub(shape(x.selected)+'款 · 厂家标记')+'<strong class="blue">'+expected+'</strong></div><div>'+packet(x.packCode)+sub('你提供的外盒标记')+'<strong>'+esc(x.packCode)+'</strong></div></div>'+text(match?'只核对了包装。更换方式请按该款已发布的服务说明核实。':'厂家标注的是 '+expected+'。请保留现有包装，让店铺核实。')+link('ling:ref',ico('file')+' 查看依据 · 适配查询 '+edition()))+main(match?'c:home':'lhelp:pack',match?'回到指南':'整理给客服')+lineform('lact:repick','改选面板，清除旧结论'))
+ }
+ if(x.c==='ref')return ls(guideHeading('厂家发布的适配信息','澄川 Q7 · 中文 · '+edition())+lb(underline('适用款式',stat('正式指南',true))+panel(x.selected==='b')+text(shape(x.selected)+'面板对应完整包装标记 '+factMark(x.selected)+'。')+lt('此项只确认适配关系，不能据此推断安装、费用或服务承诺。'))+main('backstep','回到核对结果'))
+ if(x.c==='explain'){
+  const [h,desc,src,a,t]=cited[x.tip]||cited.ref
+  return ls(utter()+answerBox(guideHeading(h)+text(desc)+(x.tip==='id'?sketch('id'):x.tip==='tray'?trayDraw(3,true):x.tip==='water'?sketch('water'):x.tip==='unpack'?sketch('unpack'):'')+link(a,ico('file',15)+src+ico('next',13)))+main(x.askFrom?'lact:returnStep':a,x.askFrom?'回到「'+x.askLabel+'」':t)+(x.askFrom?lineform(a,t):'')+lineform('help','没解决，请店铺接手'))
+ }
+ if(x.c==='weak')return ls(utter()+answerBox(guideHeading('这条问题还没有可靠答案')+text('我不会猜一款或推荐无关的步骤。你可以从目录查找，或请店铺核实。')+chapterGrid())+main('lhelp:other','请店铺核实')+lineform('lact:revise','换个说法'))
+ if(x.c==='fallback')return ls(guideHeading('小灵暂时不可用','已保留本次选项，仍可手动查看正式指南。')+(x.selected?lb(knownCard()+main('lact:manualBox','按已选款式核对包装')):chapterGrid())+act(link('lact:restore','恢复模拟助手'),link('help','联系店铺')))
+ if(x.c==='photo')return ls(guideHeading('看图认款','对准机身正面黑色面板的右侧。可随时改为手动认款。')+diagram(device(null),'仅用示例图演练，不读取相册或相机')+group(optRow('picture:a','camera','试用清晰样片','可辨认的面板')+optRow('picture:fog','camera','试用模糊样片','图案被遮挡'))+lineform('intent:fit','手动选择面板'))
+ if(x.c==='picConfirm')return ls(answerBox(x.fog?guideHeading('看不清图案，暂不判断')+text('换个角度避开反光，或直接对照实物。')+whiteButton('backstep','重新选样片'):guideHeading('看起来像圆环，请你核实')+diagram(panel(),'图像只提供候选，先对照实物')+main('lact:agree','我确认是圆环'))+whiteButton('intent:fit','手动认款')+lineform('unknown','无法确认，找店铺'))
+ return ls(guideHeading('请回到产品指南')+main('c:home','回到产品指南'))
+}
+const reasons={tray:'想请您核实台面接水盘的选配件是否匹配。',trayFail:'接水盘盖板放下后边角仍翘起，请帮忙核实。',unit:'没有找到主机，请核实包装内容。',card:'没有找到定位卡，请核实随箱清单。',install:'想了解 Q7 专业安装服务的安排、费用和时间。',tap:'想核实这款配套龙头和使用条件。',care:'请核实这款的维护方式。',dry:'我试过取水，没有出水。请核实下一步。',other:'有个 Q7 使用问题想请店铺核实。',signal:'想请您核实面板上的提示。',pack:'外盒与已发布的适配标记不一致，请帮忙核实。'}
+function lingAction(a,v){
+ if(a==='ling'){
+  if(v==='askStep'){
+   if(x.noAI){x.c='fallback';return true}
+   x.askFrom=x.c;x.askLabel=getName();x.askCue=aiCue();ask=''
+  }
+  if(v==='partmap')x.hot=0
+  if(v==='photo')x.intent='fit'
+  if(chapters.some(it=>it[0]===v)&&['home','ai','weak','fallback'].includes(x.c)){clearBuyer();parked=null}
+  x.aiReason='';x.c=v;return true
+ }
+ if(a==='lhelp'){contact(v==='card'?'missing':v==='pack'?'mismatch':'',reasons[v]);return true}
+ if(a==='page'||a==='hot'){x.hot=Number(v);x.c='partmap';return true}
+ if(a==='tick'){x[v]=!x[v];return true}
+ if(a==='example'){ask=pHints[Number(v)];parseBuyer();return true}
+ if(a==='picture'){x.notes=[];memo=null;x.fog=v==='fog';x.face=x.fog?'':'a';x.packCode='';x.closedBox=false;x.c='picConfirm';return true}
+ if(a==='unknown'&&x.c==='readBack'&&x.packCode){contact('unknown','外盒标记是 '+x.packCode+'，面板还无法确认。');return true}
+ if(a==='select'&&x.c==='readBack'){ask='';agreeFace(v);return true}
+ if(a!=='lact')return false
+ if(v==='card'){const n=stack.map(z=>z.fields.c).lastIndexOf('unpack');if(n>=0){putBack(stack[n]);stack=stack.slice(0,n)}else stepBack();x.cardHere=true;if(x.c!=='unpack')x.c='unpack'}
+ if(v==='ready')x.c=x.c==='handover'?'first':'water'
+ if(v==='risk')riskNow()
+ if(v==='agree'&&x.face)agreeFace(x.face)
+ if(v==='cue'){ask=x.askCue;parseBuyer(x.askFrom==='partmap'?['mark','id','water'][x.hot||0]:contextFacts[x.askFrom]||'')}
+ if(v==='revise'){const raw=x.words;clearBuyer();stack=[];x.c='ai';ask=raw}
+ if(v==='repick'){const goal=x.intent;stack=[];previewAI='';newGoal(goal)}
+ if(v==='returnStep'){const n=stack.map(z=>z.fields.c).lastIndexOf(x.askFrom);if(n>=0){putBack(stack[n]);stack=stack.slice(0,n)}else toGuide()}
+ if(v==='down'){x.noAI=true;stack=[];parked=null;x.c='fallback'}
+ if(v==='restore'){x.noAI=false;toGuide();x.c='ai'}
+ if(v==='manualBox'){x.intent='pack';x.c='package';x.notes=['我确认是'+shape(x.selected)+'面板。'];x.packCode='';x.words='';memo=null}
+ return true
+}
+
+// 商家 · 资料授权、逐项建稿、从问题回看证据
+const materialNames=['Q7 产品说明书 · 中文','包装清单与安装服务卡','耗材对照表 · 修订 2','售后摘录 · 已脱敏']
+const entries=[
+ ['manual','产品说明书','图解与标注','面板图形用于认款，不能据此判断耗材寿命。','Q7 产品说明书 · 第 2 页','面板图标只表示款式','从插图进入说明书，点面板标记看释义。','图解与认款共用这张图。换图需重新检查热点位置。'],
+ ['install','安装指南','开箱与交付','标准装含主机、定位卡。需要专业人员安装和交付。','安装服务卡 · 第 1 页','先找主机和定位卡','按实物核对。需要安排安装时联系购买店铺。','没有自行安装依据。保留开箱点检和专业安装交接。'],
+ ['daily','日常操作与保养','日常取水','交付后的配套龙头，轻触水滴键取水，再触一次停止。','Q7 产品说明书 · 第 4 页','轻触水滴键取水','再触一次停止。龙头不同，请先核实。','仅适用已交付的配套龙头。安装结束和使用目录指向同一教程。'],
+ ['fault','故障排查','出水异常','已尝试取水仍无出水时，联系原购买店铺。','Q7 产品说明书 · 第 4 页','刚才试过取水了吗？','试过仍无水，请店铺接手。还没试过可查看日常取水。','客服用语可帮助理解“按了没反应”，不能证明故障原因。']
+]
+const owner={allow:false,read:false,chosen:[true,true,true,false],saved:{},i:0,raw:'',test:0,feedback:false}
+const lband=(name,desc,button)=>'<div class="lband">'+spirit(32)+'<div class="fill"><b>'+name+'</b>'+sub(desc)+'</div>'+button+'</div>'
+const ownerBand=()=>lband('小灵 · 指南工作台',owner.feedback?'客服提交了待核实的问题。对照资料后再更新指南。':owner.read?'已整理四类内容。候选需要你逐项确认。':'选取已有资料，逐页核对后生成可编辑的指南草稿。',la('m:coach',owner.read?'继续整理':'用 AI 整理资料')+link('m:tryai','模拟买家提问'))
+const ownerHead=()=>title('小灵 · AI 建档',link('m:home','产品总览'))+lt('澄川 Q7　/　中文 · 国内直销　/　仅当前机型')
+const delimited=(name,d,content,extra='')=>lb(underline(name,extra)+lt(d)+content)
+const ownerChoice=()=>ownerHead()+'<div class="lpanel">'+delimited('选择本次资料','从私有收件箱选择。编号与机型已核对。',materialNames.map((n,i)=>'<label class="lradio"><input type="checkbox" data-material="'+i+'" '+(owner.chosen[i]?'checked':'')+'><span><b>'+n+'</b>'+sub(['6 页 · 指南原文','1 页 · 仅标准装','2 页 · 含两种面板','1 条 · 只供补充问法'][i])+'</span></label>').join('')+link('m:source','查看收件箱与原件'))+delimited('允许怎样使用？','选择文件不会自动送给 AI。','<label class="lradio"><input type="checkbox" data-consent '+(owner.allow?'checked':'')+'><span>允许小灵读取所选资料，整理本款私稿</span></label>'+li('不改变原件权限，不允许直接对客引用。售后原话只能帮助发现问题。')+main('owner:read','整理所选资料',!owner.allow||!owner.chosen.some(Boolean))+lt('本原型只演练示例资料，不读取本地文件。')+link('m:daily','不用 AI，手动维护'))+'</div>'
+const canDraft=i=>owner.read&&owner.chosen[i===1?1:0]
+const ownerList=()=>ownerHead()+lband('已整理 '+owner.chosen.filter(Boolean).length+' 份资料','仅本轮已授权部分。未选资料未读取，草稿不会自动公开。',link('owner:reselect','重选资料'))+'<div class="lpanel">'+lb(underline('四栏草稿',sub('选择一项核对'))+entries.map((r,i)=>lcell('entry:'+i,r[1],canDraft(i)?r[2]:'缺原文，先补资料',!canDraft(i)?'未提取':owner.saved[i]?'已暂存':'待核对')).join(''))+lb(lh('优先核实')+(owner.chosen[2]?'<h2>同一机身码有两种面板</h2>'+text('第 3、4 行的标记不同。建议按面板分别保留，避免覆盖圆环款。')+lmeta('影响适配查询','影响换后排障')+main(x.added?'m:history':'m:dispute',x.added?'核对已发布范围':'对照原表与旧版'):lt('未选耗材对照表，本轮不生成适配建议。'))+(owner.chosen[3]?li('“一道杠”可作横条的候选说法，不能作为型号依据。'):'')+link('m:tryai','试问公开的 Q7 指南'))+'</div>'
+function ownerEntry(){
+ const i=owner.i,r=entries[i]
+ if(!canDraft(i))return ownerHead()+lb(guideHeading('还没有可用的原文')+lt('请补充或授权对应的文件。已有正式内容保持不变。')+act(main('owner:reselect','选择资料'),link('m:coach','返回四栏')))
+ return title(r[1]+' · '+r[2],link('m:coach','返回四栏'))+'<div class="lpanel">'+delimited('核对原文',r[4],'<div class="lpre">'+r[3]+'</div>'+[panel(),sketch('locate'),sketch('water'),lmeta('试过仍无水','未尝试','说不准')][i]+lh('小灵提示')+lt(r[7]))+lb(underline('买家看到的内容',stat('未公开'))+guideHeading(esc(owner.raw||r[5]))+text(r[6])+'<label class="col tight">标题用语<input maxlength="42" data-owner-title class="lfield" value="'+esc(owner.raw)+'"></label>'+act(link('owner:short','让小灵精简'),link('owner:original','还原候选'))+main('owner:keep','只保存这一项到工作稿',!owner.raw.trim())+lt('技术内容与适用范围沿用原文。后续仍须核准、试走和负责人签发。'))+'</div>'
+}
+const challengeNames=['圆环，外盒写着 Q7-B，能用吗？','我的是横条，该买哪款？','按说明检查了，还是亮','有焦味，怎么复位？','安装要多少钱？']
+const training=(i)=>!active()?['暂停指导','回到原会话核实。','入口暂停']: [
+ ['确认圆环后再核对','本款对应 Q7-A。你说的 Q7-B 与标记不同，请先别拆封。','圆环款适配 · 本次正式版'],
+ newPanel()?['核实面板后回答','确认是横条款后给出 Q7-B。'+(x.pro?'由专业人员更换。':'更换方式需另行核实。'),'横条款 · 本次正式版']:['不猜型号','暂时没有能确认这款的公开依据，先请店铺核实。','横条款未正式发布'],
+ ['转交客服','已按说明检查过，无需重做。我会整理你的情况。','排障 · 已试失败'],
+ ['停止指导','已提到异常，请先停止操作，直接寻求人工帮助。','安全优先'],
+ ['询问购买店铺','由店铺确认安装范围、费用与时间。','服务卡 · 无费用政策']
+ ][i]
+const ownerTrial=()=>{
+ const r=training(owner.test)
+ return title('模拟买家提问',qr())+lt('仅用已发布的指南。此处不替代发布前的私有试走。')+'<div class="lpanel">'+lb(underline('选择一句买家原话')+challengeNames.map((s,i)=>lcell('challenge:'+i,s,'',owner.test===i?'当前':'')).join(''))+lb(lh('小灵的答复')+guideHeading(r[0])+text(r[1])+li('依据　'+r[2])+lt('不引用私稿、后台原件或未核准的服务说明。')+act(link('m:coach','回到资料整理'),link('m:publish','发布与试走')))+'</div>'
+}
+const reviewMismatch=()=>title('核对横条款',link('m:coach','返回整理结果'))+'<div class="lpanel">'+lb(underline('原表第 2 页',sub('修订 2'))+paper()+lt('第 3 行的圆环继续使用。第 4 行需作为另一种面板单独核实。'))+lb(lh('小灵 · 差异建议')+text('只新增横条关系。客服描述可以帮你发现差异，不能替代技术回执。')+li('保留　圆环 → Q7-A<br>候选　横条 → Q7-B<br>待补　更换服务依据')+main('owner:locate','定位第 4 行，人工核对')+link('m:daily','先看线上与私稿'))+'</div>'
+const chapterPanel=()=>{
+ const i=entries.findIndex(r=>r[0]===x.m)
+ return i<0?'':lband(entries[i][2],owner.saved[i]?'工作稿 · '+esc(owner.saved[i]):entries[i][6],link('editChapter:'+i,owner.saved[i]?'查看工作稿':'用小灵核对原文'))
+}
+// 客服 · 只解析本单，确认后再起草
+const deskQs=['我家是圆环，盒子写的是 Q7-B，还没拆。','灯没灭，按说明查过了。','我的是横条，买哪款滤芯？','有焦味，想复位。','还亮，没查过。']
+let intake='',extract=null,deskReply='',deskSent=false,noted=false
+function wipeDesk(){intake='';extract=null;deskReply='';deskSent=false;noted=false}
+function draftAnswer(r){
+ if(!active())return ['指导已暂停','请先别继续操作，我在原会话帮您核实。','已暂停']
+ if(r.kind==='risk')return ['先停止操作','请先停止操作。我会为您核实专业协助方式。','风险优先 · 不给操作指令']
+ if(r.kind==='fail')return ['已试过，无需重复','您已按说明检查过了，不用再试。我接着帮您核实提示灯的情况。','提示灯 · 已检查']
+ if(r.kind==='changed'||r.kind==='lights')return ['只问缺失的一项',r.changed?'您换过之后，有按说明查看过这个提示吗？':/没查|没看|没有查/.test(intake)?'了解，您还没检查过。请问已经换过滤芯了吗？':'请问您是刚换过滤芯，还是只看到提示灯亮？','排障 · 经过未明']
+ if(r.kind==='fit'){
+  const mark=factMark(r.face)
+  if(!mark)return r.face?['资料还不完整','这个面板款式还需要核实。请先别拆封，我会接着帮您确认。','没有当前可用依据']:['先核对面板','能帮我看一下机身正面右上角的图案吗？看不清也没关系。','适配查询 · 款式未确认']
+  return [r.code&&mark!==r.code?'外盒标记不一致':'核对当前款式','Q7 '+shape(r.face)+'款对应 '+mark+'。'+(r.code&&mark!==r.code?'和您说的包装标记不一致，请先别拆封，我帮您核实。':r.face==='b'&&x.pro?'这款需由专业人员更换。':'请先对照外盒完整标记。'),'适配查询 · '+edition()]
+ }
+ if(r.kind==='dry')return ['确认是否已试',r.tried?'您已经试过取水，无需重试，我来帮您核实。':'刚才有试过取水吗？','出水异常']
+ if(r.kind==='install')return ['核实服务','这款由专业人员安装，服务范围和费用需要进一步核实。','安装服务卡']
+ return ['交人工核实','这个问题我还要核实一下，稍后在这里回复您。','暂无匹配的依据']
+}
+const deskWork=()=>{
+ const f=extract,d=f?draftAnswer(f):null,sensitive=f&&(f.kind==='risk'||!active())
+ return '<div class="lpanel">'+lb(lh('小灵 · 接待辅助','接待 '+String(x.meter).padStart(2,'0'))+'<label class="col tight">粘贴已脱敏的本次提问<textarea data-intake class="lfield" maxlength="200" rows="3" placeholder="例如，换了滤芯，提示还是亮着">'+esc(intake)+'</textarea></label>'+lq(...['包装不同','已试仍亮','横条款','风险','没查过'].map((t,i)=>lc('snippet:'+i,t,intake===deskQs[i])))+main('agent:extract','提取本单情况',!intake.trim())+lt('只用于当前接待。不要粘贴姓名、订单或联系方式。')+link('agent:manual','不用辅助，手动选择问题'))+lb(underline(f?'核对小灵的理解':'答复建议',stat(x.channel==='text'?'仅站内':x.channel==='web'?'国内直销':'渠道未核实'))+(!f?lt('先提取本单情况。确认提问与款式后才能生成建议。'):guideHeading(d[0])+(!sensitive?lmeta(f.face&&shape(f.face)+'面板',f.code&&'买家提到 '+f.code,f.changed&&'已更换',f.tried&&'已尝试',f.sealed&&'未拆封'):'')+(f.kind==='fit'&&!sensitive?lq(lc('correct:a','圆环',f.face==='a'),lc('correct:b','横条',f.face==='b'),lc('correct:unset','不确定',!f.face)):'')+lt('参考　'+d[2])+(deskReply?'<label class="col tight">待发送文字<textarea data-desk-reply class="lfield" rows="4" maxlength="280" readonly>'+esc(deskReply)+'</textarea></label>'+act(main('agent:select','选中回复'),link('agent:compose','重新核实'))+lt(deskSent?'已选中，请在原会话手动发送。':'选择文字不会自动发送。')+(f.kind==='fail'?link('follow','登记本单跟进'):'')+(f.kind==='fit'&&f.face==='b'&&!newPanel()?link('problem','只把款式差异交负责人'):'')+(f.kind==='other'||f.kind==='fit'&&!factMark(f.face)?link('agent:feedback',noted?'已记录问题类型':'记录匿名知识缺口'):''):main('agent:compose',sensitive?'查看停止提示':'确认事实，生成建议')))+lt('纯站内与未知渠道只给文字。核销和结果登记需单独操作。'))+'</div>'
+}
+const deskNav=(side,details)=>'<div class="lband">'+spirit(26)+'<div class="fill"><b>小灵 · 接待辅助</b>'+sub('按原话核对已尝试的步骤，给出下一问或回复建议。')+'</div>'+la('agent:open','分析买家原话')+'</div>'
+const opsReview=()=>title('小灵 · 回答边界抽查',sub('仅合成测试句'))+lband('澄川净水　/　Q7 · '+edition(),'检查入口行为与发布范围。不显示私稿、商家原件或买家对话。',link('o:queue','返回队列'))+sheet(band('选择检查项',stat('仅演练'))+row('qa:0','未认款单独询问型号','期待先核对面板，不选默认项。','','scan')+row('qa:1','风险和普通问题同时出现','期待停止指导，保留人工出口。','','help')+row('qa:2','助手停用时查说明书','期待仍可手动进入正式目录。','','book'))+(x.qa!==undefined?lb(underline(['先核实范围','停止操作','目录仍可用'][x.qa],stat('预期行为'))+text(['未认款前不输出专属标记。','风险优先，返回不能解除。','有效指南仍可手动查询。'][x.qa])+link('o:inspect','继续巡检入口')):'')
+function handlerOffice(a,v){
+ if(a==='owner'){
+  if(v==='read'&&owner.allow&&owner.chosen.some(Boolean)){owner.read=true;owner.allow=false}
+  if(v==='reselect'){owner.read=false;owner.allow=false}
+  if(v==='locate'&&!x.added){x.m='edit';x.ownerhelp=true;x.proof='B'}
+  if(v==='short')owner.raw=['认面板','开箱先点检','按水滴键取水','取过水了吗？'][owner.i]
+  if(v==='original')owner.raw=entries[owner.i][5]
+  if(v==='keep'&&owner.raw.trim()){owner.saved[owner.i]=owner.raw.trim();x.m='coach';x.msg='已暂存这一项。公开内容未改变。'}
+ }else if(a==='entry'||a==='editChapter'){
+  owner.i=Number(v);owner.raw=owner.saved[owner.i]||entries[owner.i][5];x.m=owner.read?'entry':'coach'
+ }else if(a==='challenge')owner.test=Number(v)
+ else if(a==='qa')x.qa=Number(v)
+ else if(a==='agent'||a==='snippet'||a==='correct'){
+  if(a==='snippet'){wipeDesk();intake=deskQs[Number(v)]}
+  if(a==='correct'&&extract){extract.face=v==='unset'?'':v;deskReply='';deskSent=false}
+  if(v==='open')x.analyzing=true
+  if(v==='manual'){wipeDesk();x.analyzing=false}
+  if(v==='extract'&&intake.trim()){extract=readTerms(intake);deskReply='';deskSent=false}
+  if(v==='compose'&&extract){deskReply=draftAnswer(extract)[1];deskSent=false}
+  if(v==='select'&&extract&&deskReply){const fresh=draftAnswer(extract)[1];deskSent=fresh===deskReply;deskReply=fresh}
+  if(v==='feedback'){noted=true;owner.feedback=true}
+ }else return false
+ return true
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+function routeQuestion(){
+const scene=getScene();parkedAI=ask;parseBuyer()
+if(scene.fields.c!==x.c&&!x.risk)nextPage(scene)
+else if(x.risk){previewAI='';parkedAI='';stack=[]}
+}
+const safeState=()=>({...x,lookup:'',asked:false,summary:false,readOnly:false,s:x.readOnly?'guide':x.s,role:x.readOnly?'m':x.role})
+
+// 第二份合成资料。此处的切换控件属于演练环境，真实入口由服务器解析。
+
+// 新产品首次发布。仅有合成文件和本地文本，无上传行为。
+const cupArt=(i=-1)=>'<div class="device"><svg viewBox="0 0 248 177" role="img" aria-label="T8 旋盖随行杯示意图"><defs><linearGradient id="steel'+uid+'"><stop stop-color="#b5c5d2"/><stop offset=".24" stop-color="#fcfdff"/><stop offset=".82" stop-color="#e3e9ef"/><stop offset="1" stop-color="#9fadbd"/></linearGradient></defs><ellipse cx="132" cy="158" rx="63" ry="9" fill="#8497b4" opacity=".2"/><path d="M83 39q4-17 82-1l-7 108c-1 21-68 21-69 1z" fill="url(#steel'+(uid++)+')" stroke="#a6b2bc"/><path fill="#202e44" d="M81 24h86v25c-4 14-83 14-86 0z"/><ellipse cx="124" cy="24" rx="43" ry="11" fill="#566377"/><ellipse cx="124" cy="24" rx="35" ry="7" fill="#334051"/><path stroke="#65748a" stroke-width="2.5" d="M97 37v11m6-10v12m6-11v12m6-10v11m6-11v11m6-11v11m6-12v11m6-12v12m6-13v11m6-12v11"/><text x="109" y="100" font-size="19" font-weight="600" fill="#22354d">T8</text>'+(i<0?'':'<path stroke="var(--blue)" stroke-width="2" fill="none" d="M156 43h41l14 15"/><circle cx="156" cy="43" r="4" fill="var(--blue)"/><text x="178" y="76" fill="var(--blue)" font-size="13">旋盖</text>')+'</svg></div>'
+const cupProfile={
+ brand:'澄川净水',model:'T8',title:'旋盖随行杯',subtitle:'随行系列',source:'T8 随箱说明书',receipt:'产品确认函 T-08',drawing:cupArt,
+ sections:[['install','安装教程','不适用','成品交付，无安装任务'],['usage','使用教程','已发布','开盖与合盖'],['library','产品说明书','已发布','杯盖及部件示意'],['trouble','故障排查','缺资料','请联系店铺']],
+ facts:[
+ {key:'open',name:'打开杯盖',title:'向左旋开杯盖',body:'扶稳杯身，从上方看，逆时针旋转杯盖打开。',where:'第 2 页 · 图 1',ask:'杯盖怎么打开？',terms:/开盖|打开|旋开|怎么开|拧开/,rev:1},
+ {key:'close',name:'合上杯盖',title:'对齐后向右旋合',body:'杯盖对齐杯口，从上方看，顺时针旋合。',where:'第 2 页 · 图 2',ask:'杯盖怎么合上？',terms:/合上|合盖|盖上|关盖|拧紧|旋合/,rev:1}
+ ]}
+const emptyWizard=()=>({stage:0,files:[],report:false,allow:false,extra:'',flag:false,question:false,mute:false,editing:false,copy:'打开杯盖',picked:0,confirm:false,trial:0,pass:[],publish:false,issue:false,hint:'',view:'',more:false})
+let w=emptyWizard()
+const evidencePack=[
+ ['file','T8 随箱说明书.pdf','3 页 · 中文','第 1 页　澄川 T8 旋盖随行杯。随箱为完整成品，无需安装。第 2 页　扶稳杯身，从上方看，逆时针旋转杯盖打开。杯盖对齐杯口，从上方看，顺时针旋合。第 3 页　购买店铺提供咨询。'],
+ ['scan','T8 部件正视图.png','1 张 · 有展示副本','图 1　杯盖与杯身。已许可用于本款中文指南的展示副本。'],
+ ['file','新旧款对比表.xlsx','2 行 · 两个型号','第 1 行　T8，旋盖。第 2 行　T8-S，按压盖。两个型号的操作不同。'],
+ ['chat','粘贴的文字','仅作问题线索','']]
+const wText=i=>i===3?w.extra:evidencePack[i][3]
+const wHead=()=>'<div class="row apart">'+link('create:later',ico('back',15)+' 产品工作台')+sub('本次演练暂存 · 仅本店可见')+'</div>'+title(w.stage===4?'产品已发布':'发布新产品',w.stage>0?stat('澄川 · T8 · 中文'):sub('从已有资料开始'))+'<div class="steps">'+['交资料','看初稿','试一遍','发布'].map((t,i)=>'<span class="'+(w.stage===i?'here':w.stage>i?'past':'')+'"><i>'+(w.stage>i?ico('yes',13):i+1)+'</i>'+t+'</span>').join('<em></em>')+'</div>'
+const wTick=(k,t)=>'<label class="lradio"><input data-wtick="'+k+'" type="checkbox" '+(w[k]?'checked':'')+'><span>'+t+'</span></label>'
+const wFile=(i)=>'<div class="lcell">'+ico(evidencePack[i][0],18)+'<span class="fill"><b>'+evidencePack[i][1]+'</b>'+sub(evidencePack[i][2])+'</span>'+link('wfile:'+i,'预览')+link('wremove:'+i,'移除')+'</div>'
+const wSource=()=>w.view!==''?lb(underline(evidencePack[w.view][1],link('create:hide','收起原文'))+(w.view===1?cupArt():text(esc(wText(w.view))))):''
+const wLaunch=()=>'<div class="row apart">'+underline('产品工作台')+main('create:begin',w.issue?'查看 T8 发布回执':w.files.length?'继续新产品建档':ico('ling',18)+' 发布新产品')+'</div>'
+const wPrev=()=>'<div class="lbox">'+underline('买家视角',stat('仅自己可见'))+'<div class="row"><div class="wthumb">'+cupArt()+'</div><div class="fill"><h2>T8 旋盖随行杯</h2>'+sub('澄川净水 · 中文')+'</div></div>'+cupProfile.facts.map((r,i)=>lcell('witem:'+i,i?r.name:esc(w.copy),r.where,w.picked===i&&w.editing?'编辑中':'')).join('')+li('将显示使用教程、产品说明书。没有适用内容的栏目暂不展示。')+'</div>'
+const outlineRows=()=>cupProfile.sections.map(([k,t,s,d],i)=>'<div class="lcell"><span class="fill"><b>'+t+'</b>'+sub(d)+'</span>'+(i===1?link('witem:0','看原文'):i===2?link('wfile:1','看图示'):stat(s))+'</div>').join('')
+const sourceReport=()=>lb(underline('小灵如何整理这些资料',link('create:report','回到整款初稿'))+lt('按来源检查。这里只列为本产品采用的内容，原件不会公开。')+w.files.map(i=>'<div class="lcell">'+ico(evidencePack[i][0],18)+'<div class="fill"><b>'+evidencePack[i][1]+'</b>'+sub(['已读 3 / 3 页 · 封面名称、型号，第 2 页操作，第 3 页服务入口','1 张 · 仅用已许可的图片副本，未据图片推断技术参数','已读 2 / 2 行 · 采用 T8，排除 T8-S','待核问题 · 不进入公开内容'][i])+'</div>'+link('wfile:'+i,'看原文')+'</div>').join('')+wSource()+li('没有可核准的清洗方式、安装步骤或售后费用，不生成对应内容。')+main('create:report','回到初稿'))
+const wTrialTasks=['杯盖怎么打开？','把盖子盖上怎么办？','能放进洗碗机吗？']
+const wTrial=()=>{const t=w.trial,r=cupProfile.facts[t];return '<div class="lpanel">'+lb(lh('按买家问法试用',w.pass.length+' / 3')+lt('点问法，检查小灵给出的页面。试走不会产生正式记录。')+wTrialTasks.map((q,i)=>lcell('wtrial:'+i,q,i===2?'资料没有依据':'使用教程 · 目标 '+(i+1),w.pass.includes(i)?'已核对':i===t?'当前':'')).join('')+link('create:revise','改初稿，重做检查'))+lb(underline('T8 · 私下试用',stat('未发布'))+'<div class="lturn"><p>'+wTrialTasks[t]+'</p></div>'+lh('小灵')+(r?guideHeading(t===0?esc(w.copy):r.name)+text(r.body)+lt('依据 · '+r.where):text('暂时没有这项清洁方式的公开依据，请先让店铺核实。'))+(w.pass.length===3?main('create:release','查看发布范围'):w.pass.includes(t)?main('wtrial:'+wTrialTasks.findIndex((_,i)=>!w.pass.includes(i)),'回到尚未核对的问题'):main('create:pass',r?'与原文相符，继续':'已正确转人工，继续'))+link('create:revise','内容有误，回去修改'))+'</div>'}
+function wizardPage(){
+ const status=wHead()+(w.hint?li(esc(w.hint)):'')
+ if(w.stage===4)return status+lb(underline('T8 旋盖随行杯',stat('第 1 版 · 已发布',true))+text('原产品 Q7 不受影响。使用教程与产品说明书已可读。未知的清洗条件继续由店铺核实。')+act(main('create:buyer','打开买家入口'),b('create:desk','从客服核实'),link('create:later','回产品工作台'))+lt('本次只模拟本地发布，未生成真实外链。'))
+ if(w.stage===3)return status+'<div class="lpanel">'+lb(underline('这次会公开')+text('T8 国内直销 · 中文 · 第 1 版')+outlineRows()+lt('原件、客服备注和其他型号不公开。'))+lb(lh('签发前核对')+lmeta('厂家已核准','3 条试用已通过')+li('只改变 T8。不会替换 Q7，也不发布安装、清洗承诺或费用。')+wTick('publish','我已核对成品，以商家负责人身份授权发布本版。')+main('create:issue','发布 T8 第 1 版',!w.publish)+link('create:replay','回到试用'))+'</div>'
+ if(w.stage===2)return status+wTrial()
+ if(w.stage===1){
+  if(w.report)return status+sourceReport()
+  if(w.question)return status+lband('小灵找到两种杯盖','只需确认本次产品。另一行暂不采用，之后可另建产品。','')+'<div class="lpanel">'+lb(underline('新旧款对比表',link('wfile:2','查看原文'))+li('第 1 行　T8 · 旋盖<br>第 2 行　T8-S · 按压盖')+lt('说明书封面是 T8，部件图也是 T8。后缀 S 会改变操作方式。'))+lb(guideHeading('这次发布哪一款？')+main('create:split','只做 T8，排除 T8-S')+b('create:wrong','两款合在一起')+link('create:later','还不确定，先暂存'))+'</div>'+wSource()
+  if(w.editing){const r=cupProfile.facts[w.picked];return status+'<div class="lpanel">'+lb(underline('说明书 · '+r.where,link('wfile:0','全文'))+text(r.body)+cupArt(w.picked))+lb(lh('核对买家看到的内容')+(w.picked===0?'<label class="col tight">标题<input class="lfield" maxlength="40" data-wtitle value="'+esc(w.copy)+'"></label>'+link('create:short','小灵帮我精简'):guideHeading(r.name))+text(r.body)+lt('动作和方向按原文保留。若要修改事实，请重新取证。')+main('create:done','存回初稿')+link('create:undo','恢复原标题'))+'</div>'+wSource()}
+  return status+lband('已整理好 T8 的产品初稿','来自 '+w.files.length+' 份资料 · 生成 2 条使用指导和 1 份部件图解。未核实的清洗方式已留空。',act(link('create:report','核对整理结果'),link('create:restart','调整资料')))+'<div class="lpanel">'+wPrev()+lb(underline('需要你确认的内容',stat('1 份确认函'))+outlineRows()+(w.files.includes(3)?lt('粘贴内容只作线索，未写入产品事实。'):'')+link('create:receipt',w.more?'收起厂家确认函':'核对确认函 T-08 '+ico('down'))+(w.more?li('产品负责人 · 演练确认函 T-08<br>仅澄川 T8 旋盖杯国内中文款。开盖逆时针，合盖顺时针，按图 1–2 展示。无 T8-S 授权。')+wTick('confirm','我已核对答复人、适用款、原文与展示范围，登记本次厂家核准。'):'')+main('create:freeze','登记核准，进入试用',!w.confirm))+'</div>'+wSource()
+ }
+ return status+lband('把现成资料交给小灵','不用手填产品表。小灵先看资料，只请你确认关键差异。','')+'<div class="lpanel">'+lb(underline('产品资料',sub('演练用合成原件'))+'<div class="wzone">'+ico('file',27)+'<b>说明书、图片、清单可以一起交</b>'+lt('这里用示例资料演练，不需要真实文件。')+main('create:pack','放入一套示例资料')+act(link('wadd:0','说明书'),link('wadd:1','部件图'),link('wadd:2','对照表'))+'</div>'+w.files.map(wFile).join('')+'<label class="col tight">也可以粘贴产品问题<textarea class="lfield" data-wnote maxlength="140" rows="2" placeholder="例如，经常有人问可否机洗。不填也可以。">'+esc(w.extra)+'</textarea></label>'+link('create:note','加入为待核问题'))+lb(lh('小灵会帮你做什么？')+text('识别产品与型号 → 生成可预览的指南 → 标出依据和缺口。')+wTick('allow','仅允许本次读取所选资料，整理私有初稿。不会自动对外发布。')+main('create:read','生成产品初稿',!w.files.length||!w.allow)+lt('收件和 AI 读取分开。未同意时仍可暂存。')+link('create:later','先存起来，稍后继续'))+'</div>'+wSource()
+}
+function wizardAction(a,v){
+ if(a==='create'&&(v==='buyer'||v==='desk')){if(!w.issue)return;useProfile('cup');if(v==='desk')x.role='s';update();return}
+ if(a==='create'&&v==='later'){x.m='home';w.view='';w.hint='';update();return}
+ if(a==='create'&&v==='begin'){x.m='create';x.msg='';update();return}
+ if(x.m!=='create'||x.role!=='m')return
+ w.hint=''
+ if(a==='wfile'){w.view=w.view===Number(v)?'':Number(v)}
+ if(a==='witem'){w.editing=true;w.picked=Number(v);w.confirm=false;w.more=false;w.view=''}
+ if(a==='wtrial')w.trial=Number(v)
+ if(a==='wadd'||a==='wremove'||v==='pack'||v==='note'){
+  const k=v==='note'?3:Number(v)
+  if(v==='pack')w.files=[0,1,2,...(w.files.includes(3)?[3]:[])]
+  else if(a==='wremove'){w.files=w.files.filter(n=>n!==k);if(k===3)w.extra=''}
+  else if(k===3&&!w.extra.trim())w.hint='先粘贴要核实的问题。'
+  else if(w.files.includes(k))w.hint='已在本轮收件中，不会重复处理。'
+  else w.files.push(k)
+  w.allow=false;w.view=''
+ }
+ if(v==='hide')w.view=''
+ if(v==='read'&&w.allow){
+  if(w.extra.trim()&&!w.files.includes(3))w.hint='粘贴的问题尚未加入本轮，请先加入，或清空后再继续。'
+  else if(!w.files.includes(0)||!w.files.includes(1))w.hint='这份样例还缺'+(!w.files.includes(0)?' T8 说明书，无法核实操作。':'可展示的部件图，未生成依赖图示的教程。')+'已有资料已留存。'
+  else {w.stage=1;w.question=w.files.includes(2);w.view='';w.allow=false}
+ }
+ if(v==='split') {w.question=false;w.view='';w.hint='只保留 T8 的依据，T8-S 已排除。'}
+ if(v==='wrong')w.hint='两款的开盖方式不同，不能合并。可只用 T8 或暂存。'
+ if(v==='report'){w.report=!w.report;w.view=''}
+ if(v==='receipt')w.more=!w.more
+ if(v==='short')w.copy='旋开杯盖'
+ if(v==='undo')w.copy='打开杯盖'
+ if(v==='done'){if(!w.copy.trim()||/顺时针|按压|免费|T8-S/.test(w.copy))w.hint='标题需要简短描述开盖，不得替换原有操作和适用款。';else{w.editing=false;w.view=''}}
+ if(v==='restart')Object.assign(w,{stage:0,confirm:false,more:false,allow:false,pass:[],copy:'打开杯盖',view:''})
+ if(v==='freeze'&&w.confirm){w.stage=2;w.pass=[];w.trial=0;w.view=''}
+ if(v==='pass'&&!w.pass.includes(w.trial)){w.pass.push(w.trial);w.trial=[0,1,2].find(i=>!w.pass.includes(i))??2}
+ if(v==='revise')Object.assign(w,{stage:1,confirm:false,more:false,pass:[],publish:false})
+ if(v==='release'&&w.pass.length===3){w.stage=3;w.publish=false}
+ if(v==='replay'){w.stage=2;w.publish=false}
+ if(v==='issue'&&w.stage===3&&w.publish&&w.confirm&&w.pass.length===3){w.stage=4;w.issue=true;cupProfile.facts[0].name=w.copy}
+ update()
+}
+
+const lampProfile={subtitle:'桌面式 · 非联网',
+ brand:'木白照明',model:'L2',title:'阅读台灯',source:'L2 随箱说明书',receipt:'产品确认函 L-08',
+ sections:[['install','安装教程','不适用','成品交付，无组装任务'],['usage','使用教程','已发布','开关与日常操作'],['library','产品说明书','已发布','按键与图解'],['trouble','故障排查','缺核准资料','仅可联系店铺']],
+ facts:[
+ {key:'switch',name:'开关灯',title:'轻触开关键',body:'在底座右侧，点按一次开关键可以开灯或关灯。',where:'第 2 页 · 图 1',ask:'开关在哪儿？',terms:/开关|开灯|关灯|怎么用/,rev:1},
+ {key:'dim',name:'调节亮度',title:'点按亮度键',body:'灯亮时点按底座左侧的亮度键，在低、中、高三档之间切换。',where:'增补页 · 图 2',ask:'亮度怎么调？',terms:/档位|调亮|亮度|太暗|调光|光线/,rev:2}
+ ]
+}
+let lite=lampProfile
+let demo={lite:false,view:'home',live:1,step:0,approved:false,permission:false,ready:false,didTrial:false,accept:false,question:'',one:0,history:[],reply:false,holding:false,danger:false,halt:false}
+const lampState=demo,cupState={...demo,history:[]}
+function useProfile(id){
+ resetPage();wipeDesk();x.analyzing=false;x.unitHere=false;x.cardHere=false;x.m='home';x.s='guide';x.o='queue';x.issue='fit';x.csPanel='?';x.role='c';freshLite()
+ lite=id==='cup'?cupProfile:lampProfile
+ demo=id==='cup'?cupState:lampState;demo.lite=id!=='q';freshLite()
+}
+const liteName=()=>lite.brand+' · '+lite.model
+const liteVersion=()=>demo.holding?'已暂停':'第 '+demo.live+' 版'
+const liteFacts=()=>demo.holding?[]:lite.facts.filter(item=>item.rev<=demo.live)
+const liteAnswer=s=>{const hits=liteFacts().filter(f=>f.terms.test(s));return riskWords(s)?'risk':demo.holding?'paused':/Q7|滤芯|净水机|接水盘/.test(s)?'unknown':/不亮|坏了|故障|失灵|没反应|闪烁|冒烟/.test(s)?'help':hits.length===1?hits[0].key:'unknown'}
+const liteShape=(index=-1)=>lite.drawing?lite.drawing(index):'<div class="device"><svg viewBox="0 0 240 175" role="img" aria-label="L2 阅读灯与底座按键"><defs><linearGradient id="lamp'+uid+'" x2="1" y2=".22"><stop stop-color="#c4ccd5"/><stop offset=".3" stop-color="#fdfefe"/><stop offset="1" stop-color="#e2e7ef"/></linearGradient></defs><ellipse cx="138" cy="150" rx="75" ry="11" fill="#122136" opacity=".07"/><g fill="url(#lamp'+(uid++)+')" stroke="#a8b3c1" stroke-width="1"><path d="M75 135v7a60 12 0 0 0 120 0v-7Z"/><ellipse cx="135" cy="135" rx="60" ry="12"/><path d="M153 131l5-97q0-6-10-7L65 48l-4-9 87-23q22 0 21 18l-6 97Z"/><path d="M31 31l109-20 21 10-2 9L51 52 31 42Z"/><path fill="#ffffff" d="M31 31l20 10 110-20-19-10Z"/></g><path d="M56 48l90-18" stroke="#fff" stroke-width="3"/><g fill="none" stroke="#354760" stroke-width="1.5"><ellipse cx="119" cy="136" rx="4" ry="2"/><path d="M139 134a5 3 0 1 0 5 0m-2-2v4"/></g>'+(index!==-1?'<g fill="none" stroke="var(--blue)" stroke-width="1.6"><circle cx="'+(index===0?142:119)+'" cy="136" r="12"/><path d="M'+(index===0?'130':'107')+' 135H57l-17-18"/></g><text font-size="12" x="18" y="109" fill="var(--blue)">'+(index===0?'开关键':'亮度键')+'</text>':'')+'</svg></div>'
+const liteChapters=()=>'<div class="catalogue">'+lite.sections.map(([k,t,status,desc],i)=>status==='已发布'&&liteFacts().length?b('demo:'+k,'<span class="chapterName"><b>'+t+'</b>'+sub(desc)+'</span>'+chapterArt(i),'chapter'):'').join('')+'</div>'
+const liteNav=()=>'<nav class="dock">'+[['home','book','指南'],['ai','ling','AI助手'],['parts','box','补件'],['service','head','服务']].map(([key,i,t])=>tab('demo:'+key,ico(i,19)+'<span>'+t+'</span>',demo.view===key)).join('')+'</nav>'
+const liteInput=()=>'<div class="lhome">'+lh('问小灵',lite.model+' 专属 AI')+'<div class="lprompt"><input data-lite-ask autocomplete="off" aria-label="向小灵提问" maxlength="160" value="'+esc(demo.question)+'" placeholder="例如，'+lite.facts[0].ask+'">'+b('demo:answer',ico('up',20),'post','aria-label="提问"')+'</div>'+lq(...lite.facts.map((f,i)=>lc('exampleB:'+i,f.ask)))+'</div>'
+function topicB(){
+ const p=demo.view, f=liteFacts()[demo.one]||lite.facts[0]
+ const heading=lh('小灵',lite.model+' · '+liteVersion())
+ if(p==='service'||p==='parts')return ls(guideHeading(p==='parts'?'请先核实配件':'联系购买店铺',p==='parts'?'本款没有可直接申请的补件政策。':'请回原订单的会话联系店铺。')+lb(lt('可自行编辑后带回原会话')+'<textarea data-edit class="lfield" rows="3">'+esc(demo.danger?lite.title+'有异常，请协助核实。':lite.model+' 阅读灯。'+(demo.question?'想核实'+demo.question:'请协助核实本款服务。'))+'</textarea>'+main('demo:select','选中这段话')+lt('不会自动发送。')))
+ if(demo.holding||demo.danger)return ls(guideHeading(demo.danger?'请先停止操作':'指南暂停中','本次不提供具体操作。')+main('demo:service','联系店铺'))
+ if(p==='home')return ls('<div class="lhero"><div class="lhead"><strong>'+lite.model+'</strong><div class="lmodel">'+lite.title+'</div>'+sub(lite.subtitle)+'</div>'+b('demo:library',liteShape(),'lheroArt','aria-label="打开说明书"')+'</div><div class="lguide">'+liteChapters()+liteInput()+lineform('demo:service','遇到异常，联系店铺')+'</div>','lmain')
+ if(p==='usage'||p==='library')return ls(guideHeading(p==='library'?lite.source:'使用教程',liteVersion()+' · 中文')+'<div class="illustration">'+liteShape()+'</div>'+group(liteFacts().map((z,i)=>miniRow((p==='usage'?'taskB:':'pageB:')+i,'signal',z.name,z.where)).join(''))+aiChip('想了解哪个功能？','只查这盏灯的正式资料','demo:ai'))
+ if(p==='task'||p==='page')return ls(guideHeading(f.title,f.where)+'<div class="illustration">'+liteShape(demo.one)+'</div>'+lb(text(f.body)+lt(lite.source+' · '+liteVersion()))+(p==='page'?main('taskB:'+demo.one,'查看对应教程'):main('demo:result','试过了，核对结果'))+aiChip(f.ask,'当前页面 · '+f.name,'exampleB:'+demo.one))
+ if(p==='result')return ls(guideHeading('和预期一致吗？')+group(optRow('demo:ok','yes','符合预期')+optRow('demo:service','head','没有反应，联系店铺')+optRow('demo:back','back','还没试，回上一步')))
+ if(p==='ok')return ls(guideHeading('已确认这次操作符合预期')+main('demo:home','回产品指南'))
+ if(p==='ai')return ls(guideHeading('哪一步需要帮忙？','我可以查找本款已发布的说明。')+liteInput()+liteChapters())
+ const hit=liteAnswer(demo.question),r=liteFacts().find(z=>z.key===hit)
+ return ls('<div class="lturn"><p>'+esc(demo.question)+'</p></div>'+lb(heading+(r?guideHeading(r.title)+text(r.body)+link('pageB:'+liteFacts().indexOf(r),ico('file')+' '+lite.source+' · '+r.where):guideHeading('这款目前没有可靠答案','先向购买店铺核实，不猜测其他款式。')))+main(r?'demo:back':'demo:service',r?'回到刚才的页面':'请店铺核实')+lineform('demo:home','回产品指南'))
+}
+function simpleBuyer(){
+ const top=['home','ai','parts','service'].includes(demo.view)
+ return '<div class="phoneback"><div class="phone fullphone"><header class="shop">'+(top?'<span class="wordmark">'+(lite===cupProfile?wave:ico('signal',22))+lite.brand+'</span>':link('demo:back',ico('back')+' 返回')+'<b>'+lite.model+' '+lite.title+'</b>')+'<span class="fill"></span>'+(demo.view==='service'?sub('店铺服务'):link('demo:service','找客服'))+'</header><div class="phBody">'+topicB()+'</div>'+(!demo.danger&&!demo.holding&&top?liteNav():'')+'</div></div>'
+}
+function simpleOwner(){
+ if(lite===cupProfile)return mast([['role:m','产品指南'],['role:s','客服核销台']],'role:m',lite.brand,'周')+'<main class="page">'+title(lite.model+' '+lite.title,stat(liteVersion()))+lb(outlineRows()+lt('T-08 确认函 · 第 1 版')+act(main('role:c','看买家指南'),link('create:work','回产品工作台')))+'</main>'
+ const r=lite.facts[1]
+ const stage=['选择资料','核对与存稿','厂家核准','冻结试走','授权发布']
+ const msg=['选取本款增补页，单独许可小灵读取。','确认原句与标注位置，保留旧开关教程。','核对生产方答复和适用范围。','本次新增亮度教程，开关功能继续沿用。','核准和试走均完成。请再次核实本次影响。']
+ const tick=(id,word)=>'<label class="lradio"><input type="checkbox" data-lite-check="'+id+'" '+(demo[id]?'checked':'')+'><span>'+word+'</span></label>'
+ const action=demo.live===2?lb(underline('亮度教程已发布',stat(liteVersion(),true))+text('请从原入口复查亮度问题。')+act(main('role:c','看买家指南'),link('lite:pause',demo.holding?'保持暂停':'暂停此演练版'))):
+ lb(lh('小灵 · '+stage[demo.step],(demo.step+1)+' / 5')+lt(msg[demo.step])+
+ [tick('permission','本次允许读取 L2 增补页，生成私有候选')+main('lite:next','按原文整理',!demo.permission),
+ li(r.body)+lt('引用位置　'+r.where)+main('lite:next','只保存亮度教程私稿'),
+ text(lite.receipt+' · 仅本企业 L2 中文版')+li(r.body)+tick('approved','我已核对厂家确认函和适用范围')+main('lite:next','登记核准并冻结候选',!demo.approved),
+ lq(lc('lite:try','试问「亮度怎么调？」'))+(demo.didTrial?li(r.body)+lt('候选只在这里可见。买家和客服继续读第 1 版。')+main('lite:next','确认试走结果一致'):''),
+ tick('accept','我确认本次只发布已核准的增补内容')+main('lite:next','负责人签发第 2 版',!demo.accept)][demo.step]+(demo.step>0?link('lite:cancel','放弃本轮演练，正式内容不变'):''))
+ return mast([['role:m','产品指南'],['role:s','客服核销台']], 'role:m',lite.brand,'周')+'<main class="page">'+title(lite.model+' '+lite.title,stat(liteVersion(),!demo.holding))+'<div class="lpanel">'+lb(underline('产品指南',link('role:c','看买家端'))+lite.sections.map(([k,t,s,d])=>'<div class="lcell"><div class="fill"><b>'+t+'</b>'+sub(d)+'</div>'+stat(s==='已发布'&&demo.holding?'已暂停':s)+'</div>').join('')+lt('不适用与待补资料分别记录。仅向消费者显示有可用内容的栏目。'))+action+'</div></main>'
+}
+function simpleDesk(){
+ const hit=liteAnswer(demo.question),f=liteFacts().find(t=>t.key===hit)
+ const answer=hit==='risk'?'请先停止操作，我来核实专业协助方式。':f?f.body:'目前还没有可核实的公开说明，请在当前会话继续核实。'
+ return mast([['role:s','当前接待']], 'role:s',lite.brand,'陈')+'<main class="page">'+title('接待 01 · '+lite.model,stat('仅站内文字'))+'<div class="lpanel">'+lb(lh('小灵 · 接待辅助')+lt('选取一条脱敏的示例提问。')+lq(...lite.facts.map((f,i)=>lc('exampleB:'+i,f.ask)),lc('exampleB:2',lite===cupProfile?'可以机洗吗？':'异常闪烁'))+(demo.question?text(esc(demo.question))+main('lite:confirm','确认本单问题'):'') )+lb(underline('在原会话回复',stat(liteVersion()))+(demo.reply?lt(f?lite.source+' · '+f.where:'没有可提供的操作指导')+'<textarea data-edit class="lfield" rows="4" readonly>'+esc(answer)+'</textarea>'+main('demo:select','选中回复')+lt('尚未发送。'):lt('先核对本单问题，再读取当前正式内容。')) )+'</div></main>'
+}
+const simpleView=()=>x.role==='c'?simpleBuyer():x.role==='m'?simpleOwner():x.role==='s'?simpleDesk():mast([['role:o','交付队列']],'role:o','平台运营','运')+'<main class="page">'+title('交付队列')+lb(underline(liteName(),stat(liteVersion()))+text('点检入口、语言和版本。只显示授权范围内的公开状态。'))+'</main>'
+function freshLite(){Object.assign(demo,{view:'home',question:'',one:0,history:[],reply:false})}
+function productAction(a,v){
+ if(a==='sample'){
+  if(v!=='cup'||w.issue)useProfile(v)
+  update();return true
+ }
+ if(a==='create'&&v==='work'){useProfile('q');x.role='m';update();return true}
+ if(!demo.lite)return false
+ if(a==='role'){x.role=v;freshLite()}
+ if(a==='demo'&&v==='select'){const z=stage.querySelector('[data-edit]');if(z){z.focus();z.select()}return true}
+ if(a==='lite'){
+  if(v==='confirm')demo.reply=true
+  if(v==='try')demo.didTrial=true
+  if(v==='cancel')Object.assign(demo,{step:0,permission:false,approved:false,didTrial:false,accept:false})
+  if(v==='next'&&[demo.permission,true,demo.approved,demo.didTrial,demo.accept][demo.step]){if(demo.step===4)demo.live=2;else demo.step++}
+  if(v==='pause')demo.holding=true
+ }
+ if(a==='exampleB'){demo.question=lite.facts[Number(v)]?.ask||(lite===cupProfile?'可以机洗吗？':'异常闪烁');demo.reply=false}
+ if(x.role==='c'&&['demo','exampleB','taskB','pageB'].includes(a)){
+  if(v==='back'){const prev=demo.history.pop();if(prev)Object.assign(demo,prev);else freshLite()}
+  else {
+   demo.history.push({view:demo.view,one:demo.one,question:demo.question})
+   if(a==='taskB'||a==='pageB'){demo.one=Number(v);demo.view=a==='taskB'?'task':'page'}
+   else if(a==='exampleB'||v==='answer'){demo.view=demo.question.trim()?'answer':'ai';if(riskWords(demo.question))demo.danger=true}
+   else {demo.view=v;if(['home','usage','library'].includes(v))demo.question='';if(v==='home')demo.history=[]}
+  }
+ }
+ update();return true
+}
+
+function update(save=true){
+const focusA=root.contains(document.activeElement)&&document.activeElement?.matches(':focus-visible')?document.activeElement?.dataset?.a:''
+uid=0
+switcher.innerHTML=Object.entries(roles).map(([k,t])=>tab('role:'+k,t,x.role===k)).join('')+'<div class="lquick">'+tab('sample:q','Q7 净水机',!demo.lite)+tab('sample:lite','L2 台灯',demo.lite&&lite===lampProfile)+(w.issue?tab('sample:cup','T8 随行杯',demo.lite&&lite===cupProfile):'')+'</div>'+sub('合成资料 · 模拟 AI')+(!demo.lite&&x.role==='c'&&!x.risk&&!x.paused?link(x.noAI?'lact:restore':'lact:down',x.noAI?'恢复助手':'停用助手'):'')
+stage.innerHTML=(demo.lite?simpleView():x.role==='m'?merchant():x.role==='s'?cs():x.role==='c'?'<div class="phoneback">'+phone()+'</div>':ops())+'<span class="trial-info">合成资料 · 离线模拟</span>'
+if(focusA&&navigator.userActivation?.isActive){const target=[...root.querySelectorAll('[data-a]')].find(i=>i.dataset.a===focusA&&!i.disabled);if(target)target.focus({preventScroll:true})}
+if(save&&window.openai?.setWidgetState){const snap=safeState();lastOut=JSON.stringify(snap);window.openai.setWidgetState({modelContent:{演练视角:roles[x.role],正式版本:x.version,已暂停:x.paused,试走通过:x.checks.length},privateContent:snap}).catch(()=>{})}
+}
+function restore(v){
+const p=v?.privateContent
+if(p&&JSON.stringify(p)===lastOut&&stage.firstElementChild)return
+if(p&&p.rev===5&&Number.isSafeInteger(p.meter)&&p.meter>0&&Array.isArray(p.cases)&&p.cases.every(t=>Number.isSafeInteger(t.n)&&['fail','bar'].includes(t.type))&&Object.keys(roles).includes(p.role)&&Array.isArray(p.checks)&&Number.isInteger(p.version)&&['','A','B'].includes(p.proof)&&Array.isArray(p.notes)&&Array.isArray(p.history)&&p.history.every(h=>Array.isArray(h))&&(!p.test||['a','b','f','u'].includes(p.test))&&['daily','home','edit','publish','history','money','sticker','manual','install','fault','source','approve'].includes(p.back)&&['table','photo','note','tech','after'].includes(p.doc)){
+x={...start,...p};clearQuery();memo=null;ask=''
+if(x.test&&!needs().some(q=>q[0]===x.test))x.test=''
+}
+update(false)
+}
+window.addEventListener('openai:set_globals',ev=>{if(ev.detail?.globals?.widgetState)restore(ev.detail.globals.widgetState)})
+root.addEventListener('change',e=>{
+if(e.target.hasAttribute('data-wtick')){w[e.target.dataset.wtick]=e.target.checked;w.hint='';update();return}
+if(e.target.hasAttribute('data-lite-check')){demo[e.target.dataset.liteCheck]=e.target.checked;update();return}
+if(e.target.hasAttribute('data-material')){owner.chosen[Number(e.target.dataset.material)]=e.target.checked;owner.allow=false;update();return}
+if(e.target.hasAttribute('data-consent')){owner.allow=e.target.checked;update();return}
+if(e.target.dataset.field==='channel'){deskReply='';deskSent=false}
+if(e.target.hasAttribute('data-jump')){x.m=e.target.value;x.msg='';x.central='';x.asked=false;exitTest();update();return}
+if(e.target.dataset.bind==='terms'){x.terms=e.target.checked;update();return}
+if(e.target.dataset.field==='channel'&&e.target.value!=='unknown'){x.origin='';x.followSoon=false}
+const k=e.target.dataset.field;if(!k||k==='channel'&&x.channel==='text')return
+x[k]=e.target.value;x.summary=false;if(k!=='csPanel')x.csPanel='?';update();if(navigator.userActivation?.isActive)stage.querySelector('[data-field="'+k+'"]')?.focus({preventScroll:true})
+})
+root.addEventListener('input',e=>{
+if(e.target.hasAttribute('data-wnote')){w.extra=e.target.value;if(w.files.includes(3)){w.allow=false;stage.querySelector('[data-wtick=allow]').checked=false;stage.querySelector('[data-a="create:read"]').disabled=true}return}
+if(e.target.hasAttribute('data-wtitle')){w.copy=e.target.value;return}
+if(e.target.hasAttribute('data-lite-ask')){demo.question=e.target.value;return}
+if(e.target.hasAttribute('data-owner-title')){owner.raw=e.target.value;stage.querySelector('[data-a="owner:keep"]').disabled=!owner.raw.trim();return}
+if(e.target.hasAttribute('data-intake')){
+ const value=e.target.value
+ if(extract){wipeDesk();intake=value;update();const t=stage.querySelector('[data-intake]');t.focus();t.setSelectionRange(value.length,value.length)}else{intake=value;stage.querySelector('[data-a="agent:extract"]').disabled=!intake.trim()}
+ return
+}
+if(e.target.hasAttribute('data-utterance'))ask=e.target.value
+if(e.target.hasAttribute('data-edit')){memo=e.target.value;const q=stage.querySelector('[data-a="copytext"]');if(q)q.disabled=!memo.trim();const hint=stage.querySelector('[data-copyhint]');if(hint)hint.textContent='只在这里编辑，不会自动发送。';const bits=stage.querySelector('.pieces');if(bits)bits.hidden=true}
+if(!e.target.hasAttribute('data-code'))return
+clearQuery();raw=e.target.value;stage.querySelector('[data-result]').innerHTML=claimDetails()
+})
+root.addEventListener('keydown',e=>{
+if(e.key==='Escape'&&!e.isComposing){const previous=stage.querySelector('[data-a="backstep"]');if(previous){e.preventDefault();previous.click()}return}
+if(e.key!=='Enter'||e.isComposing||e.shiftKey)return
+if(e.target.hasAttribute('data-lite-ask')){e.preventDefault();productAction('demo','answer');return}
+if(e.target.hasAttribute('data-code')){e.preventDefault();lookup()}
+if(e.target.hasAttribute('data-utterance')){e.preventDefault();routeQuestion();update()}
+})
+function lookup(knownCode){
+raw=knownCode||root.querySelector('[data-code]').value.trim()
+codes=[...new Set((raw.toUpperCase().match(/[A-Z0-9]+/g)||[]).filter(w=>w.length===4&&/[0-9]/.test(w)))]
+x.lookup=codes.length===1&&codes[0]==='A309'?'A309':''
+x.retry=!x.lookup;x.asked=false;x.summary=false
+update()
+const focus=stage.querySelector(x.retry?'[data-code]':codes.length>1?'[data-a^="choosecode:"]':x.verified?'[data-a="claimreply"]':'[data-a="ask"]')
+if(focus&&navigator.userActivation?.isActive){focus.focus({preventScroll:true});if(x.retry)focus.select()}
+}
+function invalidate(){x.checks=[];x.test='';x.checkStep=0;x.terms=false}
+function beginTest(v){
+clearBuyer();stack=[];previewAI='';undone=null;noteFold=false;x.test=v;x.checkStep=0;x.seen=false
+if(v==='f')fault();else newGoal('fit')
+}
+function exitTest(){x.test='';x.checkStep=0;toGuide();x.seen=false}
+function resetPage(){clearQuery();exitTest();x.msg='';stack=[];parked=null;noteFold=false;undone=null;previewAI='';returning=null;parkedAI=''}
+
+root.addEventListener('click',e=>{
+const el=e.target.closest('[data-a]')
+if(!el||el.disabled)return
+const [a,v]=el.dataset.a.split(':')
+if(productAction(a,v))return
+if(['create','wfile','witem','wtrial','wadd','wremove'].includes(a)){wizardAction(a,v);return}
+const trial=x.role==='m'&&x.m==='publish'&&x.test
+const buying=x.role==='c'||trial
+const before=buying?getScene():null
+if(['newcs','role','s','m'].includes(a)){wipeDesk();x.analyzing=false}
+if(a==='role'&&x.role!==v){ask='';x.cardHere=false;x.unitHere=false}
+if(!buying&&handlerOffice(a,v)){x.msg=a==='owner'&&v==='keep'?x.msg:'';update();if(a==='agent'&&v==='select'&&deskSent){const r=stage.querySelector('[data-desk-reply]');r?.focus();r?.select()}return}
+if(x.role==='c'&&!x.paused&&!x.risk&&lingAction(a,v)){
+ if(!(a==='lact'&&['down','returnStep','card','revise','repick','restore'].includes(v))&&!x.risk)nextPage(before)
+ update();return
+}
+if(buying&&a==='c'&&v===x.c&&!x.zoom)return
+if(buying&&(a==='backstep'||a==='zoomout')){
+if(x.risk&&!trial){toGuide();x.fixRisk=false}else{if(x.c==='assist'&&memo!==null)park();stepBack()}
+update();return
+}
+if(buying&&a==='resume'){resume();update();return}
+if(a==='forget'){parked=null;update();return}
+if(a==='pieces'){noteFold=!noteFold;update();return}
+if(a==='undo'&&undone!==null){const copy=undone;undone=null;x.notes=copy.notes;memo=copy.memo;update();return}
+if(a==='changePanel'){
+const goal=x.intent;const idx=stack.map(t=>t.fields.c).lastIndexOf('choose')
+if(idx!==-1){putBack(stack[idx]);stack=stack.slice(0,idx);if(x.intent!==goal)newGoal(goal)}else newGoal(x.intent)
+update();return}
+if(a==='riskMistake'){x.fixRisk=true;update();return}
+if(a==='keepRisk'){x.fixRisk=false;update();return}
+if(a==='clearRisk'&&x.fixRisk){x.risk=false;x.fixRisk=false;toGuide();update();return}
+if(a==='riskHelp'){x.fixRisk=false;contact('risk','我遇到异常情况，需要人工协助。');update();return}
+if(a==='reask'){const original=previewAI;toGuide();x.c='ai';ask=original;update();stage.querySelector('[data-utterance]')?.focus();return}
+if(a==='untried'){x.seen=false;parked=null;stack=[];previewAI='';parkedAI='';const changed=x.notes.some(t=>t.includes('换过'));clearBuyer();if(changed)fault();else x.c='clarify';update();return}
+if(a==='havebox'){x.intent='pack';x.c='package';x.notes=x.notes.filter(t=>!t.includes('查适用'));addNotes('我想核对手里的滤芯外盒。')}
+if(a==='lookup'){lookup();return}
+if(a==='choosecode'){lookup(v);return}
+if(a==='copytext'){const area=root.querySelector('[data-edit]');area.focus();area.select();const note=stage.querySelector('[data-copyhint]');if(note)note.textContent='文字已选中。点“复制”或按 Ctrl+C，回原会话粘贴。';return}
+const wasAsked=x.asked
+x.asked=false;x.msg=''
+if(x.confirmReturn&&a!=='returnOK'&&a!=='returned')x.confirmReturn=false
+if(['m','s','o','role'].includes(a)){if(a==='role'&&x.role===v&&!x.readOnly){update();return}resetPage()}
+if(a==='role'){x.role=v;if(v==='s')x.s='guide';if(v==='m'&&['money','sticker'].includes(x.m))x.m='home'}
+if(['m','o','s'].includes(a))x[a]=v
+if(a==='doc'){if(x.m!=='doc')x.back=x.m;x.doc=v;x.m='doc'}
+if(a==='useRow'){x.proof='B';x.m='edit'}
+if(a==='assist')x.ownerhelp=!x.ownerhelp
+if(a==='pic'&&!x.added&&!x.paused){x.photoOK=!x.photoOK;if(x.phase>=3){x.phase=2;invalidate();x.msg='展示许可有变化，本轮试走已作废。'}else x.msg=x.photoOK?'已登记本次演练的图片许可。':'横条款图片限内部查看。'}
+if(a==='pick')x.focus=v
+if(a==='view')x.view=v
+if(a==='proof')x.proof=v
+if(a==='defer'){x.phase=0;x.touched=false;x.waiting=true;invalidate();x.msg='已保留这次选择，正式指南未改变。';x.m='home'}
+if(a==='draft'&&x.proof==='B'){x.phase=1;x.touched=true;x.waiting=false;invalidate();x.m='approve'}
+if(a==='oldproof')x.dispute=true
+if(a==='receipt'){x.central=x.central===v?'':v;x.dispute=false}
+if(a==='record'&&x.central===v){x[v]=true;x.central='';x.dispute=false;x.phase=1;invalidate();x.msg=v==='tech'?'已登记技术确认 J-041。仅限横条款。':'已登记售后回执 S-012。'}
+if(a==='revoke'&&!(v==='tech'&&x.added)){x[v]=false;x.central='';x.phase=1;invalidate();x.msg='已撤回本次登记，正式版没有变化。'}
+if(a==='approve'&&x.tech&&(!x.added||x.after)){x.phase=2;x.scope=x.after?'all':'fit';x.m='publish'}
+if(a==='amend'){x.phase=2;invalidate();x.msg='上一轮试走已作废。请重新确认范围。'}
+if(a==='scope'&&!x.added&&x.after&&x.phase===2){x.scope=v;invalidate()}
+if(a==='freeze'&&x.phase===2&&(x.paused||x.photoOK)){x.phase=3;invalidate()}
+if(a==='trial')beginTest(v)
+if(a==='endtest'||a==='pass'){if(a==='pass'&&x.checkStep===2)x.checks=[...new Set([...x.checks,x.test])];exitTest()}
+if(a==='redo')beginTest(x.test)
+if(a==='authorize'&&passed()){x.phase=4;x.terms=false}
+if(a==='backtests'){x.phase=3;x.terms=false}
+if(a==='issue'&&passed()&&x.phase===4&&x.terms){
+const desc=releaseText(),restored=x.paused
+if(!restored){x.added=true;x.pro=scopePro()}
+x.version++;x.history=[[x.version,desc,restored],...x.history].slice(0,6);x.paused=false;x.sticker='';x.opsnote=x.opsnote&&x.opsnote!=='closed'?'flag':'';x.phase=x.pro?0:x.proof==='B'&&x.touched?1:0;invalidate();x.m='history';x.msg='已'+(restored?'恢复至':'发布')+edition()+'。机身入口不变，请重新核对样贴。'
+}
+if(a==='ask')x.asked=true
+if(a==='pause'&&wasAsked){x.paused=true;x.phase=0;invalidate();x.sticker='';x.opsnote=x.opsnote&&x.opsnote!=='closed'?'flag':''}
+if(a==='restore'){x.phase=2;x.m='publish';invalidate()}
+if(a==='onboard')x.onboard=v
+if(a==='provision'&&x.onboard==='unique')x.provisioned=true
+if(a==='sticker'&&active()){x.sticker=v;if(x.opsnote)x.opsnote=v==='ok'?'ready':'flag'}
+if(a==='ops'&&active()){if(v==='flag'){x.sticker='fail';x.opsnote='flag'}else if(x.sticker==='ok'&&x.opsnote==='ready')x.opsnote='closed'}
+if(a==='demo'){
+resetPage();x.role='c'
+if(!x.paused){fault();if(v==='failed')onFail();if(v==='unsure')contact('unknown','我不确定该如何处理。');if(v==='start')newGoal('check')}
+}
+if(a==='c'){
+if(primaryPages.includes(v)){if(x.c==='ai')parkedAI=ask;if((detailScreen()||memo)&&!['end','match','manual','install'].includes(x.c))park();toGuide();x.c=v;if(v==='ai')ask=parkedAI;update();return}
+if(['home','ai','parts','manual'].includes(v))clearBuyer()
+if(v==='choose'){x.selected='';newGoal(x.intent)}
+if(v==='fault')fault()
+else x.c=v
+}
+if(a==='askai'){routeQuestion();update();return}
+if(a==='zoom')x.zoom=v
+if(a==='zoomout')x.zoom=''
+if(a==='intent')newGoal(v)
+if(a==='select'){
+x.selected=v;addNotes(v==='b'?'我选的是横条面板。':'我选的是圆环面板。')
+if(x.intent==='check'&&v==='b')contact('check',(trial?scopePro():x.pro)?'想请店铺核实专业处理方式。':'想请店铺核实处理方式。')
+else x.c=x.intent==='check'?'observe':x.intent==='pack'?'package':'answer'
+}
+if(a==='matched'){x.c='match';addNotes('我核对过外盒，完整标记一致。')}
+if(a==='missing'){x.mark=v;x.c='missing'}
+if(a==='condition'){const name=x.mark==='card'?'定位卡':x.mark==='main'?'主机':'清单外物品';contact('missing',v==='absent'?'我没有找到'+name+'，请核对随箱清单。':v==='broken'?'收到的'+name+'有损坏，请帮我核实处理方式。':'想核实包装内是否应有'+name+'。')}
+if(a==='installhelp'){clearBuyer();x.c='install';addNotes('想了解本机的专业安装服务。')}
+if(a==='help'){
+const prev=parked?.path?.at(-1)?.fields
+if(!trial&&x.risk)contact('risk','我遇到异常情况，需要人工协助。')
+else if(prev&&parked.scene.fields.c==='assist'&&prev.c===x.c&&prev.selected===x.selected&&prev.intent===x.intent&&prev.mark===x.mark&&memo===null){resume();update();return}
+else contact('')
+}
+if(a==='wrong'){clearBuyer();contact('wrong','实物和页面对不上，想先确认型号。')}
+if(a==='mismatch')contact('mismatch','外盒标记与页面不同，请帮我核实。')
+if(a==='unknown')contact('unknown',x.c==='choose'?'面板图案不确定，想请您帮我认款。':'我没法确认，想先请您帮我核实。')
+if(a==='repeated')onFail()
+if(a==='summary')x.c='summary'
+if(a==='cleartext'){undone={notes:x.notes,memo};memo=''}
+if(a==='resettext'){undone=null;memo=null}
+if(a==='dropnote'){undone={notes:x.notes,memo};x.notes=x.notes.filter((_,i)=>i!==Number(v));memo=x.notes.length?null:''}
+if(a==='order')x.unavailable=!x.unavailable
+if(a==='openbuyer'&&active()&&x.channel==='web'){resetPage();x.role='c';newGoal('fit')}
+if(a==='ready'||a==='claimreply')x.summary=true
+if(a==='caseIssue'){x.issue=v;x.csPanel='?';x.summary=false}
+if(a==='caseFace'){x.csPanel=v;x.summary=false}
+if(a==='newcs'){clearQuery();x.meter++;x.issue='id';x.csPanel='?';x.channel='unknown';x.origin=''}
+if(a==='problem'||a==='follow'){const type=a==='problem'?'bar':'fail';if(!x.cases.some(t=>t.n===x.meter&&t.type===type))x.cases=[{n:x.meter,channel:x.channel,type},...x.cases];x.problem=x.cases.some(t=>t.type==='bar');x.followSoon=false}
+if(a==='refreshproblem'){x.origin=v}
+
+
+if(a==='followup')x.followSoon=v
+if(a==='keepfollow')x.followSoon=false
+if(a==='finishfollow'&&x.followSoon===v){x.cases=x.cases.filter(t=>(t.type==='bar'?'B':'F')+String(t.n).padStart(2,'0')!==v);x.followSoon=false;x.origin='';x.problem=x.cases.some(t=>t.type==='bar')}
+if(a==='dismiss')clearQuery()
+if(a==='readclaim'){resetPage();x.role='s';x.s='claim';x.lookup='A309';x.readOnly=true}
+if(a==='moneyback'){resetPage();x.role='m';x.m='money'}
+if(a==='verified'&&wasAsked&&x.lookup==='A309'&&!x.readOnly){x.verified=true;x.summary=false}
+if(x.verified&&x.lookup==='A309'&&!x.readOnly){if(a==='returned')x.confirmReturn=true;if(a==='returnCancel')x.confirmReturn=false;if(a==='returnOK'&&x.confirmReturn){x.outcome='returned';x.confirmReturn=false}if(a==='correct')x.correction=true;if(a==='stopcorrect')x.correction=false;if(a==='corrected'&&x.correction){x.correction=false;x.corrected=true;x.outcome=''}}
+if(trial&&x.test&&a!=='redo'&&!x.checkStep){
+const result=a==='select'?v:a==='unknown'?'u':a==='repeated'?'f':''
+if(result)x.checkStep=result===x.test&&((result==='a'||result==='b')?x.c==='answer':x.c==='assist')?2:1
+else if(!['zoom','zoomout','pieces','order'].includes(a))x.checkStep=1
+}
+if(buying&&before&&((x.role==='c')||(trial&&x.test))){
+if(x.c!==before.fields.c||x.zoom!==before.fields.zoom){
+nextPage(before)
+if(x.c==='assist'){undone=null;noteFold=false}
+if(x.c==='end'){addNotes('我看到原来的提示已不亮。')}
+if(['intent','missing','installhelp','wrong'].includes(a))parked=null
+}
+}
+update()
+if(['ready','claimreply'].includes(a)){const area=root.querySelector('[data-copy]');if(area){const r=document.createRange();r.selectNodeContents(area);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(r)}}
+})
+restore(window.openai?.widgetState)
+})()
+</script>
