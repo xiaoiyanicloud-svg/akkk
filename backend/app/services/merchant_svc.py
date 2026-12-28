@@ -3,7 +3,9 @@ from __future__ import annotations
 from collections import Counter
 import asyncio
 import copy
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+import math
 from io import BytesIO
 from pathlib import Path
 import re
@@ -1397,6 +1399,70 @@ async def update_merchant_user(
     }
 
 
+@dataclass(frozen=True)
+class ClaimAccounting:
+    final: bool = False
+    needs_review: bool = False
+    cost: float | None = None
+    avoided: float | None = None
+
+    @property
+    def net(self) -> float | None:
+        return round(self.avoided - self.cost, 2) if self.cost is not None and self.avoided is not None else None
+
+
+def claim_accounting(ticket: ClaimTicket, merchant: Merchant) -> ClaimAccounting:
+    """只读解释 T05。费用快照、今日设置和核销动作都不是实际发生的凭据。"""
+    if ticket.status != "VERIFIED":
+        return ClaimAccounting()
+    if ticket.outcome == "UNVERIFIED":
+        return ClaimAccounting(needs_review=not ticket.verified_at)
+    if not ticket.outcome_at or not ticket.verified_at or ticket.outcome not in {
+        "INTERCEPTED_RETURN", "SELF_FIXED_NO_PART", "STILL_RETURNED"
+    }:
+        return ClaimAccounting(needs_review=True)
+
+    basis = ticket.financial_basis if isinstance(ticket.financial_basis, dict) else {}
+
+    def has_ref(field: str) -> bool:
+        return isinstance(basis.get(field), str) and bool(basis[field].strip())
+
+    def amount(field: str) -> float | None:
+        value = basis.get(field)
+        if (
+            basis.get("currency") != merchant.currency or not has_ref(field + "_ref")
+            or type(value) not in (float, int) or not (0 <= value <= 1e15 and math.isfinite(value))
+        ):
+            return None
+        return round(value, 2)
+
+    cost = amount("actual_cost")
+    avoided = 0.0
+    if ticket.outcome == "INTERCEPTED_RETURN":
+        if not all(has_ref(k) for k in ("return_intent_ref", "intervention_ref", "retention_ref")):
+            return ClaimAccounting(needs_review=True)
+        avoided = amount("avoided_loss")
+    elif ticket.outcome == "SELF_FIXED_NO_PART" and "actual_cost" not in basis:
+        cost = 0.0
+    return ClaimAccounting(final=True, cost=cost, avoided=avoided)
+
+
+def _in_period(dt: datetime | None, start: datetime | None, end: datetime | None) -> bool:
+    if dt is None:
+        return False
+    utc = as_utc(dt)
+    return (start is None or utc >= start) and (end is None or utc < end)
+
+
+def claim_in_period(ticket: ClaimTicket, start: datetime | None, end: datetime | None) -> bool:
+    if ticket.status == "VERIFIED":
+        return (
+            _in_period(ticket.verified_at, start, end) or _in_period(ticket.outcome_at, start, end)
+            or (start is None and ticket.verified_at is None)
+        )
+    return _in_period(ticket.created_at, start, end)
+
+
 def compute_honest_period_metrics(
     claims: list[ClaimTicket],
     models_map: dict[str, ProductModel],
@@ -1405,100 +1471,68 @@ def compute_honest_period_metrics(
     start_dt: datetime | None = None,
     end_dt: datetime | None = None,
 ) -> dict[str, Any]:
-    """Single source of truth for dashboard, weekly report, and claims summary.
-
-    Lifecycle rules (v04 section 6 & A13):
-    - Pending tickets counted by `created_at` in [start_dt, end_dt).
-    - Verified count attributed by `verified_at` in [start_dt, end_dt).
-    - Outcome counts & net accounting attributed by `outcome_at` (fallback to
-      `verified_at` ONLY for legacy VERIFIED tickets missing `outcome_at`)
-      in left-closed right-open [start_dt, end_dt). Never fabricate period for
-      legacy rows missing both timestamps.
-    - `hard_net_saved = gross_interceptions - all_incurred_spare_costs`
-      (includes STILL_RETURNED shipped costs; preserves negative values!).
-    """
-
-    def _in_window(dt: datetime | None) -> bool:
-        if start_dt is None and end_dt is None:
-            return True
-        if dt is None:
-            return False
-        u = as_utc(dt)
-        if start_dt is not None and u < start_dt:
-            return False
-        if end_dt is not None and u >= end_dt:
-            return False
-        return True
-
-    pending_count = 0
-    verified_count = 0
-    intercepted_count = 0
-    self_fixed_count = 0
-    still_returned_count = 0
-    gross_interceptions = 0.0
-    live_interceptions_est = 0.0
-    total_spare_cost = 0.0
+    """核销按 verified_at，结果按 outcome_at。老账不猜发生日期或沿用当前费用。"""
+    pending = verified = intercepted = self_fixed = returned = unconfirmed = legacy = 0
+    gross = estimate = cost = 0.0
+    cost_unknown = loss_unknown = False
     cs_counts: Counter[str] = Counter()
     cs_gross: Counter[str] = Counter()
     cs_net: Counter[str] = Counter()
-    seen_ids: set[str] = set()
-
-    for c in claims:
-        if c.id in seen_ids:
+    unknown_loss_users: set[str] = set()
+    unknown_net_users: set[str] = set()
+    seen: set[str] = set()
+    for ticket in claims:
+        if ticket.id in seen or ticket.merchant_id != merchant.id or not claim_in_period(ticket, start_dt, end_dt):
             continue
-        seen_ids.add(c.id)
-
-        pm = models_map.get(c.model_id)
-        stored_loss = float(c.return_loss_avoided or 0.0)
-        ticket_loss = round(stored_loss, 2) if stored_loss > 0 else get_model_unit_return_loss(pm, merchant)
-        model_loss = get_model_unit_return_loss(pm, merchant)
-
-        if c.status != "VERIFIED":
-            if _in_window(c.created_at):
-                pending_count += 1
+        seen.add(ticket.id)
+        if ticket.status != "VERIFIED":
+            pending += 1
             continue
-
-        if _in_window(c.verified_at):
-            verified_count += 1
-
-        # Outcome period attribution (left-closed right-open [start, end))
-        outcome_ref_dt = c.outcome_at if c.outcome_at is not None else c.verified_at
-        if not _in_window(outcome_ref_dt):
+        verified += int(_in_period(ticket.verified_at, start_dt, end_dt))
+        row = claim_accounting(ticket, merchant)
+        if not row.final:
+            unconfirmed += 1
+            legacy += int(row.needs_review)
+            cost_unknown = True
             continue
+        if not _in_period(ticket.outcome_at, start_dt, end_dt):
+            continue
+        cost_unknown |= row.cost is None
+        loss_unknown |= row.avoided is None
+        cost += row.cost or 0.0
+        if ticket.outcome == "STILL_RETURNED":
+            returned += 1
+        elif ticket.outcome == "SELF_FIXED_NO_PART":
+            self_fixed += 1
+        elif ticket.outcome == "INTERCEPTED_RETURN":
+            intercepted += 1
+            gross += row.avoided or 0.0
+            estimate += get_model_unit_return_loss(models_map.get(ticket.model_id), merchant)
+            user = ticket.verified_by or "未记录"
+            cs_counts[user] += 1
+            if row.avoided is None:
+                unknown_loss_users.add(user)
+            if row.net is None:
+                unknown_net_users.add(user)
+            cs_gross[user] += row.avoided or 0.0
+            cs_net[user] += row.net or 0.0
 
-        eff_cost = 0.0 if c.outcome == "SELF_FIXED_NO_PART" else max(float(c.spare_part_cost or 0.0), 0.0)
-        total_spare_cost += eff_cost
-
-        if c.outcome == "STILL_RETURNED":
-            still_returned_count += 1
-        elif c.outcome == "SELF_FIXED_NO_PART":
-            self_fixed_count += 1
-        elif c.outcome == "INTERCEPTED_RETURN":
-            intercepted_count += 1
-            gross_interceptions += ticket_loss
-            live_interceptions_est += model_loss
-            uname = c.verified_by or "未记录"
-            cs_counts[uname] += 1
-            cs_gross[uname] += ticket_loss
-            cs_net[uname] += round(ticket_loss - eff_cost, 2)
-
-    gross_interceptions = round(gross_interceptions, 2)
-    total_spare_cost = round(total_spare_cost, 2)
-    hard_net_saved = round(gross_interceptions - total_spare_cost, 2)
-
+    has_result = bool(intercepted + returned + self_fixed)
     return {
-        "pending_claims_count": pending_count,
-        "verified_claims_count": verified_count,
-        "intercepted_return_count": intercepted_count,
-        "self_fixed_count": self_fixed_count,
-        "still_returned_count": still_returned_count,
-        "verified_claims_saved": gross_interceptions,
-        "live_verified_claims_est": round(live_interceptions_est, 2),
-        "total_spare_cost": total_spare_cost,
-        "hard_net_saved": hard_net_saved,
+        "pending_claims_count": pending,
+        "verified_claims_count": verified,
+        "unconfirmed_count": unconfirmed,
+        "legacy_review_count": legacy,
+        "intercepted_return_count": intercepted,
+        "self_fixed_count": self_fixed,
+        "still_returned_count": returned,
+        "verified_claims_saved": None if loss_unknown else round(gross, 2),
+        "live_verified_claims_est": round(estimate, 2),
+        "total_spare_cost": None if cost_unknown or not has_result else round(cost, 2),
+        "hard_net_saved": None if cost_unknown or loss_unknown or not has_result else round(gross - cost, 2),
         "cs_counts": cs_counts,
-        "cs_gross": cs_gross,
-        "cs_net": cs_net,
+        "cs_gross": {u: None if u in unknown_loss_users else round(cs_gross[u], 2) for u in cs_counts},
+        "cs_net": {u: None if u in unknown_net_users else round(cs_net[u], 2) for u in cs_counts},
     }
 
 
@@ -1548,9 +1582,9 @@ async def build_merchant_weekly_report(
 
     uv_scans_7d = len(uv_fps) + uv_null_scans
 
-    total_effective_interceptions = sum(
-        1 for c in claim_rows if c.status == "VERIFIED" and c.outcome == "INTERCEPTED_RETURN"
-    )
+    total_effective_interceptions = compute_honest_period_metrics(
+        claim_rows, models_map, merchant, end_dt=cur_utc
+    )["intercepted_return_count"]
     period = compute_honest_period_metrics(
         claim_rows, models_map, merchant, start_dt=cutoff_7d, end_dt=cur_utc
     )
@@ -1576,34 +1610,29 @@ async def build_merchant_weekly_report(
         {
             "username": uname,
             "verified_count": cnt,
-            "net_saved_amount": round(cs_net_7d[uname], 2),
+            "net_saved_amount": cs_net_7d[uname],
         }
         for uname, cnt in cs_counts_7d.most_common(3)
     ]
 
-    lines = [
-        f"> **统计周期**：近 7 天（{week_key} · 0 水分财务对账口径）",
-        f"> **本周硬省退货净额**：**{sym}{hard_net_saved_7d:.2f}**（确认拦截退货 {intercepted_count_7d} 单，扣除全部已发配件成本 {sym}{spare_cost_7d:.2f}）",
-    ]
-    if self_fixed_count_7d > 0:
-        lines.append(f"> **自愈免补件（单列）**：{self_fixed_count_7d} 单（不计入拦截退货金额）")
-    if still_returned_7d > 0:
-        lines.append(f"> **诚实扣回仍退货**：已单列 {still_returned_7d} 单（已发件成本计入总成本）")
-    lines.append(f"> **本周省人工自愈**：{fault_solved_7d} 人次 · **扫码独立设备**：{uv_scans_7d} 台")
-    lines.append(f"> **原厂耗材复购点击**：{reorder_clicks_7d} 次")
+    def money(value: float | None) -> str:
+        return f"{sym}{value:.2f}" if value is not None else "待核"
 
+    lines = [
+        f"> **近 7 天售后记录** · {week_key}",
+        f"> 已核销 {verified_count_7d} 单 · 结果待核 {period['unconfirmed_count']} 单（含历史待复核 {period['legacy_review_count']} 单）",
+        f"> 确认拦截退货 {intercepted_count_7d} 单 · 自行解决未补件 {self_fixed_count_7d} 单 · 仍退货 {still_returned_7d} 单",
+        f"> **退货净额 {money(hard_net_saved_7d)}** · 已核实退损 {money(period['verified_claims_saved'])} · 配件成本 {money(spare_cost_7d)}",
+        f"> 自报解决 {fault_solved_7d} 人次 · 扫码独立设备 {uv_scans_7d} 台 · 耗材复购点击 {reorder_clicks_7d} 次",
+    ]
     if cs_leaderboard:
         rank_text = " / ".join(
-            f"{row['username']}({row['verified_count']}单·净省{sym}{row['net_saved_amount']:.0f})"
+            f"{row['username']}（{row['verified_count']} 单 · 净额 {money(row['net_saved_amount'])}）"
             for row in cs_leaderboard
         )
-        lines.append(f"> **本周客服拦退货功臣榜**：{rank_text}")
-
+        lines.append(f"> 本周客服拦截退货 · {rank_text}")
     if renewal_notice_included:
-        lines.append(
-            f"> 🎯 **实省战绩达标（累计有效拦截 {total_effective_interceptions} 单）**："
-            "已达第 5–10 单试跑验证里程碑，**联系续年费立赠 3,000 张大货卷筒贴**！"
-        )
+        lines.append(f"> 累计有据拦截 {total_effective_interceptions} 单，请负责人复核试跑与续费条件。")
 
     title = f"【{merchant.name}】AKKK 老板省钱周报 ({week_key})"
     return {

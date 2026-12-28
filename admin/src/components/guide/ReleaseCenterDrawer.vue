@@ -415,8 +415,11 @@ async function loadAll() {
       apiListCandidates(props.productId),
       apiListPublications(props.productId),
     ])
-    work.value = w
-    candidates.value = c.items
+    work.value = { ...w, items: w.items.filter(it => !it.revision?.payload?.lookup_kind) }
+    candidates.value = c.items.filter(sn => {
+      const cases = sn.scope_plan.required_trials as Array<{ path_kind: string }> | undefined
+      return !cases?.length || cases.some(item => !item.path_kind.startsWith('lookup_'))
+    })
     publications.value = p.items
     stateEventId.value = p.state_event_id
   } catch (err) {
@@ -426,15 +429,23 @@ async function loadAll() {
   }
 }
 
+let previewRequest = 0
 async function refreshPreview(sn: ReleaseSnapshotDTO) {
+  if (activeSnap.value?.snapshot_id !== sn.snapshot_id) return
+  const turn = ++previewRequest
+  const current = () => turn === previewRequest && activeSnap.value?.snapshot_id === sn.snapshot_id
+  activePreview.value = null
+  pubAgreed.value = false
   previewLoading.value = true
   try {
-    activePreview.value = await apiPreviewCandidate(props.productId, sn.snapshot_id)
+    const result = await apiPreviewCandidate(props.productId, sn.snapshot_id)
+    if (current()) activePreview.value = result
   } catch (err) {
+    if (!current()) return
     activePreview.value = null
     pubError.value = err instanceof ApiError ? err.message : '读取试走预览失败'
   } finally {
-    previewLoading.value = false
+    if (current()) previewLoading.value = false
   }
 }
 
@@ -510,7 +521,11 @@ async function handleBuildCandidate() {
 }
 
 async function selectCandidate(sn: ReleaseSnapshotDTO) {
+  ++previewRequest
+  previewLoading.value = false
   pubAgreed.value = false
+  pubAuthName.value = ''
+  pubAuthRef.value = ''
   pubError.value = ''
   runningTrial.value = null
   if (activeSnap.value?.snapshot_id === sn.snapshot_id) {
@@ -530,6 +545,7 @@ async function onTrialRecorded(sn: ReleaseSnapshotDTO) {
 }
 
 async function handlePublish(sn: ReleaseSnapshotDTO) {
+  if (busy.value || !canPublish.value || activeSnap.value?.snapshot_id !== sn.snapshot_id) return
   busy.value = true
   pubError.value = ''
   try {
@@ -557,6 +573,7 @@ async function handlePublish(sn: ReleaseSnapshotDTO) {
 }
 
 async function handleSuspend() {
+  if (busy.value || !window.confirm('将暂停该机型全部正式指南。买家和客服都将无法继续使用当前指导，确定暂停吗？')) return
   busy.value = true
   try {
     await apiSuspendProduct(props.productId, {

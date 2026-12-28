@@ -329,8 +329,6 @@ def resolve_safe_support_contact(
     if eff_ch == "AMAZON_PURE_SUPPORT":
         contact["message"] = "Please contact official support via your Amazon order messages."
         contact["support_channel"] = "Amazon Order Messages"
-        if em.get("email") and "@" in str(em.get("email")):
-            contact["email"] = str(em["email"]).strip()
     else:
         contact["message"] = "该产品当前暂停或更新中，请通过官方客服渠道联系人工协助。"
         contact["support_channel"] = "原购买平台官方客服"
@@ -378,6 +376,8 @@ async def resolve_official_product_state(
         entry = (
             await db.execute(select(ProductEntry).where(ProductEntry.token_key == ent_norm))
         ).scalar_one_or_none()
+        if entry is None:
+            return OfficialProductState(status="not_found", read_mode="v1", http_status=404, detail="入口不存在")
         if entry is not None:
             if entry.status == "retired":
                 return OfficialProductState(
@@ -396,7 +396,8 @@ async def resolve_official_product_state(
                     alias_ent = (
                         await db.execute(select(ProductEntry).where(ProductEntry.token_key == req_norm))
                     ).scalar_one_or_none()
-                    if alias_ent is None or alias_ent.product_id != pm.id:
+                    if (alias_ent is None or alias_ent.product_id != pm.id or alias_ent.status != "active"
+                            or (alias_ent.channel_limit and alias_ent.channel_limit != entry.channel_limit)):
                         return OfficialProductState(
                             status="not_found", read_mode="v1", http_status=403, detail="入口与目标机型不匹配"
                         )
@@ -1332,6 +1333,12 @@ def resolve_trusted_channel_and_slice(
                     common_items[iid] = item
             _remove_incomplete_items(common_items, first_items)
         common_tasks = [it for it in common_items.values() if it["item_kind"] == "task"]
+        # 同一目录可能同时包含通用任务、按范围选择的任务和只读适配。
+        # 仅比较该入口和语言下已经通过实时授权及完整性检查的任务。
+        has_scoped_tasks = any(
+            task["item_id"] not in common_items
+            for tasks, _ in cleaned_map.values() for task in tasks
+        )
 
         # Build human-readable scope options (never expose raw pipe-delimited keys!)
         scope_options: list[dict[str, Any]] = []
@@ -1407,6 +1414,7 @@ def resolve_trusted_channel_and_slice(
                 iid: remaining[0] for iid, it in common_items.items() if it["item_kind"] == "media"
             },
             "tasks": common_tasks,
+            "has_scoped_tasks": has_scoped_tasks,
             "items": common_items,
             "support_contact": support_contact,
             "expired_policy_ids": sorted(validity.expired_policy_ids),

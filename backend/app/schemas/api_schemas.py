@@ -93,9 +93,27 @@ class H5ClaimResponse(BaseModel):
     hmac_sig: str
 
 
+class LingFacts(BaseModel):
+    """本次观察由使用人确认，不能作为厂家事实或写入资料。"""
+    variant: str | None = Field(default=None, max_length=64)
+    marking: str | None = Field(default=None, max_length=64)
+    sealed: bool | None = Field(default=None, strict=True)
+    attempted: bool | None = Field(default=None, strict=True)
+
+
+class LingCitation(BaseModel):
+    title: str
+    text: str
+
+
 class H5AiAssistRequest(BaseModel):
     model_id: str = Field(..., min_length=1, max_length=64)
     question: str = Field(..., min_length=1, max_length=500)
+    event_id: str | None = Field(default=None, min_length=1, max_length=64)
+    task_ref: str | None = Field(default=None, min_length=1, max_length=64)
+    facts: LingFacts = Field(default_factory=LingFacts)
+    confirmed: bool = Field(default=False, strict=True)
+    mode: Literal["local", "manual"] = "local"
     step_id: str | None = Field(default=None, max_length=64)
     entry_code: str | None = Field(default=None, max_length=96)
     variant: str | None = Field(default=None, max_length=64)
@@ -124,6 +142,16 @@ class H5AiAssistResponse(BaseModel):
     matched_fault_id: str | None = None
     suggested_part: str | None = None
     emergency_contact: dict[str, str] | None = None
+    event_id: str | None = None
+    result: Literal["answer", "clarify", "confirm", "mismatch", "handoff", "hazard", "manual"] | None = None
+    reason: str | None = None
+    task_ref: str | None = None
+    facts: LingFacts = Field(default_factory=LingFacts)
+    missing: Literal["variant", "attempted", "confirm"] | None = None
+    options: list[str] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)
+    citation: LingCitation | None = None
+    expected_marking: str | None = None
 
 
 class H5StepInspectRequest(BaseModel):
@@ -213,10 +241,10 @@ class MerchantClaimDTO(BaseModel):
     policy_ref: str | None = None
     handoff_summary: str | None = None
     consent_at: str | None = None
-    spare_part_cost: float = 0.0
-    return_loss_avoided: float = 0.0
-    net_saved_amount: float = 0.0
-    device_fp_hash: str | None = None
+    needs_review: bool = False
+    spare_part_cost: float | None = None
+    return_loss_avoided: float | None = None
+    net_saved_amount: float | None = None
     dup_claim_count: int = 0
     remark: str | None = None
     ai_audit_note: str | None = None
@@ -259,8 +287,8 @@ class PilotMilestoneDTO(BaseModel):
 class CsLeaderboardItem(BaseModel):
     username: str
     verified_count: int
-    saved_amount: float
-    net_saved_amount: float = 0.0
+    saved_amount: float | None = None
+    net_saved_amount: float | None = None
 
 
 class MerchantDashboardResponse(BaseModel):
@@ -273,10 +301,12 @@ class MerchantDashboardResponse(BaseModel):
     verified_claims_count: int
     unit_save_cost: float
     estimated_saved_cost: float
-    verified_claims_saved: float
+    verified_claims_saved: float | None
     fault_solved_saved: float
-    hard_net_saved: float = 0.0
-    total_spare_cost: float = 0.0
+    hard_net_saved: float | None = None
+    total_spare_cost: float | None = None
+    unconfirmed_count: int = 0
+    legacy_review_count: int = 0
     still_returned_count: int = 0
     intercepted_return_count: int = 0
     self_fixed_count: int = 0

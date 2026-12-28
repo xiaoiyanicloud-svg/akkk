@@ -132,7 +132,7 @@ async function handleLogin() {
     if (redirect) {
       router.replace(redirect)
     } else {
-      router.replace({ name: 'claims' })
+      router.replace({ name: auth.isOwner ? 'guides' : 'claims' })
     }
   } catch (err: any) {
     errorMsg.value = err?.message || '账号或密码错误'

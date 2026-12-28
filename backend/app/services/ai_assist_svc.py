@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import re
+import unicodedata
 from typing import Any, Callable, Literal
 import uuid
 
@@ -33,13 +34,22 @@ from app.schemas.guide import (
 )
 
 HAZARD_PATTERNS = re.compile(
-    r"(拆锂电|拆电池|剥开电池|电池开盖|拆机|拆开主机|拆外壳|拆主板|拆电路板|短接220|短接|高压电|强电|220V接线"
+    r"(冒烟|起火|焦味|焦糊|烧焦|焦臭|糊味|火星|火花|漏电|触电|电击|电池鼓包|烫手|异常发热|燃气泄漏|煤气味"
+    r"|smok(?:e|ing)|on fire|sparks?|electric shock|smells? burnt|Brandgeruch|Rauch|Stromschlag"
+    r"|拆锂电|拆电池|剥开电池|电池开盖|拆机|拆开主机|拆外壳|拆主板|拆电路板|短接220|短接|高压电|强电|220V接线"
     r"|火烧|打火机烤|明火加热|剪断电源线|改装燃气|改装油路|油路改装|改油路|改装电路|改装电源|液化气|冒烟起火|电火花"
     r"|disassemble\s+battery|disassemble\s+unit|disassemble\s+motor|open\s+lithium|open\s+casing"
     r"|bypass\s+fuse|short\s+circuit|high\s+voltage|open\s+flame|use\s+lighter|cut\s+mains|burning\s+smell"
     r"|fuel\s+mod|gas\s+mod|Akku\s+öffnen|Gehäuse\s+öffnen|Hochspannung|Kurzschluss|offene\s+Flamme|Feuerzeug|Kabel\s+durchschneiden)",
     re.I,
 )
+
+
+def is_hazard(text: str) -> bool:
+    compact = re.sub(r"[\s·，,。./\-_\u200b]+", "", unicodedata.normalize("NFKC", text))
+    return bool(HAZARD_PATTERNS.search(text) or HAZARD_PATTERNS.search(compact)
+                or re.search(r"鼓包|短路|明火|漏水|过热|烧糊|burning|electricshock", compact, re.I))
+
 
 MISSING_PART_PATTERNS = re.compile(
     r"(少件|缺件|少发|漏发|少配件|缺配件|配件坏|卡扣断|裂了|破损|断了|碎了|补发|补寄"
@@ -490,7 +500,7 @@ def _rule_fallback_answer(
             spare_names = ", ".join(sp["name"] for sp in eligible_spares[:3])
             if lang == "zh":
                 ans = (
-                    f"如发现开箱少件或配件破损，无需退回整机！请点击下方卡片拍照上传现场图，"
+                    f"如发现开箱少件或配件破损，请点击下方卡片核对适用政策，按提示上传现场图，"
                     f"系统将生成 4 位补件核销口令（适用配件：{spare_names}）。"
                 )
             elif lang == "de":
@@ -543,7 +553,7 @@ def _rule_fallback_answer(
 
     for op in catalog["daily_ops"]:
         score = _score_text_match(q_raw_tokens, q_tokens, op["search_blob"])
-        if has_ops_cue:
+        if has_ops_cue and score > 0:
             score += 3.0
         if score >= 3.0 and (best_candidate is None or score > best_candidate[0]):
             best_candidate = (score, "daily_operation", op)
@@ -813,13 +823,13 @@ async def answer_with_model_config(
     allow_live_fn: Callable[[], bool] | None = None,
 ) -> H5AiAssistResponse:
     emergency = config.get("emergency_contact") or None
-    if HAZARD_PATTERNS.search(question):
+    if is_hazard(question):
         abort_msg = (
-            "检测到高危拆机/强电/明火/油路改装操作词，系统已强制中止引导！请立即断电停机并联系厂家官方技术支持。"
+            "请停止操作，远离异常物品并联系厂家专业人员处理。"
             if lang == "zh"
-            else "Sicherheitsstopp: Bitte Gerät sofort stromlos machen und offiziellen Kundendienst kontaktieren."
+            else "Sicherheitsstopp: Abstand halten und den offiziellen Kundendienst kontaktieren."
             if lang == "de"
-            else "Safety hazard detected! Stop immediately, disconnect power, and contact official support."
+            else "Safety hazard detected! Stop immediately, keep clear and contact official support."
         )
         return H5AiAssistResponse(
             status="HAZARD_ABORT",

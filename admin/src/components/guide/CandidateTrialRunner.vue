@@ -1,5 +1,13 @@
 <template>
-  <div class="runner-shell">
+  <div v-if="isGuide" class="studio" style="display: flex; flex-direction: column; gap: 12px; min-height: auto">
+    <GuideTrial :product-id="productId" :snapshot-id="snapshotId" :manifest-digest="manifestDigest" :trial-case="trialCase"
+      @cancel="emit('cancel')" @recorded="result => emit('recorded', result)" />
+  </div>
+  <div v-else-if="isLookup" class="studio" style="display: flex; flex-direction: column; gap: 12px; min-height: auto">
+    <LookupTrial :product-id="productId" :snapshot-id="snapshotId" :manifest-digest="manifestDigest" :trial-case="trialCase"
+      @cancel="emit('cancel')" @recorded="result => emit('recorded', result)" />
+  </div>
+  <div v-else class="runner-shell">
     <div class="runner-bar">
       <div class="min-w-0">
         <strong>私有真实试走 · {{ caseLabel }}</strong>
@@ -111,6 +119,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import LookupTrial from './LookupTrial.vue'
+import GuideTrial from './GuideTrial.vue'
 import SharedTaskExperience from '@shared/task-runner/SharedTaskExperience.vue'
 import {
   buildHandoffSummary,
@@ -151,6 +161,8 @@ const emit = defineEmits<{
 }>()
 
 const starting = ref(true)
+const isLookup = computed(() => String(props.trialCase.path_kind).startsWith('lookup_'))
+const isGuide = computed(() => String(props.trialCase.path_kind).startsWith('guide_'))
 const startError = ref('')
 const submitting = ref(false)
 const errText = ref('')
@@ -506,7 +518,7 @@ async function submitIssue(result: 'fail' | 'blocked') {
 }
 
 onMounted(() => {
-  void initSession()
+  if (!isLookup.value&&!isGuide.value) void initSession()
 })
 </script>
 

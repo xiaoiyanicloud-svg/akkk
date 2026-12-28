@@ -9,6 +9,7 @@ import os
 import sqlite3
 import subprocess
 import sys
+import uuid
 import zipfile
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
@@ -251,6 +252,8 @@ def test_h5_upload_validation_and_claim_lifecycle():
         )
         assert claim_res.status_code == 201
         claim = claim_res.json()
+        assert claim_res.headers["cache-control"] == "no-store"
+        assert uuid.UUID(claim["id"]).version == 4
         code = claim["code"]
         assert len(code) == 4
         assert code == code.upper()
@@ -258,10 +261,26 @@ def test_h5_upload_validation_and_claim_lifecycle():
         assert not any(bad in code for bad in ("0", "O", "1", "I"))
         assert claim["status"] == "PENDING"
 
-        # H5 status lookup reflects PENDING initially
+        # 四位售后口令只返回进度。回执编号仅经请求头传递，错码和设备标识均不能恢复详情。
         status_res = client.get(f"/api/h5/claims/{code.lower()}")
         assert status_res.status_code == 200
-        assert status_res.json()["status"] == "PENDING"
+        public = {"code": code, "status": "PENDING"}
+        assert status_res.json() == public
+        assert status_res.headers["cache-control"] == "no-store"
+        path = f"/api/h5/claims/{code}"
+        assert client.get(path, headers={"X-AK-Claim": code}).json() == public
+        assert client.get(path, headers={"X-AK-DID": claim["id"]}).json() == public
+        assert client.get(path, params={"receipt": claim["id"]}).json() == public
+        for lang in ("zh", "en", "de"):
+            details = client.get(path, params={"lang": lang}, headers={"X-AK-Claim": claim["id"]})
+            assert details.status_code == 200 and details.headers["cache-control"] == "no-store"
+            body = details.json()
+            assert body["id"] == claim["id"] and body["photo_url"] == photo_url
+            notice = body["return_channel_guide"] + body["copy_payload_text"]
+            assert code in notice and claim["id"] not in notice
+            assert not any(word in notice for word in (
+                "免费", "无需退", "不用退", "fast replacement", "avoid whole-unit", "kein Komplett-Rückversand"
+            ))
 
         # Clean up uploaded file
         (UPLOAD_DIR / Path(photo_url).name).unlink(missing_ok=True)
@@ -405,8 +424,12 @@ def test_merchant_tenant_isolation_verify_409_dashboard_settings_and_csv_bom():
         verified_only = client.get("/api/merchant/claims?limit=10&status=VERIFIED", headers=ps_cs_headers).json()
         assert any(row["code"] == c_ps["code"] for row in verified_only)
 
-        # H5 GET /api/h5/claims/:code immediately syncs VERIFIED status + remark
-        h5_sync = client.get(f"/api/h5/claims/{c_ps['code']}")
+        # 已核销也不公开备注、实拍或处理人，另一家店的有效回执不能替代本单回执。
+        path = f"/api/h5/claims/{c_ps['code']}"
+        progress = {"code": c_ps["code"], "status": "VERIFIED"}
+        assert client.get(path).json() == progress
+        assert client.get(path, headers={"X-AK-Claim": c_nh["id"]}).json() == progress
+        h5_sync = client.get(path, headers={"X-AK-Claim": c_ps["id"]})
         assert h5_sync.status_code == 200
         assert h5_sync.json()["status"] == "VERIFIED"
         assert h5_sync.json()["remark"] == "SF-99998888"
@@ -418,13 +441,12 @@ def test_merchant_tenant_isolation_verify_409_dashboard_settings_and_csv_bom():
         assert dash["fault_solved_count"] == 1
         assert dash["verified_claims_count"] == 1
         assert dash["unit_save_cost"] == 300.0
-        # 1 verified claim + 1 fault solved = 2 * 300 = 600
-        assert dash["estimated_saved_cost"] == 600.0
+        # 只有自报解决进入单列参考估算；核销尚无结果依据。
+        assert dash["estimated_saved_cost"] == 300.0
+        assert dash["hard_net_saved"] is None and dash["intercepted_return_count"] == 0
         assert dash["top_faults"][0]["fault_id"] == "ro_fault_leak"
         assert dash["top_faults"][0]["count"] == 2
-        assert dash["cs_leaderboard"][0]["username"] == "purespring_cs"
-        assert dash["cs_leaderboard"][0]["verified_count"] == 1
-        assert dash["cs_leaderboard"][0]["saved_amount"] == 300.0
+        assert dash["cs_leaderboard"] == []
 
         # CS role forbidden to change unit_save_cost; owner can update it
         cs_patch = client.patch("/api/merchant/settings", headers=ps_cs_headers, json={"unit_save_cost": 450.0})
@@ -435,7 +457,7 @@ def test_merchant_tenant_isolation_verify_409_dashboard_settings_and_csv_bom():
         assert owner_patch.json()["unit_save_cost"] == 450.0
 
         dash2 = client.get("/api/merchant/dashboard", headers=ps_owner_headers).json()
-        assert dash2["estimated_saved_cost"] == 900.0
+        assert dash2["estimated_saved_cost"] == 450.0
 
         # Export CSV has UTF-8 BOM, includes 核销客服 column, and contains only PureSpring's claim
         exp = client.get("/api/merchant/claims/export", headers=ps_owner_headers)
@@ -1185,6 +1207,10 @@ def test_service_tab_full_closed_loop_persistence_and_h5_sync():
 
         h5 = client.get("/api/h5/models/ro600").json()
         cfg = h5["config"]
+        # 已授权的商品可展示可买配件，不能从公开 H5 绕过经营权限读取内部成本。
+        assert {sp["sku"] for sp in cfg["spares"]} == {"SP-CLIP-06", "SP-RO-MEMBRANE"}
+        assert "unit_return_loss" not in cfg
+        assert all({"part_cost", "spare_part_cost"}.isdisjoint(sp) for sp in cfg["spares"])
         assert cfg["emergency_contact"]["phone"] == "400-999-6001"
         assert cfg["emergency_contact"]["email"] == "care@purespring.example.com"
         assert cfg["safety_notice_preset"] == "water"
@@ -1201,6 +1227,7 @@ def test_service_tab_full_closed_loop_persistence_and_h5_sync():
             json={"channel_compliance_profile": "AMAZON_PURE_SUPPORT", "sticker_config_json": {}},
         )
         h5_amz = client.get("/api/h5/models/ro600").json()["config"]
+        assert all({"part_cost", "spare_part_cost"}.isdisjoint(sp) for sp in h5_amz["spares"])
         assert "phone" not in h5_amz["emergency_contact"]
         assert h5_amz["emergency_contact"]["email"] == "care@purespring.example.com"
 
@@ -1318,6 +1345,9 @@ def test_ai_engine_3_photo_preaudit_blocks_junk_and_saves_note():
         assert lookup.json()["ai_audit_note"] == cdata["ai_audit_note"]
 
         csv_res = client.get("/api/merchant/claims/export", headers=cs_headers)
+        assert csv_res.status_code == 403
+        owner = client.post("/api/merchant/login", json={"username": "purespring_boss", "password": "akkk2026"}).json()
+        csv_res = client.get("/api/merchant/claims/export", headers={"Authorization": f"Bearer {owner['access_token']}"})
         assert csv_res.status_code == 200
         assert "AI视觉初审" in csv_res.content.decode("utf-8-sig")
 
@@ -1540,24 +1570,24 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         # Verify both claims
         v1 = client.post(f"/api/merchant/claims/{c1['code']}/verify", headers=cs_headers, json={"remark": "SF-1"}).json()
         v2 = client.post(f"/api/merchant/claims/{c2['code']}/verify", headers=cs_headers, json={"remark": "SF-2"}).json()
-        assert v1["outcome"] == "INTERCEPTED_RETURN"
-        assert v1["spare_part_cost"] == 4.5
-        assert v1["return_loss_avoided"] == 300.0
-        assert v1["net_saved_amount"] == 295.5
+        for response in (v1, v2):
+            assert response["status"] == "VERIFIED" and response["outcome"] == "UNVERIFIED"
+            assert response["outcome_at"] is None
+            assert {"spare_part_cost", "return_loss_avoided", "net_saved_amount", "device_fp_hash"}.isdisjoint(response)
 
-        assert v2["outcome"] == "INTERCEPTED_RETURN"
-        assert v2["spare_part_cost"] == 20.0
-        assert v2["return_loss_avoided"] == 500.0
-        assert v2["net_saved_amount"] == 480.0
+        # 核实计划费用快照仍然保留，且不会转成已发生的损益。
+        async def read_snapshots():
+            from sqlalchemy import select
+            async with AsyncSessionLocal() as db:
+                tickets = (await db.scalars(select(ClaimTicket))).all()
+                return {t.code: (t.spare_part_cost, t.return_loss_avoided) for t in tickets}
 
-        # Dashboard honest ledger: hard_net_saved = 295.5 + 480 = 775.5, total_spare_cost = 24.5
+        assert asyncio.run(read_snapshots()) == {c1["code"]: (4.5, 300), c2["code"]: (20, 500)}
         dash = client.get("/api/merchant/dashboard", headers=owner_headers).json()
-        assert dash["verified_claims_count"] == 2
-        assert dash["hard_net_saved"] == 775.5
-        assert dash["total_spare_cost"] == 24.5
-        assert dash["still_returned_count"] == 0
-        assert dash["cs_leaderboard"][0]["net_saved_amount"] == 775.5
-        assert dash["pilot_milestone"]["effective_interceptions"] == 2
+        assert dash["verified_claims_count"] == dash["unconfirmed_count"] == 2
+        assert dash["hard_net_saved"] is None and dash["total_spare_cost"] is None
+        assert dash["still_returned_count"] == 0 and dash["cs_leaderboard"] == []
+        assert dash["pilot_milestone"]["effective_interceptions"] == 0
         assert dash["pilot_milestone"]["status"] == "COLLECTING"
 
         # Clawback c2 within 7 days -> mark STILL_RETURNED (remark preserved)
@@ -1571,29 +1601,23 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         assert claw_data["outcome"] == "STILL_RETURNED"
         assert claw_data["status"] == "VERIFIED"
         assert claw_data["remark"] == "SF-2"
-        # A13 honest net accounting: shipped ¥20 part that failed to prevent return shows -20.0 (not clamped to 0)
-        assert claw_data["net_saved_amount"] == -20.0
+        assert "net_saved_amount" not in claw_data
 
         dash_after = client.get("/api/merchant/dashboard", headers=owner_headers).json()
-        # Honest accounting (A13): verified=2 (1 intercepted + 1 still_returned), total_spare_cost=24.5, net=300-24.5=275.5
         assert dash_after["verified_claims_count"] == 2
-        assert dash_after["intercepted_return_count"] == 1
+        assert dash_after["intercepted_return_count"] == 0
         assert dash_after["self_fixed_count"] == 0
         assert dash_after["still_returned_count"] == 1
-        assert dash_after["hard_net_saved"] == 275.5
-        assert dash_after["total_spare_cost"] == 24.5
-        assert dash_after["cs_leaderboard"][0]["verified_count"] == 1
-        assert dash_after["cs_leaderboard"][0]["net_saved_amount"] == 295.5
-
-        # Summary reflects total=2, verified=2, still_returned=1, effective_verified=1, intercepted_return=1, self_fixed_no_part=0
+        assert dash_after["hard_net_saved"] is None and dash_after["total_spare_cost"] is None
+        assert dash_after["cs_leaderboard"] == []
         summary = client.get("/api/merchant/claims/summary", headers=cs_headers).json()
         assert summary == {
             "total": 2,
             "pending": 0,
             "verified": 2,
             "still_returned": 1,
-            "effective_verified": 1,
-            "intercepted_return": 1,
+            "effective_verified": 0,
+            "intercepted_return": 0,
             "self_fixed_no_part": 0,
         }
 
@@ -1608,20 +1632,19 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         assert len(rows) == 2
         assert rows[1][header.index("核销口令")] == c2["code"]
         assert rows[1][header.index("核销结果(拦截/仍退货)")] == "仍退货"
-        assert rows[1][header.index("配件成本")] == "20.00"
-        # A13: CSV export matches dashboard & preserves honest negative cost when shipped part still returned
-        assert rows[1][header.index("净省金额")] == "-20.00"
+        assert rows[1][header.index("配件成本")] == "待核"
+        assert rows[1][header.index("净省金额")] == "待核"
 
-        # Undo accidental verify -> UNVERIFIED reverts status back to PENDING
+        # 更正结果不重新开放核销。
         undo = client.patch(
             f"/api/merchant/claims/{c1['code']}/outcome",
             headers=cs_headers,
             json={"outcome": "UNVERIFIED", "remark": "客服误点撤回"},
         )
         assert undo.status_code == 200
-        assert undo.json()["status"] == "PENDING"
+        assert undo.json()["status"] == "VERIFIED"
         assert undo.json()["outcome"] == "UNVERIFIED"
-        assert undo.json()["verified_by"] is None
+        assert undo.json()["verified_by"] == v1["verified_by"] and undo.json()["verified_at"] == v1["verified_at"]
 
         # > 7 days clawback window is rejected with 400
         async def _age_ticket():
@@ -1727,7 +1750,7 @@ def test_dup_claim_alert_search_pagination_uv_bot_filter_and_range():
             assert r_clm.status_code == 201
             claims_created.append(r_clm.json())
 
-        # Verify 5 claims to reach READY_FOR_RENEWAL milestone (5-10)
+        # 五笔仅核销不能触发续费
         for clm in claims_created[:5]:
             assert client.post(f"/api/merchant/claims/{clm['code']}/verify", headers=cs_headers).status_code == 200
 
@@ -1735,7 +1758,7 @@ def test_dup_claim_alert_search_pagination_uv_bot_filter_and_range():
         q_valve = client.get("/api/merchant/claims?q=三通&limit=10", headers=cs_headers).json()
         assert len(q_valve) == 1
         assert q_valve[0]["dup_claim_count"] == 1
-        assert q_valve[0]["device_fp_hash"] == "fp_repeat_buyer"
+        assert "device_fp_hash" not in q_valve[0]
 
         q_normal = client.get(f"/api/merchant/claims/lookup?code={claims_created[2]['code']}", headers=cs_headers).json()
         assert q_normal["dup_claim_count"] == 0
@@ -1774,7 +1797,7 @@ def test_dup_claim_alert_search_pagination_uv_bot_filter_and_range():
         assert dash_all["scan_count"] == 5
         assert dash_all["uv_scan_count"] == 3
         assert dash_all["verified_claims_count"] == 5
-        assert dash_all["pilot_milestone"]["status"] == "READY_FOR_RENEWAL"
+        assert dash_all["pilot_milestone"]["status"] == "COLLECTING"
         assert dash_all["funnel"]["scan_to_install_rate"] > 0
 
         assert dash_7d["scan_count"] == 4
@@ -2302,7 +2325,7 @@ def test_team_management_password_and_weekly_report_idempotency(monkeypatch):
         assert r_cs_relogin.status_code == 200
         cs_headers_new = {"Authorization": f"Bearer {r_cs_relogin.json()['access_token']}"}
 
-        # 2. Configure webhook, verify 5 effective claims, push weekly report & check 3,000-sticker milestone
+        # 验证五笔仅核销对周报无续费触发
         r_set_wh = client.put(
             "/api/v1/merchant/settings",
             headers=owner_headers,
@@ -2318,7 +2341,7 @@ def test_team_management_password_and_weekly_report_idempotency(monkeypatch):
         assert r_push1.json()["delivered"] is True
         assert len(sent_webhooks) == 1
 
-        # Create & verify 5 effective claims via kf_auto_01
+        # 仅核销，暂无实际结果
         img_bytes = _make_image_bytes(width=320, height=240, variant="clear_hardware")
         uploaded_claim_paths: list[Path] = []
         try:
@@ -2356,11 +2379,12 @@ def test_team_management_password_and_weekly_report_idempotency(monkeypatch):
         push2_data = r_push2.json()
         assert push2_data["delivered"] is True
         report2 = push2_data["report"]
-        assert report2["total_effective_interceptions"] >= 5
-        assert report2["milestone_level"] >= 5
-        assert report2["renewal_notice_included"] is True
-        assert "3,000 张" in report2["markdown_body"]
-        assert "kf_auto_01" in report2["markdown_body"]
+        assert report2["total_effective_interceptions"] == 0
+        assert report2["verified_count_7d"] == 5 and report2["hard_net_saved_7d"] is None
+        assert report2["milestone_level"] == 0
+        assert report2["renewal_notice_included"] is False
+        assert "3,000 张" not in report2["markdown_body"]
+        assert "kf_auto_01" not in report2["markdown_body"] and "待核" in report2["markdown_body"]
 
         # 3. Monday 09:00 Beijing scheduled push + weekly idempotency
         bj_tz = timezone(timedelta(hours=8))
@@ -2924,6 +2948,7 @@ def test_e0_security_isolation_and_honesty_regressions(monkeypatch):
         )
         assert c_sf.status_code == 201
         sf_code = c_sf.json()["code"]
+        assert client.post(f"/api/merchant/claims/{sf_code}/verify", headers=ps_cs).status_code == 200
         assert client.patch(
             f"/api/merchant/claims/{sf_code}/outcome",
             headers=ps_cs,

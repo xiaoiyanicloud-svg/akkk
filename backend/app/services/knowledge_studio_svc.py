@@ -590,6 +590,7 @@ async def apply_product_changes(
     request_key: str,
     operations: list[dict[str, Any]],
     reason: str | None = None,
+    lookup_authorized: bool = False,
 ) -> dict[str, Any]:
     cleaned_key = (request_key or "").strip()
     if not cleaned_key or len(cleaned_key) > 128:
@@ -670,6 +671,11 @@ async def apply_product_changes(
         .all()
     )
 
+    # 原表、图片和回执为同一组受保护的修订。普通编辑器不能用改类型或引用绕过核对。
+    protected = {
+        iid for (iid, _), row in existing_revs.items()
+        if (row.payload or {}).get("lookup_kind")
+    }
     # First pass: validate operations & assign item_ids for new items
     seen_targets: set[str] = set()
     staged_ops: list[dict[str, Any]] = []
@@ -730,6 +736,8 @@ async def apply_product_changes(
         payload = raw.get("payload")
         if not isinstance(payload, dict):
             raise HTTPException(status_code=422, detail=f"对象 {item_id} 的 payload 必须是 JSON 对象")
+        if not lookup_authorized and (item_id in protected or "lookup_kind" in payload):
+            raise HTTPException(status_code=422, detail="请从适配表核对入口保存此项")
         mode = payload.get("maintenance_mode")
         if kind == "task" and mode is not None:
             if mode not in ("self_service", "professional"):
@@ -776,6 +784,8 @@ async def apply_product_changes(
         for idx, rf in enumerate(raw.get("refs") or []):
             slot = str(rf.get("slot") or "").strip()
             target_id = str(rf.get("target_id") or "").strip()
+            if not lookup_authorized and target_id in protected:
+                raise HTTPException(status_code=422, detail="适配依据只能由对应查询入口引用")
             if not slot or not target_id:
                 raise HTTPException(status_code=422, detail="引用边必须包含 slot 和 target_id")
             role = str(rf.get("role") or "dependency").strip()
@@ -1109,7 +1119,10 @@ async def apply_product_changes(
         # 6) Advance T03 draft_revision & row_revision (NEVER touch config_json!)
         pm.draft_revision = next_draft_rev
         pm.row_revision = next_row_rev
-        await db.commit()
+        if lookup_authorized:
+            await db.flush()
+        else:
+            await db.commit()
     except IntegrityError as exc:
         await db.rollback()
         raise HTTPException(status_code=409, detail="并发写入冲突，请查询原请求键或刷新后重试") from exc
@@ -1295,6 +1308,7 @@ async def record_review_decisions(
     actor_id: str,
     request_key: str,
     decisions: list[dict[str, Any]],
+    lookup_authorized: bool = False,
 ) -> dict[str, Any]:
     cleaned_key = (request_key or "").strip()
     if not cleaned_key or len(cleaned_key) > 128:
@@ -1374,6 +1388,8 @@ async def record_review_decisions(
             if ir is None:
                 raise HTTPException(status_code=404, detail=f"目标修订 {item_id}@r{rev} 不存在或无权访问")
 
+            if not lookup_authorized and (ir.payload or {}).get("lookup_kind"):
+                raise HTTPException(status_code=422, detail="请从适配表核对入口登记对应修订的回执")
             # Verify evidence_set belongs to exact (merchant, product, item, rev)
             ev_ids = [str(e).strip() for e in (raw.get("evidence_set") or []) if str(e).strip()]
             ev_rows: list[EvidenceLink] = []
@@ -1519,7 +1535,10 @@ async def record_review_decisions(
             if pm_row is not None:
                 pm_row.row_revision = int(pm_row.row_revision or 0) + 1
 
-        await db.commit()
+        if lookup_authorized:
+            await db.flush()
+        else:
+            await db.commit()
     except IntegrityError as exc:
         await db.rollback()
         raise HTTPException(status_code=409, detail="核准并发冲突，请刷新后重试") from exc

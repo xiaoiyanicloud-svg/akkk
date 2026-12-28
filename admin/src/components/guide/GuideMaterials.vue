@@ -1,6 +1,13 @@
 <template>
   <div class="materials">
-    <header v-if="product" class="context">
+    <GuideWizard v-if="wizard" :mode="wizard" :product="wizard==='new'?undefined:product||undefined" @close="endWizard"/>
+    <ProductDesk v-else-if="product && guide" v-show="!category" ref="desk" :product="product" :products="products"
+      @wizard="mode=>wizard=mode"
+      :preview-url="previewUrl" :counts="counts" :legacy="product.official_status === 'legacy_published' || editorDirty" :editor-dirty="editorDirty"
+      @create="emit('create')" @product="id => emit('product',id)" @files="navigate"
+      @inbox="showInbox = true" @archive="key => { archiveCategory = key; showArchive = true }"
+      @coach="showCoach = true" @legacy-release="showRelease = true" @legacy="emit('edit', null)" @refresh="emit('refresh')" />
+    <header v-if="product && category" class="context">
       <div class="pickers">
         <label class="picker">
           <Box :size="16" />
@@ -21,7 +28,7 @@
       <button class="action" :disabled="busy" @click="canLeave() && emit('create')"><Plus :size="16" />新建机型</button>
     </header>
 
-    <div ref="scrollArea" class="scroll ak-scroll">
+    <div v-show="!wizard&&(category || !product || !guide)" ref="scrollArea" class="scroll ak-scroll">
       <div class="inner">
         <template v-if="product && guide">
           <button v-if="category" class="back" :disabled="busy" @click="navigate(null)">
@@ -39,50 +46,7 @@
           <div v-if="loadError" role="alert" class="error flex items-center gap-3">
             {{ loadError }} <button class="link" @click="refresh">重试</button>
           </div>
-          <template v-if="!category">
-            <div class="status-bar">
-              <div class="status-info">
-                <span class="status-pill" :class="guidePublished ? 'published' : 'draft'">
-                  <i class="dot" />
-                  <span>{{ guideStatusText }} · v{{ guide.version_no }}</span>
-                </span>
-                <span v-if="editorDirty" class="dirty-pill">有未保存修改</span>
-              </div>
-            </div>
-            <div class="status-bar">
-              <div>
-                <strong>{{ items.length ? '整理使用指导' : '上传手头的资料' }}</strong>
-                <p class="privacy">{{ items.length ? '从原件提取待核事实，或直接逐条编写买家任务。' : '从下方选一个栏目，上传说明书、图纸或现场照片。' }}</p>
-              </div>
-              <button v-if="items.length" class="action primary" :disabled="busy" @click="showCoach = true">
-                <Sparkles :size="15" />AI 辅导整理
-              </button>
-              <button v-else class="action primary" :disabled="busy" @click="navigate('manual')">上传资料</button>
-            </div>
-            <div class="status-actions">
-              <button class="mini-action" :disabled="busy" @click="showInbox = true"><Inbox :size="14" />收件箱</button>
-              <button class="mini-action" :disabled="busy" @click="showArchive = true"><Database :size="14" />编辑买家任务</button>
-              <button class="mini-action" :disabled="busy" @click="showRelease = true"><Send :size="14" />试走与发布</button>
-              <details v-if="product.official_status === 'legacy_published' || editorDirty">
-                <summary class="text-xs cursor-pointer">旧版工具</summary>
-                <button class="mini-action" :disabled="busy" @click="canLeave() && emit('edit', category)">旧版编辑器</button>
-              </details>
-            </div>
-            <div class="channels">
-              <button v-for="item in channels" :key="item.key" class="channel" @click="navigate(item.key)">
-                <span class="icon"><component :is="item.icon" :size="21" :stroke-width="1.8" /></span>
-                <span class="grow min-w-0">
-                  <strong>{{ item.title }}</strong>
-                  <small>{{ item.description }}</small>
-                </span>
-                <span class="counter" v-if="!loading && !loadError && count(item.key)">{{ count(item.key) }} 份资料</span>
-                <span class="enter">{{ count(item.key) ? '管理' : '上传资料' }} <ChevronRight :size="16" /></span>
-              </button>
-            </div>
-            <p class="privacy"><LockKeyhole :size="14" />原件仅限本商家负责人查看。买家扫码可见的内容由厂家另行确认发布。</p>
-          </template>
-
-          <template v-else-if="channel">
+          <template v-if="channel">
             <div class="status-actions mb-3">
               <button class="mini-action" :disabled="busy" @click="showArchive = true"><PencilLine :size="14" />编辑买家任务</button>
               <button class="mini-action" :disabled="busy || !files.length" @click="showCoach = true"><Sparkles :size="14" />根据资料整理</button>
@@ -164,39 +128,44 @@
         </template>
         <div v-else class="empty">
           <BookOpen :size="30" />
-          <h1>先创建一个产品机型</h1>
-          <p>创建后就可以按机型和栏目上传产品资料，也可先将零散资料放入标准收件箱。</p>
+          <h1>从已有产品资料开始</h1>
+          <p>上传说明书、图片或清单，按原文核对机型和第一版指南。</p>
           <div class="flex flex-wrap gap-2 justify-center">
             <button class="action" @click="showInbox = true"><Inbox :size="15" />标准收件箱</button>
-            <button class="action primary" @click="emit('create')">新建机型</button>
+            <button class="action" @click="emit('create')">手动建档</button>
+            <button class="action primary" @click="wizard='new'">{{ readPending()?'继续建档':'发布新产品' }}</button>
           </div>
         </div>
       </div>
     </div>
-    <SourceInboxDrawer v-if="showInbox" :products="products" :active-product-id="product?.id || null" @close="showInbox = false; refresh()" />
-    <KnowledgeArchiveDrawer v-if="showArchive && product" :product-id="product.id" :product-code="product.model_code" :initial-scene="category === 'installation' ? 'install' : category === 'troubleshooting' ? 'fault' : 'operation'" @close="showArchive = false" />
+    <SourceInboxDrawer v-if="showInbox" :products="products" :active-product-id="product?.id || null" @close="showInbox = false; refresh(); desk?.load()" />
+    <KnowledgeArchiveDrawer v-if="showArchive && product" :product-id="product.id" :product-code="product.model_code" :initial-scene="(category || archiveCategory) === 'installation' ? 'install' : (category || archiveCategory) === 'troubleshooting' ? 'fault' : 'operation'" @close="showArchive = false" />
     <ReleaseCenterDrawer v-if="showRelease && product" :product-id="product.id" :product-code="product.model_code" @close="showRelease = false" @changed="emit('refresh')" />
     <ExtractionCoachDrawer v-if="showCoach" :products="products" :product-id="product?.id || null" :product-code="product?.model_code" @close="showCoach = false" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { useMessage } from 'naive-ui'
 import {
-  ArrowLeft, BookOpen, Box, ChevronDown, ChevronRight, CloudUpload, Database, Download, ExternalLink, FileText,
-  Image, Inbox, LockKeyhole, PencilLine, Plus, RefreshCw, ScanSearch, Send, SlidersHorizontal, Sparkles, TextCursorInput,
+  ArrowLeft, BookOpen, Box, ChevronDown, CloudUpload, Download, ExternalLink, FileText,
+  Image, Inbox, PencilLine, Plus, RefreshCw, ScanSearch, SlidersHorizontal, Sparkles, TextCursorInput,
   Trash2, Video, Wrench,
 } from 'lucide-vue-next'
 import type { GuideMaterial, MaterialCategory, WorkspaceGuide, WorkspaceProduct } from '../../types'
 import { ApiError, guideMaterialsApi } from '../../utils/api'
-import ExtractionCoachDrawer from './ExtractionCoachDrawer.vue'
 import GuideMaterialPreview from './GuideMaterialPreview.vue'
-import KnowledgeArchiveDrawer from './KnowledgeArchiveDrawer.vue'
-import ReleaseCenterDrawer from './ReleaseCenterDrawer.vue'
-import SourceInboxDrawer from './SourceInboxDrawer.vue'
+import ProductDesk from './ProductDesk.vue'
+import { readPending, type WizardMode } from './guideIntake'
 import { downloadBlob, type MaterialPlacement } from './materials'
+
+const GuideWizard=defineAsyncComponent(()=>import('./GuideWizard.vue'))
+const ExtractionCoachDrawer=defineAsyncComponent(()=>import('./ExtractionCoachDrawer.vue'))
+const KnowledgeArchiveDrawer=defineAsyncComponent(()=>import('./KnowledgeArchiveDrawer.vue'))
+const ReleaseCenterDrawer=defineAsyncComponent(()=>import('./ReleaseCenterDrawer.vue'))
+const SourceInboxDrawer=defineAsyncComponent(()=>import('./SourceInboxDrawer.vue'))
 
 const props = defineProps<{
   products: WorkspaceProduct[]
@@ -215,26 +184,14 @@ const emit = defineEmits<{
   aiImport: []
   sendToAi: [payload: { category: MaterialCategory; text: string }]
   refresh: []
+  reloadProduct:[id:string]
 }>()
-const guidePublished = computed(() => {
-  const st = props.product?.official_status
-  if (st === 'v1_published') return true
-  if (st === 'v1_suspended' || st === 'v1_corrupted') return false
-  return Boolean(props.guide?.content_confirmed_at && !props.guide?.has_unpublished_draft)
-})
-const guideStatusText = computed(() => {
-  const st = props.product?.official_status
-  if (st === 'v1_published') {
-    return props.product?.release_no ? `已发布 · 第 ${props.product.release_no} 版` : '已发布'
-  }
-  if (st === 'v1_suspended') return '已暂停分发'
-  if (st === 'v1_corrupted') return '状态异常已停发'
-  if (st === 'legacy_published') {
-    return props.guide?.has_unpublished_draft ? '有未发布草稿（旧版）' : '已发布（旧版）'
-  }
-  if (!props.guide?.content_confirmed_at) return '待发布草稿'
-  return props.guide.has_unpublished_draft ? '有未发布草稿' : '已发布'
-})
+const wizard=ref<WizardMode>()
+function endWizard(id?:string){
+  wizard.value=undefined
+  if(id&&id!==props.product?.id)emit('reloadProduct',id)
+  else emit('refresh')
+}
 const channels = [
   { key: 'manual', title: '产品说明书', icon: BookOpen, description: '原厂说明书、产品参数、装箱清单', tip: '上传电子说明书或纸质说明书照片', example: '资料名称，如「标准版装箱清单」' },
   { key: 'installation', title: '安装指南', icon: Wrench, description: '安装步骤、接口特写、正误对照', tip: '上传安装图解、实拍照片或演示视频', example: '资料名称，如「进水口安装说明」' },
@@ -249,6 +206,9 @@ const message = useMessage()
 const items = ref<GuideMaterial[]>([])
 const files = computed(() => items.value.filter(item => item.category === category.value))
 const count = (key: MaterialCategory) => items.value.filter(item => item.category === key).length
+const counts = computed(() => Object.fromEntries(channels.map(c=>[c.key,count(c.key)])))
+const desk = ref<InstanceType<typeof ProductDesk>>()
+const archiveCategory = ref<MaterialCategory>()
 const selected = ref<GuideMaterial | null>(null)
 const removing = ref('')
 const deleting = ref(false)
@@ -284,6 +244,7 @@ function pickBatch(event: Event) {
 
 function navigate(next: MaterialCategory | null) {
   if (!canLeave()) return
+  if (!next) void desk.value?.load()
   category.value = next
   note.value = ''
   noteName.value = ''
@@ -518,7 +479,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .materials { flex: 1; min-height: 0; display: flex; flex-direction: column; background: #F5F6F8; font-size: 14px; }
-.context, .pickers, .picker, .heading, .action, .back, .channel, .enter, .privacy, .tabs, .tabs button,
+.context, .pickers, .picker, .heading, .action, .back, .tabs, .tabs button,
 .files-heading, .file, .open, .job, .control, .empty, .drop { display: flex; align-items: center; }
 .context, .heading, .files-heading { justify-content: space-between; gap: 14px; }
 .context { padding: 9px 24px; background: white; border-bottom: 1px solid #EAECF0; }
@@ -530,8 +491,8 @@ onBeforeUnmount(() => {
 .picker:focus-within { outline: 2px solid #2563EB; }
 button { cursor: pointer; }
 button:disabled { opacity: .5; cursor: default; }
-button:not(.channel, .open), svg { flex-shrink: 0; }
-.action:hover, .picker:hover, .channel:hover, .control:hover { background: #F8FAFC; }
+button:not(.open), svg { flex-shrink: 0; }
+.action:hover, .picker:hover, .control:hover { background: #F8FAFC; }
 .action.primary { background: #111827; border-color: #111827; color: white; height: 40px; padding: 0 20px; }
 .action.primary:hover { background: #253041; }
 .scroll { overflow-y: auto; flex: 1; min-height: 0; }
@@ -539,31 +500,20 @@ button:not(.channel, .open), svg { flex-shrink: 0; }
 .back { gap: 7px; color: #475467; font-size: 13px; margin-bottom: 16px; min-height: 28px; }
 h1 { font-size: 26px; font-weight: 650; line-height: 1.4; letter-spacing: -.6px; }
 h2 { font-size: 15px; font-weight: 600; }
-p, small, .counter { font-size: 13px; line-height: 1.65; color: #667085; overflow-wrap: anywhere; }
+p, small { font-size: 13px; line-height: 1.65; color: #667085; overflow-wrap: anywhere; }
 small { display: block; margin-top: 3px; }
 .heading p { margin-top: 6px; }
-.channels, .files, .upload-box, .jobs, .status-bar { background: #fff; border: 1px solid #EAECF0; border-radius: 12px; }
-.status-bar { margin-top: 18px; padding: 11px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.status-info, .status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.status-pill, .dirty-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.status-pill.published { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
-.status-pill.draft { background: #EFF6FF; color: #2563EB; border: 1px solid #BFDBFE; }
-.status-pill .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
-.dirty-pill { background: #FFFBEB; color: #B45309; border: 1px solid #FDE68A; }
+.files, .upload-box, .jobs { background: #fff; border: 1px solid #EAECF0; border-radius: 12px; }
+.status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mini-action { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #E0E4EB; background: #fff; color: #344054; font-size: 12px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .mini-action:hover { background: #F8FAFC; }
 .mini-action.ai { border-color: #BFDBFE; background: #EFF6FF; color: #1D4ED8; }
 .mini-action.ai:hover { background: #DBEAFE; }
-.channels, .upload-box { margin-top: 14px; overflow: hidden; }
-.channel { width: 100%; text-align: left; gap: 18px; padding: 24px 26px; }
-.channel + .channel, .file + .file { border-top: 1px solid #EAECF0; }
-.icon, .control { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; }
-.icon { color: #2563EB; background: #EFF5FF; border-radius: 10px; }
-.channel strong { font-size: 16px; font-weight: 600; }
-.counter, .enter { flex-shrink: 0; }
-.enter, .link, .back:hover, .open:hover { color: #2563EB; }
-.enter, .link { font-size: 13px; font-weight: 500; gap: 5px; }
-.privacy { gap: 7px; margin-top: 16px; font-size: 12px; }
+.upload-box { margin-top: 14px; overflow: hidden; }
+.file + .file { border-top: 1px solid #EAECF0; }
+.control { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; }
+.link, .back:hover, .open:hover { color: #2563EB; }
+.link { font-size: 13px; font-weight: 500; gap: 5px; }
 .upload-box { padding: 0 22px 22px; }
 .tabs { gap: 24px; margin-bottom: 16px; border-bottom: 1px solid #EAECF0; }
 .tabs button { gap: 7px; height: 52px; border-bottom: 2px solid transparent; color: #667085; }
@@ -589,8 +539,6 @@ small { display: block; margin-top: 3px; }
 @media (max-width: 760px) {
   .inner { padding: 24px 16px 36px; }
   .context { gap: 8px; padding: 8px 14px; }
-  .channel { padding: 18px 15px; gap: 12px; }
-  .counter { display: none; }
   .file { padding: 9px 6px 9px 14px; }
   .open { gap: 8px; }
   .upload-box { padding: 0 14px 14px; }
@@ -601,15 +549,7 @@ small { display: block; margin-top: 3px; }
   .picker:first-child svg:first-child { display: none; }
   .heading { gap: 8px; }
   h1 { font-size: 22px; }
-  .channels, .upload-box { margin-top: 16px; }
-  .channel { display: grid; grid-template-columns: 34px 1fr auto; column-gap: 10px; row-gap: 5px; }
-  .icon { width: 34px; height: 34px; grid-row: 1 / 3; align-self: start; }
-  .channel > .grow { display: contents; }
-  .channel strong { font-size: 15px; }
-  .channel small { grid-row: 2; grid-column: 2 / 4; margin: 0; }
-  .enter { grid-area: 1 / 3; font-size: 12px; }
-  .privacy { align-items: flex-start; }
-  .privacy svg { margin-top: 3px; }
+  .upload-box { margin-top: 16px; }
   .back, .link, .danger { min-height: 40px; }
   .back { margin-bottom: 8px; }
   .note input, .note textarea { font-size: 16px; }

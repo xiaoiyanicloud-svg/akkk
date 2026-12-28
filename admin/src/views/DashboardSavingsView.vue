@@ -1,5 +1,47 @@
 <template>
-  <div class="space-y-2.5 min-[600px]:space-y-4">
+  <div class="ledger">
+    <header class="topline">
+      <h1>省钱看板</h1>
+      <button class="toggle" :aria-expanded="reportOpen" @click="reportOpen = !reportOpen">
+        {{ reportOpen ? '返回经营记录' : '筛选与报表' }} · {{ rangeOptions.find(r => r.value === selectedRange)?.label }}
+      </button>
+    </header>
+    <template v-if="!reportOpen">
+      <div v-if="loading" class="summary-card"><h2>正在读取经营记录…</h2></div>
+      <div v-else-if="!dashboard" class="summary-card"><h2>暂时无法读取经营记录　<button @click="fetchDashboard">重试</button></h2></div>
+      <template v-else>
+        <section class="summary-card">
+          <h2>按实际处理结果入账 <small v-if="selectedModelId"> · {{ selectedModelLabel }}</small></h2>
+          <div class="ledger-row">
+            <div><b>补件处理</b><small>待核销 {{ dashboard.pending_claims_count }} 单。仅核销不会登记发货或拦退。</small></div>
+            <span class="state">已核销 {{ dashboard.verified_claims_count }} 单</span>
+          </div>
+          <div class="ledger-row">
+            <div><b>退货结果</b><small>确认拦截 {{ dashboard.intercepted_return_count }} 单，仍退货 {{ stillReturnedCount }} 单，自行解决未补件 {{ dashboard.self_fixed_count }} 单。<span v-if="dashboard.legacy_review_count">历史待复核 {{ dashboard.legacy_review_count }} 单。</span></small></div>
+            <span class="state">待核 {{ dashboard.unconfirmed_count }} 单</span>
+          </div>
+          <div class="ledger-row">
+            <div><b>可确认的拦退收益</b><small>不把核销、自报、浏览或失联折算为拦退。</small></div>
+            <span>{{ money(dashboard.verified_claims_saved) }}</span>
+          </div>
+          <div class="ledger-row">
+            <div><b>实际成本与净额</b><small>{{ hardNetSaved == null ? '费用或结果尚未核实，暂不报净额。' : '已扣除实际配件成本 ' + money(totalSpareCost) + '。' }}</small></div>
+            <span>{{ money(hardNetSaved) }}</span>
+          </div>
+        </section>
+        <section class="summary-card">
+          <h2>试点记录</h2>
+          <div class="pilot">
+            <p>客服发出、买家打开、得到答案和实际接手分开观察。{{ milestoneSummaryText }}。</p>
+            <div>
+              <button @click="router.push({path:'/',query:{status:'ALL', model_id:selectedModelId || undefined}})">看工单队列</button>
+              <button @click="router.push({path:'/guides',query:{product:selectedModelId || undefined}})">查看产品</button>
+            </div>
+          </div>
+        </section>
+      </template>
+    </template>
+    <div v-else class="space-y-2.5 min-[600px]:space-y-4">
     <!-- Mobile Top Context Bar Actions (< 600px only: Refresh + Export CSV icons) -->
     <Teleport v-if="contextTargetReady" to="#ak-context-actions">
       <div class="flex min-[600px]:hidden items-center gap-1.5 min-w-0">
@@ -166,9 +208,9 @@
         <!-- Row 1: Title + Financial Badge + Inline Cost Ruler -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-[12px] text-white/70 font-medium truncate">硬省退货净额</span>
+            <span class="text-[12px] text-white/70 font-medium truncate">可核实退货净额</span>
             <span class="text-[10px] text-emerald-300 bg-emerald-400/15 px-1.5 py-0.5 rounded font-medium shrink-0">
-              财务可对账
+              {{ hardNetSaved == null ? '待复核' : '已核实' }}
             </span>
           </div>
 
@@ -229,7 +271,7 @@
         <!-- Row 2: Oversized Net Saved Number + Collapsible Accounting Detail Toggle -->
         <div class="mt-2 flex items-baseline justify-between gap-2">
           <div class="ak-num text-[34px] font-bold leading-none text-white whitespace-nowrap">
-            {{ currencySymbol }}{{ formatNumber(hardNetSaved) }}
+            {{ money(hardNetSaved) }}
           </div>
 
           <button
@@ -251,32 +293,33 @@
           class="mt-2.5 px-2.5 py-2 rounded-[8px] bg-white/[0.08] text-[11px] text-white/80 ak-num leading-relaxed space-y-1"
         >
           <div>
-            公式：有效拦截 {{ dashboard.verified_claims_count }} 单（退损 {{ currencySymbol }}{{ formatNumber(dashboard.verified_claims_saved) }}）
-            − 配件成本 {{ currencySymbol }}{{ formatNumber(totalSpareCost) }}
-            = {{ currencySymbol }}{{ formatNumber(hardNetSaved) }}
+            公式：有效拦截 {{ dashboard.intercepted_return_count }} 单（退损 {{ money(dashboard.verified_claims_saved) }}）
+            − 配件成本 {{ money(totalSpareCost) }}
+            = {{ money(hardNetSaved) }}
           </div>
           <div v-if="stillReturnedCount > 0" class="text-white/60">
-            已扣回 {{ stillReturnedCount }} 单“最终仍退货”（不计入现金净额）
+            最终仍退货 {{ stillReturnedCount }} 单，保留已发生的费用
           </div>
         </div>
 
+        <p class="mt-2 mb-0 text-xs text-white/80">{{ reviewNote }}</p>
         <!-- Row 3: 3-Column Sub-Metrics (Absorbs Self-Solved Count cleanly) -->
         <div class="mt-3.5 pt-3 border-t border-white/10 grid grid-cols-3 divide-x divide-white/10">
           <div class="pr-2 min-w-0">
             <div class="text-[11px] text-white/55 truncate">有效拦截</div>
             <div class="mt-0.5 ak-num text-[14px] font-semibold text-white whitespace-nowrap">
-              {{ dashboard.verified_claims_count }} 单
+              {{ dashboard.intercepted_return_count }} 单
             </div>
           </div>
           <div class="px-2.5 min-w-0">
             <div class="text-[11px] text-white/55 truncate">配件成本</div>
             <div class="mt-0.5 ak-num text-[14px] font-semibold text-white whitespace-nowrap">
-              {{ currencySymbol }}{{ formatNumber(totalSpareCost) }}
+              {{ money(totalSpareCost) }}
             </div>
           </div>
           <div class="pl-2.5 min-w-0">
             <div class="flex items-center gap-1 text-[11px] text-white/55 min-w-0">
-              <span class="truncate">省人工自愈</span>
+              <span class="truncate">自报解决</span>
               <span class="text-[9px] text-white/40 shrink-0">独立</span>
             </div>
             <div class="mt-0.5 ak-num text-[14px] font-semibold text-white whitespace-nowrap">
@@ -313,7 +356,7 @@
       <!-- Module 2: Mobile Pilot Milestone Thin Strip -->
       <section class="min-[600px]:hidden bg-white rounded-[12px] border border-[#ECEEF2] px-3.5 py-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[12px] font-semibold text-[#1D2129]">试跑拦截里程碑</span>
+          <span class="text-[12px] font-semibold text-[#1D2129]">全店累计拦截</span>
           <span class="ak-num text-[12px] font-semibold text-[#1D2129] whitespace-nowrap">
             {{ milestoneEffective }} / {{ milestoneMax }} 单
           </span>
@@ -325,7 +368,7 @@
             :style="{ width: `${milestoneProgressPct}%` }"
           />
           <span
-            title="5 单续费触发门槛"
+            title="5 单人工复核门槛"
             class="absolute top-0 bottom-0 left-1/2 w-[1.5px] bg-white/90"
           />
         </div>
@@ -399,9 +442,9 @@
         <div class="px-6 py-5 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#1D2129]">硬省退货净额</span>
+              <span class="text-xs font-semibold text-[#1D2129]">可核实退货净额</span>
               <span class="px-1.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-semibold whitespace-nowrap">
-                财务可对账
+                {{ hardNetSaved == null ? '待复核' : '已核实' }}
               </span>
             </div>
 
@@ -465,16 +508,17 @@
           </div>
 
           <div class="ak-num text-[40px] font-bold tracking-tight text-[#1D2129] leading-none whitespace-nowrap">
-            {{ currencySymbol }}{{ formatNumber(hardNetSaved) }}
+            {{ money(hardNetSaved) }}
           </div>
 
+          <p class="m-0 text-xs leading-5 text-[#4E5969]">{{ reviewNote }}</p>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4E5969] ak-num">
               <span class="px-2 py-0.5 rounded-md bg-[#F4F5F7] font-medium text-[#1D2129]">
-                有效拦截 {{ dashboard.verified_claims_count }} 单
+                有效拦截 {{ dashboard.intercepted_return_count }} 单
               </span>
               <span class="px-2 py-0.5 rounded-md bg-[#F4F5F7] font-medium">
-                配件成本 {{ currencySymbol }}{{ formatNumber(totalSpareCost) }}
+                配件成本 {{ money(totalSpareCost) }}
               </span>
             </div>
 
@@ -497,14 +541,14 @@
           >
             <div>
               公式：有效拦截
-              <strong class="font-semibold text-[#1D2129]">{{ dashboard.verified_claims_count }}</strong> 单（退损
-              <strong class="font-semibold text-[#1D2129]">{{ currencySymbol }}{{ formatNumber(dashboard.verified_claims_saved) }}</strong>）
+              <strong class="font-semibold text-[#1D2129]">{{ dashboard.intercepted_return_count }}</strong> 单（退损
+              <strong class="font-semibold text-[#1D2129]">{{ money(dashboard.verified_claims_saved) }}</strong>）
               − 补发配件总成本
-              <strong class="font-semibold text-[#1D2129]">{{ currencySymbol }}{{ formatNumber(totalSpareCost) }}</strong>
-              = <strong class="font-semibold text-[#059669]">{{ currencySymbol }}{{ formatNumber(hardNetSaved) }}</strong>
+              <strong class="font-semibold text-[#1D2129]">{{ money(totalSpareCost) }}</strong>
+              = <strong class="font-semibold text-[#059669]">{{ money(hardNetSaved) }}</strong>
             </div>
             <div v-if="stillReturnedCount > 0" class="text-[11px] text-[#4E5969]">
-              已自动扣回 {{ stillReturnedCount }} 单“客户最终仍退货”（不计入现金止损净额）。
+              最终仍退货 {{ stillReturnedCount }} 单，保留已发生的费用。
             </div>
           </div>
         </div>
@@ -515,10 +559,10 @@
         <!-- Card 1: Self-Solved -->
         <div class="col-span-2 lg:col-span-1 ak-kpi-tile p-4 flex flex-col justify-between min-w-0">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-[#86909C] truncate">省人工自愈</span>
+            <span class="text-xs font-medium text-[#86909C] truncate">自报解决</span>
             <button
               type="button"
-              aria-label="查看省人工自愈口径说明"
+              aria-label="查看自报解决口径说明"
               class="inline-flex items-center gap-0.5 text-[11px] text-[#86909C] hover:text-[#1D2129] cursor-pointer shrink-0"
               @click="showSelfSolveNote = !showSelfSolveNote"
             >
@@ -534,14 +578,14 @@
           </div>
 
           <div class="mt-1.5 ak-num text-[11px] text-[#86909C]">
-            故障自愈率 {{ formatPct(funnelData.fault_self_solve_rate) }}
+            自报占比 {{ formatPct(funnelData.fault_self_solve_rate) }}
           </div>
 
           <div
             v-if="showSelfSolveNote"
             class="mt-2.5 pt-2 border-t border-[#F2F3F5] text-[11px] text-[#86909C] leading-4 space-y-1"
           >
-            <div>买家看图自愈解决，独立统计，绝不注水混入现金止损净额。</div>
+            <div>买家主动确认解决后计一次。占比按自报人次除以自报人次与工单数之和计算。估算不进入退货净额。</div>
             <div class="ak-num">
               折算参考值：{{ currencySymbol }}{{ formatNumber(dashboard.fault_solved_saved) }}
             </div>
@@ -578,7 +622,7 @@
           </div>
           <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] ak-num">
             <span class="text-[#86909C]">
-              拦截率 {{ formatPct(funnelData.claim_intercept_rate) }}
+              已确认拦截 {{ dashboard.intercepted_return_count }} 单
             </span>
             <button
               v-if="dashboard.pending_claims_count > 0"
@@ -599,7 +643,7 @@
             {{ formatNumber(dashboard.reorder_click_count) }}
           </div>
           <div class="mt-1.5 text-[11px] text-[#86909C] truncate">
-            {{ dashboard.merchant.cross_border_mode ? '跨境已隐藏' : '直连已启用' }}
+            点击次数，不代表成交
           </div>
         </div>
       </section>
@@ -613,7 +657,7 @@
         >
           <div class="flex items-center gap-2 shrink-0">
             <span class="w-2 h-2 rounded-full shrink-0" :class="milestoneDotClass" />
-            <span class="text-xs font-semibold text-[#1D2129]">试跑拦截里程碑</span>
+            <span class="text-xs font-semibold text-[#1D2129]">全店累计拦截</span>
           </div>
 
           <div class="flex-1 min-w-0 flex items-center gap-2.5">
@@ -624,7 +668,7 @@
                 :style="{ width: `${milestoneProgressPct}%` }"
               />
               <span
-                title="5 单续费触发门槛"
+                title="5 单人工复核门槛"
                 class="absolute top-0 bottom-0 left-1/2 w-[1.5px] bg-white/90"
               />
             </div>
@@ -806,7 +850,7 @@
                 </div>
                 <span class="ak-num text-xs text-[#4E5969] shrink-0 whitespace-nowrap">
                   <strong class="font-semibold text-[#1D2129]">{{ row.verified_count }}</strong> 单 ·
-                  净省 <strong class="font-semibold text-[#059669]">{{ currencySymbol }}{{ formatNumber(row.net_saved_amount ?? row.saved_amount) }}</strong>
+                  净省 <strong class="font-semibold text-[#059669]">{{ money(row.net_saved_amount) }}</strong>
                 </span>
               </div>
             </div>
@@ -857,6 +901,8 @@
         </div>
       </section>
     </template>
+    <p v-else>经营记录暂不可用，请重新刷新。</p>
+    </div>
   </div>
 </template>
 
@@ -886,6 +932,11 @@ const auth = useAuthStore()
 const router = useRouter()
 
 const contextTargetReady = ref(false)
+const mobileQuery = window.matchMedia('(max-width:599px)')
+function syncContextActions() {
+  contextTargetReady.value = mobileQuery.matches
+}
+const reportOpen = ref(false)
 const loading = ref(false)
 const dashboard = ref<MerchantDashboardResponse | null>(null)
 const selectedRange = ref<DashboardRange>('all')
@@ -922,16 +973,20 @@ const currencySymbol = computed(() => {
   return cur.toUpperCase() === 'USD' ? '$' : '¥'
 })
 
-const totalSpareCost = computed(() => Number(dashboard.value?.total_spare_cost ?? 0))
-const stillReturnedCount = computed(() => Number(dashboard.value?.still_returned_count ?? 0))
-
-const hardNetSaved = computed(() => {
-  if (!dashboard.value) return 0
-  if (typeof dashboard.value.hard_net_saved === 'number') {
-    return dashboard.value.hard_net_saved
-  }
-  return Math.max(dashboard.value.verified_claims_saved - totalSpareCost.value, 0)
+const totalSpareCost = computed(() => dashboard.value?.total_spare_cost)
+const hardNetSaved = computed(() => dashboard.value?.hard_net_saved)
+const stillReturnedCount = computed(() => dashboard.value?.still_returned_count ?? 0)
+const reviewNote = computed(() => {
+  const d = dashboard.value
+  if (!d) return ''
+  const legacy = d.legacy_review_count ? '（含历史待复核 ' + d.legacy_review_count + ' 单）' : ''
+  const reason = d.hard_net_saved == null ? '。结果或金额依据不足，暂不计算净额。' : ''
+  return '已核销 ' + d.verified_claims_count + ' 单 · 结果待核 ' + d.unconfirmed_count + ' 单' + legacy + reason
 })
+
+function money(amount: number | null | undefined): string {
+  return amount == null ? '待核' : currencySymbol.value + ' ' + formatNumber(amount)
+}
 
 const uvScanCount = computed(() => {
   if (!dashboard.value) return 0
@@ -959,16 +1014,16 @@ const funnelData = computed<DashboardFunnelDTO>(() => {
   return {
     scan_to_install_rate: scanDenom > 0 ? Math.min(d.install_done_count / scanDenom, 1) : 0,
     fault_self_solve_rate: d.fault_solved_count + totalClaims > 0 ? d.fault_solved_count / (d.fault_solved_count + totalClaims) : 0,
-    claim_intercept_rate: totalClaims > 0 ? d.verified_claims_count / totalClaims : 0,
+    claim_intercept_rate: totalClaims > 0 ? d.intercepted_return_count / totalClaims : 0,
     install_done_count: d.install_done_count,
     fault_solved_count: d.fault_solved_count,
     total_claims_count: totalClaims,
-    effective_verified_count: d.verified_claims_count,
+    effective_verified_count: d.intercepted_return_count,
   }
 })
 
 const milestoneEffective = computed(
-  () => dashboard.value?.pilot_milestone?.effective_interceptions ?? dashboard.value?.verified_claims_count ?? 0,
+  () => dashboard.value?.pilot_milestone?.effective_interceptions ?? 0,
 )
 const milestoneMax = computed(() => dashboard.value?.pilot_milestone?.target_max ?? 10)
 const milestoneProgressPct = computed(() => {
@@ -977,31 +1032,8 @@ const milestoneProgressPct = computed(() => {
   }
   return Math.min(100, Math.round((milestoneEffective.value / Math.max(1, milestoneMax.value)) * 100))
 })
-const milestoneSummaryText = computed(() => {
-  const pm = dashboard.value?.pilot_milestone
-  const eff = milestoneEffective.value
-  const max = milestoneMax.value
-  if (!pm) {
-    return `试跑/续费里程碑：已真实拦截 ${eff}/${max} 单 · 达标可联系解锁 3,000 张大货卷筒贴`
-  }
-  if (pm.status === 'GOAL_REACHED') {
-    return `试跑里程碑：已真实拦截 ${eff}/${max} 单 · 已达大货解锁目标，可联系锁定年度续费与 3,000 张卷筒贴`
-  }
-  if (pm.status === 'READY_FOR_RENEWAL') {
-    return `试跑里程碑：已真实拦截 ${eff}/${max} 单 · 已进入 5–10 单续费触发窗口，达标可联系解锁 3,000 张大货卷筒贴`
-  }
-  return `试跑里程碑：已真实拦截 ${eff}/${max} 单 · 达标 5–10 单可联系解锁 3,000 张大货卷筒贴`
-})
-const milestoneCompactCaption = computed(() => {
-  const pm = dashboard.value?.pilot_milestone
-  if (pm?.status === 'GOAL_REACHED') {
-    return '已达大货解锁目标 · 可联系解锁 3,000 张大货卷筒贴'
-  }
-  if (pm?.status === 'READY_FOR_RENEWAL') {
-    return '已进入 5–10 单续费窗口 · 可联系解锁 3,000 张卷筒贴'
-  }
-  return '达标 5–10 单可联系解锁 3,000 张大货卷筒贴'
-})
+const milestoneSummaryText = computed(() => dashboard.value?.pilot_milestone?.label || '试跑结果待核')
+const milestoneCompactCaption = milestoneSummaryText
 const milestoneDotClass = computed(() => {
   const st = dashboard.value?.pilot_milestone?.status
   if (st === 'GOAL_REACHED' || st === 'READY_FOR_RENEWAL') return 'bg-[#059669]'
@@ -1021,8 +1053,8 @@ const maxFaultCount = computed(() => {
 const sortedLeaderboard = computed(() => {
   const list = [...(dashboard.value?.cs_leaderboard || [])]
   return list.sort((a, b) => {
-    const aNet = a.net_saved_amount ?? a.saved_amount
-    const bNet = b.net_saved_amount ?? b.saved_amount
+    const aNet = a.net_saved_amount ?? -Infinity
+    const bNet = b.net_saved_amount ?? -Infinity
     if (bNet !== aNet) return bNet - aNet
     return b.verified_count - a.verified_count
   })
@@ -1073,17 +1105,21 @@ function formatFaultLabel(fault: TopFaultItem): string {
   return label
 }
 
+let requestSeq = 0
 async function fetchDashboard() {
+  const seq = ++requestSeq
+  dashboard.value = null
   loading.value = true
   try {
-    dashboard.value = await apiGetDashboard({
+    const data = await apiGetDashboard({
       range: selectedRange.value,
       model_id: selectedModelId.value || undefined,
     })
+    if (seq === requestSeq) dashboard.value = data
   } catch (err: any) {
-    message.error(err?.message || '加载看板失败')
+    if (seq === requestSeq) message.error(err?.message || '加载看板失败')
   } finally {
-    loading.value = false
+    if (seq === requestSeq) loading.value = false
   }
 }
 
@@ -1120,7 +1156,6 @@ async function saveCost() {
 async function copyBossReport() {
   if (!dashboard.value) return
   const d = dashboard.value
-  const sym = currencySymbol.value
   const rangeLabel = rangeOptions.find((r) => r.value === selectedRange.value)?.label || '全部'
   const modelLabel = selectedModelId.value
     ? (() => {
@@ -1137,15 +1172,14 @@ async function copyBossReport() {
     `【${d.merchant.name} · AKKK 售后止损战报】`,
     `统计口径：${rangeLabel} | 机型范围：${modelLabel}`,
     `────────────────────`,
-    `硬省退货净额（0水分）：${sym}${formatNumber(hardNetSaved.value)}`,
-    `  · 有效拦截补件：${d.verified_claims_count} 单（退损 ${sym}${formatNumber(d.verified_claims_saved)} - 配件成本 ${sym}${formatNumber(totalSpareCost.value)}）`,
-    ...(stillReturnedCount.value > 0
-      ? [`  · 诚实扣回仍退货：${stillReturnedCount.value} 单（已从净省扣除）`]
-      : []),
-    `省人工自愈人次：${formatNumber(d.fault_solved_count)} 人次（故障自愈率 ${formatPct(funnelData.value.fault_self_solve_rate)}）`,
+    '可核实退货净额 ' + money(hardNetSaved.value),
+    reviewNote.value,
+    '有效拦截 ' + d.intercepted_return_count + ' 单 · 已核实退损 ' + money(d.verified_claims_saved) + ' · 配件成本 ' + money(totalSpareCost.value),
+    '仍退货 ' + stillReturnedCount.value + ' 单 · 自行解决未补件 ' + d.self_fixed_count + ' 单',
+    `买家自报解决 ${formatNumber(d.fault_solved_count)} 人次，不折算拦退`,
     `漏斗转化：扫码 UV ${formatNumber(uvScanCount.value)} 台 · 装机完工率 ${formatPct(funnelData.value.scan_to_install_rate)} · 待核销 ${d.pending_claims_count} 单`,
     `原厂耗材复购点击：${formatNumber(d.reorder_click_count)} 次`,
-    `试跑里程碑：已真实拦截 ${milestoneEffective.value}/${milestoneMax.value} 单`,
+    `试跑里程碑：有据拦截 ${milestoneEffective.value}/${milestoneMax.value} 单`,
     ...(top3Lines.length ? ['高频问题 Top 3：', ...top3Lines] : []),
   ]
 
@@ -1242,15 +1276,49 @@ function goToComplianceSettings() {
 }
 
 onMounted(async () => {
-  contextTargetReady.value = true
+  syncContextActions()
+  mobileQuery.addEventListener('change', syncContextActions)
   const [, models] = await Promise.all([
     fetchDashboard(),
-    apiListMerchantModels(auth.merchant?.id),
+    apiListMerchantModels().catch(() => { message.error('机型列表暂不可用'); return [] }),
   ])
   modelOptions.value = models
 })
 
 onUnmounted(() => {
+  mobileQuery.removeEventListener('change', syncContextActions)
   if (copyTimer) clearTimeout(copyTimer)
 })
 </script>
+
+<style scoped>
+.ledger { display:flex; flex-direction:column; gap:14px; margin:-1px -2px 0; color:#111827; font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif }
+.topline,.ledger-row { display:flex; gap:12px; align-items:center; justify-content:space-between }
+.topline h1 { margin:0; font-size:23px; font-weight:650; letter-spacing:-.5px; line-height:1.35 }
+.topline .toggle,.ledger-row small,.state { color:#566070; font-size:12px; line-height:1.65 }
+.topline .toggle,.summary-card button { cursor:pointer }
+.topline .toggle:hover,.summary-card button { color:#2563eb }
+.summary-card { border:1px solid #EAECF0; border-radius:8px; background:white; overflow-wrap:anywhere }
+.summary-card h2 { padding:12px 18px; margin:0; border-bottom:1px solid #EAECF0; font-size:14px; line-height:1.5; font-weight:600 }
+.ledger-row { padding:12px 16px; min-height:68px }
+.ledger-row:not(:last-child) { border-bottom:1px solid #EAECF0 }
+.ledger-row b { display:block; font-weight:600 }
+.ledger-row small { display:block; margin-top:2px }
+.ledger-row>span { flex-shrink:0 }
+.state { display:inline-flex; align-items:center; gap:6px }
+.state::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor }
+.pilot { display:flex; flex-direction:column; gap:14px; padding:16px }
+.pilot p { margin:0; background:#f9fafb; line-height:1.8; padding:13px 15px; border-left:2px solid #EAECF0 }
+.pilot button { font-size:13px; margin-right:10px }
+@media(max-width:720px) {
+  .ledger { gap:10px; margin:0 }
+  .topline h1 { font-size:20px }
+  .summary-card h2 { padding:11px 13px }
+}
+@media(min-width:600px) and (max-width:720px) {
+  .ledger { margin:-6px -7px 0 }
+}
+@media(min-width:640px) and (max-width:720px) {
+  .ledger { margin-inline:-11px }
+}
+</style>

@@ -218,7 +218,9 @@ export interface H5MatchedCard {
   badge?: string | null
 }
 
-export interface H5AiAssistResponse {
+import type { GuideReply, GuideDirectory } from '@shared/task-runner/taskRunnerModel'
+
+export interface H5AiAssistResponse extends GuideReply {
   status: 'ANSWERED' | 'HAZARD_ABORT'
   answer: string
   source: 'rule_hazard' | 'live_llm' | 'rule_fallback'
@@ -276,6 +278,9 @@ export interface PublishedVariantOption {
 }
 
 export interface PublishedModelSnapshot {
+  directory?: GuideDirectory | null
+  lookup?: import('@shared/task-runner/taskRunnerModel').GuideLookupData | null
+  has_scoped_tasks?: boolean
   read_mode: 'v1'
   product_id: string
   model_code: string

@@ -3,7 +3,7 @@
     <!-- Top bar -->
     <header class="st-top">
       <button
-        v-if="phase !== 'home' && phase !== 'scope' && !blockedStatus"
+        v-if="phase !== 'home' && (phase !== 'scope' || mode === 'consumer') && !blockedStatus"
         type="button"
         class="st-back"
         :disabled="busy"
@@ -19,11 +19,10 @@
       <div class="st-title">
         <strong>{{ snapshot?.model_code || modelCodeFallback }}</strong>
         <span v-if="mode === 'trial'" class="st-badge trial">私有试走</span>
-        <span v-else-if="snapshot?.release_no" class="st-badge">正式版 #{{ snapshot.release_no }}</span>
       </div>
 
       <button
-        v-if="canSwitchScope && !blockedStatus && mode === 'consumer'"
+        v-if="canSwitchScope && phase === 'scope' && !blockedStatus && mode === 'consumer'"
         type="button"
         class="st-switch-btn"
         :disabled="busy"
@@ -31,6 +30,8 @@
       >
         重选
       </button>
+      <button v-else-if="currentTask && mode === 'consumer' && phase !== 'handoff' && phase !== 'done'"
+        class="st-switch-btn" :disabled="busy" type="button" @click="emit('open-handoff', 'uncertain')">找客服</button>
       <span v-else class="st-spacer" />
     </header>
 
@@ -323,7 +324,7 @@
             <button type="button" class="st-result-btn warn" :disabled="busy" @click="emit('open-handoff', 'still_failing')">
               <div>
                 <strong>仍异常 / 未解决</strong>
-                <small>带入已试步骤，直接交接原渠道人工处理</small>
+                <small>联系原渠道客服，说明实际情况</small>
               </div>
             </button>
 
@@ -350,12 +351,12 @@
             <p>请稍候，正在向服务器核验并记录。</p>
           </template>
           <template v-else-if="submitState === 'recorded'">
-            <h2>服务器已记录你自报的完成结果</h2>
+            <h2>已确认本次结果</h2>
             <p>任务「{{ currentTask.payload?.title || currentTask.item_id }}」已结束并成功登记。</p>
           </template>
           <template v-else-if="submitState === 'ended_local'">
             <h2>本次操作已结束</h2>
-            <p>任务「{{ currentTask.payload?.title || currentTask.item_id }}」已完成自查（当前任务类型不计入经营统计）。</p>
+            <p>「{{ currentTask.payload?.title }}」已完成自查。</p>
           </template>
           <template v-else-if="submitState === 'submit_failed'">
             <h2>尚未收到服务器确认</h2>
@@ -396,7 +397,7 @@
           </div>
           <div v-else class="st-card">
             <strong class="st-sec-label">{{ snapshot.support_contact?.support_channel || '联系原下单渠道客服' }}</strong>
-            <p class="st-muted">{{ snapshot.support_contact?.message || '请回到原下单平台订单聊天窗，将下方摘要发给客服人员核实。' }}</p>
+            <p class="st-muted">请在原购买平台的订单会话联系卖家。没有订单时，可请下单人代问。</p>
           </div>
 
           <div class="st-card">
@@ -412,7 +413,7 @@
               @input="emit('update-summary', ($event.target as HTMLTextAreaElement).value)"
             />
             <div class="st-btn-row">
-              <button type="button" class="st-pri-sm grow" @click="emit('copy-summary')">
+              <button v-if="mode === 'consumer'" type="button" class="st-pri-sm grow" @click="emit('copy-summary')">
                 {{ copied ? '已复制摘要' : '复制摘要' }}
               </button>
               <button v-if="mode === 'consumer'" type="button" class="st-sec-btn" @click="emit('return-home')">返回</button>
@@ -593,7 +594,7 @@ const stepProgressPct = computed(() => Math.round(((props.stepIdx + 1) / Math.ma
 </script>
 
 <style scoped>
-.shared-task-shell { min-height: 100vh; max-width: 430px; margin: 0 auto; background: #F5F6F8; display: flex; flex-direction: column; color: #111827; }
+.shared-task-shell { width: 100%; min-height: 100vh; max-width: 430px; margin: 0 auto; background: #F5F6F8; display: flex; flex-direction: column; color: #111827; overflow-wrap: anywhere; }
 .shared-task-shell.is-trial { min-height: 0; max-width: 390px; border: 1px solid #D1D5DB; border-radius: 16px; overflow: hidden; background: #F5F6F8; }
 .st-top { height: 42px; padding: 0 12px; background: #fff; border-bottom: 1px solid #EAECF0; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .st-back { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #111827; font-weight: 500; min-height: 34px; padding: 0 4px; background: transparent; border: 0; cursor: pointer; }
@@ -610,7 +611,7 @@ const stepProgressPct = computed(() => Math.round(((props.stepIdx + 1) / Math.ma
 .st-hero p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #6B7280; }
 .st-list { background: #fff; border: 1px solid #EAECF0; border-radius: 14px; overflow: hidden; }
 .st-list.inner { border-radius: 10px; }
-.st-row { width: 100%; min-height: 54px; padding: 11px 13px; background: #fff; border: 0; border-bottom: 1px solid #F1F3F5; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 14px; color: #111827; cursor: pointer; }
+.st-row { width: 100%; min-height: 56px; padding: 11px 13px; background: #fff; border: 0; border-bottom: 1px solid #F1F3F5; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font-size: 14px; color: #111827; cursor: pointer; }
 .st-row:last-child { border-bottom: 0; }
 .st-row:disabled { opacity: 0.6; cursor: default; }
 .st-row-main { min-width: 0; flex: 1; }
@@ -668,7 +669,7 @@ const stepProgressPct = computed(() => Math.round(((props.stepIdx + 1) / Math.ma
 .st-muted { color: #6B7280; font-size: 13px; margin: 0; }
 .st-ack-row { display: flex; align-items: flex-start; gap: 7px; font-size: 12px; color: #344054; background: #F9FAFB; padding: 9px 10px; border-radius: 8px; border: 1px solid #EAECF0; cursor: pointer; }
 .st-ack-row input[type='checkbox'] { width: 15px; height: 15px; margin-top: 1px; accent-color: #111827; flex-shrink: 0; }
-.st-footer { position: fixed; bottom: 0; inset-x: 0; z-index: 30; display: flex; justify-content: center; pointer-events: none; }
+.st-footer { position: fixed; bottom: 0; inset-inline: 0; z-index: 30; display: flex; justify-content: center; pointer-events: none; }
 .shared-task-shell.is-trial .st-footer { position: static; pointer-events: auto; }
 .st-footer-inner { width: 100%; max-width: 430px; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); border-top: 1px solid #EAECF0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); display: flex; gap: 10px; pointer-events: auto; }
 .shared-task-shell.is-trial .st-footer-inner { max-width: 100%; padding: 10px 12px; }

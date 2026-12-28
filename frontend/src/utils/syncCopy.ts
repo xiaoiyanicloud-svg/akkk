@@ -42,10 +42,10 @@ export function formatSupportCopyScript(
     (lang === 'zh' ? '详见实拍图配件' : lang === 'de' ? 'Ersatzteil (siehe Foto)' : 'Part shown in photo')
 
   if (lang === 'zh') {
-    return `【官方扫码自检】机型：${modelName}，申请免费补发：${spareLabel}，核销口令：${claim.code}`
+    return `【官方扫码自检】机型：${modelName}，配件：${spareLabel}，口令：${claim.code}。请帮我核实处理方式和费用。`
   }
   if (lang === 'de') {
-    return `[Offizieller Selbstcheck] Modell: ${modelName}, Gratis-Ersatzteil: ${spareLabel}, Service-Code: ${claim.code}`
+    return `[Offizieller Selbstcheck] Modell: ${modelName}, Ersatzteil: ${spareLabel}, Service-Code: ${claim.code}. Bitte prüfen Sie die nächsten Schritte und mögliche Kosten.`
   }
-  return `[Official Self-Check] Model: ${modelName}, Free Replacement Part: ${spareLabel}, Support Code: ${claim.code}`
+  return `[Official Self-Check] Model: ${modelName}, Part: ${spareLabel}, Support Code: ${claim.code}. Please confirm the next steps and any costs.`
 }

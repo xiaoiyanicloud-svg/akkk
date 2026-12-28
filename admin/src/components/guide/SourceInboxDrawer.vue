@@ -325,7 +325,10 @@ function tagLabel(tag: string): string {
 }
 
 function primaryBinding(sv: SourceVersionDTO): SourceBindingDTO | undefined {
+  const current = sv.bindings.filter(b => b.product_id === props.activeProductId && b.decision !== 'revoke')
   return (
+    current.find(b => b.rights.includes('public_display')) ||
+    current[0] ||
     sv.bindings.find((b) => Boolean(b.product_id) && b.decision !== 'revoke') ||
     sv.bindings.find((b) => Boolean(b.product_id)) ||
     sv.bindings.find((b) => b.decision !== 'revoke') ||

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 from datetime import datetime, timezone
+import hmac
 import io
 import re
 from typing import Any
@@ -38,8 +39,10 @@ from app.services.ai_assist_svc import (
     answer_with_model_config,
     audit_claim_photo,
     inspect_step_photo,
+    is_hazard,
 )
 from app.services.claim_eligibility_svc import evaluate_claim_eligibility
+from app.services.ling_svc import answer_public
 from app.services.merchant_svc import (
     effective_model_compliance,
     get_model_unit_return_loss,
@@ -176,6 +179,10 @@ def _sanitize_cross_border_config(
         out.pop("unit_return_loss", None)
         out.pop("loss_confirmed_by", None)
         out.pop("content_confirmed_at", None)
+        for part in out.get("spares") or []:
+            if isinstance(part, dict):
+                part.pop("part_cost", None)
+                part.pop("spare_part_cost", None)
 
     raw_batches = out.get("batches", [])
     cleaned_batches: list[dict[str, Any]] = []
@@ -268,31 +275,26 @@ def _build_claim_response(
     is_amazon = effective_model_compliance(cfg, merchant) == "AMAZON_PURE_SUPPORT"
 
     if lang == "de":
-        return_guide = "Öffnen Sie Ihre Bestellungen (z.B. Amazon -> Verkäufer kontaktieren) und fügen Sie diesen Code ein."
-        copy_text = (
-            f"[Service-Code: {ticket.code}] Modell {model.code} | "
-            f"Ersatzteil: {ticket.part_name} (Belegfoto gespeichert, kein Komplett-Rückversand nötig)."
+        return_guide = (
+            "Öffnen Sie Ihre Amazon-Bestellung und teilen Sie dem Verkäufer den Code mit."
+            if is_amazon
+            else "Senden Sie den Code im Chat Ihrer ursprünglichen Bestellung an den Verkäufer."
         )
+        copy_text = f"Service-Code {ticket.code} · {model.code} · {ticket.part_name}. Bitte prüfen Sie die nächsten Schritte und die Kosten."
     elif lang == "en":
         return_guide = (
-            "Open your Amazon Orders -> Contact Seller (or your original store order chat) and paste this code — no need to return the whole unit."
+            "Open your Amazon order, select Contact Seller and send this code."
             if is_amazon
-            else "Open your original order chat and paste this code to confirm fast replacement dispatch."
+            else "Send this code to the seller in your original order chat."
         )
-        copy_text = (
-            f"[Parts Support Code: {ticket.code}] Model {model.code} | "
-            f"Requested Part: {ticket.part_name} (Photo saved, avoid whole-unit return)."
-        )
+        copy_text = f"Support code {ticket.code} · {model.code} · {ticket.part_name}. Please confirm the next steps and any costs."
     else:
         return_guide = (
-            "请打开购买店铺订单页 →【联系卖家】粘贴发送上方口令，由品牌官方客服核实补寄。"
+            "请从亚马逊原订单联系卖家，发送口令核实处理进度和费用。"
             if is_amazon
-            else "打开您下单的购物 App（淘宝/京东/拼多多）→【我的订单】→【联系卖家】粘贴发送上方口令即可，不用退回整机。"
+            else "请回到原购买渠道的订单会话，向店铺发送口令核实处理进度和费用。"
         )
-        copy_text = (
-            f"【售后补发核销口令: {ticket.code}】型号 {model.code}，"
-            f"申请补发配件：{ticket.part_name}（已附现场照片，无需退整机）。"
-        )
+        copy_text = f"售后口令 {ticket.code} · {model.code} · {ticket.part_name}。请帮我核实处理方式和费用。"
 
     fb = ticket.financial_basis if isinstance(ticket.financial_basis, dict) else {}
     cost_promise = str(fb.get("cost_promise") or "unknown")
@@ -362,91 +364,6 @@ def _v1_scene_to_allowed_events(scene: str) -> set[str]:
     return {"SCAN", "REORDER_CLICK"}
 
 
-def _build_v1_ai_answer(
-    *,
-    narrowed: dict[str, Any],
-    question: str,
-    step_id: str | None,
-    lang: LangCode,
-) -> H5AiAssistResponse:
-    """Answer V1 product questions STRICTLY from live-validated public slice (never legacy config_json)."""
-    from app.services.ai_assist_svc import HAZARD_PATTERNS
-
-    if HAZARD_PATTERNS.search(question):
-        msg = (
-            "检测到可能涉及强电、拆机或高温危险操作。请立即停止操作并断电，联系官方客服人工处理。"
-            if lang == "zh"
-            else "Safety alert: Potential high-voltage, disassembly, or high-temperature hazard detected. Stop immediately and contact official support."
-        )
-        return H5AiAssistResponse(
-            status="HAZARD_ABORT",
-            answer=msg,
-            source="rule_hazard",
-            intent="hazard",
-            matched_card=None,
-            emergency_contact=narrowed.get("support_contact") or None,
-        )
-
-    items = narrowed.get("items") or {}
-    tasks = narrowed.get("tasks") or []
-    q_low = question.lower()
-    best_task = None
-    best_step = None
-    for t in tasks:
-        tpl = t.get("payload") or {}
-        t_text = f"{tpl.get('title', '')} {tpl.get('goal', '')} {tpl.get('summary', '')}".lower()
-        if any(tok for tok in re.split(r"[\s,，。？?]+", q_low) if len(tok) >= 2 and tok in t_text):
-            best_task = t
-            break
-    if step_id and step_id in items and items[step_id].get("item_kind") == "step":
-        best_step = items[step_id]
-    elif best_task is None and tasks:
-        best_task = tasks[0]
-
-    if best_step is not None:
-        spl = best_step.get("payload") or {}
-        return H5AiAssistResponse(
-            status="ANSWERED",
-            answer=str(spl.get("instruction") or spl.get("title") or ""),
-            source="rule_fallback",
-            intent="install",
-            matched_card={
-                "card_type": "install_step",
-                "card_id": best_step["item_id"],
-                "title": str(spl.get("title") or best_step["item_id"]),
-                "summary": str(spl.get("instruction") or spl.get("summary") or "")[:200],
-            },
-            emergency_contact=narrowed.get("support_contact") or None,
-        )
-    if best_task is not None:
-        tpl = best_task.get("payload") or {}
-        return H5AiAssistResponse(
-            status="ANSWERED",
-            answer=str(tpl.get("goal") or tpl.get("summary") or tpl.get("title") or ""),
-            source="rule_fallback",
-            intent="install" if str(tpl.get("scene") or "").lower().startswith("install") else "fault",
-            matched_card={
-                "card_type": "install_step" if str(tpl.get("scene") or "").lower().startswith("install") else "fault_card",
-                "card_id": best_task["item_id"],
-                "title": str(tpl.get("title") or best_task["item_id"]),
-                "summary": str(tpl.get("goal") or tpl.get("summary") or "")[:200],
-            },
-            emergency_contact=narrowed.get("support_contact") or None,
-        )
-    return H5AiAssistResponse(
-        status="ANSWERED",
-        answer=(
-            "当前暂无匹配的已核准操作卡片，请联系官方客服人工协助。"
-            if lang == "zh"
-            else "No matching approved guidance card is available. Please contact official support."
-        ),
-        source="rule_fallback",
-        intent="unknown",
-        matched_card=None,
-        emergency_contact=narrowed.get("support_contact") or None,
-    )
-
-
 @router.get("/g/{model_id}")
 async def short_entry_redirect(
     model_id: str,
@@ -464,11 +381,11 @@ async def short_entry_redirect(
     if state.status == "v1_published":
         target = f"{target}/tasks"
     qp = dict(request.query_params)
+    qp.pop("entry", None)
     if (
         state.entry is not None
         and state.entry.token_key
         and state.entry.token_key != dest_id.lower()
-        and "entry" not in qp
     ):
         qp["entry"] = state.entry.token_key
     if qp:
@@ -642,6 +559,7 @@ async def get_h5_model(
 async def get_h5_model_published_snapshot(
     model_id: str,
     response: Response,
+    target: str | None = Query(default=None),
     entry: str | None = Query(default=None),
     lang: str | None = Query(default=None),
     variant: str | None = Query(default=None),
@@ -655,6 +573,7 @@ async def get_h5_model_published_snapshot(
     return await read_public_published_bundle(
         db,
         token_or_id=model_id,
+        target=target,
         entry_code=entry,
         requested_lang=lang,
         requested_variant=variant,
@@ -787,6 +706,7 @@ async def verify_h5_action(
 async def get_h5_model_controlled_media(
     model_id: str,
     item_id: str,
+    event: str | None = Query(default=None),
     entry: str | None = Query(default=None),
     lang: str | None = Query(default=None),
     variant: str | None = Query(default=None),
@@ -797,6 +717,7 @@ async def get_h5_model_controlled_media(
     """Controlled media endpoint re-verifying T18/T14/T08/T07 AND final 5D channel/scope slice on every fetch."""
     mime, raw = await read_authorized_media_bytes(
         db,
+        expected_event=event,
         model_id_or_code=model_id,
         item_id=item_id,
         entry_code=entry,
@@ -941,7 +862,14 @@ async def create_h5_event(
             task_item = (pub_view.get("items") or {}).get(task_ref)
             if task_item is None or task_item.get("item_kind") != "task":
                 raise HTTPException(status_code=409, detail="目标任务在当前有效版本中不存在或已撤回")
-            mode = (task_item.get("payload") or {}).get("maintenance_mode")
+            payload = task_item.get("payload") or {}
+            if payload.get("guide_kind") and req.event_type in ("INSTALL_DONE", "FAULT_SOLVED"):
+                target = next((t for t in (pub_view.get("directory") or {}).get("targets", [])
+                               if t["item_id"] == task_ref), None)
+                if (not target or not target.get("recordable") or not payload.get("recordable")
+                        or target["category"] == "manual"):
+                    raise HTTPException(422, "该指南仅供阅读或核实，不能计入操作完成")
+            mode = payload.get("maintenance_mode")
             if req.event_type in ("INSTALL_DONE", "FAULT_SOLVED") and (
                 mode == "professional" or mode == "self_service" and req.result_basis != "user_confirmed_compatible"
             ):
@@ -1106,10 +1034,12 @@ async def upload_h5_photo(
 async def create_h5_claim(
     req: H5ClaimCreateRequest,
     request: Request,
+    response: Response,
     background_tasks: BackgroundTasks,
     lang: LangCode | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> H5ClaimResponse:
+    response.headers["Cache-Control"] = "no-store"
     if not soft_limiter.allow_claim(get_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交过于频繁，请稍后再试")
     photo_url = (req.photo_url or "").strip()
@@ -1218,7 +1148,7 @@ async def create_h5_claim(
             send_webhook_notification,
             merchant.notify_webhook_url,
             platform=deploy_cfg.get("webhook_platform", "wecom"),
-            title="买家提交免费补件核销单",
+            title="买家提交补件申请，请核实处理方式和费用",
             model_code=model.code,
             voucher_no=ticket.code,
             part_or_reason=ticket.part_name,
@@ -1229,22 +1159,34 @@ async def create_h5_claim(
     return _build_claim_response(ticket, model, merchant, lang=effective_lang)
 
 
-@router.get("/api/h5/claims/{code}", response_model=H5ClaimResponse)
+@router.get("/api/h5/claims/{code}", response_model=H5ClaimResponse | dict[str, str])
 async def get_h5_claim(
     code: str,
+    response: Response,
     lang: LangCode | None = Query(default=None),
+    receipt: str | None = Header(default=None, alias="X-AK-Claim"),
     db: AsyncSession = Depends(get_db),
-) -> H5ClaimResponse:
+) -> H5ClaimResponse | dict[str, str]:
+    response.headers["Cache-Control"] = "no-store"
     normalized = code.strip().upper()
-    if not normalized:
-        raise HTTPException(status_code=404, detail="Claim code not found")
-
-    res = await db.execute(select(ClaimTicket).where(ClaimTicket.code == normalized))
-    ticket = res.scalar_one_or_none()
+    ticket = await db.scalar(select(ClaimTicket).where(ClaimTicket.code == normalized)) if normalized else None
     if not ticket:
-        raise HTTPException(status_code=404, detail=f"Claim '{normalized}' not found")
+        raise HTTPException(status_code=404, detail="Claim code not found", headers={"Cache-Control": "no-store"})
 
-    model, merchant = await _find_model_and_merchant(db, ticket.model_id)
+    # 四位口令只用于追踪进度。详情须持有申请回执中的随机工单 ID，不信任设备标识和旧库自编 ID。
+    progress = {"code": ticket.code, "status": ticket.status}
+    if not receipt or not hmac.compare_digest(receipt.encode(), ticket.id.encode()):
+        return progress
+    try:
+        ticket_id = uuid.UUID(ticket.id)
+    except ValueError:
+        return progress
+    if ticket_id.version != 4 or str(ticket_id) != ticket.id:
+        return progress
+    model = await db.get(ProductModel, ticket.model_id)
+    merchant = await db.get(Merchant, ticket.merchant_id)
+    if not model or not merchant or model.merchant_id != merchant.id:
+        return progress
     is_amazon = effective_model_compliance(model.config_json or {}, merchant) == "AMAZON_PURE_SUPPORT"
     effective_lang: LangCode = lang or ("en" if is_amazon else "zh")
     return _build_claim_response(ticket, model, merchant, lang=effective_lang)
@@ -1254,10 +1196,12 @@ async def get_h5_claim(
 async def h5_ai_assist(
     req: H5AiAssistRequest,
     request: Request,
+    response: Response,
     background_tasks: BackgroundTasks,
     accept_language: str | None = Header(default=None),
     db: AsyncSession = Depends(get_db),
 ) -> H5AiAssistResponse:
+    response.headers["Cache-Control"] = "no-store"
     eff_entry_ai = (req.entry_code or "").strip() or None
     state = await resolve_official_product_state(
         db, model_id_or_code=req.model_id, entry_code=eff_entry_ai
@@ -1267,24 +1211,22 @@ async def h5_ai_assist(
     model, merchant = state.model, state.merchant
 
     if state.status == "v1_published":
+        # 口头提及的款式不能替代适用切片，确认后才按正式索引取完整标记。
+        hazard = is_hazard(req.question)
+        selected = req.facts.variant if req.confirmed and not hazard else None
+        if selected and req.variant and selected != req.variant:
+            raise HTTPException(409, "本次面板与原适用范围不同，请重新确认")
+        if not req.event_id and (req.confirmed or req.task_ref or req.step_id) and not hazard:
+            raise HTTPException(409, "请先刷新当前发布版本后再核实本次信息")
         pub_view = await read_public_published_bundle(
-            db,
-            token_or_id=model.id,
+            db, token_or_id=model.id, target="lookup" if selected else None,
             entry_code=eff_entry_ai or (state.entry.token_key if state.entry is not None else None),
             requested_lang=req.lang,
-            requested_variant=req.variant,
+            requested_variant=selected or req.variant,
             requested_pack=req.pack,
             requested_spec=req.spec,
         )
-        eff_lang: LangCode = (
-            req.lang if req.lang in ("zh", "en", "de") else (pub_view.get("lang") if pub_view.get("lang") in ("zh", "en", "de") else "zh")  # type: ignore[assignment]
-        )
-        result = _build_v1_ai_answer(
-            narrowed=pub_view,
-            question=req.question.strip(),
-            step_id=req.step_id,
-            lang=eff_lang,
-        )
+        result = answer_public(pub_view, req)
         deploy_cfg = merchant.deploy_config_json or {}
         triggers = deploy_cfg.get("webhook_triggers") or {}
         if result.status == "HAZARD_ABORT" and merchant.notify_webhook_url and triggers.get("high_risk_fault", True):
@@ -1295,9 +1237,9 @@ async def h5_ai_assist(
                 title="高频高危操作安全熔断告警",
                 model_code=model.code,
                 voucher_no="HAZARD",
-                part_or_reason=req.question.strip()[:100],
+                part_or_reason="买家咨询含潜在危险信号，请按原渠道核实",
                 verify_url=f"{settings.public_base_url.rstrip('/')}/s/{model.id}/tasks",
-                extra_note="买家提问触发强电/拆机/高温高危关键词，已拦截并弹出官方专线",
+                extra_note="已停止本次操作指导，请人工复核。",
             )
         return result
 
@@ -1324,10 +1266,8 @@ async def h5_ai_assist(
         supported_langs=supported_langs,
     )
     client_ip = get_client_ip(request)
-    # 0ms safety circuit breaker runs BEFORE batch-ambiguity clarification so hazards never bypass abort!
-    from app.services.ai_assist_svc import HAZARD_PATTERNS
-
-    if HAZARD_PATTERNS.search(req.question.strip()):
+    # 客服与买家的风险信号在机型澄清和模型开关之前处理。
+    if is_hazard(req.question):
         result = await answer_with_model_config(
             config,
             question=req.question.strip(),
@@ -1335,6 +1275,10 @@ async def h5_ai_assist(
             lang=effective_lang,
             allow_live_llm=False,
         )
+    elif req.mode == "manual" or req.event_id:
+        if req.event_id:
+            raise HTTPException(409, "当前入口与问答版本不同，请重新核对")
+        return answer_public({}, req.model_copy(update={"task_ref": None, "confirmed": False}))
     elif is_ambiguous:
         clarify_msg = (
             "当前机型存在多个已发布硬件批次，请先选择您的机器对应批次/款式后再提问，或联系官方客服核实。"
@@ -1357,6 +1301,7 @@ async def h5_ai_assist(
             question=req.question.strip(),
             step_id=req.step_id,
             lang=effective_lang,
+            allow_live_llm="mode" not in req.model_fields_set,
             allow_live_fn=lambda: soft_limiter.allow_ai_live(client_ip),
         )
     deploy_cfg = merchant.deploy_config_json or {}
@@ -1369,9 +1314,9 @@ async def h5_ai_assist(
             title="高频高危操作安全熔断告警",
             model_code=model.code,
             voucher_no="HAZARD",
-            part_or_reason=req.question.strip()[:100],
+            part_or_reason="买家咨询含潜在危险信号，请按原渠道核实",
             verify_url=f"{settings.public_base_url.rstrip('/')}/s/{model.id}",
-            extra_note="买家提问触发强电/拆机/高温高危关键词，已拦截并弹出官方专线",
+            extra_note="已停止本次操作指导，请人工复核。",
         )
     return result
 

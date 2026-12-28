@@ -1,0 +1,128 @@
+<template>
+  <section class="support-path">
+    <p><GuideIcon name="box" :size="19"/>{{ model ? '找到购买 ' + model + ' 的订单' : '找到实际购买的那件商品' }}</p>
+    <p><GuideIcon name="chat" :size="19"/>{{ restricted ? '在亚马逊订单消息内联系卖家' : '点「联系卖家」，发给店铺客服' }}</p>
+    <button type="button" class="link" :aria-expanded="expanded" @click="expanded = !expanded">
+      {{ expanded ? '收起其他联系方法' : '找不到订单，或是别人送的？' }} <GuideIcon name="next" :size="15"/>
+    </button>
+    <p v-if="expanded">请下单人通过原订单代问。{{ restricted ? '也可在亚马逊站内联系卖家。' : '也可以查看随箱服务卡上已有的官方联系方式，无需在这里填写个人信息。' }}</p>
+  </section>
+  <slot />
+  <button v-if="failed" class="link correct" @click="emit('correct')">刚才选错了，我还没检查</button>
+  <section class="editor">
+    <div class="editor-head">
+      <label :for="inputId">给客服的话</label>
+      <button v-if="undo.length" type="button" class="link" @click="edit(undo.pop() ?? '')">
+        <GuideIcon name="undo" :size="16" />撤销删除
+      </button>
+      <button type="button" class="link" :disabled="!modelValue" @click="remove()">清空</button>
+    </div>
+    <textarea ref="editor" :id="inputId" :value="modelValue" rows="3" maxlength="1000"
+      @input="edit(($event.target as HTMLTextAreaElement).value)" placeholder="可以写下你想核实的情况" />
+    <button v-if="observation && !modelValue.includes(observation)" class="opt-in" type="button"
+      :disabled="modelValue.length + observation.length > 999"
+      @click="edit([modelValue, observation].filter(Boolean).join('\n'))">
+      <span>{{ observation }}</span><strong>加入我刚才的情况</strong>
+    </button>
+    <div v-if="modelValue" class="editor-head">
+      <button v-if="lines.length > 1" type="button" class="link" :aria-expanded="removeOpen" @click="removeOpen = !removeOpen">
+        <GuideIcon name="task" :size="16" />{{ removeOpen ? '收起已知情况' : '按句删减' }}
+      </button>
+      <button type="button" class="link" :disabled="working || trial" @click="copy">
+        <GuideIcon name="copy" :size="16" />{{ trial ? '试走不复制' : copied ? '已复制' : edited ? '复制新内容' : '复制摘要' }}
+      </button>
+    </div>
+    <div v-if="removeOpen && lines.length > 1" class="remove-lines">
+      <button v-for="(line, i) in lines" :key="i" type="button" :aria-label="'移除这句 ' + line"
+        @click="remove(i)"><span>{{ line }}</span><GuideIcon name="close" :size="15" /></button>
+    </div>
+  </section>
+  <button class="select-all" type="button" :disabled="!modelValue.trim() || working || trial" @click="selectText">
+    <GuideIcon name="copy" :size="17" />选中整段，方便复制
+  </button>
+  <p class="caption" role="status">{{ notice || '只在这里编辑，不会自动发送。' }}</p>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import GuideIcon from './GuideIcon.vue'
+
+const props = defineProps<{
+  model: string
+  modelValue: string
+  restricted: boolean
+  failed: boolean
+  trial: boolean
+  observation?: string
+  verify?: () => Promise<boolean>
+}>()
+const emit = defineEmits<{ 'update:modelValue': [value: string]; correct: [] }>()
+const inputId = useId()
+const editor = ref<HTMLTextAreaElement>()
+const expanded = ref(false)
+const removeOpen = ref(false)
+const copied = ref(false)
+const edited = ref(false)
+const notice = ref('')
+const working = ref(false)
+const undo = ref<string[]>([])
+const lines = computed(() => props.modelValue.split(/(?<=[。？！])[ \t]*\n?|\n+/).filter(Boolean))
+let active = true
+onBeforeUnmount(() => { active = false })
+
+function edit(value: string) {
+  if (copied.value) edited.value = true
+  copied.value = false
+  notice.value = edited.value ? '文字有修改，之前的剪贴板内容不会更新。' : ''
+  emit('update:modelValue', value)
+}
+function remove(index?: number) {
+  undo.value = [...undo.value.slice(-9), props.modelValue]
+  edit(index === undefined ? '' : lines.value.filter((_, i) => i !== index).join('\n'))
+}
+async function selectText() {
+  if (props.verify && !(await props.verify())) return
+  if (!active) return
+  editor.value?.focus()
+  editor.value?.select()
+  notice.value = '已选中，请长按选择复制。'
+}
+async function copy() {
+  const text = props.modelValue
+  if (!text.trim() || props.trial || working.value) return
+  working.value = true
+  try {
+    if (props.verify && !(await props.verify())) return
+    if (!active || props.modelValue !== text) return
+    await navigator.clipboard.writeText(text)
+    if (!active) return
+    copied.value = props.modelValue === text
+    edited.value = !copied.value
+    notice.value = copied.value ? '已复制，请回到原会话粘贴并发送。' : '文字有修改，请重新复制。'
+  } catch {
+    notice.value = '没能自动复制，请选中文字后长按复制。'
+  } finally {
+    working.value = false
+  }
+}
+</script>
+
+<style scoped>
+.support-path { border-top: 1px solid #EAECF0; padding: 8px 0 4px; }
+.support-path p { display: flex; gap: 10px; padding: 6px 0; align-items: center; margin-bottom: 2px; }
+.support-path svg { color: #566070; }
+.support-path button svg { color: #2563EB; transform: rotate(90deg); }
+.editor { display: grid; grid-template-columns: minmax(0,1fr); padding: 14px; gap: 10px; background: white; border: 1px solid #EAECF0; border-radius: 12px; }
+.editor-head, .link, .select-all { display: flex; align-items: center; }
+.editor-head { gap: 12px; justify-content: space-between; }
+.editor-head label { flex: 1; font-weight: 650; }
+.link { gap: 4px; min-height: 40px; color: #2563EB; font-size: 13px; }
+.correct { justify-content: center; }
+textarea { box-sizing: border-box; width: 100%; min-width: 0; min-height: 105px; field-sizing: content; max-height: 35dvh; padding: 10px; font-size: 16px; line-height: 1.6; resize: vertical; border: 1px solid #EAECF0; border-radius: 6px; scroll-margin-block: 90px; color: #111827; background: #F9FAFB; }
+.remove-lines { display: grid; }
+.remove-lines button { display: flex; align-items: center; gap: 8px; text-align: left; justify-content: space-between; padding: 8px 0; border-top: 1px solid #EAECF0; font-size: 13px; }
+.opt-in { display: grid; gap: 2px; color: #566070; text-align: left; font-size: 13px; }
+.opt-in strong { color: #2563EB; font-weight: 500; }
+.select-all { justify-content: center; gap: 8px; min-height: 56px; font-size: 16px; font-weight: 600; border-radius: 10px; background: #111827; color: white; }
+.caption { font-size: 12px; text-align: center; color: #566070; }
+</style>

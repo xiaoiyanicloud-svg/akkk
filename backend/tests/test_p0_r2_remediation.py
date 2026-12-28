@@ -1020,6 +1020,7 @@ def test_r3_same_object_two_revisions_remain_scoped_through_reads_and_events():
         unknown = client.get(public + "/published").json()
         assert unknown["scope_dimension"] == "pack"
         assert unknown["tasks"] == []
+        assert unknown["has_scoped_tasks"] is True
         rejected = client.post("/api/h5/events", json={
             "model_id": pid, "event_type": "INSTALL_DONE", "publication_id": unknown["event_id"],
             "task_ref": task["task_id"], "client_event_id": "ambiguous-task",

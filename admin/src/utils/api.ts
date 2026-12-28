@@ -110,7 +110,7 @@ export async function apiLoadTrialImage(url: string, signal: AbortSignal): Promi
   return response.blob()
 }
 
-async function authFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+export async function authFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
   const response = await authResponse(url, init)
   return response.json()
 }
@@ -218,25 +218,8 @@ export function apiUpdateClaimRemark(code: string, remark: string): Promise<Merc
   })
 }
 
-export async function apiListMerchantModels(merchantId?: string): Promise<MerchantModelOption[]> {
-  const res = await fetch('/api/h5/models')
-  if (!res.ok) return []
-  const data = (await res.json().catch(() => null)) as {
-    items?: Array<{
-      id: string
-      merchant_id?: string
-      code: string
-      name_i18n?: Record<string, string>
-    }>
-  } | null
-  const items = Array.isArray(data?.items) ? data.items : []
-  return items
-    .filter((item) => !merchantId || item.merchant_id === merchantId)
-    .map((item) => ({
-      id: item.id,
-      code: item.code,
-      name: item.name_i18n?.zh || item.name_i18n?.en || item.code,
-    }))
+export function apiListMerchantModels(): Promise<MerchantModelOption[]> {
+  return authFetch('/api/merchant/claims/models')
 }
 
 export function apiGetDashboard(params: {
@@ -267,6 +250,7 @@ export function apiUpdateSettings(payload: {
 }
 
 export interface ExportClaimsParams {
+  q?: string
   status?: 'PENDING' | 'VERIFIED' | 'STILL_RETURNED'
   model_id?: string
   range?: '7d' | '30d' | 'month' | 'all'
@@ -280,6 +264,7 @@ export async function apiExportClaimsCsv(
   if (typeof params === 'string') {
     qs.set('status', params)
   } else if (params) {
+    if (params.q?.trim()) qs.set('q', params.q.trim())
     if (params.status) qs.set('status', params.status)
     if (params.model_id) qs.set('model_id', params.model_id)
     if (params.range) qs.set('range', params.range)

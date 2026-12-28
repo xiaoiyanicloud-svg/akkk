@@ -1,7 +1,39 @@
 <template>
-  <SharedTaskExperience
+  <GuideLookup
+    v-if="snapshot && phase === 'home' && !loading && !blockedStatus"
+    ref="guide"
+    :key="snapshot.event_id || ''"
     mode="consumer"
-    :model-code-fallback="shortCode"
+    :snapshot="snapshot"
+    :brand="store.tText(store.product?.brand_name)"
+    :product-name="store.tText(store.product?.product_name)"
+    :transition="onLookupTransition"
+    :verify="verifyLookup"
+    :target="target"
+    :request="requestGuide"
+    :run="runTarget"
+    @bookmark="bookmarkTarget"
+    :busy="busy"
+    :notice="actionError"
+    :can-switch-scope="hasSelectedScope"
+    :push-view="pushView"
+    :pop-view="popView"
+    @open-scope="openScope"
+    @start-task="handleStartTask"
+  >
+    <template v-if="bookmarkNotice" #bookmark>
+      <section class="bookmark">
+        <p v-if="bookmarkNotice.stale">指南或适用范围已变，请重新选择。</p>
+        <p v-else>上次看到「{{ bookmarkNotice.title }}」第 {{ bookmarkNotice.stepIdx + 1 }} 步</p>
+        <button v-if="!bookmarkNotice.stale" :disabled="busy" @click="handleResumeBookmark">继续</button>
+        <button @click="dismissBookmark">{{ bookmarkNotice.stale ? '知道了' : '从头选择' }}</button>
+      </section>
+    </template>
+  </GuideLookup>
+  <SharedTaskExperience
+    v-else
+    mode="consumer"
+    :model-code-fallback="store.product?.model_code || '产品指南'"
     :snapshot="snapshot"
     :phase="phase"
     :current-task="currentTask"
@@ -35,7 +67,7 @@
     @choose-outcome="handleChooseOutcome"
     @retry-submit="retryEventSubmit"
     @open-handoff="goHandoff"
-    @update-summary="handoffSummary = $event"
+    @update-summary="handoffSummary = $event; copied = false"
     @copy-summary="copySummary"
     @leave-bookmark="leaveAndBookmark"
     @dismiss-bookmark="dismissBookmark"
@@ -47,11 +79,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import GuideLookup from '@shared/task-runner/GuideLookup.vue'
 import SharedTaskExperience from '@shared/task-runner/SharedTaskExperience.vue'
 import {
   buildHandoffSummary,
   fitHandoffNotes,
+  type GuideTarget, type GuideQuestion, type GuideReply, type VerifyTarget,
   type FitChoice,
+  type LookupAction,
   getTaskSteps,
   needsScopeSelection,
   resolveEventTypeFromScene,
@@ -61,7 +96,8 @@ import {
   type SharedTaskPhase,
   type SharedTaskSnapshot,
 } from '@shared/task-runner/taskRunnerModel'
-import { apiGetPublishedModel, apiRecordH5Event, apiVerifyH5Action } from '../utils/api'
+import { apiGetPublishedModel, apiH5AiAssist, apiRecordH5Event, apiVerifyH5Action } from '../utils/api'
+import { useGuideStore } from '../stores/useGuideStore'
 
 interface TaskBookmark {
   event_id: string
@@ -81,10 +117,15 @@ const VERIFICATION_RETRY_LIMIT_MS = 1500
 const BOOKMARK_TTL_MS = 7 * 24 * 60 * 60 * 1000
 const route = useRoute()
 const router = useRouter()
+const store = useGuideStore()
+const guide = ref<InstanceType<typeof GuideLookup> | null>(null)
+const initialTarget = typeof route.query.target === 'string' ? route.query.target : ''
+const target = ref(initialTarget)
+const reqLang = computed(() => typeof route.query.lang === 'string' ? route.query.lang : store.lang)
 
 const shortCode = computed(() => String(route.params.shortCode || '').trim())
 const entryCode = computed(() => (typeof route.query.entry === 'string' ? route.query.entry.trim() : undefined))
-const bookmarkKey = computed(() => `ak_task_bm_${shortCode.value}`)
+const bookmarkKey = computed(() => `ak_task_bm_${shortCode.value}_${entryCode.value || ''}_${reqLang.value}`)
 
 const loading = ref(true)
 const busy = ref(false)
@@ -108,15 +149,16 @@ const copied = ref(false)
 const copyFallback = ref(false)
 const bookmarkNotice = ref<(SharedBookmarkNotice & { _raw: TaskBookmark }) | null>(null)
 
-const selectedVariant = ref<string | undefined>(typeof route.query.variant === 'string' ? route.query.variant : undefined)
-const selectedPack = ref<string | undefined>(typeof route.query.pack === 'string' ? route.query.pack : undefined)
-const selectedSpec = ref<string | undefined>(typeof route.query.spec === 'string' ? route.query.spec : undefined)
+const selectedVariant = ref<string>()
+const selectedPack = ref<string>()
+const selectedSpec = ref<string>()
 
 const submitState = ref<SharedResultSubmitState>('idle')
 const submitError = ref('')
 const pendingEventPayload = ref<Record<string, any> | null>(null)
 
 let reqSeq = 0
+let didScan = false
 
 const hasSelectedScope = computed(() =>
   Boolean(selectedVariant.value || selectedPack.value || selectedSpec.value),
@@ -126,13 +168,9 @@ const taskSteps = computed(() => getTaskSteps(snapshot.value, currentTask.value)
 const activeStep = computed(() => taskSteps.value[stepIdx.value] || null)
 
 function formatSupportText(sc?: Record<string, any> | null): string {
-  if (!sc) return ''
-  const parts: string[] = []
-  if (sc.support_channel) parts.push(`支持渠道：${sc.support_channel}`)
-  if (sc.email) parts.push(`邮箱：${sc.email}`)
-  if (sc.wechat) parts.push(`微信：${sc.wechat}`)
-  if (sc.phone) parts.push(`电话：${sc.phone}`)
-  return parts.join(' · ')
+  return sc?.channel === 'AMAZON_PURE_SUPPORT'
+    ? '请在亚马逊原订单内联系卖家。没有订单时可请下单人代问。'
+    : '请回到购买平台联系店铺客服。没有订单时可请下单人代问。'
 }
 
 function readBookmark(): TaskBookmark | null {
@@ -174,7 +212,7 @@ function dismissBookmark() {
 function applyBlocked(status: number, message: string, support?: Record<string, any> | null) {
   blockedStatus.value = status
   blockedTitle.value =
-    status === 423
+    status === 404 ? '当前入口暂无公开指南' : status === 503 ? '暂时无法核实当前版本' : status === 423
       ? '该产品指南已暂停分发'
       : status === 410
         ? '该二维码入口已停用'
@@ -186,7 +224,197 @@ function applyBlocked(status: number, message: string, support?: Record<string, 
   clearBookmark()
   bookmarkNotice.value = null
   pendingEventPayload.value = null
+  selectedVariant.value = selectedPack.value = selectedSpec.value = undefined
+  target.value = ''
+  phase.value = 'home'
   snapshot.value = null
+}
+
+// 浏览器历史只保存页面序号。型号选择、交接正文、核对结果仅在当前页面内存中。
+const visit = Date.now().toString(36)
+const entryPath = window.location.pathname + window.location.search
+let position = 0
+function pushView() {
+  void router.push({
+    path: route.path, query: route.query, hash: '#view-' + (++position),
+    state: { guideVisit: visit },
+  })
+}
+function popView() {
+  if (window.history.state?.guideVisit !== visit) return false
+  router.back()
+  return true
+}
+function handlePop() {
+  if (window.location.pathname + window.location.search !== entryPath) return
+  if (guide.value) void guide.value.onBack()
+  else handleRestoreEvent()
+}
+function openScope() {
+  if (hasSelectedScope.value) void handleSwitchScope()
+  else phase.value = 'scope'
+}
+
+async function fetchLookup(variant?: string, preserve = false): Promise<SharedTaskSnapshot | null> {
+  const previous = snapshot.value
+  if (!previous) return null
+  const mySeq = ++reqSeq
+  busy.value = true
+  actionError.value = ''
+  try {
+    const get = () => apiGetPublishedModel(shortCode.value, {
+      entry: entryCode.value, lang: reqLang.value,
+      target: variant ? 'lookup' : undefined,
+      variant: variant || selectedVariant.value,
+      pack: variant ? undefined : selectedPack.value,
+      spec: variant ? undefined : selectedSpec.value,
+    })
+    const started = performance.now()
+    let data = await get()
+    if (mySeq !== reqSeq) return null
+    if (performance.now() - started > SLOW_VERIFICATION_MS) {
+      const retry = performance.now()
+      data = await get()
+      if (performance.now() - retry > VERIFICATION_RETRY_LIMIT_MS) throw new Error('Delayed response')
+    }
+    if (mySeq !== reqSeq) return null
+    const changed = data.event_id !== previous.event_id || data.locked_channel !== previous.locked_channel
+      || data.product_id !== previous.product_id || data.lang !== previous.lang
+    if (changed) {
+      target.value = ''
+      selectedVariant.value = selectedPack.value = selectedSpec.value = undefined
+      clearBookmark()
+      returnHome()
+      await loadPublished()
+      return null
+    }
+    const answer = data.lookup?.answer
+    const prior = previous.lookup?.answer
+    if (variant && (data.lookup?.state !== 'answer' || !answer || answer.variant !== variant
+      || (prior?.variant === variant && (prior.rev !== answer.rev || prior.item_id !== answer.item_id)))) {
+      applyBlocked(409, '面板或适配依据已变，请重新核实后再查看。')
+      return null
+    }
+    if (!variant && previous.lookup?.panels.length && !data.lookup?.panels.length) {
+      applyBlocked(409, '面板图暂时不可用，请先联系店铺核实。')
+      return null
+    }
+    // 认款只用于当前只读问题，不能顺带选中操作任务的范围。
+    snapshot.value = variant ? { ...previous, lookup: data.lookup } : data
+    return snapshot.value
+  } catch (err: any) {
+    if (mySeq !== reqSeq) return null
+    const status = Number(err?.status || 0)
+    if ([403, 404, 409, 410, 423].includes(status)) {
+      applyBlocked(status, err?.message || '这条指导已失效，请先联系店铺。')
+    } else if (preserve) {
+      actionError.value = '网络暂不可用，已保留当前内容。请联网后重新核对，暂时不要继续操作。'
+    } else {
+      applyBlocked(503, '网络暂不可用，请联网后重新核对，或直接联系店铺。')
+    }
+    return null
+  } finally {
+    if (mySeq === reqSeq) busy.value = false
+  }
+}
+
+function onLookupTransition(action: LookupAction) {
+  return fetchLookup(action.type === 'answer' ? action.variant : undefined)
+}
+async function verifyLookup(variant?: string) {
+  return Boolean(await fetchLookup(variant, !!snapshot.value?.directory && !variant))
+}
+async function requestGuide(query: GuideQuestion): Promise<GuideReply> {
+  const view = snapshot.value
+  if (!view?.event_id) throw new Error('当前指南不可用')
+  try {
+    const response = await apiH5AiAssist({
+      ...query, event_id: view.event_id, model_id: view.product_id,
+      entry_code: entryCode.value || view.entry_code || undefined,
+      variant: selectedVariant.value, pack: selectedPack.value, spec: selectedSpec.value,
+      lang: view.lang === 'zh' || view.lang === 'en' || view.lang === 'de' ? view.lang : undefined,
+    })
+    if (snapshot.value?.event_id !== view.event_id || response.event_id !== view.event_id) {
+      throw new Error('指南已更新，请重新核实')
+    }
+    return response
+  } catch (error: any) {
+    if ([403, 409, 410, 423].includes(error?.status) && snapshot.value?.event_id === view.event_id) {
+      applyBlocked(error.status, error.message)
+    }
+    throw error
+  }
+}
+
+const runTarget: VerifyTarget = async (item, operation, index, next) => {
+  const view = snapshot.value
+  const step = item.steps[index]
+  if (busy.value || !view?.event_id || !step) return false
+  if (operation === 'read' || item.category === 'manual' || item.kind === 'reference' || item.kind === 'diagram') {
+    const latest = await fetchLookup(undefined, true)
+    if (!latest) return false
+    if (!latest.directory?.targets.some(t => t.item_id === item.item_id && t.rev === item.rev && t.steps[index]?.item_id === step.item_id)) {
+      applyBlocked(409, '当前说明或图示已更新，请重新核对。')
+      return false
+    }
+    return true
+  }
+  const result = operation === 'finish'
+  const action = operation === 'open' ? 'start_task' : operation === 'resume' ? 'resume_bookmark' : result ? 'submit_result' : 'advance_step'
+  const ok = await verifyActionOnServer({
+    action, taskId: item.item_id, stepId: operation === 'open' ? null : step.item_id,
+    nextStepId: next === undefined ? null : item.steps[next]?.item_id,
+  })
+  if (!ok || !result) return ok
+  dismissBookmark()
+  if (!item.recordable || item.scope !== 'product' || item.kind !== 'action') return true
+  const task = view.tasks.find(t => t.item_id === item.item_id && t.rev === item.rev)
+  const type = resolveEventTypeFromScene(task?.payload.scene)
+  if (!type) return true
+  if (pendingEventPayload.value?.task_ref !== item.item_id) {
+    pendingEventPayload.value = {
+      model_id: view.product_id, event_type: type, entry_code: entryCode.value || view.entry_code,
+      publication_id: view.event_id, audience_key: view.audience_key, lang: view.lang,
+      variant: selectedVariant.value || view.variant, pack: selectedPack.value || view.pack, spec: selectedSpec.value || view.spec,
+      task_ref: item.item_id, result_basis: 'user_explicit_confirmed',
+      client_event_id: 'ev_' + view.event_id + '_' + item.item_id + '_' + Date.now(),
+    }
+  }
+  await sendPendingEvent()
+  if (submitState.value === 'blocked') applyBlocked(409, submitError.value)
+  else if (submitState.value === 'submit_failed') actionError.value = submitError.value
+  return submitState.value === 'recorded'
+}
+
+function bookmarkTarget(item: GuideTarget, index: number) {
+  const view = snapshot.value
+  if (!view) return
+  const bm: TaskBookmark = {
+    event_id: view.event_id || '', release_no: view.release_no ?? null, audience_key: view.audience_key,
+    variant: selectedVariant.value || view.variant, pack: selectedPack.value || view.pack || null, spec: selectedSpec.value || view.spec || null,
+    task_id: item.item_id, title: item.title, stepIdx: index, saved_at: Date.now(),
+  }
+  saveBookmark(bm)
+  bookmarkNotice.value = { task_id: item.item_id, title: item.title, stepIdx: index, stale: false, _raw: bm }
+}
+
+async function recordScan(view: SharedTaskSnapshot) {
+  if (didScan || !view.event_id || initialTarget || route.query.preview || route.query.demo) return
+  didScan = true
+  try {
+    await apiRecordH5Event({
+      model_id: view.product_id,
+      event_type: 'SCAN',
+      entry_code: entryCode.value || view.entry_code,
+      publication_id: view.event_id,
+      lang: view.lang,
+      client_event_id: 'scan_' + visit + '_' + Math.random().toString(36).slice(2),
+    })
+  } catch (err: any) {
+    if (snapshot.value?.event_id === view.event_id && [403, 409, 410, 423].includes(err?.status)) {
+      applyBlocked(err.status, err.message)
+    }
+  }
 }
 
 async function verifyActionOnServer(params: {
@@ -239,7 +467,9 @@ async function verifyActionOnServer(params: {
   } catch (err: any) {
     if (mySeq !== reqSeq) return false
     const st = Number(err?.status || 0)
-    if (st === 423 || st === 409 || st === 410) {
+    if (st === 404 && store.product?.read_mode === 'v1') {
+      applyBlocked(st, '目前没有可在此入口查看的指导，请向购买店铺核实。')
+    } else if (st === 423 || st === 409 || st === 410 || st === 403) {
       applyBlocked(st, err?.message || '当前内容已暂停或授权已变更')
       return false
     }
@@ -254,6 +484,7 @@ async function handleStartTask(task: SharedKnowledgeItem) {
   if (busy.value) return
   const ok = await verifyActionOnServer({ action: 'start_task', taskId: task.item_id })
   if (!ok) return
+  target.value = ''
   currentTask.value = task
   stepIdx.value = 0
   triedStepTitles.value = []
@@ -302,10 +533,6 @@ async function handleNextStep() {
     nextStepId: nextItem?.item_id || null,
   })
   if (!ok) return
-  const title = activeStep.value?.payload?.title
-  if (title && !triedStepTitles.value.includes(title)) {
-    triedStepTitles.value.push(title)
-  }
   if (!isLast) {
     stepIdx.value += 1
   } else {
@@ -317,6 +544,11 @@ async function handleNextStep() {
 async function handleResumeBookmark() {
   if (busy.value || !bookmarkNotice.value || bookmarkNotice.value.stale || !snapshot.value) return
   const bm = bookmarkNotice.value._raw
+  if (snapshot.value.directory?.targets.some(t => t.item_id === bm.task_id)) {
+    await guide.value?.resume(bm.task_id, bm.stepIdx)
+    if (!actionError.value) dismissBookmark()
+    return
+  }
   const task = snapshot.value.tasks.find((t) => t.item_id === bm.task_id)
   if (!task) {
     dismissBookmark()
@@ -355,8 +587,9 @@ async function pickScope(dim: string, value: string) {
     selectedSpec.value = value
   }
   currentTask.value = null
+  target.value = ''
   stepIdx.value = 0
-  await loadPublished()
+  await loadPublished(true)
 }
 
 async function handleSwitchScope() {
@@ -367,7 +600,7 @@ async function handleSwitchScope() {
   currentTask.value = null
   stepIdx.value = 0
   clearBookmark()
-  await loadPublished()
+  await loadPublished(true)
 }
 
 async function sendPendingEvent() {
@@ -473,17 +706,18 @@ function goHandoff(reason: 'still_failing' | 'uncertain' | 'unknown') {
 }
 
 function returnHome() {
+  target.value = ''
   currentTask.value = null
   stepIdx.value = 0
   submitState.value = 'idle'
   submitError.value = ''
   pendingEventPayload.value = null
-  phase.value = needsScopeSelection(snapshot.value) ? 'scope' : 'home'
+  phase.value = 'home'
   window.scrollTo({ top: 0 })
 }
 
 function goLegacyHome() {
-  router.push(`/s/${shortCode.value}`)
+  router.push({ path: `/s/${shortCode.value}`, query: route.query })
 }
 
 async function copySummary() {
@@ -501,7 +735,7 @@ async function copySummary() {
   }
 }
 
-async function loadPublished() {
+async function loadPublished(picking = false) {
   const mySeq = ++reqSeq
   loading.value = true
   errorStatus.value = null
@@ -509,10 +743,9 @@ async function loadPublished() {
   blockedStatus.value = null
   actionError.value = ''
   try {
-    const reqLang = typeof route.query.lang === 'string' ? route.query.lang : undefined
     const data = await apiGetPublishedModel(shortCode.value, {
       entry: entryCode.value,
-      lang: reqLang,
+      lang: reqLang.value,
       variant: selectedVariant.value,
       pack: selectedPack.value,
       spec: selectedSpec.value,
@@ -520,16 +753,21 @@ async function loadPublished() {
     if (mySeq !== reqSeq) return
     const changed = snapshot.value && snapshot.value.event_id !== data.event_id
     if (changed) {
+      if (hasSelectedScope.value) {
+        selectedVariant.value = selectedPack.value = selectedSpec.value = undefined
+        return await loadPublished()
+      }
       returnHome()
       clearBookmark()
     }
     snapshot.value = data
+    void recordScan(data)
     if (changed) actionError.value = '产品指南已更新，请重新选择任务。'
     if (submitState.value === 'submitting' && pendingEventPayload.value) {
       submitState.value = 'submit_failed'
       submitError.value = '还没收到服务器的确认。你可以重试，已收到的结果不会重复计数。'
     }
-    if (needsScopeSelection(data) && (!currentTask.value || !data.items[currentTask.value.item_id])) {
+    if (needsScopeSelection(data) && (picking || phase.value === 'scope') && (!currentTask.value || !data.items[currentTask.value.item_id])) {
       phase.value = 'scope'
       currentTask.value = null
     } else if (phase.value === 'scope' || phase.value === 'home') {
@@ -548,7 +786,9 @@ async function loadPublished() {
         task_id: bm.task_id,
         title: bm.title,
         stepIdx: bm.stepIdx,
-        stale: bm.event_id !== data.event_id,
+        stale: bm.event_id !== data.event_id || bm.audience_key !== data.audience_key ||
+          !(data.tasks.some(t => t.item_id === bm.task_id && !t.payload.guide_kind)
+            || data.directory?.targets.some(t => t.item_id === bm.task_id && t.kind === 'action' && !!t.steps[bm.stepIdx])),
         _raw: bm,
       }
     } else {
@@ -557,7 +797,9 @@ async function loadPublished() {
   } catch (err: any) {
     if (mySeq !== reqSeq) return
     const st = Number(err?.status || 0) || null
-    if (st === 423 || st === 409 || st === 410) {
+    if (st === 404 && store.product?.read_mode === 'v1') {
+      applyBlocked(st, '目前没有可在此入口查看的指导，请向购买店铺核实。')
+    } else if (st === 423 || st === 409 || st === 410 || st === 403) {
       applyBlocked(st, err?.message || '该产品指南已暂停或授权变更')
     } else {
       errorStatus.value = st
@@ -574,26 +816,31 @@ async function loadPublished() {
 
 function handleRestoreEvent() {
   if (document.visibilityState === 'visible') {
-    void loadPublished()
+    if (guide.value) void verifyLookup(guide.value.variant())
+    else void loadPublished()
   }
 }
 
 function handlePageShow(e: PageTransitionEvent) {
-  if (e.persisted || snapshot.value) {
-    void loadPublished()
-  }
+  if (e.persisted) handleRestoreEvent()
 }
 
 onMounted(() => {
   void loadPublished()
   document.addEventListener('visibilitychange', handleRestoreEvent)
   window.addEventListener('pageshow', handlePageShow)
-  window.addEventListener('popstate', handleRestoreEvent)
+  window.addEventListener('popstate', handlePop)
 })
 
 onUnmounted(() => {
+  ++reqSeq
   document.removeEventListener('visibilitychange', handleRestoreEvent)
   window.removeEventListener('pageshow', handlePageShow)
-  window.removeEventListener('popstate', handleRestoreEvent)
+  window.removeEventListener('popstate', handlePop)
 })
 </script>
+
+<style scoped>
+.bookmark { background: white; padding: 14px; border: 1px solid #EAECF0; border-radius: 14px; font-size: 14px; }
+.bookmark button { color: #2563EB; margin-right: 16px; min-height: 44px; font-weight: 600; }
+</style>

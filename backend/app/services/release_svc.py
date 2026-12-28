@@ -45,6 +45,7 @@ from app.services.official_state_svc import (
     sanitize_public_item,
 )
 from app.services.source_inbox_svc import read_private_source_bytes, resolve_entry_to_model
+from app.services.lookup_release_svc import active_lookup, advance_lookup, freeze_lookup, lookup_trials, lookup_view
 
 RULES_VERSION = 1
 RENDERER_VERSION = "v1"
@@ -208,7 +209,7 @@ def _build_required_trials(
     slice_keys: list[str],
 ) -> list[dict[str, Any]]:
     """Generate deterministic mandatory trial checklist per slice/task/path & 5D scope disambiguation."""
-    required: list[dict[str, Any]] = []
+    required = lookup_trials(public_bundle, slice_keys)
     scopes = {key: parse_audience_key(key) for key in slice_keys}
     unknown_case_added: set[tuple[str, ...]] = set()
     for aud in slice_keys:
@@ -259,6 +260,8 @@ def _build_required_trials(
                 "enforce_zero_external_links": ch == "AMAZON_PURE_SUPPORT",
             })
 
+        if not tasks and sl.get("lookup"):
+            continue
         dimensions = ("variant", "pack", "spec")
         for index, dim in enumerate(dimensions):
             prefix = dimensions[:index]
@@ -665,6 +668,23 @@ async def create_candidate_snapshot(
                 }
             explicit_pairs.append((aud, iid, rev_no))
 
+    # 从已发布的同一查询切换时，旧的私有依赖不作为独立入口保留。
+    for aud, members in list(slice_members.items()):
+        for iid, info in list(members.items()):
+            ir = revs_map[iid, info["rev"]]
+            if not ir.payload.get("lookup_kind"):
+                continue
+            if items_map[iid].item_kind != "presentation":
+                if not info["from_selected"]:
+                    del members[iid]
+            elif info["from_selected"]:
+                if ir.payload.get("audience_key") != aud:
+                    raise HTTPException(422, "适配入口与原表核准范围不符")
+                for ref in refs_by_ir.get((iid, ir.rev), []):
+                    if (aud, ref.target_id) in removed_set:
+                        raise HTTPException(422, "不可移除适配查询的必要依赖")
+        if not members:
+            del slice_members[aud]
     if not slice_members:
         raise HTTPException(status_code=422, detail="候选快照不能为空，请至少选择一个已核准对象")
 
@@ -893,6 +913,10 @@ async def create_candidate_snapshot(
             "tasks": aud_tasks_out,
             "items": aud_items_out,
         }
+        lookup = freeze_lookup(aud, members, items_map, revs_map, refs_by_ir)
+        if lookup:
+            public_bundle[aud]["lookup"] = lookup
+            aud_routes_out.append({"target_id": lookup["item_id"], "title": lookup["title"], "kind": "lookup"})
         routing_bundle[aud] = {"routes": aud_routes_out}
 
     if blockers:
@@ -1027,6 +1051,12 @@ async def create_candidate_snapshot(
             db.add(chk)
             auto_checks.append(chk)
 
+        if any(sl.get("lookup") for sl in public_bundle.values()):
+            await db.flush()
+            report = await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=snap)
+            for aud, sl in public_bundle.items():
+                if sl.get("lookup") and not active_lookup(sl["lookup"], report.for_audience(aud)):
+                    raise HTTPException(422, "识别图展示许可、适配依据或回执已失效，不能生成试走版本")
         await db.commit()
     except IntegrityError as exc:
         await db.rollback()
@@ -1253,6 +1283,29 @@ def _build_case_trial_view(
     parsed = parse_audience_key(c_aud)
     eff_ch = parsed["channel"] if parsed["channel"] in VALID_CHANNELS else "STANDARD_DIRECT"
     is_unknown_case = req_case.get("path_kind") == "unknown_variant"
+    if req_case.get("path_kind", "").startswith("lookup_"):
+        row = snap.public_bundle[c_aud].get("lookup")
+        if not row or not active_lookup(row, validity.for_audience(c_aud)):
+            raise HTTPException(409, "适配试走依据已失效")
+        if req_case["path_kind"] != "lookup_answer":
+            # 未识别和已试失败按同一渠道、语言的整组面板试走。
+            for aud, data in snap.public_bundle.items():
+                scope = parse_audience_key(aud)
+                if (data.get("lookup") and scope["channel"] == eff_ch and scope["lang"] == parsed["lang"]
+                        and not active_lookup(data["lookup"], validity.for_audience(aud))):
+                    raise HTTPException(409, "面板目录的核准或许可已变化，请重新生成候选")
+        view = lookup_view(
+            pm=pm, merchant=merchant, snap=snap, validity=validity, channel=eff_ch,
+            lang=parsed["lang"], trial=True,
+            variant=parsed["variant"] if req_case["path_kind"] == "lookup_answer" else None,
+        )
+        if not view or not view["panels"]:
+            raise HTTPException(409, "当前没有有效的面板识别图")
+        return {
+            "lookup": view, "product_id": pm.id, "model_code": pm.code, "lang": parsed["lang"],
+            "read_mode": "v1", "locked_channel": eff_ch, "audience_key": c_aud,
+            "tasks": [], "items": {}, "scope_options": [], "support_contact": {},
+        }
     dim_name = str(req_case.get("scope_dimension") or "variant")
     syn_entry = ProductEntry(
         token_key=f"__trial_{eff_ch.lower()}",
@@ -1328,7 +1381,9 @@ def _compute_session_progress(state: dict[str, Any], req_case: dict[str, Any]) -
     term_ok = state.get("terminal_state") == expected_term
 
     can_pass = False
-    if path_kind == "success":
+    if path_kind.startswith("lookup_"):
+        can_pass = term_ok and state.get("verified_lookup") == req_case["case_key"]
+    elif path_kind == "success":
         can_pass = all_steps_seen and safety_ok and term_ok and state.get("result_choice") in ("completed", "solved")
     elif path_kind == "handoff":
         can_pass = min_steps_ok and handoff_ok and term_ok
@@ -1571,7 +1626,10 @@ async def record_trial_session_event(
 
     trial_view_override: dict[str, Any] | None = None
 
-    if ev_t == "ack_safety":
+    if req_case["path_kind"].startswith("lookup_"):
+        advance_lookup(st, req_case, trial_view["lookup"], ev_t, data)
+        events.append({"type": ev_t, "at": now_iso})
+    elif ev_t == "ack_safety":
         st["safety_acknowledged"] = True
         events.append({"type": ev_t, "at": now_iso})
     elif ev_t == "confirm_fit":
@@ -1714,8 +1772,8 @@ async def _verify_and_consume_trial_session(
         raise HTTPException(status_code=409, detail="试走会话对应的候选摘要已失效，请重新试走")
     if sess.audience_key != audience_key or sess.case_key != case_key:
         raise HTTPException(status_code=422, detail="试走会话范围或用例与当前登记项不匹配")
-    if sess.result == "completed":
-        raise HTTPException(status_code=409, detail="该试走会话已消费，请重新开始试走")
+    if sess.result != "active":
+        raise HTTPException(status_code=409, detail="该试走会话已失效或已消费，请重新开始试走")
     st = dict(sess.observed or {})
     exp_raw = st.get("expires_at")
     if exp_raw:
@@ -1856,6 +1914,7 @@ async def record_release_check(
                 "trial_mode": "private_interactive",
                 "verified_by_server_session": True,
                 "trial_session_id": consumed_session.check_id,
+                "verified_lookup": st.get("verified_lookup"),
                 "visited_steps": list(st.get("visited_steps") or []),
                 "safety_acknowledged": bool(st.get("safety_acknowledged")),
                 "handoff_checked": bool(st.get("handoff_opened")),
@@ -1893,7 +1952,15 @@ async def record_release_check(
         request_digest=req_digest,
     )
     if consumed_session is not None:
-        consumed_session.result = "completed"
+        consumed = await db.execute(
+            update(ReleaseCheck).where(
+                ReleaseCheck.check_id == consumed_session.check_id,
+                ReleaseCheck.result == consumed_session.result,
+                ReleaseCheck.executor_kind == "trial_session",
+            ).values(result="completed")
+        )
+        if consumed.rowcount != 1:
+            raise HTTPException(409, "该试走会话已登记，请刷新确认结果")
     db.add(chk)
     await db.commit()
     return {
@@ -2010,11 +2077,17 @@ async def publish_candidate(
         .all()
     )
     latest_human = _latest_human_trial_map(chks)
+    sessions = {c.check_id: c for c in chks if c.executor_kind == "trial_session" and c.result == "completed"}
     sp = snap.scope_plan or {}
     req_trials = sp.get("required_trials") or _build_required_trials(
         public_bundle=snap.public_bundle or {},
         slice_keys=sorted((snap.public_bundle or {}).keys()),
     )
+    if any(sl.get("lookup") for sl in snap.public_bundle.values()):
+        computed = _build_required_trials(public_bundle=snap.public_bundle, slice_keys=sorted(snap.public_bundle))
+        if not computed or sp.get("required_trials") != computed:
+            raise HTTPException(422, "适配试走清单缺失或已过期，请重新生成候选")
+        req_trials = computed
     missing_cases: list[dict[str, str]] = []
     failed_cases: list[dict[str, str]] = []
     for rc in req_trials:
@@ -2023,8 +2096,21 @@ async def publish_candidate(
         chk = latest_human.get((aud_k, case_k))
         if chk is None:
             missing_cases.append({"audience_key": aud_k, "case_key": case_k})
-        elif chk.result != "pass":
+            continue
+        if chk.result != "pass":
             failed_cases.append({"audience_key": aud_k, "case_key": case_k, "result": chk.result})
+            continue
+        if rc["path_kind"].startswith("lookup_"):
+            session = sessions.get(chk.reused_check_id)
+            trace = chk.observed or {}
+            if (not session or session.actor_id != chk.actor_id
+                    or session.audience_key != aud_k or session.case_key != case_k
+                    or session.check_id != trace.get("trial_session_id")
+                    or trace.get("verified_lookup") != case_k
+                    or not trace.get("verified_by_server_session")
+                    or trace.get("terminal_state") != rc["expected_terminal"]
+                    or not _compute_session_progress(session.observed or {}, rc)["can_pass"]):
+                failed_cases.append({"audience_key": aud_k, "case_key": case_k, "result": "invalid_session"})
     if missing_cases or failed_cases:
         raise HTTPException(
             status_code=422,
@@ -2420,6 +2506,7 @@ async def read_public_published_bundle(
     db: AsyncSession,
     *,
     token_or_id: str,
+    target: str | None = None,
     entry_code: str | None = None,
     requested_lang: str | None = None,
     requested_variant: str | None = None,
@@ -2472,7 +2559,16 @@ async def read_public_published_bundle(
         for_trial=False,
     )
 
+    lookup = lookup_view(
+        pm=pm, merchant=merchant, snap=snap, validity=validity, channel=narrowed["locked_channel"],
+        lang=narrowed.get("lang"), entry=eff_entry_code, event_id=pub.event_id,
+        matched=narrowed.get("scope_matched", True), variant=requested_variant if target == "lookup" else None,
+    )
+    # 底层依据始终只由只读目录投影，不能在通用任务或问答中直接分发。
+    hidden = {iid for sl in snap.public_bundle.values() for iid in (sl.get("lookup") or {}).get("members", {})}
+    narrowed["items"] = {key: item for key, item in narrowed["items"].items() if key not in hidden}
     return {
+        **({"lookup": lookup} if lookup else {}),
         "read_mode": "v1",
         "product_id": pm.id,
         "model_code": pm.code,
@@ -2496,6 +2592,7 @@ async def read_public_published_bundle(
         "variant_matched": bool(narrowed.get("variant_matched", True)),
         "variant_options": narrowed.get("variant_options") or [],
         "tasks": narrowed.get("tasks") or [],
+        "has_scoped_tasks": bool(narrowed.get("has_scoped_tasks")),
         "items": narrowed.get("items") or {},
         "support_contact": narrowed.get("support_contact") or {},
         "expired_policy_ids": narrowed.get("expired_policy_ids") or [],
@@ -2515,6 +2612,7 @@ async def read_authorized_media_bytes(
     audience_key: str | None = None,
     merchant_id_for_trial: str | None = None,
     snapshot_id_for_trial: str | None = None,
+    expected_event: str | None = None,
 ) -> tuple[str, bytes]:
     """Serve controlled display media ONLY when inside final resolved channel/5D scope AND live-valid (P0-R2)."""
     for_trial = bool(merchant_id_for_trial and snapshot_id_for_trial)
@@ -2550,6 +2648,8 @@ async def read_authorized_media_bytes(
             raise HTTPException(status_code=404, detail="该产品无受控 V1 媒体")
         assert state.merchant is not None and state.model is not None and state.snapshot is not None
         merchant, pm, snap, entry_obj = state.merchant, state.model, state.snapshot, state.entry
+        if expected_event and expected_event != pm.state_event_id:
+            raise HTTPException(409, "图片对应版本已更换，请重新核对面板")
         validity = await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=snap)
         try:
             narrowed = resolve_trusted_channel_and_slice(
@@ -2569,6 +2669,9 @@ async def read_authorized_media_bytes(
             media_scope = narrowed.get("common_media_audiences", {}).get(item_id)
 
     local = validity.for_audience(media_scope or "")
+    lookup = (snap.public_bundle.get(media_scope) or {}).get("lookup")
+    if lookup and item_id in (lookup["photo_id"], lookup.get("device_id")) and not active_lookup(lookup, local):
+        raise HTTPException(403, "面板识别依据已失效")
     b_info = local.media_binding_map.get(item_id)
     if local.whole_product_blocked or item_id not in local.authorized_media_ids or not b_info:
         raise HTTPException(status_code=403, detail="该媒体展示授权已撤回或原件不可用")

@@ -35,11 +35,15 @@ export const useGuideStore = defineStore('guide', () => {
   const checkedUnboxingIds = ref<string[]>([])
   const voiceEnabled = ref(false)
   const currentClaim = ref<H5ClaimTicket | null>(null)
+  const claimProgress = ref<Pick<H5ClaimTicket, 'code' | 'status'> | null>(null)
+  const claimUnavailable = ref(false)
+  let claimRequest = 0
   const subpageRightText = ref('')
   const savedProgress = ref<SavedProgress | null>(null)
   const complianceOverride = ref<ChannelComplianceProfile | undefined>(undefined)
   const demoFixturesEnabled = ref(false)
   const deviceId = ref(getOrCreateDeviceId())
+  let generation = 0
 
   const activeBatch = computed<BatchSummary | null>(() => {
     if (!product.value) return null
@@ -83,50 +87,57 @@ export const useGuideStore = defineStore('guide', () => {
 
   function readSavedClaimCode(modelId: string): string | null {
     try {
-      const raw = localStorage.getItem(_claimCodeKey(modelId))
-      return raw ? raw.trim().toUpperCase() : null
+      return sessionStorage.getItem(_claimCodeKey(modelId))
     } catch {
       return null
     }
+  }
+
+  function clearClaimView() {
+    ++claimRequest
+    currentClaim.value = null
+    claimProgress.value = null
+    claimUnavailable.value = false
   }
 
   function setCurrentClaim(claim: H5ClaimTicket | null) {
+    const modelId = product.value?.product_id
+    if (claim && claim.model_id !== modelId) return
+    clearClaimView()
     currentClaim.value = claim
-    const modelKey = product.value?.short_code || claim?.model_id
-    if (!modelKey) return
+    if (!modelId) return
     try {
-      if (claim) {
-        localStorage.setItem(_claimCodeKey(modelKey), claim.code)
-      } else {
-        localStorage.removeItem(_claimCodeKey(modelKey))
-      }
-    } catch {
-      // ignore storage quota errors
-    }
+      if (claim) sessionStorage.setItem(_claimCodeKey(modelId), claim.code)
+      else sessionStorage.removeItem(_claimCodeKey(modelId))
+    } catch { /* 禁用会话存储时仅保留当前页面 */ }
   }
 
   async function syncClaimStatus(codeOverride?: string): Promise<H5ClaimTicket | null> {
-    const targetCode =
-      codeOverride?.trim().toUpperCase() ||
-      currentClaim.value?.code ||
-      (product.value ? readSavedClaimCode(product.value.short_code) : null)
+    const modelId = product.value?.product_id
+    const target = codeOverride === undefined
+      ? currentClaim.value?.code || claimProgress.value?.code || (modelId && readSavedClaimCode(modelId))
+      : codeOverride.trim().toUpperCase()
 
-    if (!targetCode) {
-      currentClaim.value = null
+    // 切换口令时同步撤下照片、客服备注和复制入口，晚到的上一次响应不得恢复旧单。
+    clearClaimView()
+    if (!modelId || !target || !/^[A-Z0-9]{4}$/.test(target)) {
+      claimUnavailable.value = codeOverride !== undefined
       return null
     }
-
+    const active = generation
+    const request = claimRequest
     try {
-      const fresh = await apiGetH5Claim(targetCode, lang.value)
-      setCurrentClaim(fresh)
-      return fresh
-    } catch (err: unknown) {
-      const status = (err as { status?: number })?.status
-      if (status === 404) {
-        setCurrentClaim(null)
+      const fresh = await apiGetH5Claim(modelId, target, lang.value)
+      if (active !== generation || request !== claimRequest) return null
+      if ('id' in fresh) {
+        setCurrentClaim(fresh)
+        return fresh
       }
-      return currentClaim.value
+      claimProgress.value = fresh
+    } catch {
+      if (active === generation && request === claimRequest) claimUnavailable.value = true
     }
+    return null
   }
 
   function readSavedLang(modelId: string): LangCode | undefined {
@@ -180,6 +191,12 @@ export const useGuideStore = defineStore('guide', () => {
     modelId: string,
     opts?: { lang?: LangCode; entry?: string; compliance?: ChannelComplianceProfile; batch?: string; demo?: boolean; preview?: boolean },
   ) {
+    const active = ++generation
+    if (modelId !== product.value?.short_code) {
+      clearClaimView()
+      product.value = null
+      savedProgress.value = null
+    }
     loading.value = true
     error.value = ''
     errorCode.value = null
@@ -192,6 +209,7 @@ export const useGuideStore = defineStore('guide', () => {
       }
       const preferredLang = opts?.lang || readSavedLang(modelId)
       const data = await apiGetH5Model(modelId, { lang: preferredLang, entry: opts?.entry, preview: opts?.preview })
+      if (active !== generation) return
       product.value = data
       activeGuideId.value = data.active_guide_id
       lang.value = data.effective_lang
@@ -200,7 +218,7 @@ export const useGuideStore = defineStore('guide', () => {
       if (data.read_mode === 'v1') {
         selectedSpec.value = ''
         checkedUnboxingIds.value = []
-        await syncClaimStatus()
+        clearClaimView()
         return
       }
 
@@ -225,10 +243,11 @@ export const useGuideStore = defineStore('guide', () => {
       }
 
       await syncClaimStatus()
-      if (!opts?.preview) {
+      if (!opts?.preview && active === generation) {
         trackH5Event(data.product_id, 'SCAN')
       }
     } catch (err: unknown) {
+      if (active !== generation) return
       product.value = null
       const status = (err as { status?: number })?.status
       const errLang = lang.value
@@ -274,7 +293,7 @@ export const useGuideStore = defineStore('guide', () => {
               : 'Network busy. Tap Reload below to try again.'
       }
     } finally {
-      loading.value = false
+      if (active === generation) loading.value = false
     }
   }
 
@@ -317,6 +336,8 @@ export const useGuideStore = defineStore('guide', () => {
     checkedUnboxingIds,
     voiceEnabled,
     currentClaim,
+    claimProgress,
+    claimUnavailable,
     subpageRightText,
     savedProgress,
     isAmazonPure,

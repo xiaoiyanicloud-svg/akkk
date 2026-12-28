@@ -6,8 +6,18 @@
     </div>
 
     <!-- Empty State -->
-    <div v-else-if="!claim" class="ak-grouped-list p-6 text-center space-y-3">
-      <div class="text-sm font-bold text-[#111827]">
+    <div v-else-if="!claim" role="status" class="ak-grouped-list p-6 text-center space-y-3">
+      <div v-if="store.claimProgress" class="space-y-2">
+        <strong class="block font-mono text-3xl">{{ store.claimProgress.code }}</strong>
+        <p>{{ store.claimProgress.status === 'VERIFIED' ? t('aiParts.voucherStatusVerified') : t('aiParts.voucherStatusPending') }}</p>
+        <p class="text-sm text-[#4B5563]">
+          {{ store.lang === 'zh' ? '仅凭口令可以查看进度。请回到申请时的原会话核实详情，或在购买平台联系店铺客服。' : store.lang === 'de' ? 'Der Code zeigt nur den Status. Öffnen Sie die ursprüngliche Sitzung für Details oder kontaktieren Sie den Verkäufer.' : 'The code only shows progress. Return to your original session for details or contact the seller.' }}
+        </p>
+      </div>
+      <div v-else-if="store.claimUnavailable" class="text-sm text-[#4B5563]">
+        {{ store.lang === 'zh' ? '暂时无法核实这条口令，请回原会话核对口令并检查网络。' : store.lang === 'de' ? 'Bitte prüfen Sie den Code in der ursprünglichen Sitzung und Ihre Verbindung.' : 'Check the code in your original session and your connection.' }}
+      </div>
+      <div v-else class="text-sm font-bold text-[#111827]">
         {{ store.lang === 'zh' ? '当前会话暂无已签发补发口令' : store.lang === 'de' ? 'Noch kein Support-Code erstellt' : 'No Support Code Issued Yet' }}
       </div>
       <button
@@ -333,7 +343,7 @@
 <script setup lang="ts">
 import { Check, ChevronDown, Copy, Download, Loader2, PackageCheck, RefreshCw, X } from 'lucide-vue-next'
 import { showToast } from 'vant'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from '../stores/useGuideStore'
@@ -359,27 +369,37 @@ const claimImgBroken = ref(false)
 let copyTimer: number | null = null
 let remarkCopyTimer: number | null = null
 let fallbackTimer: number | null = null
+let refreshId = 0
 
 async function refreshStatus() {
-  const queryCode = typeof route.query.code === 'string' ? route.query.code : undefined
+  if (route.name !== 'voucher') return
+  const current = ++refreshId
+  const queryCode = route.query.code === undefined ? undefined
+    : typeof route.query.code === 'string' ? route.query.code : ''
   syncing.value = true
   try {
-    await store.syncClaimStatus(queryCode)
-    lastSyncedAt.value = new Date()
+    const ticket = await store.syncClaimStatus(queryCode)
+    if (current === refreshId) lastSyncedAt.value = ticket ? new Date() : null
   } finally {
-    syncing.value = false
+    if (current === refreshId) syncing.value = false
   }
 }
 
-onMounted(() => {
-  refreshStatus()
-})
+watch(() => route.query.code, refreshStatus, { immediate: true })
 
 watch(
-  () => route.query.code,
+  () => claim.value?.id,
   () => {
-    refreshStatus()
+    clearCanvasTimer()
+    showImageZoom.value = false
+    showLongImageModal.value = false
+    generatedCardDataUrl.value = ''
+    generatingImage.value = false
+    copied.value = false
+    remarkCopied.value = false
+    showChannelGuide.value = false
   },
+  { flush: 'sync' },
 )
 
 watch(
@@ -668,7 +688,7 @@ function generateLongImage() {
 
   let settled = false
   const finish = (photoEl: HTMLImageElement | null) => {
-    if (settled) return
+    if (settled || claim.value !== c || !showLongImageModal.value) return
     settled = true
     clearCanvasTimer()
     try {

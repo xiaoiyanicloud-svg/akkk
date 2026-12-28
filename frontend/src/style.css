@@ -1,5 +1,12 @@
 @layer vant, theme, base, components, utilities;
-@import "vant/lib/index.css" layer(vant);
+/* 只加载本项目使用的 Popup、Toast 及其依赖，保持 Vant 原有层级。 */
+@import "vant/lib/style/base.css" layer(vant);
+@import "vant/lib/badge/index.css" layer(vant);
+@import "vant/lib/icon/index.css" layer(vant);
+@import "vant/lib/loading/index.css" layer(vant);
+@import "vant/lib/overlay/index.css" layer(vant);
+@import "vant/lib/popup/index.css" layer(vant);
+@import "vant/lib/toast/index.css" layer(vant);
 @import "tailwindcss";
 
 :root {

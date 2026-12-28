@@ -212,7 +212,12 @@ def test_e6_a13_unified_accounting_cross_week_and_negative_net():
                         verified_at=this_week,
                         outcome_at=this_week,
                         created_at=old_created,
-                        financial_basis={"cost_promise": "free"},
+                        financial_basis={
+                            "cost_promise": "free", "currency": "CNY",
+                            "return_intent_ref": "request-1", "intervention_ref": "visit-1", "retention_ref": "kept-1",
+                            "avoided_loss_ref": "loss-1", "avoided_loss": 100,
+                            "actual_cost_ref": "expense-1", "actual_cost": 20,
+                        },
                     ),
                     # 2) STILL_RETURNED with high shipped cost (150 > 100) -> net MUST be NEGATIVE (-70)!
                     ClaimTicket(
@@ -230,7 +235,10 @@ def test_e6_a13_unified_accounting_cross_week_and_negative_net():
                         verified_at=this_week,
                         outcome_at=this_week,
                         created_at=this_week,
-                        financial_basis={"cost_promise": "unknown"},
+                        financial_basis={
+                            "cost_promise": "unknown", "currency": "CNY",
+                            "actual_cost_ref": "expense-2", "actual_cost": 150,
+                        },
                     ),
                     # 3) SELF_FIXED_NO_PART -> separate count, zero spare cost, zero avoided loss
                     ClaimTicket(

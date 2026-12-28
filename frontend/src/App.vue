@@ -1,11 +1,12 @@
 <template>
   <div class="min-h-screen bg-[#e5e7eb] flex justify-center">
     <div
-      class="w-full max-w-[430px] min-h-screen bg-[#F5F6F8] flex flex-col relative overflow-x-clip border-x border-[#EAECF0]"
+      class="w-full min-h-screen bg-[#F5F6F8] flex flex-col relative overflow-x-clip border-x border-[#EAECF0]"
+      :class="published ? 'max-w-[900px]' : 'max-w-[430px]'"
     >
       <!-- Minimalist Frosted Glass Top Bar -->
       <header
-        v-if="!isSystemRoute && store.product"
+        v-if="!isSystemRoute && store.product && !published"
         class="bg-white/90 backdrop-blur-md border-b border-black/[0.06] px-4 sticky top-0 z-30 flex items-center justify-between gap-2"
         :class="isPrimaryTabRoute ? 'h-11' : 'h-12'"
       >
@@ -127,6 +128,9 @@
             }}
           </div>
           <p class="text-xs text-[#6B7280] leading-relaxed">{{ store.error }}</p>
+          <p v-if="store.lang === 'zh' && [403, 404, 409, 423, 410].includes(store.errorCode || 0)" class="text-sm leading-relaxed">
+            请回到原购买平台联系店铺客服。没有原订单，可请下单人代问。
+          </p>
             <div class="flex gap-2 justify-center pt-1">
             <button
               type="button"
@@ -138,7 +142,7 @@
           </div>
         </div>
 
-        <router-view v-else />
+        <router-view v-else-if="!published || route.name === 'published-tasks'" :key="published ? publishedKey : undefined" />
       </main>
 
       <!-- Fixed Bottom 4-Tab Navigation Bar (56px + safe-area-inset-bottom, frosted glass surface) -->
@@ -247,6 +251,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'v
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from './stores/useGuideStore'
+import { publishedLocation } from './router'
 import type { LangCode } from './types/guide'
 
 const route = useRoute()
@@ -258,12 +263,14 @@ const langOpen = ref(false)
 const langMenuRef = ref<HTMLElement | null>(null)
 
 const isSystemRoute = computed(() => route.name === 'demo' || route.name === 'magic-confirm')
+const published = computed(() => !isSystemRoute.value && (store.product?.read_mode === 'v1' || route.name === 'published-tasks'))
+const publishedKey = computed(() => JSON.stringify([route.params.shortCode, route.query.entry, route.query.lang, route.query.target]))
 const isPrimaryTabRoute = computed(() => {
   const n = String(route.name || '')
   return n === 'landing' || n === 'ai' || n === 'parts' || n === 'service'
 })
 const showBottomTabs = computed(
-  () => !isSystemRoute.value && !!store.product && isPrimaryTabRoute.value,
+  () => !isSystemRoute.value && !published.value && !!store.product && isPrimaryTabRoute.value,
 )
 
 const activeCode = computed(() => (route.params.shortCode as string) || '')
@@ -341,6 +348,10 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
 function preservedContextQuery() {
   const q: Record<string, string> = {}
+  for (const key of ['entry', 'lang', 'batch']) {
+    const value = route.query[key]
+    if (typeof value === 'string') q[key] = value
+  }
   if (route.query.demo === '1' || store.demoFixturesEnabled) {
     if (route.query.demo === '1') q.demo = '1'
   }
@@ -383,64 +394,51 @@ function switchTab(target: 'landing' | 'ai' | 'parts' | 'service') {
 }
 
 const lastLoadedKey = ref('')
-
-watch(
-  [activeCode, isSystemRoute, () => route.query.batch, () => route.query.entry, () => route.query.demo, () => route.query.preview],
-  async ([code, sys, qBatch, qEntry, qDemo, qPreview]) => {
-    if (sys || !code) return
-    const batch = typeof qBatch === 'string' ? qBatch : undefined
-    const entry = typeof qEntry === 'string' ? qEntry : undefined
-    const demo = qDemo === '1'
-    const preview = qPreview === '1'
-    const nextKey = `${code}|${entry || ''}|${preview ? 1 : 0}`
-    if (!store.product || store.product.short_code !== code || lastLoadedKey.value !== nextKey) {
-      lastLoadedKey.value = nextKey
-      await store.initProduct(code, { batch, entry, demo, preview })
-      if (store.product?.read_mode === 'v1' && route.name !== 'published-tasks') {
-        router.replace({
-          path: `/s/${store.product.short_code}/tasks`,
-          query: entry ? { entry } : {},
-        })
-      }
-    } else {
-      if (demo) store.demoFixturesEnabled = true
-      if (store.product.read_mode === 'v1' && route.name !== 'published-tasks') {
-        router.replace({
-          path: `/s/${store.product.short_code}/tasks`,
-          query: entry ? { entry } : {},
-        })
-        return
-      }
-      if (batch) {
-        const matched = store.product.batches.find(
-          (b) => b.batch_code.toLowerCase() === batch.trim().toLowerCase(),
-        )
-        if (matched && matched.guide_id !== store.activeGuideId) {
-          store.selectBatch(matched.guide_id)
-        }
-      }
-    }
-  },
-  { immediate: true },
-)
-
-function reloadCurrentProduct() {
-  if (!activeCode.value) return
-  store.initProduct(activeCode.value, {
+const routeContext = computed(() => JSON.stringify([
+  activeCode.value, route.query.entry, route.query.lang, route.query.preview,
+]))
+async function reloadCurrentProduct() {
+  const code = activeCode.value
+  if (!code || isSystemRoute.value) return
+  const key = routeContext.value
+  if (lastLoadedKey.value !== key) {
+    store.product = null
+    lastLoadedKey.value = key
+  }
+  const lang = route.query.lang
+  await store.initProduct(code, {
+    lang: lang === 'zh' || lang === 'en' || lang === 'de' ? lang : undefined,
     batch: typeof route.query.batch === 'string' ? route.query.batch : undefined,
     entry: typeof route.query.entry === 'string' ? route.query.entry : undefined,
     demo: route.query.demo === '1',
     preview: route.query.preview === '1',
   })
+  if (key === routeContext.value && store.product?.read_mode === 'v1' && route.name !== 'published-tasks') {
+    await router.replace(publishedLocation(route))
+  }
 }
 
-if (typeof document !== 'undefined') {
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !isSystemRoute.value && activeCode.value && store.product?.read_mode === 'v1') {
-      void reloadCurrentProduct()
+watch(
+  [routeContext, () => route.name, () => route.query.batch, () => route.query.demo],
+  async ([key]) => {
+    if (isSystemRoute.value || !activeCode.value) return
+    if (!store.product || lastLoadedKey.value !== key) {
+      await reloadCurrentProduct()
+      return
     }
-  })
-}
+    if (store.product.read_mode === 'v1') {
+      if (route.name !== 'published-tasks') await router.replace(publishedLocation(route))
+      return
+    }
+    if (route.query.demo === '1') store.demoFixturesEnabled = true
+    const batch = route.query.batch
+    if (typeof batch === 'string') {
+      const matched = store.product.batches.find(b => b.batch_code.toLowerCase() === batch.trim().toLowerCase())
+      if (matched && matched.guide_id !== store.activeGuideId) store.selectBatch(matched.guide_id)
+    }
+  },
+  { immediate: true },
+)
 
 watchEffect(() => {
   if (typeof document === 'undefined') return

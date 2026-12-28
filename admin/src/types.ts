@@ -14,7 +14,7 @@ export interface MerchantUserDTO {
 export interface MerchantInfoDTO {
   id: string
   name: string
-  unit_save_cost: number
+  unit_save_cost?: number
   currency: string
   cross_border_mode: boolean
 }
@@ -38,10 +38,16 @@ export interface MerchantClaimDTO {
   photo_url: string
   status: ClaimStatus
   outcome?: ClaimOutcome
-  spare_part_cost?: number
-  return_loss_avoided?: number
-  net_saved_amount?: number
-  device_fp_hash?: string | null
+  outcome_at?: string | null
+  needs_review?: boolean
+  publication_id?: string | null
+  consent_at?: string | null
+  handoff_summary?: string | null
+  policy_ref?: string | null
+  bundle_ref?: string | null
+  spare_part_cost?: number | null
+  return_loss_avoided?: number | null
+  net_saved_amount?: number | null
   dup_claim_count?: number
   remark: string | null
   ai_audit_note?: string | null
@@ -78,8 +84,8 @@ export interface TopFaultItem {
 export interface CsLeaderboardItem {
   username: string
   verified_count: number
-  saved_amount: number
-  net_saved_amount?: number
+  saved_amount: number | null
+  net_saved_amount?: number | null
 }
 
 export interface DashboardFunnelDTO {
@@ -111,10 +117,14 @@ export interface MerchantDashboardResponse {
   verified_claims_count: number
   unit_save_cost: number
   estimated_saved_cost: number
-  verified_claims_saved: number
+  verified_claims_saved: number | null
   fault_solved_saved: number
-  hard_net_saved?: number
-  total_spare_cost?: number
+  intercepted_return_count: number
+  unconfirmed_count: number
+  legacy_review_count: number
+  self_fixed_count: number
+  hard_net_saved: number | null
+  total_spare_cost: number | null
   still_returned_count?: number
   uv_scan_count?: number
   funnel?: DashboardFunnelDTO
@@ -683,7 +693,7 @@ export interface WeeklyReportPushResponse {
   report?: {
     week_key: string
     title: string
-    hard_net_saved_7d: number
+    hard_net_saved_7d: number | null
     verified_count_7d: number
     total_effective_interceptions: number
     milestone_level: number

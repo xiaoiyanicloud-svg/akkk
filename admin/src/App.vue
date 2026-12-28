@@ -7,174 +7,27 @@
         v-else
         class="h-dvh w-full flex overflow-hidden bg-[var(--ak-surface-canvas)] text-[#111827]"
       >
-        <!-- Left Fixed App Shell Sidebar -->
-        <aside
-          class="hidden min-[600px]:flex h-full shrink-0 w-[60px] lg:w-[216px] bg-white border-r border-[#E5E7EB] flex-col select-none"
-        >
-          <!-- 1. Top: Brand Logo + Merchant Name -->
-          <div
-            class="h-[52px] shrink-0 border-b border-[#E5E7EB] px-2 lg:px-3.5 flex items-center justify-center lg:justify-start"
-          >
-            <n-tooltip placement="right" :disabled="isDesktop" :delay="120">
-              <template #trigger>
-                <div class="flex items-center justify-center lg:justify-start gap-2.5 min-w-0 w-full">
-                  <div
-                    class="w-7 h-7 rounded-[7px] bg-[#111827] text-white font-mono font-bold text-[11px] flex items-center justify-center shrink-0"
-                  >
-                    AK
-                  </div>
-                  <span class="hidden lg:block text-[13px] font-semibold text-[#111827] truncate">
-                    {{ auth.merchant?.name || '商家工作台' }}
-                  </span>
-                </div>
-              </template>
-              {{ auth.merchant?.name || '商家工作台' }}
-            </n-tooltip>
-          </div>
-
-          <!-- 2. Middle: Role-Scoped Primary Navigation -->
-          <nav
-            class="flex-1 min-h-0 overflow-y-auto ak-scroll py-2.5 px-2 space-y-0.5"
-            aria-label="主导航"
-          >
-            <n-tooltip
-              v-for="item in navItems"
-              :key="item.to"
-              placement="right"
-              :disabled="isDesktop"
-              :delay="120"
-            >
-              <template #trigger>
-                <router-link
-                  :to="item.to"
-                  class="group relative flex items-center justify-center lg:justify-start gap-2.5 h-9 px-0 lg:px-2.5 rounded-[8px] text-[13px] transition-colors"
-                  :class="
-                    route.path === item.to
-                      ? 'bg-[#F3F4F6] text-[#111827] font-semibold'
-                      : 'text-[#6B7280] font-medium hover:text-[#111827] hover:bg-[#F9FAFB]'
-                  "
-                >
-                  <span
-                    v-if="route.path === item.to"
-                    class="absolute left-0 top-1.5 bottom-1.5 w-[2px] rounded-r bg-[#111827]"
-                  />
-                  <component :is="item.icon" class="w-4 h-4 shrink-0" />
-                  <span class="hidden lg:inline truncate">{{ item.label }}</span>
-                </router-link>
-              </template>
-              {{ item.label }}
-            </n-tooltip>
-          </nav>
-
-          <!-- 3. Bottom: H5 Preview + Account Role + Logout -->
-          <div class="shrink-0 border-t border-[#E5E7EB] p-2 space-y-1">
-            <n-tooltip placement="right" :disabled="isDesktop" :delay="120">
-              <template #trigger>
-                <a
-                  :href="`${h5BaseUrl}/demo`"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="flex items-center justify-center lg:justify-start gap-2.5 h-8.5 px-0 lg:px-2.5 rounded-[8px] text-xs font-medium text-[#2563EB] hover:bg-[#EFF6FF] transition-colors"
-                >
-                  <ExternalLink class="w-4 h-4 shrink-0" />
-                  <span class="hidden lg:inline truncate">预览用户扫码端</span>
-                </a>
-              </template>
-              预览用户扫码端
-            </n-tooltip>
-
-            <div
-              class="pt-1.5 mt-1 border-t border-[#F3F4F6] flex flex-col lg:flex-row items-center lg:justify-between gap-1 lg:px-1.5"
-            >
-              <n-tooltip placement="right" :disabled="isDesktop" :delay="120">
-                <template #trigger>
-                  <div class="flex items-center gap-2 min-w-0 py-1 cursor-default">
-                    <div
-                      class="w-6 h-6 rounded-[6px] bg-[#F3F4F6] border border-[#E5E7EB] text-[11px] font-semibold text-[#111827] flex items-center justify-center shrink-0"
-                    >
-                      {{ userInitial }}
-                    </div>
-                    <div class="hidden lg:block min-w-0 leading-tight">
-                      <div class="text-[12px] font-medium text-[#111827] truncate">
-                        {{ auth.user?.username || '账号' }}
-                      </div>
-                      <div class="text-[11px] text-[#6B7280] truncate">
-                        {{ auth.isOwner ? '老板' : '客服' }}
-                      </div>
-                    </div>
-                  </div>
-                </template>
-                {{ `${auth.user?.username || '账号'} · ${auth.isOwner ? '老板' : '客服'}` }}
-              </n-tooltip>
-
-              <div class="flex flex-col lg:flex-row items-center gap-1 lg:gap-0.5 shrink-0">
-                <n-tooltip placement="right" :disabled="isDesktop" :delay="120">
-                  <template #trigger>
-                    <button
-                      type="button"
-                      aria-label="账号与团队设置"
-                      class="w-8 h-8 lg:w-7 lg:h-7 rounded-[7px] text-[#6B7280] hover:text-[#111827] hover:bg-[#F3F4F6] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                      @click="showTeamModal = true"
-                    >
-                      <Settings class="w-3.5 h-3.5" />
-                    </button>
-                  </template>
-                  账号与团队设置
-                </n-tooltip>
-
-                <n-tooltip placement="right" :disabled="isDesktop" :delay="120">
-                  <template #trigger>
-                    <button
-                      type="button"
-                      @click="onLogout"
-                      aria-label="退出登录"
-                      class="w-8 h-8 lg:w-7 lg:h-7 rounded-[7px] text-[#6B7280] hover:text-[#111827] hover:bg-[#F3F4F6] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    >
-                      <LogOut class="w-3.5 h-3.5" />
-                    </button>
-                  </template>
-                  退出登录
-                </n-tooltip>
-              </div>
+        <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+          <header class="mast">
+            <div class="brand">
+              <svg width="27" height="27" viewBox="0 0 27 27" aria-hidden="true">
+                <rect width="27" height="27" rx="7" fill="#111827" />
+                <path d="M6 8h15M6 14h10M11 20h10" stroke="white" stroke-width="2" />
+                <circle cx="20" cy="14" r="1.7" fill="#60a5fa" />
+              </svg>
+              一物一灵
             </div>
-          </div>
-        </aside>
-
-        <!-- Right Content Column -->
-        <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[var(--ak-surface-canvas)]">
-          <!-- Unified Context Bar (GuideBuilderForm supplies its own 52px context bar) -->
-          <header
-            v-if="!isWorkbenchRoute"
-            class="shrink-0 bg-white border-b border-[#ECEEF2] pt-[env(safe-area-inset-top)] min-[600px]:pt-0"
-          >
-            <div class="h-12 min-[600px]:h-[52px] px-3.5 min-[600px]:px-4 sm:px-6 flex items-center justify-between gap-2 min-[600px]:gap-3">
-              <div class="flex items-center gap-2 min-w-0">
-                <div
-                  class="flex min-[600px]:hidden w-7 h-7 rounded-[7px] bg-[#111827] text-white font-bold text-[11px] items-center justify-center shrink-0"
-                >
-                  AK
-                </div>
-                <h1 class="text-[15px] min-[600px]:text-[14px] font-semibold text-[#1D2129] tracking-[-0.01em] truncate m-0">
-                  {{ currentPageTitle }}
-                </h1>
-              </div>
-              <div class="flex items-center gap-1.5 min-[600px]:gap-2 shrink-0 min-w-0">
-                <div id="ak-context-actions" class="flex items-center gap-1.5 min-[600px]:gap-2 shrink-0 min-w-0" />
-                <button
-                  type="button"
-                  aria-label="账号与快捷菜单"
-                  class="min-[600px]:hidden w-10 h-10 -mr-1.5 flex items-center justify-center shrink-0 cursor-pointer"
-                  @click="showMobileAccountSheet = true"
-                >
-                  <span
-                    class="w-7.5 h-7.5 rounded-full bg-[#F4F5F7] border border-[#ECEEF2] text-[12px] font-semibold text-[#1D2129] flex items-center justify-center"
-                  >
-                    {{ userInitial }}
-                  </span>
-                </button>
-              </div>
-            </div>
+            <nav v-if="auth.isOwner && !isNarrowMobile" class="tabs" aria-label="主导航">
+              <router-link v-for="item in navItems" :key="item.to" :to="item.to">{{ item.label }}</router-link>
+            </nav>
+            <nav v-if="!auth.isOwner" id="service-nav" class="tabs" aria-label="客服工作区" />
+            <button class="identity" aria-label="账号与快捷菜单" @click="showMobileAccountSheet = true">
+              <span>{{ auth.merchant?.name }}</span>
+              <strong>{{ userInitial }}</strong>
+            </button>
           </header>
+          <nav v-if="auth.isOwner && route.name === 'claims'" id="service-nav" class="tabs secondary" aria-label="客服工作区" />
+          <div id="ak-context-actions" class="context-actions" />
 
           <!-- Main Viewport -->
           <main
@@ -190,8 +43,8 @@
             :class="isNarrowMobile ? 'ak-no-scrollbar' : 'ak-scroll'"
           >
             <div
-              class="w-full max-w-[1160px] mx-auto px-3 min-[600px]:px-5 sm:px-6 py-3 min-[600px]:py-5"
-              :class="showMobileBottomNav ? 'pb-[calc(68px+env(safe-area-inset-bottom))] min-[600px]:pb-5' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))] min-[600px]:pb-5'"
+              class="w-full mx-auto px-3 min-[600px]:px-5 sm:px-6 py-3 min-[600px]:py-5"
+              :class="[route.name !== 'dashboard' && 'max-w-[1160px]', showMobileBottomNav ? 'pb-[calc(68px+env(safe-area-inset-bottom))] min-[600px]:pb-5' : 'pb-[max(1.25rem,env(safe-area-inset-bottom))] min-[600px]:pb-5']"
             >
               <router-view />
             </div>
@@ -236,10 +89,10 @@
           v-if="showMobileAccountSheet"
           role="dialog"
           aria-modal="true"
-          class="fixed inset-0 z-50 bg-black/45 flex items-end justify-center min-[600px]:hidden"
+          class="fixed inset-0 z-50 bg-black/35 flex items-end justify-center min-[600px]:items-start min-[600px]:justify-end min-[600px]:p-4"
           @click.self="showMobileAccountSheet = false"
         >
-          <div class="w-full bg-white rounded-t-[16px] border-t border-[#E5E7EB] shadow-2xl overflow-hidden pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <div class="w-full max-w-sm bg-white min-[600px]:rounded-xl rounded-t-[16px] border-t border-[#E5E7EB] shadow-2xl overflow-hidden pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div class="flex justify-center pt-2.5 pb-1">
               <span class="w-9 h-1 rounded-full bg-[#D1D5DB]" />
             </div>
@@ -255,7 +108,7 @@
                     {{ auth.merchant?.name || '商家工作台' }}
                   </div>
                   <div class="text-xs text-[#6B7280] truncate">
-                    {{ auth.user?.username || '账号' }} · {{ auth.isOwner ? '老板 · 全部权限' : '客服 · 仅核销台' }}
+                    {{ auth.user?.username || '账号' }} · {{ auth.isOwner ? '老板 · 全部权限' : '客服 · 接待与核销' }}
                   </div>
                 </div>
               </div>
@@ -270,7 +123,7 @@
             </div>
 
             <div class="p-2 divide-y divide-[#F3F4F6]">
-              <a
+              <a v-if="auth.isOwner"
                 :href="`${h5BaseUrl}/demo`"
                 target="_blank"
                 rel="noopener noreferrer"
@@ -319,7 +172,7 @@ import {
   Settings,
   X,
 } from 'lucide-vue-next'
-import { NConfigProvider, NMessageProvider, NTooltip, type GlobalThemeOverrides } from 'naive-ui'
+import { NConfigProvider, NMessageProvider, type GlobalThemeOverrides } from 'naive-ui'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TeamSettingsModal from './components/TeamSettingsModal.vue'
@@ -332,43 +185,21 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-const isWorkbenchRoute = computed(() => route.name === 'guides')
 const isFullBleedRoute = computed(() => route.name === 'guides' || route.name === 'claims')
 const showMobileBottomNav = computed(() => auth.isOwner)
 const h5BaseUrl = (import.meta.env.VITE_H5_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 
-const navItems = computed(() => {
-  const items = [
-    { to: '/', name: 'claims', label: '客服核销台', mobileLabel: '核销', icon: ClipboardCheck },
-  ]
-  if (auth.isOwner) {
-    items.push(
-      { to: '/dashboard', name: 'dashboard', label: '省钱看板', mobileLabel: '看板', icon: BarChart3 },
-      { to: '/guides', name: 'guides', label: '产品指南', mobileLabel: '指南', icon: Layers },
-      { to: '/stickers', name: 'stickers', label: '贴纸部署', mobileLabel: '部署', icon: QrCode },
-    )
-  }
-  return items
-})
+const navItems = [
+  { to: '/guides', name: 'guides', label: '产品指南', mobileLabel: '指南', icon: Layers },
+  { to: '/', name: 'claims', label: '客服核销台', mobileLabel: '核销', icon: ClipboardCheck },
+  { to: '/dashboard', name: 'dashboard', label: '省钱看板', mobileLabel: '看板', icon: BarChart3 },
+  { to: '/stickers', name: 'stickers', label: '贴纸部署', mobileLabel: '部署', icon: QrCode },
+]
 
-const pageTitleMap: Record<string, string> = {
-  claims: '客服核销台',
-  dashboard: '省钱看板',
-  guides: '产品指南',
-  stickers: '贴纸部署',
-}
-
-const currentPageTitle = computed(() => pageTitleMap[String(route.name || '')] || '商家工作台')
 const userInitial = computed(() => (auth.user?.username || 'A').trim().charAt(0).toUpperCase() || 'A')
 
-const isDesktop = ref(typeof window !== 'undefined' ? window.innerWidth >= 1024 : true)
 const isNarrowMobile = ref(typeof window !== 'undefined' ? window.innerWidth < 600 : false)
-let mediaQuery: MediaQueryList | null = null
 let mobileMediaQuery: MediaQueryList | null = null
-
-function handleMediaChange(event: MediaQueryListEvent) {
-  isDesktop.value = event.matches
-}
 
 function handleMobileMediaChange(event: MediaQueryListEvent) {
   isNarrowMobile.value = event.matches
@@ -391,9 +222,6 @@ onMounted(() => {
   if (typeof window === 'undefined') return
   window.addEventListener('keydown', onAppKeydown)
   if (!window.matchMedia) return
-  mediaQuery = window.matchMedia('(min-width: 1024px)')
-  isDesktop.value = mediaQuery.matches
-  mediaQuery.addEventListener('change', handleMediaChange)
   mobileMediaQuery = window.matchMedia('(max-width: 599px)')
   isNarrowMobile.value = mobileMediaQuery.matches
   mobileMediaQuery.addEventListener('change', handleMobileMediaChange)
@@ -403,7 +231,6 @@ onBeforeUnmount(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', onAppKeydown)
   }
-  mediaQuery?.removeEventListener('change', handleMediaChange)
   mobileMediaQuery?.removeEventListener('change', handleMobileMediaChange)
 })
 
@@ -441,3 +268,31 @@ async function onLogout() {
   }
 }
 </script>
+<style scoped>
+.mast, .tabs, .identity, .brand, .context-actions {
+  display:flex; align-items:center; flex-shrink:0; background:white; color:#111827;
+}
+.mast {
+  min-height:58px; justify-content:space-between; gap:12px; padding:0 22px;
+  border-bottom:1px solid #eaecf0; padding-top:env(safe-area-inset-top);
+}
+.brand { gap:8px; font-size:17px; font-weight:680; letter-spacing:1px; }
+.identity { gap:8px; font-size:12px; color:#475569; cursor:pointer; }
+.identity span { max-width:18vw; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.identity strong { display:grid; place-items:center; width:28px; height:28px; border-radius:50%; background:#f5f6f8; }
+.tabs { gap:24px; font-size:13px; }
+.tabs a, .tabs :deep(button) { padding:16px 0 14px; border-bottom:2px solid transparent; color:#475569; cursor:pointer; }
+.tabs a:hover, .tabs :deep(button:hover) { color:#2563eb; }
+.tabs a.router-link-exact-active,.tabs :deep([aria-pressed="true"]) { border-color:#2563eb; font-weight:650; color:#111827; }
+.secondary,.context-actions { padding:0 22px; border-bottom:1px solid #eaecf0; }
+.context-actions { justify-content:flex-end; min-height:44px; gap:8px; }
+.context-actions:not(:has(> *)), .tabs:empty { display:none; }
+@media(max-width:720px) {
+  .mast { padding:11px 15px 0; flex-wrap:wrap; gap:0 12px; }
+  .mast:has(.tabs) .tabs { width:100%; order:3; gap:18px; }
+  .mast:not(:has(.tabs)) { padding-bottom:10px; }
+  .tabs a,.tabs :deep(button) { padding:10px 0 8px; }
+  .identity span { max-width:36vw; }
+  .context-actions { padding:5px 12px; flex-wrap:wrap; }
+}
+</style>

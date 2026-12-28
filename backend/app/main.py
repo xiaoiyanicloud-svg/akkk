@@ -10,6 +10,8 @@ from starlette.requests import Request
 
 from app.admin_console import setup_sqladmin
 from app.api.h5_routes import router as h5_router
+from app.api.lookup_routes import router as lookup_router
+from app.api.support_routes import router as support_router
 from app.api.merchant_routes import router as merchant_router
 from app.api.v1.merchant_routes import router as v1_merchant_router
 from app.core.config import GENERATED_CDN_DIR, UPLOAD_DIR, settings
@@ -87,6 +89,8 @@ def create_app() -> FastAPI:
     app.include_router(h5_router)
     app.include_router(merchant_router)
     app.include_router(v1_merchant_router)
+    app.include_router(lookup_router)
+    app.include_router(support_router)
 
     setup_sqladmin(app)
 

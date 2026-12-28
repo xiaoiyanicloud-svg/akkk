@@ -1,5 +1,5 @@
 <template>
-  <div class="archive-backdrop" role="dialog" aria-modal="true" aria-label="产品知识档案与核准" @click.self="emit('close')">
+  <div class="archive-backdrop" role="dialog" aria-modal="true" aria-label="产品知识档案与核准" @click.self="closeArchive">
     <section class="archive-panel">
       <!-- Header -->
       <header class="archive-head">
@@ -15,7 +15,7 @@
             {{ editing ? '一次只编辑一个对象，保存仅写入私有修订，不影响买家当前线上版。' : '先查看买家能做什么，再逐项完善步骤、依据和厂家核准。' }}
           </p>
         </div>
-        <button type="button" class="icon-btn" aria-label="关闭知识档案" @click="emit('close')">
+        <button type="button" class="icon-btn" aria-label="关闭知识档案" @click="closeArchive">
           <X :size="18" />
         </button>
       </header>
@@ -97,7 +97,7 @@
           </div>
 
           <!-- Edit Pane -->
-          <div v-if="subView === 'edit'" class="card form-card">
+          <fieldset v-if="subView === 'edit'" class="card form-card" :disabled="saving">
             <label class="field">
               <span>名称 / 标题</span>
               <input v-model="editor.title" type="text" maxlength="120" placeholder="请输入真实名称，如：我要换滤芯" />
@@ -248,16 +248,16 @@
 
             <div v-if="saveError" role="alert" class="alert-err">
               <span>{{ saveError }}</span>
-              <button type="button" class="text-btn" @click="reloadCurrentItem">刷新最新修订</button>
+              <button v-if="editor.item_id" type="button" class="text-btn" @click="reloadCurrentItem">刷新最新修订</button>
             </div>
 
             <div class="form-foot">
-              <button type="button" class="btn" @click="backToList">暂存并返回</button>
-              <button type="button" class="btn primary" :disabled="saving || !editor.title.trim()" @click="saveEditor">
+              <button type="button" class="btn" :disabled="saving" @click="saveEditor(true)">暂存并返回</button>
+              <button type="button" class="btn primary" :disabled="saving || !editor.title.trim()" @click="saveEditor()">
                 {{ saving ? '保存中…' : '保存私有修订' }}
               </button>
             </div>
-          </div>
+          </fieldset>
 
           <!-- Buyer Preview Pane (Owner Private Only) -->
           <div v-else-if="subView === 'preview'" class="card form-card">
@@ -471,6 +471,8 @@ const newKind = ref<ProfileItemKind>('task')
 const editing = ref(false)
 const subView = ref<'edit' | 'preview' | 'evidence' | 'approve' | 'impact'>('edit')
 const saving = ref(false)
+const initialEditor = ref('')
+const unsaved = computed(() => !!editor.value && JSON.stringify(editor.value) !== initialEditor.value)
 const saveError = ref('')
 const decError = ref('')
 
@@ -667,6 +669,7 @@ function startCreate(kind: ProfileItemKind) {
     refs: [],
   }
   subView.value = 'edit'
+  initialEditor.value = JSON.stringify(editor.value)
   editing.value = true
 }
 
@@ -697,10 +700,24 @@ function openItem(it: ProfileItemWorkDTO) {
   decDraft.value.duty = it.approval.required_duties[0] || 'tech'
   decDraft.value.evidence_set = it.evidence.filter((e) => e.stance === 'support').map((e) => e.evidence_id)
   subView.value = 'edit'
+  initialEditor.value = JSON.stringify(editor.value)
   editing.value = true
 }
 
+function canLeaveEditor() {
+  return !saving.value && (!unsaved.value || window.confirm('当前修改尚未暂存，确定放弃这次输入吗？'))
+}
+
+function closeArchive() {
+  if (canLeaveEditor()) emit('close')
+}
+
 function backToList() {
+  if (!canLeaveEditor()) return
+  resetEditor()
+}
+
+function resetEditor() {
   editing.value = false
   editor.value = null
   previewData.value = null
@@ -737,8 +754,13 @@ function buildPayload(ed: EditorState): Record<string, any> {
   return { ...ed.basePayload, title: ed.title.trim(), text: ed.text.trim(), ...(ed.item_kind === 'service' ? { message: ed.text.trim() } : {}) }
 }
 
-async function saveEditor() {
-  if (!editor.value) return
+async function saveEditor(andReturn = false) {
+  if (!editor.value || saving.value) return
+  if (!editor.value.title.trim()) {
+    saveError.value = '请先填写名称或标题，再暂存这份草稿。'
+    return
+  }
+  if (andReturn && editor.value.item_id && !unsaved.value) return resetEditor()
   saving.value = true
   saveError.value = ''
   try {
@@ -775,25 +797,38 @@ async function saveEditor() {
       }],
     })
     message.success(res.applied.length ? '已保存私有修订（不影响线上版）' : '内容无变化，未产生新修订')
+    initialEditor.value = JSON.stringify(ed)
+    if (andReturn) resetEditor()
     await loadWork()
+    if (andReturn || loadError.value) return
     const targetId = res.applied[0]?.item_id || ed.item_id
     const updated = work.value?.items.find((x) => x.item_id === targetId)
     if (updated) openItem(updated)
   } catch (err) {
-    saveError.value = err instanceof ApiError ? err.message : '保存失败，当前输入已保留'
+    if (err instanceof ApiError && err.status === 409) {
+      await loadWork()
+      const latest = currentItem.value
+      const title = latest?.revision.payload?.title || latest?.revision.payload?.name || ''
+      saveError.value = latest && latest.head_rev !== editor.value?.head_rev
+        ? `此处编辑的是 r${editor.value?.head_rev}，最新为 r${latest.head_rev}「${title}」。已保留你的输入，请先复制需要的内容再刷新。`
+        : err.message + '。已保留你的输入。'
+    } else saveError.value = err instanceof ApiError ? err.message : '保存失败，当前输入已保留'
   } finally {
     saving.value = false
   }
 }
 
 async function reloadCurrentItem() {
+  if (!canLeaveEditor()) return
   await loadWork()
+  if (loadError.value) return
   const id = editor.value?.item_id
   const updated = id ? work.value?.items.find((x) => x.item_id === id) : null
   if (updated) openItem(updated)
 }
 
 async function appendEvidence() {
+  if (unsaved.value) return message.warning('请回到编辑页保存修改，再添加依据。')
   if (!editor.value?.item_id || !currentItem.value) return
   saving.value = true
   saveError.value = ''
@@ -845,6 +880,7 @@ async function appendEvidence() {
 }
 
 async function submitDecision() {
+  if (unsaved.value) return message.warning('请回到编辑页保存修改，再核准对应修订。')
   if (!editor.value?.item_id || !currentItem.value) return
   saving.value = true
   decError.value = ''
@@ -910,7 +946,8 @@ async function loadWork() {
   loading.value = true
   loadError.value = ''
   try {
-    work.value = await apiGetProductWork(props.productId)
+    const data = await apiGetProductWork(props.productId)
+    work.value = { ...data, items: data.items.filter(it => !it.revision?.payload?.lookup_kind) }
   } catch (err) {
     loadError.value = err instanceof ApiError ? err.message : '读取知识档案失败，请重试'
   } finally {

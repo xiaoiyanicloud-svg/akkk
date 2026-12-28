@@ -24,6 +24,9 @@ export interface SharedScopeOption {
 }
 
 export interface SharedTaskSnapshot {
+  directory?: GuideDirectory | null
+  lookup?: GuideLookupData | null
+  has_scoped_tasks?: boolean
   read_mode: 'v1'
   product_id: string
   model_code: string
@@ -50,6 +53,155 @@ export interface SharedTaskSnapshot {
   items: Record<string, SharedKnowledgeItem>
   support_contact: Record<string, any>
   expired_policy_ids?: string[]
+}
+
+export type GuideCategory = 'install' | 'use' | 'manual' | 'fault'
+export const categoryNames = {
+  install: '安装教程', use: '使用教程', manual: '产品说明书', fault: '故障排查',
+} as const
+
+export interface GuideStep {
+  item_id: string
+  title: string
+  instruction: string
+  expected_result: string
+  photo_url?: string
+  wrong_url?: string
+  wrong_tip?: string
+  location?: string
+  help_question?: string
+  help_text?: string
+  x?: number
+  y?: number
+}
+
+export interface GuideTarget {
+  item_id: string
+  rev: number
+  category: GuideCategory
+  kind: 'action' | 'checklist' | 'professional' | 'diagram' | 'reference' | 'diagnose'
+  title: string
+  summary: string
+  prerequisite: string
+  aliases: string[]
+  steps: GuideStep[]
+  failure: string
+  source: string
+  related_id?: string
+  photo_url?: string
+  scope: 'product' | 'accessory'
+  recordable: boolean
+}
+
+export interface GuideDirectory {
+  brand: string
+  product_name: string
+  device_url?: string
+  targets: GuideTarget[]
+}
+export type GuidePhase = 'precheck' | 'step' | 'result' | 'done'
+export type GuideOutcome = 'match' | 'still_failing' | 'uncertain' | 'not_done'
+export type GuideOperation = 'open' | 'move' | 'read' | 'finish' | 'resume'
+export type VerifyTarget = (target: GuideTarget, operation: GuideOperation, index: number, next?: number) => Promise<boolean>
+export interface GuideFacts {
+  variant?: string
+  marking?: string
+  sealed?: boolean
+  attempted?: boolean
+}
+export interface GuideQuestion {
+  question: string
+  task_ref?: string
+  step_id?: string
+  facts?: GuideFacts
+  confirmed?: boolean
+  mode?: 'local' | 'manual'
+}
+export interface GuideReply {
+  status: 'ANSWERED' | 'HAZARD_ABORT'
+  answer: string
+  source: string
+  result?: 'answer' | 'clarify' | 'confirm' | 'mismatch' | 'handoff' | 'hazard' | 'manual'
+  event_id?: string
+  facts?: GuideFacts
+  missing?: 'variant' | 'attempted' | 'confirm'
+  options?: string[]
+  suggestions?: string[]
+  citation?: { title: string; text: string }
+  task_ref?: string
+  expected_marking?: string
+  reason?: string
+}
+
+// 入口仅定位问题。面板只能由用户比对实物后选定，答案由当前版本返回。
+export interface GuidePanel {
+  variant: string
+  label: string
+  photo_url: string
+}
+
+export interface GuideLookupData {
+  state: 'identify' | 'answer' | 'unavailable'
+  product_name?: string
+  device_url?: string
+  brand: string
+  model: string
+  title: string
+  prompt: string
+  panels: GuidePanel[]
+  answer?: {
+    variant: string
+    item_id: string
+    rev: number
+    marking: string
+    professional: boolean
+  } | null
+  summary_fields?: string[]
+}
+
+export type LookupAction =
+  | { type: 'answer'; variant: string }
+  | { type: 'unknown' }
+  | { type: 'failed' }
+  | { type: 'reset' }
+
+export type LookupReason =
+  | 'context' | 'help' | 'wrong_model' | 'unknown' | 'different' | 'unreadable'
+  | 'failed' | 'not_checked' | 'not_sure' | 'service' | 'parts' | 'risk'
+
+export function lookupSummary(
+  snapshot: SharedTaskSnapshot,
+  reason: LookupReason,
+  panel: GuidePanel | undefined,
+  observation = '',
+): string {
+  const fields = new Set(snapshot.lookup?.summary_fields || [])
+  const statements: string[] = []
+  if (fields.has('model') && reason !== 'wrong_model' && snapshot.model_code) {
+    statements.push(`机型是 ${snapshot.model_code}。`)
+  }
+  if (fields.has('panel') && panel) statements.push(`面板与「${panel.label}」一致。`)
+  const note = lookupObservation(reason, observation)
+  if (fields.has('observation') && note) statements.push(note)
+  return statements.join('\n')
+}
+
+export function lookupObservation(reason: LookupReason, observation = '') {
+  const notes: Record<LookupReason, string> = {
+    context: observation,
+    help: '请帮我核实一下。',
+    wrong_model: '机身型号与页面不一致，请帮我确认是哪款。',
+    unknown: '面板款式还没确认，请帮我辨认。',
+    different: '外盒标记与适配标记不同，请帮我核实。',
+    unreadable: '外盒标记看不清，请帮我核实。',
+    failed: '我已按说明检查过，提示仍亮。请帮我确认下一步。',
+    not_checked: '提示还亮，我还没检查过。请问该怎么处理？',
+    not_sure: '提示还亮，我不确定是否检查过。请帮我核实。',
+    service: '我想问一下更换服务的安排。',
+    parts: observation,
+    risk: '可能有异常情况，需要专业人员协助。',
+  }
+  return notes[reason]
 }
 
 export type SharedTaskPhase = 'scope' | 'home' | 'precheck' | 'step' | 'result' | 'done' | 'handoff'

@@ -194,6 +194,12 @@ export async function apiUploadH5Photo(file: File, lang?: LangCode): Promise<H5U
   return res.json()
 }
 
+// 回执只在原页签内保存。禁用会话存储时，仅保留在当前页面内存中。
+const claimReceipts = new Map<string, string>()
+function claimKey(modelId: string, code: string) {
+  return `akkk_claim_receipt_${encodeURIComponent(modelId)}_${code.trim().toUpperCase()}`
+}
+
 export async function apiCreateH5Claim(
   payload: {
     model_id: string
@@ -233,7 +239,18 @@ export async function apiCreateH5Claim(
   if (!res.ok) {
     throw new Error(await extractErrorMessage(res, 'Claim failed'))
   }
-  return res.json()
+  const claim: H5ClaimTicket = await res.json()
+  if (!claim.id || !claim.code || claim.model_id !== payload.model_id) {
+    throw new Error('Invalid claim receipt')
+  }
+  const key = claimKey(claim.model_id, claim.code)
+  try {
+    sessionStorage.setItem(key, claim.id)
+    claimReceipts.delete(key)
+  } catch {
+    claimReceipts.set(key, claim.id)
+  }
+  return claim
 }
 
 export async function apiInspectStepPhoto(payload: {
@@ -267,20 +284,48 @@ export async function apiInspectStepPhoto(payload: {
   return res.json()
 }
 
-export async function apiGetH5Claim(code: string, lang?: LangCode): Promise<H5ClaimTicket> {
+export async function apiGetH5Claim(
+  modelId: string,
+  code: string,
+  lang?: LangCode,
+): Promise<H5ClaimTicket | Pick<H5ClaimTicket, 'code' | 'status'>> {
+  const normalized = code.trim().toUpperCase()
+  const key = claimKey(modelId, normalized)
+  let receipt = claimReceipts.get(key)
+  try {
+    receipt ||= sessionStorage.getItem(key) || undefined
+  } catch { /* 仅使用当前页面内存中的回执 */ }
   const qs = lang ? `?lang=${encodeURIComponent(lang)}` : ''
-  const res = await fetch(`/api/h5/claims/${encodeURIComponent(code.trim().toUpperCase())}${qs}`)
+  const res = await fetch(`/api/h5/claims/${encodeURIComponent(normalized)}${qs}`, {
+    headers: receipt ? { 'X-AK-Claim': receipt } : {},
+    cache: 'no-store',
+    redirect: 'error',
+  })
   if (!res.ok) {
     const err = new Error(await extractErrorMessage(res, `HTTP ${res.status}`)) as Error & { status?: number }
     err.status = res.status
     throw err
   }
-  return res.json()
+  const claim: H5ClaimTicket | Pick<H5ClaimTicket, 'code' | 'status'> = await res.json()
+  if (claim.code !== normalized || !['PENDING', 'VERIFIED'].includes(claim.status)) {
+    throw new Error('Invalid claim status')
+  }
+  if (receipt && 'id' in claim && claim.id === receipt && claim.model_id === modelId) return claim
+  return { code: claim.code, status: claim.status }
 }
 
 export async function apiH5AiAssist(payload: {
   model_id: string
+  event_id?: string
+  task_ref?: string
+  facts?: import('@shared/task-runner/taskRunnerModel').GuideFacts
+  confirmed?: boolean
+  mode?: 'local' | 'manual'
   question: string
+  entry_code?: string
+  variant?: string
+  pack?: string
+  spec?: string
   step_id?: string | null
   batch_code?: string | null
   guide_id?: string | null
@@ -288,20 +333,22 @@ export async function apiH5AiAssist(payload: {
 }): Promise<H5AiAssistResponse> {
   const res = await fetch('/api/h5/ai-assist', {
     method: 'POST',
+    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })
   if (!res.ok) {
-    throw new Error(await extractErrorMessage(res, 'AI Assist failed'))
+    throw Object.assign(new Error(await extractErrorMessage(res, 'AI Assist failed')), { status: res.status })
   }
   return res.json()
 }
 
 export async function apiGetPublishedModel(
   modelId: string,
-  opts?: { entry?: string; lang?: string; variant?: string; pack?: string; spec?: string },
+  opts?: { entry?: string; lang?: string; variant?: string; pack?: string; spec?: string; target?: 'lookup' },
 ): Promise<PublishedModelSnapshot> {
   const params = new URLSearchParams()
+  if (opts?.target) params.set('target', opts.target)
   if (opts?.entry) params.set('entry', opts.entry)
   if (opts?.lang) params.set('lang', opts.lang)
   if (opts?.variant) params.set('variant', opts.variant)

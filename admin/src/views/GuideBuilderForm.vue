@@ -18,7 +18,7 @@
       :guide="activeGuide"
       :content="editableContent"
       :editor-dirty="isDirty"
-      :preview-url="((activeProduct?.official_status === 'v1_published') || (activeGuide?.content_confirmed_at && activeGuide?.is_active)) && primaryShortCode ? `${h5BaseUrl}/g/${primaryShortCode}` : ''"
+      :preview-url="((activeProduct?.official_status === 'v1_published') || (activeProduct?.read_mode !== 'v1' && activeGuide?.content_confirmed_at && activeGuide?.is_active)) && primaryShortCode ? `${h5BaseUrl}/g/${primaryShortCode}` : ''"
       @create="showNewSkuModal = true"
       @product="requestProductChange"
       @batch="requestSelectGuide"
@@ -27,6 +27,7 @@
       @ai-import="openAiImportPlain"
       @send-to-ai="openAiImportWithMaterial"
       @refresh="loadWorkspace"
+      @reload-product="reloadProduct"
     />
 
     <template v-else-if="workspace">
@@ -1494,6 +1495,11 @@ watch(
 )
 
 // ---- Persistence & Release ----
+
+async function reloadProduct(id:string) {
+  await loadWorkspace()
+  if (workspace.value?.products.some(p=>p.id===id)) requestProductChange(id)
+}
 
 async function loadWorkspace() {
   loading.value = true

@@ -40,6 +40,8 @@ from app.schemas.api_schemas import (
 from app.services.merchant_svc import (
     as_utc,
     compute_honest_period_metrics,
+    claim_accounting,
+    claim_in_period,
     get_model_unit_return_loss,
     range_start_utc,
     resolve_fault_display,
@@ -68,60 +70,12 @@ def _merchant_to_dto(m: Merchant) -> MerchantInfoDTO:
     )
 
 
-def _build_reply_scripts(
-    code: str,
-    model_code: str,
-    part_name: str,
-    cross_border: bool,
-    *,
-    cost_promise: str = "unknown",
-) -> tuple[str, str]:
-    is_free_confirmed = cost_promise == "free"
-    if is_free_confirmed:
-        zh = (
-            f"您好！核销口令 {code}（{model_code}）已核实通过，按当前售后政策今日为您免费补寄【{part_name}】，"
-            "发出后同步物流单号，装好后有问题随时联系我们！"
-        )
-        en = (
-            f"Hello! Support code {code} ({model_code}) is verified. Under the confirmed policy, we are dispatching your replacement part "
-            f"[{part_name}] free of charge today. Please reply in Order Messages if you need further help."
-            if cross_border
-            else f"Hello! Support code {code} ({model_code}) is verified. Under the confirmed policy, we are dispatching your replacement part "
-            f"[{part_name}] free of charge today."
-        )
-    else:
-        zh = (
-            f"您好！核销口令 {code}（{model_code}）已收到，我们正在核实【{part_name}】的适用规格与当前售后政策，"
-            "确认后第一时间同步处理方案。"
-        )
-        en = (
-            f"Hello! Support code {code} ({model_code}) has been received. We are confirming compatibility and policy eligibility for [{part_name}] and will follow up shortly."
-        )
-    return zh, en
-
-
-def _ticket_return_loss(ticket: ClaimTicket, model: ProductModel | None, merchant: Merchant) -> float:
-    stored = float(ticket.return_loss_avoided or 0.0)
-    if stored > 0:
-        return round(stored, 2)
-    return get_model_unit_return_loss(model, merchant)
-
-
-def _effective_spare_cost(ticket: ClaimTicket) -> float:
-    if ticket.status != "VERIFIED" or ticket.outcome == "SELF_FIXED_NO_PART":
-        return 0.0
-    return max(float(ticket.spare_part_cost or 0.0), 0.0)
-
-
-def _ticket_net_saved(ticket: ClaimTicket, model: ProductModel | None, merchant: Merchant) -> float:
-    if ticket.status != "VERIFIED" or ticket.outcome == "SELF_FIXED_NO_PART":
-        return 0.0
-    cost = _effective_spare_cost(ticket)
-    if ticket.outcome == "STILL_RETURNED":
-        # Preserves honest negative cost impact when shipped part failed to prevent return
-        return round(-cost, 2)
-    loss = _ticket_return_loss(ticket, model, merchant)
-    return round(loss - cost, 2)
+def _build_reply_scripts(code: str) -> tuple[str, str]:
+    # 受理时的政策快照不能证明今天已经发货、免费或承诺送达。
+    return (
+        f"您好，口令 {code} 的申请已登记。寄出情况和费用还需核实，请在原会话中查看后续回复。",
+        f"Your request {code} is registered. Shipment and charges still need confirmation. Please check the original conversation for updates.",
+    )
 
 
 async def _fetch_dup_claim_counts(
@@ -195,21 +149,22 @@ def _claim_to_dto(
     model: ProductModel | None,
     merchant: Merchant,
     *,
+    viewer: MerchantUser,
     dup_claim_count: int = 0,
 ) -> MerchantClaimDTO:
     cfg = (model.config_json if model else {}) or {}
     model_code = model.code if model else ticket.model_id
     name_map = cfg.get("product_name") or {}
     product_name = str(name_map.get("zh") or name_map.get("en") or model_code)
-    fb = ticket.financial_basis if isinstance(ticket.financial_basis, dict) else {}
-    cost_promise = str(fb.get("cost_promise") or "unknown")
-    script_zh, script_en = _build_reply_scripts(
-        ticket.code,
-        model_code,
-        ticket.part_name,
-        bool(merchant.cross_border_mode),
-        cost_promise=cost_promise,
-    )
+    script_zh, script_en = _build_reply_scripts(ticket.code)
+    ledger = claim_accounting(ticket, merchant)
+    financial = {}
+    if viewer.role == "owner":
+        financial = {
+            "spare_part_cost": ledger.cost,
+            "return_loss_avoided": ledger.avoided,
+            "net_saved_amount": ledger.net,
+        }
     return MerchantClaimDTO(
         id=ticket.id,
         code=ticket.code,
@@ -230,13 +185,8 @@ def _claim_to_dto(
         policy_ref=ticket.policy_ref,
         handoff_summary=ticket.handoff_summary,
         consent_at=_ensure_utc_iso(ticket.consent_at),
-        spare_part_cost=round(
-            0.0 if (ticket.status == "VERIFIED" and ticket.outcome == "SELF_FIXED_NO_PART") else max(float(ticket.spare_part_cost or 0.0), 0.0),
-            2,
-        ),
-        return_loss_avoided=_ticket_return_loss(ticket, model, merchant),
-        net_saved_amount=_ticket_net_saved(ticket, model, merchant),
-        device_fp_hash=ticket.device_fp_hash,
+        needs_review=ledger.needs_review,
+        **financial,
         dup_claim_count=dup_claim_count,
         remark=ticket.remark,
         ai_audit_note=ticket.ai_audit_note,
@@ -316,7 +266,7 @@ async def merchant_login(
         "access_token": token,
         "token_type": "bearer",
         "user": MerchantUserDTO(id=user.id, username=user.username, role=user.role).model_dump(),  # type: ignore[arg-type]
-        "merchant": _merchant_to_dto(merchant).model_dump(),
+        "merchant": _merchant_to_dto(merchant).model_dump(exclude=set() if user.role == "owner" else {"unit_save_cost"}),
     }
 
 
@@ -349,7 +299,22 @@ async def merchant_change_my_password(
     return {"ok": True, "username": user.username, "access_token": new_token}
 
 
-@router.get("/claims", response_model=list[MerchantClaimDTO])
+@router.get("/claims/models")
+async def merchant_claim_models(
+    auth: tuple[MerchantUser, Merchant] = Depends(require_merchant_auth),
+    db: AsyncSession = Depends(get_db),
+) -> list[dict[str, str]]:
+    user, merchant = auth
+    stmt = select(ProductModel).where(ProductModel.merchant_id == merchant.id)
+    if user.role != "owner":
+        stmt = stmt.where(ProductModel.id.in_(select(ClaimTicket.model_id).where(ClaimTicket.merchant_id == merchant.id)))
+    return [
+        {"id": model.id, "code": model.code, "name": str(((model.config_json or {}).get("product_name") or {}).get("zh") or model.code)}
+        for model in (await db.scalars(stmt.order_by(ProductModel.code))).all()
+    ]
+
+
+@router.get("/claims", response_model=list[MerchantClaimDTO], response_model_exclude_unset=True)
 async def merchant_list_claims(
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -359,7 +324,7 @@ async def merchant_list_claims(
     auth: tuple[MerchantUser, Merchant] = Depends(require_merchant_auth),
     db: AsyncSession = Depends(get_db),
 ) -> list[MerchantClaimDTO]:
-    _user, merchant = auth
+    user, merchant = auth
     models = {
         pm.id: pm
         for pm in (
@@ -395,7 +360,7 @@ async def merchant_list_claims(
 
     dup_counts = await _fetch_dup_claim_counts(db, merchant.id, paged)
     return [
-        _claim_to_dto(t, models.get(t.model_id), merchant, dup_claim_count=dup_counts.get(t.id, 0))
+        _claim_to_dto(t, models.get(t.model_id), merchant, viewer=user, dup_claim_count=dup_counts.get(t.id, 0))
         for t in paged
     ]
 
@@ -408,7 +373,7 @@ async def merchant_claims_summary(
     auth: tuple[MerchantUser, Merchant] = Depends(require_merchant_auth),
     db: AsyncSession = Depends(get_db),
 ) -> MerchantClaimsSummaryResponse:
-    _user, merchant = auth
+    user, merchant = auth
     models = {
         pm.id: pm
         for pm in (
@@ -426,36 +391,28 @@ async def merchant_claims_summary(
         stmt = stmt.where(ClaimTicket.model_id == target_model_id)
     tickets = list((await db.execute(stmt)).scalars().all())
 
-    start_dt = range_start_utc(range)
-    if start_dt is not None:
-        tickets = [t for t in tickets if t.created_at and as_utc(t.created_at) >= start_dt]
     q_lower = (q or "").strip().lower()
     if q_lower:
         tickets = [t for t in tickets if _matches_claim_search(t, models.get(t.model_id), q_lower)]
-
-    pending = sum(1 for t in tickets if t.status == "PENDING")
-    verified = sum(1 for t in tickets if t.status == "VERIFIED")
-    still_returned = sum(1 for t in tickets if t.outcome == "STILL_RETURNED")
-    intercepted_return = sum(1 for t in tickets if t.status == "VERIFIED" and t.outcome == "INTERCEPTED_RETURN")
-    self_fixed_no_part = sum(1 for t in tickets if t.status == "VERIFIED" and t.outcome == "SELF_FIXED_NO_PART")
+    period = compute_honest_period_metrics(tickets, models, merchant, start_dt=range_start_utc(range))
     return MerchantClaimsSummaryResponse(
-        total=len(tickets),
-        pending=pending,
-        verified=verified,
-        still_returned=still_returned,
-        effective_verified=intercepted_return,
-        intercepted_return=intercepted_return,
-        self_fixed_no_part=self_fixed_no_part,
+        total=period["pending_claims_count"] + period["verified_claims_count"],
+        pending=period["pending_claims_count"],
+        verified=period["verified_claims_count"],
+        still_returned=period["still_returned_count"],
+        effective_verified=period["intercepted_return_count"],
+        intercepted_return=period["intercepted_return_count"],
+        self_fixed_no_part=period["self_fixed_count"],
     )
 
 
-@router.get("/claims/lookup", response_model=MerchantClaimDTO)
+@router.get("/claims/lookup", response_model=MerchantClaimDTO, response_model_exclude_unset=True)
 async def merchant_lookup_claim(
     code: str = Query(..., min_length=1),
     auth: tuple[MerchantUser, Merchant] = Depends(require_merchant_auth),
     db: AsyncSession = Depends(get_db),
 ) -> MerchantClaimDTO:
-    _user, merchant = auth
+    user, merchant = auth
     normalized = code.strip().upper()
     if not normalized:
         raise HTTPException(status_code=400, detail="口令不能为空")
@@ -478,10 +435,10 @@ async def merchant_lookup_claim(
     )
     model = pm_res.scalar_one_or_none()
     dup_counts = await _fetch_dup_claim_counts(db, merchant.id, [ticket])
-    return _claim_to_dto(ticket, model, merchant, dup_claim_count=dup_counts.get(ticket.id, 0))
+    return _claim_to_dto(ticket, model, merchant, viewer=user, dup_claim_count=dup_counts.get(ticket.id, 0))
 
 
-@router.post("/claims/{code}/verify")
+@router.post("/claims/{code}/verify", response_model=MerchantClaimDTO, response_model_exclude_unset=True)
 async def merchant_verify_claim(
     code: str,
     req: MerchantVerifyClaimRequest | None = Body(default=None),
@@ -522,18 +479,12 @@ async def merchant_verify_claim(
     )
     model = pm_res.scalar_one_or_none()
 
-    loss_val = float(ticket.return_loss_avoided or 0.0)
-    if loss_val <= 0:
-        loss_val = get_model_unit_return_loss(model, merchant)
-
-    now_utc = datetime.now(timezone.utc)
     upd_values: dict[str, Any] = {
         "status": "VERIFIED",
-        "outcome": "INTERCEPTED_RETURN",
+        "outcome": "UNVERIFIED",
         "verified_by": user.username,
-        "verified_at": now_utc,
-        "outcome_at": now_utc,
-        "return_loss_avoided": loss_val,
+        "verified_at": datetime.now(timezone.utc),
+        "outcome_at": None,
     }
     if req and req.remark is not None:
         cleaned = req.remark.strip()
@@ -541,7 +492,7 @@ async def merchant_verify_claim(
 
     upd = await db.execute(
         update(ClaimTicket)
-        .where(ClaimTicket.id == ticket.id, ClaimTicket.status == "PENDING")
+        .where(ClaimTicket.id == ticket.id, ClaimTicket.merchant_id == merchant.id, ClaimTicket.status == "PENDING")
         .values(**upd_values)
     )
     await db.commit()
@@ -561,10 +512,10 @@ async def merchant_verify_claim(
         )
 
     dup_counts = await _fetch_dup_claim_counts(db, merchant.id, [ticket])
-    return _claim_to_dto(ticket, model, merchant, dup_claim_count=dup_counts.get(ticket.id, 0))
+    return _claim_to_dto(ticket, model, merchant, viewer=user, dup_claim_count=dup_counts.get(ticket.id, 0))
 
 
-@router.patch("/claims/{code}/outcome", response_model=MerchantClaimDTO)
+@router.patch("/claims/{code}/outcome", response_model=MerchantClaimDTO, response_model_exclude_unset=True)
 async def merchant_update_claim_outcome(
     code: str,
     req: MerchantClaimOutcomePatchRequest,
@@ -583,7 +534,9 @@ async def merchant_update_claim_outcome(
     if not ticket:
         raise HTTPException(status_code=404, detail=f"未在本厂记录中查到口令 {normalized}")
 
-    ref_dt = as_utc((ticket.verified_at if ticket.status == "VERIFIED" else None) or ticket.created_at)
+    if ticket.status != "VERIFIED" or not ticket.verified_at:
+        raise HTTPException(status_code=409, detail="请先核对实际处理记录并单独核销")
+    ref_dt = as_utc(ticket.verified_at)
     if datetime.now(timezone.utc) - ref_dt > timedelta(days=7):
         raise HTTPException(status_code=400, detail="超过 7 天核销纠错窗口，账本已封账不可改判")
 
@@ -595,47 +548,43 @@ async def merchant_update_claim_outcome(
     )
     model = pm_res.scalar_one_or_none()
 
-    if req.outcome == "UNVERIFIED":
-        ticket.status = "PENDING"
-        ticket.outcome = "UNVERIFIED"
-        ticket.verified_by = None
-        ticket.verified_at = None
-        ticket.outcome_at = None
-    else:
-        was_pending = ticket.status != "VERIFIED"
-        now_utc = datetime.now(timezone.utc)
-        ticket.outcome = req.outcome
-        ticket.outcome_at = now_utc
-        if was_pending:
-            ticket.status = "VERIFIED"
-            ticket.verified_by = user.username
-            ticket.verified_at = now_utc
-            if req.outcome in ("STILL_RETURNED", "SELF_FIXED_NO_PART"):
-                ticket.spare_part_cost = 0.0
-        elif req.outcome == "SELF_FIXED_NO_PART":
-            ticket.spare_part_cost = 0.0
-        if float(ticket.return_loss_avoided or 0.0) <= 0:
-            ticket.return_loss_avoided = get_model_unit_return_loss(model, merchant)
-
-    if req.remark is not None:
-        cleaned = req.remark.strip()
-        ticket.remark = cleaned or None
-
-    await db.commit()
-    await db.refresh(ticket)
+    if req.outcome == "INTERCEPTED_RETURN":
+        raise HTTPException(status_code=409, detail="缺少可核实的退货意向、干预及保留凭据，请由负责人核实")
+    if ticket.outcome == "INTERCEPTED_RETURN" and not claim_accounting(ticket, merchant).needs_review:
+        raise HTTPException(status_code=409, detail="本单关联已核实的经营凭据，请由负责人先核对更正影响")
+    if ticket.outcome != req.outcome:
+        changes: dict[str, Any] = {
+            "outcome": req.outcome,
+            "outcome_at": None if req.outcome == "UNVERIFIED" else datetime.now(timezone.utc),
+        }
+        if req.remark is not None:
+            changes["remark"] = req.remark.strip() or None
+        updated = await db.execute(
+            update(ClaimTicket)
+            .where(
+                ClaimTicket.id == ticket.id, ClaimTicket.merchant_id == merchant.id,
+                ClaimTicket.status == "VERIFIED", ClaimTicket.outcome == ticket.outcome,
+                ClaimTicket.outcome_at == ticket.outcome_at,
+            )
+            .values(**changes)
+        )
+        if updated.rowcount != 1:
+            raise HTTPException(status_code=409, detail="处理结果已更新，请重新查单")
+        await db.commit()
+        await db.refresh(ticket)
 
     dup_counts = await _fetch_dup_claim_counts(db, merchant.id, [ticket])
-    return _claim_to_dto(ticket, model, merchant, dup_claim_count=dup_counts.get(ticket.id, 0))
+    return _claim_to_dto(ticket, model, merchant, viewer=user, dup_claim_count=dup_counts.get(ticket.id, 0))
 
 
-@router.patch("/claims/{code}/remark", response_model=MerchantClaimDTO)
+@router.patch("/claims/{code}/remark", response_model=MerchantClaimDTO, response_model_exclude_unset=True)
 async def merchant_update_claim_remark(
     code: str,
     req: MerchantClaimRemarkPatchRequest,
     auth: tuple[MerchantUser, Merchant] = Depends(require_merchant_auth),
     db: AsyncSession = Depends(get_db),
 ) -> MerchantClaimDTO:
-    _user, merchant = auth
+    user, merchant = auth
     normalized = code.strip().upper()
     res = await db.execute(
         select(ClaimTicket).where(
@@ -660,7 +609,7 @@ async def merchant_update_claim_remark(
     )
     model = pm_res.scalar_one_or_none()
     dup_counts = await _fetch_dup_claim_counts(db, merchant.id, [ticket])
-    return _claim_to_dto(ticket, model, merchant, dup_claim_count=dup_counts.get(ticket.id, 0))
+    return _claim_to_dto(ticket, model, merchant, viewer=user, dup_claim_count=dup_counts.get(ticket.id, 0))
 
 
 @router.get("/dashboard", response_model=MerchantDashboardResponse)
@@ -670,7 +619,9 @@ async def merchant_dashboard(
     auth: tuple[MerchantUser, Merchant] = Depends(require_merchant_auth),
     db: AsyncSession = Depends(get_db),
 ) -> MerchantDashboardResponse:
-    _user, merchant = auth
+    user, merchant = auth
+    if user.role != "owner":
+        raise HTTPException(status_code=403, detail="仅负责人可查看或导出经营数据")
 
     model_rows = list(
         (await db.execute(select(ProductModel).where(ProductModel.merchant_id == merchant.id))).scalars().all()
@@ -685,7 +636,9 @@ async def merchant_dashboard(
         (await db.execute(select(ClaimTicket).where(ClaimTicket.merchant_id == merchant.id))).scalars().all()
     )
 
-    start_dt = range_start_utc(range)
+    now = datetime.now(timezone.utc)
+    start_dt = range_start_utc(range, now)
+    lifetime = compute_honest_period_metrics(claim_rows, models_map, merchant, end_dt=now)
     if target_model_id == "__NO_SUCH_MODEL__":
         ev_rows = []
         claim_rows = []
@@ -730,7 +683,7 @@ async def merchant_dashboard(
     uv_scan_count = len(uv_fps) + uv_null_scans
 
     period = compute_honest_period_metrics(
-        claim_rows, models_map, merchant, start_dt=start_dt, end_dt=None
+        claim_rows, models_map, merchant, start_dt=start_dt, end_dt=now
     )
     pending_claims_count = period["pending_claims_count"]
     verified_claims_count = period["verified_claims_count"]
@@ -783,22 +736,20 @@ async def merchant_dashboard(
         if target_model_id and target_model_id != "__NO_SUCH_MODEL__"
         else float(merchant.unit_save_cost)
     )
-    verified_saved = round(verified_claims_saved, 2)
+    verified_saved = verified_claims_saved
     fault_solved_saved = round(
         sum(get_model_unit_return_loss(models_map.get(ev.model_id), merchant) for ev in fault_solved_events),
         2,
     )
     estimated_saved = round(live_verified_claims_est + fault_solved_saved, 2)
-    # Honest net accounting: only INTERCEPTED_RETURN contributes avoided loss; subtract ALL incurred spare costs (no per-ticket clamp).
-    total_spare_cost = round(total_spare_cost, 2)
-    hard_net_saved = round(verified_saved - total_spare_cost, 2)
+    hard_net_saved = period["hard_net_saved"]
 
     cs_leaderboard = [
         CsLeaderboardItem(
             username=uname,
             verified_count=cnt,
-            saved_amount=round(cs_gross[uname], 2),
-            net_saved_amount=round(cs_net[uname], 2),
+            saved_amount=cs_gross[uname],
+            net_saved_amount=cs_net[uname],
         )
         for uname, cnt in cs_counts.most_common(5)
     ]
@@ -819,23 +770,18 @@ async def merchant_dashboard(
         effective_verified_count=intercepted_return_count,
     )
 
-    if intercepted_return_count >= 10:
-        milestone_status: Literal["COLLECTING", "READY_FOR_RENEWAL", "GOAL_REACHED"] = "GOAL_REACHED"
-        milestone_label = f"已达成 {intercepted_return_count} 单确认拦截退货，可锁定年度续费"
-    elif intercepted_return_count >= 5:
-        milestone_status = "READY_FOR_RENEWAL"
-        milestone_label = f"已达 {intercepted_return_count} 单（5–10 单续费触发窗口），可赠送 3,000 张接大货贴纸"
-    else:
-        milestone_status = "COLLECTING"
-        milestone_label = f"试跑止损累计中（已确认拦截 {intercepted_return_count} 单，距 5 单续费触发还差 {5 - intercepted_return_count} 单）"
-
+    # 里程碑使用本企业累计事实，不受当前视图的日期或产品筛选影响。
+    cumulative = lifetime["intercepted_return_count"]
+    milestone_status: Literal["COLLECTING", "READY_FOR_RENEWAL", "GOAL_REACHED"] = (
+        "GOAL_REACHED" if cumulative >= 10 else "READY_FOR_RENEWAL" if cumulative >= 5 else "COLLECTING"
+    )
     pilot_milestone = PilotMilestoneDTO(
-        effective_interceptions=intercepted_return_count,
+        effective_interceptions=cumulative,
         target_min=5,
         target_max=10,
-        progress_pct=round(min(intercepted_return_count / 10 * 100, 100.0), 1),
+        progress_pct=round(min(cumulative / 10 * 100, 100.0), 1),
         status=milestone_status,
-        label=milestone_label,
+        label=f"全店累计有据拦截 {cumulative} 单" + ("，请负责人核实试跑结果" if cumulative >= 5 else "，仅统计有凭据的结果"),
     )
 
     return MerchantDashboardResponse(
@@ -851,6 +797,8 @@ async def merchant_dashboard(
         verified_claims_saved=verified_saved,
         fault_solved_saved=fault_solved_saved,
         hard_net_saved=hard_net_saved,
+        unconfirmed_count=period["unconfirmed_count"],
+        legacy_review_count=period["legacy_review_count"],
         total_spare_cost=total_spare_cost,
         still_returned_count=still_returned_count,
         intercepted_return_count=intercepted_return_count,
@@ -888,7 +836,7 @@ _OUTCOME_LABELS: dict[str, str] = {
     "INTERCEPTED_RETURN": "拦截退货",
     "SELF_FIXED_NO_PART": "自愈免补件",
     "STILL_RETURNED": "仍退货",
-    "UNVERIFIED": "待核销",
+    "UNVERIFIED": "结果待核",
 }
 
 
@@ -909,7 +857,9 @@ async def merchant_export_claims_csv(
     auth: tuple[MerchantUser, Merchant] = Depends(require_merchant_auth),
     db: AsyncSession = Depends(get_db),
 ) -> Response:
-    _user, merchant = auth
+    user, merchant = auth
+    if user.role != "owner":
+        raise HTTPException(status_code=403, detail="仅负责人可查看或导出经营数据")
 
     models = {
         pm.id: pm
@@ -934,9 +884,9 @@ async def merchant_export_claims_csv(
         stmt = stmt.where(ClaimTicket.model_id == target_model_id)
 
     tickets = [] if target_model_id == "__NO_SUCH_MODEL__" else list((await db.execute(stmt)).scalars().all())
-    start_dt = range_start_utc(range)
-    if start_dt is not None:
-        tickets = [t for t in tickets if t.created_at and as_utc(t.created_at) >= start_dt]
+    end_dt = datetime.now(timezone.utc)
+    start_dt = range_start_utc(range, end_dt)
+    tickets = [t for t in tickets if claim_in_period(t, start_dt, end_dt)]
     q_lower = (q or "").strip().lower()
     if q_lower:
         tickets = [t for t in tickets if _matches_claim_search(t, models.get(t.model_id), q_lower)]
@@ -961,6 +911,7 @@ async def merchant_export_claims_csv(
             "AI视觉初审",
             "核销时间(UTC)",
             "创建时间(UTC)",
+            "结果时间(UTC)",
         ]
     )
 
@@ -969,13 +920,12 @@ async def merchant_export_claims_csv(
         cfg = (pm.config_json if pm else {}) or {}
         name_map = cfg.get("product_name") or {}
         prod_name = str(name_map.get("zh") or name_map.get("en") or (pm.code if pm else t.model_id))
-        outcome_key = t.outcome or ("INTERCEPTED_RETURN" if t.status == "VERIFIED" else "UNVERIFIED")
-        outcome_label = _OUTCOME_LABELS.get(outcome_key, outcome_key)
-        spare_cost = round(
-            0.0 if (t.status == "VERIFIED" and t.outcome == "SELF_FIXED_NO_PART") else max(float(t.spare_part_cost or 0.0), 0.0),
-            2,
+        ledger = claim_accounting(t, merchant)
+        outcome_label = (
+            "待核销" if t.status != "VERIFIED" else "历史待复核" if ledger.needs_review
+            else _OUTCOME_LABELS.get(t.outcome, "结果待核")
         )
-        net_saved = _ticket_net_saved(t, pm, merchant)
+        include_result = ledger.final and (start_dt is None or as_utc(t.outcome_at) >= start_dt) and as_utc(t.outcome_at) < end_dt
         writer.writerow(
             [
                 _csv_safe(t.code),
@@ -985,14 +935,15 @@ async def merchant_export_claims_csv(
                 _csv_safe(t.fault_trace or ""),
                 "已核销" if t.status == "VERIFIED" else "待核销",
                 _csv_safe(outcome_label),
-                f"{spare_cost:.2f}",
-                f"{net_saved:.2f}",
+                f"{ledger.cost:.2f}" if include_result and ledger.cost is not None else "待核",
+                f"{ledger.net:.2f}" if include_result and ledger.net is not None else "待核",
                 _csv_safe(t.verified_by or ""),
                 _csv_safe(t.remark or ""),
                 _csv_safe(t.photo_url),
                 _csv_safe(t.ai_audit_note or ""),
                 _ensure_utc_iso(t.verified_at) or "",
                 _ensure_utc_iso(t.created_at) or "",
+                _ensure_utc_iso(t.outcome_at) or "",
             ]
         )
 

@@ -1,19 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from './stores/useAuthStore'
-import DashboardSavingsView from './views/DashboardSavingsView.vue'
-import GuideBuilderForm from './views/GuideBuilderForm.vue'
 import LoginView from './views/LoginView.vue'
-import StickerAndBackupView from './views/StickerAndBackupView.vue'
-import VoucherVerifyView from './views/VoucherVerifyView.vue'
 
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', name: 'login', component: LoginView, meta: { public: true } },
-    { path: '/', name: 'claims', component: VoucherVerifyView },
-    { path: '/dashboard', name: 'dashboard', component: DashboardSavingsView, meta: { ownerOnly: true } },
-    { path: '/guides', name: 'guides', component: GuideBuilderForm, meta: { ownerOnly: true } },
-    { path: '/stickers', name: 'stickers', component: StickerAndBackupView, meta: { ownerOnly: true } },
+    { path: '/', name: 'claims', component: () => import('./views/VoucherVerifyView.vue') },
+    { path: '/dashboard', name: 'dashboard', component: () => import('./views/DashboardSavingsView.vue'), meta: { ownerOnly: true } },
+    { path: '/guides', name: 'guides', component: () => import('./views/GuideBuilderForm.vue'), meta: { ownerOnly: true } },
+    { path: '/stickers', name: 'stickers', component: () => import('./views/StickerAndBackupView.vue'), meta: { ownerOnly: true } },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
 })
