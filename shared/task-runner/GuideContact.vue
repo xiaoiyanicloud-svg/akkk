@@ -19,6 +19,10 @@
     </div>
     <textarea ref="editor" :id="inputId" :value="modelValue" rows="3" maxlength="1000"
       @input="edit(($event.target as HTMLTextAreaElement).value)" placeholder="可以写下你想核实的情况" />
+    <label v-if="context && !trial" class="attach">
+      <input type="checkbox" v-model="attach" :disabled="working" @change="resetCopy" />
+      附上当前指南信息，方便客服核对版本和步骤
+    </label>
     <button v-if="observation && !modelValue.includes(observation)" class="opt-in" type="button"
       :disabled="modelValue.length + observation.length > 999"
       @click="edit([modelValue, observation].filter(Boolean).join('\n'))">
@@ -28,7 +32,7 @@
       <button v-if="lines.length > 1" type="button" class="link" :aria-expanded="removeOpen" @click="removeOpen = !removeOpen">
         <GuideIcon name="task" :size="16" />{{ removeOpen ? '收起已知情况' : '按句删减' }}
       </button>
-      <button type="button" class="link" :disabled="working || trial" @click="copy">
+      <button type="button" class="link" :disabled="working || trial" @click="copy()">
         <GuideIcon name="copy" :size="16" />{{ trial ? '试走不复制' : copied ? '已复制' : edited ? '复制新内容' : '复制摘要' }}
       </button>
     </div>
@@ -37,14 +41,16 @@
         @click="remove(i)"><span>{{ line }}</span><GuideIcon name="close" :size="15" /></button>
     </div>
   </section>
-  <button class="select-all" type="button" :disabled="!modelValue.trim() || working || trial" @click="selectText">
+  <textarea v-if="selection" ref="selectionEditor" readonly rows="5" aria-label="已核实的完整交接摘要" :value="selection" />
+  <button class="select-all" type="button" :disabled="!modelValue.trim() || working || trial" @click="copy(true)">
     <GuideIcon name="copy" :size="17" />选中整段，方便复制
   </button>
   <p class="caption" role="status">{{ notice || '只在这里编辑，不会自动发送。' }}</p>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { unsafeHandoffText } from './guideSafety'
 import GuideIcon from './GuideIcon.vue'
 
 const props = defineProps<{
@@ -55,10 +61,14 @@ const props = defineProps<{
   trial: boolean
   observation?: string
   verify?: () => Promise<boolean>
+  context?: () => Promise<string | null>
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: string]; correct: [] }>()
 const inputId = useId()
 const editor = ref<HTMLTextAreaElement>()
+const selectionEditor = ref<HTMLTextAreaElement>()
+const selection = ref('')
+const attach = ref(false)
 const expanded = ref(false)
 const removeOpen = ref(false)
 const copied = ref(false)
@@ -70,31 +80,50 @@ const lines = computed(() => props.modelValue.split(/(?<=[。？！])[ \t]*\n?|\
 let active = true
 onBeforeUnmount(() => { active = false })
 
-function edit(value: string) {
+function resetCopy() {
+  selection.value = ''
   if (copied.value) edited.value = true
   copied.value = false
   notice.value = edited.value ? '文字有修改，之前的剪贴板内容不会更新。' : ''
+}
+watch(() => props.context, () => { attach.value = false; resetCopy() })
+function edit(value: string) {
+  resetCopy()
   emit('update:modelValue', value)
 }
 function remove(index?: number) {
   undo.value = [...undo.value.slice(-9), props.modelValue]
   edit(index === undefined ? '' : lines.value.filter((_, i) => i !== index).join('\n'))
 }
-async function selectText() {
-  if (props.verify && !(await props.verify())) return
-  if (!active) return
-  editor.value?.focus()
-  editor.value?.select()
-  notice.value = '已选中，请长按选择复制。'
-}
-async function copy() {
+async function copy(selectOnly = false) {
   const text = props.modelValue
   if (!text.trim() || props.trial || working.value) return
+  selection.value = ''
+  if (unsafeHandoffText(text)) {
+    notice.value = '请移除正文中的链接或粘贴的指南信息，再试一次。'
+    return
+  }
+  const context = attach.value ? props.context : undefined
   working.value = true
   try {
-    if (props.verify && !(await props.verify())) return
-    if (!active || props.modelValue !== text) return
-    await navigator.clipboard.writeText(text)
+    const line = await context?.()
+    if (context && !line) {
+      notice.value = '无法核实这次指南信息。请从原入口重新核对，或取消附加后只复制正文。'
+      return
+    }
+    if (!context && props.verify && !(await props.verify())) return
+    if (!active || props.modelValue !== text || context !== (attach.value ? props.context : undefined)) return
+    const message = line ? text.trimEnd() + '\n' + line : text
+    if (selectOnly) {
+      if (line) selection.value = message
+      await nextTick()
+      const field = line ? selectionEditor.value : editor.value
+      field?.focus()
+      field?.select()
+      notice.value = '已选中，请长按选择复制。'
+      return
+    }
+    await navigator.clipboard.writeText(message)
     if (!active) return
     copied.value = props.modelValue === text
     edited.value = !copied.value
@@ -108,6 +137,7 @@ async function copy() {
 </script>
 
 <style scoped>
+.attach { display:flex; align-items:center; gap:8px; font-size:13px; color:#374151; min-height:44px; }
 .support-path { border-top: 1px solid #EAECF0; padding: 8px 0 4px; }
 .support-path p { display: flex; gap: 10px; padding: 6px 0; align-items: center; margin-bottom: 2px; }
 .support-path svg { color: #566070; }

@@ -1,0 +1,18 @@
+.qa {min-width:0;overflow-wrap:anywhere}
+.qa .title,.qa .band,.qa-line,.qa-result {display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.qa .title h1 {font-size:21px;margin:0}
+.qa .qa-header {display:grid;gap:12px;padding:18px}
+.qa .qa-header p,.qa .qa-item p {margin:0}
+.qa .qa-header label {display:grid;gap:6px;min-width:0}
+.qa .qa-header select {min-width:0;max-width:100%;width:100%;text-overflow:ellipsis}
+.qa .qa-context,.qa .qa-summary {padding:6px 18px;font-size:13px;line-height:1.6}
+.qa .qa-summary {padding-bottom:12px}
+.qa .qa-item {border-top:1px solid #eaecf0;padding:16px 18px}
+.qa .qa-item p {margin:6px 0}
+.qa .qa-item small {font-size:13px}
+.qa .qa-line>div {flex:1 1 200px;min-width:0}
+.qa .qa-result {font-size:13px;margin-top:12px;background:#f5f6f8;border-radius:8px;padding:10px 12px}
+.qa .qa-result strong {color:#2563eb}
+.qa .qa-result[data-result=review] strong {color:#a33a19}
+.qa button:disabled {opacity:.55;cursor:default}
+

@@ -29,6 +29,8 @@
             <span>{{ money(hardNetSaved) }}</span>
           </div>
         </section>
+        <ClaimLedger v-if="auth.isOwner" :key="JSON.stringify([selectedModelId,selectedRange])"
+          :range="selectedRange" :model="selectedModelId" :currency="auth.merchant?.currency || ''" />
         <section class="summary-card">
           <h2>试点记录</h2>
           <div class="pilot">
@@ -911,6 +913,7 @@ import { Check, ChevronDown, ChevronRight, Copy, Download, HelpCircle, Pencil, R
 import { useMessage } from 'naive-ui'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import ClaimLedger from '../components/ClaimLedger.vue'
 import { useAuthStore } from '../stores/useAuthStore'
 import type {
   DashboardFunnelDTO,

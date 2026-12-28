@@ -75,9 +75,9 @@
             </div>
           </template>
           <template v-else-if="section === 'coach'">
-            <div class="row between"><h1>小灵 · 本款建档</h1><button class="plain" @click="go('home')">产品总览</button></div>
+            <div class="row between"><h1>{{ variants.length?'小灵 · 本款建档':fullTitle }}</h1><button class="plain" @click="go('home')">产品总览</button></div>
             <small>{{ brand }} {{ product.model_code }}　/　中文 · {{ channelName }}　/　仅当前机型</small>
-            <div class="lband"><LingMark :size="31"/><div class="fill">
+            <div v-if="variants.length" class="lband"><LingMark :size="31"/><div class="fill">
               <b>本款可核对 {{ uniqueSources.length }} 份资料</b>
               <small>只显示本款有权读取的对照行。草稿不会自动公开。</small></div>
               <button class="plain" @click="emit('wizard','current')">重选资料</button></div>
@@ -89,7 +89,15 @@
                   <span class="status">{{ c.status }}</span><ChevronRight :size="16"/>
                 </button>
               </article>
-              <article class="lbox">
+              <article v-if="!variants.length&&guide" class="lbox">
+                <h2 class="row"><LingMark/>本款资料与许可</h2>
+                <p class="ldetail">本款已整理 {{ guide.targets.filter(t=>t.valid).length }} 项。未提供的内容不会自动生成。</p>
+                <p v-if="guide.applicability?.length">适用性来自本款原件，仅供核对。需要改动时请补交厂家资料。</p>
+                <button class="cmd main" @click="emit('wizard','edit')">核对初稿与逐项许可</button>
+                <button class="plain" @click="emit('wizard','current')">补充本款资料</button>
+                <button v-if="published" class="plain" @click="emit('wizard','probe')">试问公开的 {{ product.model_code }} 指南</button>
+              </article>
+              <article v-else class="lbox">
                 <h2 class="row"><LingMark/>优先核实</h2>
                 <h2>{{ variants.length>1?'同一机身码有 '+variants.length+' 种面板':'核对适用面板' }}</h2>
                 <p class="ldetail">{{ sourceRows }}{{ variants.length>1?'按面板分别保留，避免覆盖原款。':'请核对实拍和原表。' }}</p>
@@ -246,7 +254,7 @@ import { getStudio, type Studio, type LookupSource, type EvidenceSelection, type
 import LookupEditor from './LookupEditor.vue'
 import LookupRelease from './LookupRelease.vue'
 import LingMark from './LingMark.vue'
-import { getDraft, materialSections, readPending, type Draft, type WizardMode } from './guideIntake'
+import { getDraft, materialSections, readPending, sectionStatus, type Draft, type WizardMode } from './guideIntake'
 import './ling.css'
 import './productDesk.css'
 
@@ -290,7 +298,12 @@ const channels = computed(() => [
   {key:'operation',title:'日常操作与保养',icon:Droplet,text:variants.value.length ? '查滤芯型号、核对外包装' : '按键操作、耗材与保养'},
   {key:'troubleshooting',title:'故障排查',icon:CircleHelp,text:variants.value.length ? '换过滤芯，提示仍亮' : '异常现象与处理方法'},
 ].map(c => {
-  const targets=guide.value?.targets.filter(t=>t.category===materialSections[c.key as MaterialCategory])||[]
+  const category=materialSections[c.key as MaterialCategory]
+  const targets=guide.value?.targets.filter(t=>t.category===category)||[]
+  const hint=sectionStatus(category,guide.value?.applicability,!!targets.length)
+  if(hint&&guide.value?.targets.length&&!variants.value.length&&!studio.value?.online.length
+    &&!paused.value&&!targets.some(t=>!t.valid)&&(!props.counts[c.key]||hint.status!=='未提供'))
+    return {...c,key:c.key as MaterialCategory,...hint,active:targets.some(t=>t.online)}
   if(targets.length)return {...c,key:c.key as MaterialCategory,text:targets.map(t=>t.title).join('、'),active:targets.some(t=>t.online),
     status:paused.value?'已暂停':targets.some(t=>!t.valid)?'受限':targets.some(t=>!t.approved)?'待核准':targets.some(t=>!t.online)?'可试用':'在用'}
   const active = c.key !== 'installation' && Boolean(studio.value?.online.length)
@@ -307,7 +320,7 @@ const lines = computed(() => uniqueSources.value.flatMap(source => Object.entrie
 const tableName = computed(() => lines.value.find(l => l.cells[1] === variant.value && l.cells.length === 3)?.source.name || '缺少原表')
 const sourceRows=computed(()=>lines.value.filter(l=>l.cells.length===3).map(l=>l.source.name+' 第 '+l.line+' 行 · '+l.cells[1]+'款').join('；')+'。')
 function coach(){
-  if(variants.value.length)go('coach')
+  if(variants.value.length||guide.value?.targets.length)go('coach')
   else emit('wizard','current')
 }
 const variants = computed(() => [...new Set([...(studio.value?.online || []).map(r => r.variant),...lines.value.filter(l=>l.cells.length===3).map(l=>l.cells[1]),...(studio.value?.drafts || []).map(r=>r.variant)])])
@@ -392,7 +405,7 @@ async function load(){
   busy.value = true
   error.value = ''
   try {
-    const [data,d]=await Promise.all([getStudio(props.product.id),getDraft(props.product.id).catch(()=>undefined)])
+    const [data,d]=await Promise.all([getStudio(props.product.id),getDraft(props.product.id)])
     if (ticket !== sequence) return
     studio.value = data
     guide.value=d
@@ -400,7 +413,11 @@ async function load(){
       choose(variants.value.find(v=>!onlineBy(v) || draftBy(v)?.rev !== onlineBy(v)?.rev) || variants.value[variants.value.length-1] || '')
     }
     clearUrls()
-    for (const source of images.value) {
+    const sources=images.value.map(({binding_id,source_version_id})=>({binding_id,source_version_id}))
+    if(d.device_id&&d.device_source_id&&!sources.some(s=>s.binding_id===d.device_id)){
+      sources.unshift({binding_id:d.device_id,source_version_id:d.device_source_id})
+    }
+    for (const source of sources) {
       if (ticket !== sequence) break
       try {
         const blob = await apiDownloadSource(source.source_version_id)
@@ -410,7 +427,12 @@ async function load(){
       }
     }
   } catch (e) {
-    if (ticket === sequence) error.value = e instanceof Error ? e.message : '读取资料失败'
+    if (ticket === sequence) {
+      guide.value=undefined
+      studio.value=undefined
+      clearUrls()
+      error.value = e instanceof Error ? e.message : '读取资料失败'
+    }
   } finally {
     if (ticket === sequence) busy.value = false
   }

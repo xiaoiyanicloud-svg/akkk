@@ -410,6 +410,14 @@
             <p v-if="impactLoading" class="muted">正在反查上游依赖…</p>
             <template v-else-if="impactData">
               <div class="impact-block">
+                <strong>本版引用 · {{ impactData.published_members.length }} 处</strong>
+                <p v-if="!impactData.published_members.length" class="mini-empty">{{ impactData.official_status === 'v1_suspended' ? '当前已暂停，请在恢复前核对许可。' : '当前正式版未引用这份修订。' }}</p>
+                <div v-for="m in impactData.published_members" :key="m.audience_key + m.item_id" class="ref-row">
+                  <span>第 {{ m.release_no }} 版 · {{ refTitle(m.item_id) }} (r{{ m.rev }}) · {{ m.available ? '在用' : '已受限' }}</span>
+                  <small class="text-muted">{{ m.audience_key }} · {{ m.use_mask }}</small>
+                </div>
+              </div>
+              <div class="impact-block">
                 <strong>受影响的当前草稿对象（{{ impactData.affected_draft_items.length }}）</strong>
                 <p v-if="!impactData.affected_draft_items.length" class="mini-empty">没有其他当前草稿引用本修订。</p>
                 <div v-for="a in impactData.affected_draft_items" :key="a.item_id + a.rev" class="ref-row">

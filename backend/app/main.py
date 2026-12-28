@@ -11,6 +11,8 @@ from starlette.requests import Request
 from app.admin_console import setup_sqladmin
 from app.api.h5_routes import router as h5_router
 from app.api.lookup_routes import router as lookup_router
+from app.api.guide_routes import router as guide_router
+from app.api.ops_routes import router as ops_router
 from app.api.support_routes import router as support_router
 from app.api.merchant_routes import router as merchant_router
 from app.api.v1.merchant_routes import router as v1_merchant_router
@@ -51,10 +53,12 @@ async def _weekly_report_scheduler_loop() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    ensure_demo_assets()
+    if settings.load_demo_data and settings.ops_environment != "field":
+        ensure_demo_assets()
     await init_db_tables()
     async with AsyncSessionLocal() as db:
-        await seed_default_merchants_if_empty(db)
+        if settings.load_demo_data and settings.ops_environment != "field":
+            await seed_default_merchants_if_empty(db)
         with suppress(Exception):
             await sync_all_legacy_product_entries(db)
         with suppress(Exception):
@@ -90,7 +94,9 @@ def create_app() -> FastAPI:
     app.include_router(merchant_router)
     app.include_router(v1_merchant_router)
     app.include_router(lookup_router)
+    app.include_router(guide_router)
     app.include_router(support_router)
+    app.include_router(ops_router)
 
     setup_sqladmin(app)
 

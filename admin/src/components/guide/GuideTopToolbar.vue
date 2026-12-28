@@ -506,8 +506,6 @@ const props = defineProps<{
     batch_thumb_url: string
     batch_label_i18n: { zh: string; en: string }
   }
-  primaryShortCode: string
-  h5BaseUrl: string
   saving: boolean
   isDirty: boolean
   deletingProduct?: boolean

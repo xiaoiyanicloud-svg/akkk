@@ -10,19 +10,19 @@
         <span class="font-bold text-[#111827]">
           {{
             store.lang === 'zh'
-              ? '少件/破损免退整机直补：'
+              ? '缺少或损坏的配件'
               : store.lang === 'de'
                 ? 'Direkter Ersatzteil-Service: '
-                : 'Free Spare Dispatch (No Full Return): '
+                : 'Missing or damaged parts · '
           }}
         </span>
         <span>
           {{
             store.lang === 'zh'
-              ? '点击对应小件下方「缺损免费补寄」，上传实拍图即可生成 4 位补发口令。'
+              ? '点击对应小件下方「缺损核实」，上传实拍图即可生成 4 位核实口令。'
               : store.lang === 'de'
-                ? 'Tippen Sie beim fehlenden Teil auf „Gratis-Ersatz“ und machen Sie ein Foto für Ihren 4-stelligen Code.'
-                : 'Tap "Missing? Free Spare" on the affected part below and snap 1 photo to get your 4-char support code.'
+                ? 'Tippen Sie beim fehlenden Teil auf „Teileprüfung“ und machen Sie ein Foto für Ihren 4-stelligen Code.'
+                : 'Tap "Missing? Report a problem" on the affected part below and snap 1 photo to get your 4-char support code.'
           }}
         </span>
       </div>

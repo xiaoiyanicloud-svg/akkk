@@ -217,6 +217,7 @@ async def _check_binding_and_source(
     planned_range: dict[str, int] | None = None,
     unit: str = "char",
     raise_on_error: bool = True,
+    guide_internal: bool = False,
 ) -> tuple[SourceBinding | None, SourceVersion | None, str | None]:
     """Verify latest binding status and source version integrity.
 
@@ -228,6 +229,10 @@ async def _check_binding_and_source(
             raise HTTPException(status_code=404, detail="找不到指定的原件许可绑定")
         return None, None, "binding_missing"
 
+    if latest.context_key.startswith("gi1:") and not guide_internal:
+        if raise_on_error:
+            raise HTTPException(403, "请使用原始许可创建提取轮次")
+        return None, None, "guide_binding_private"
     if latest.decision == "revoke":
         if raise_on_error:
             raise HTTPException(status_code=409, detail="该原件授权已被撤销，停止读取与提取")
@@ -333,6 +338,27 @@ def _read_source_text_and_extent(
     return None, {"total": None, "unit": "page", "known": False, "parser": "docx_pending_parser"}, "page"
 
 
+def _receipt_cost(version, usage):
+    # 每百万 token 的分价乘用量得到微分。按调用时费率保存，重读不重新定价。
+    prices = settings.extraction_prices.get(version) if isinstance(version, str) else None
+    tokens = (usage.get("input_tokens"), usage.get("output_tokens"))
+    if (not prices or len(prices) != 2 or not sum(t or 0 for t in tokens if type(t) is int)
+            or any(type(n) is not int or n < 0 for n in (*prices, *tokens))):
+        return None
+    return sum(n * price for n, price in zip(tokens, prices))
+
+
+def _usage_view(raw, live):
+    data = dict(raw)
+    if live and data.get("requests"):
+        known = data["requests"] == data.get("priced_requests", 0)
+        data.update(cost_fen=(data["microfen"] / 1_000_000 if known else None),
+                    cost_status="estimated" if known else "unknown")
+    else:
+        data["cost_status"] = "not_billed"
+    return data
+
+
 async def _call_live_extraction(
     *, model: str, text: str, image: tuple[str, bytes] | None = None,
 ) -> tuple[dict[str, Any], str | None, dict[str, int]]:
@@ -379,10 +405,13 @@ async def _call_live_extraction(
             raise TypeError("image_schema")
         if not image and not isinstance(obj.get("quotes"), list):
             raise TypeError("text_schema")
-        usage = envelope.get("usage") or {}
-        return obj, envelope.get("model"), {
-            "input_tokens": int(usage.get("prompt_tokens") or 0),
-            "output_tokens": int(usage.get("completion_tokens") or 0),
+        usage = envelope.get("usage")
+        def count(key):
+            value = usage.get(key) if isinstance(usage, dict) else None
+            return value if type(value) is int and value >= 0 else None
+        version = envelope.get("model")
+        return obj, version if isinstance(version,str) else None, {
+            "input_tokens": count("prompt_tokens"), "output_tokens": count("completion_tokens"),
         }
     except (KeyError, IndexError, TypeError, ValueError):
         raise RuntimeError("live_provider_invalid_response") from None
@@ -694,7 +723,8 @@ def _aggregate_run(chunks: list[ExtractionChunk], *, revoked_restricted: bool = 
         total_usage["input_tokens"] += int(u.get("input_tokens") or 0)
         total_usage["output_tokens"] += int(u.get("output_tokens") or 0)
         total_usage["requests"] += int(u.get("requests") or 0)
-        total_usage["cost_fen"] += int(u.get("cost_fen") or 0)
+        for key in ("microfen", "priced_requests"):
+            total_usage[key] = total_usage.get(key,0) + int(u.get(key) or 0)
 
         if ch.attempt > 0 and isinstance(ch.planned_range, dict):
             sent_ranges.append(ch.planned_range)
@@ -831,7 +861,7 @@ def _aggregate_run(chunks: list[ExtractionChunk], *, revoked_restricted: bool = 
             "merged_ranges": merged_covered,
             "unread_ranges": unread_ranges,
         },
-        "usage": total_usage,
+        "usage": _usage_view(total_usage, first.mode == "live_llm"),
         "chunks": [
             {
                 "chunk_key": ch.chunk_key,
@@ -843,7 +873,7 @@ def _aggregate_run(chunks: list[ExtractionChunk], *, revoked_restricted: bool = 
                 "attempt": int(ch.attempt),
                 "error_code": ch.error_code,
                 "lease_until": _iso(ch.lease_until),
-                "usage": ch.usage or {},
+                "usage": _usage_view(ch.usage or {}, ch.mode == "live_llm"),
                 "attempt_log": ch.attempt_log or [],
                 "updated_at": _iso(ch.updated_at),
             }
@@ -1430,7 +1460,7 @@ async def continue_extraction_run(
         result_obj: dict[str, Any] | None = None
         req_tokens_in = 0
         req_tokens_out = 0
-        cost_fen = 0
+        microfen = None
         resolved_model = None
         requests = 0
 
@@ -1471,8 +1501,9 @@ async def continue_extraction_run(
                     model_data, resolved_model, usage = await _call_live_extraction(
                         model=ch.requested_model, text=slice_text, image=image,
                     )
-                    req_tokens_in = usage["input_tokens"]
-                    req_tokens_out = usage["output_tokens"]
+                    microfen = _receipt_cost(resolved_model, usage)
+                    req_tokens_in = usage["input_tokens"] or 0
+                    req_tokens_out = usage["output_tokens"] or 0
                     if image:
                         readable = model_data["readable"] and bool(model_data["transcript"].strip())
                         if len(model_data["transcript"]) > 12000:
@@ -1533,7 +1564,8 @@ async def continue_extraction_run(
             result_payload=result_obj,
             error_code=err_code,
             resolved_model=resolved_model,
-            usage_delta={"input_tokens": req_tokens_in, "output_tokens": req_tokens_out, "requests": requests, "cost_fen": cost_fen},
+            usage_delta={"input_tokens": req_tokens_in, "output_tokens": req_tokens_out, "requests": requests,
+                         "microfen": microfen or 0, "priced_requests": int(microfen is not None)},
         )
         if not ok["written"]:
             # Stale attempt or revoked mid-flight — reload current state and return honestly
@@ -1619,7 +1651,7 @@ async def write_chunk_result_guarded(
 
     u = dict(ch.usage or {"input_tokens": 0, "output_tokens": 0, "requests": 0, "cost_fen": 0})
     if usage_delta:
-        for k in ("input_tokens", "output_tokens", "requests", "cost_fen"):
+        for k in ("input_tokens", "output_tokens", "requests", "microfen", "priced_requests"):
             u[k] = int(u.get(k) or 0) + int(usage_delta.get(k) or 0)
     ch.usage = u
 
@@ -1707,6 +1739,10 @@ async def adopt_extraction_candidates(
 
     view = _aggregate_run(chunks)
     coach = view["coach"] or {}
+    if coach.get("model_uncertain") or (coach.get("product_id") and coach["product_id"] != product_id):
+        raise HTTPException(409, "本轮型号尚未确定或归属已变，请切回对应机型核对")
+    if len(set(candidate_ids)) != len(candidate_ids):
+        raise HTTPException(422, "同一候选只能采用一次")
     if coach.get("model_code"):
         target = await db.get(ProductModel, product_id)
         if target is None or target.merchant_id != merchant_id or target.code.lower() != coach["model_code"].lower():
@@ -1745,8 +1781,15 @@ async def adopt_extraction_candidates(
         # Require product-scoped binding before linking T13 EvidenceLink
         bnd_for_ev = binding.binding_id if binding.product_id == product_id else None
         gr_for_ev = int(binding.grant_rev) if binding.product_id == product_id else None
-        stable_item_id = f"ai_{_digest([product_id, cid])[:12]}"
+        # 同一原件位置上的同类事实跨轮次只生成一个对象，使用草稿乐观锁拒绝覆盖。
+        identity = [product_id, first.binding_id, c.get("locator"), c.get("field_code"),
+                    c["item_kind"], c.get("scope_hint"), c.get("quantity_role")]
+        if not c.get("locator"):
+            identity.append(c.get("excerpt"))
+        stable_item_id = "ai_" + _digest(identity)[:24]
         exp_rev = int((expected_revs or {}).get(stable_item_id, 0))
+        if exp_rev and exp_rev != (first.base_heads or {}).get(stable_item_id):
+            raise HTTPException(409, "整理期间草稿已变，请重新核对该项")
         ev_entry: dict[str, Any] = {
             "field_code": c.get("field_code") or "ROOT",
             "member_key": "root",

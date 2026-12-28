@@ -80,7 +80,8 @@
         </div>
       </template>
 
-      <GuideMenu v-else-if="page === 'category'" :snapshot="snapshot" :category="category"
+      <GuideMenu v-else-if="page === 'category'||page === 'care'" :snapshot="snapshot" :category="category"
+        :show-care="page === 'care'" @open-care="move('care')"
         :busy="locked" :examples="examples" @open-target="openTarget" @ask="startQuestion" @danger="stop"
         @contact="contact('help')" @shortcut="shortcut"/>
       <template v-else-if="page === 'task' && activeTarget">
@@ -89,7 +90,7 @@
           :locating="frame.locating" :clarified="frame.clarified" @locate="frame.locating=$event" @clarified="frame.clarified=$event"
           @checked="frame.checked=$event" @select-target="openRelated" @back="taskBack"
           @next-step="next" @prev-step="goStep(frame.index-1)" @select-step="goStep" @choose-outcome="outcome"
-          @open-handoff="requestHelp($event || '')" />
+          @danger="stop" @open-handoff="requestHelp($event || '')" />
         <button v-if="frame.phase === 'step' && activeTarget.kind === 'action'" class="link" :disabled="locked" @click="bookmark">稍后继续</button>
       </template>
       <GuideLing v-else-if="talking && request" ref="conversation" :snapshot="snapshot" :verify="verifyConversation" :request="request"
@@ -176,10 +177,12 @@
         <p v-else>当前指南没有可核实的随箱清单。请向购买店铺说明遇到的情况。</p>
         <div v-if="partNames.length" class="surface">
           <button v-for="name in partNames" :key="name" class="row" :disabled="locked" @click="choosePart(name)">
-            <i><GuideIcon :name="name === '不在清单里，或包装不同' ? 'help' : 'box'" /></i><span>{{ name }}</span><GuideIcon name="next" />
+            <i><GuideIcon :name="name === '不在清单里，或包装不同' ? 'help' : 'box'" /></i>
+            <span>{{ name }}<small v-if="partLocations.get(name)">{{ partLocations.get(name) }}</small></span><GuideIcon name="next" />
           </button>
         </div>
-        <p class="state-line">补件条件由购买店铺核实。</p>
+        <slot v-if="!trial && !risk" name="claim"/>
+        <p class="state-line">本页用于核对物品。补件条件由购买店铺核实。</p>
         <button class="link inline" @click="contact('help')">联系店铺核实</button>
       </template>
       <template v-else-if="page === 'reason'">
@@ -202,7 +205,8 @@
           <p v-else>在购买平台打开订单，进入与卖家的会话。</p>
         </div>
         <GuideContact :model="reason === 'wrong_model' ? '' : snapshot.model_code" :model-value="draft ?? ''" :trial="trial" :restricted="restricted" :failed="reason === 'failed' || !!failedId"
-          :observation="observation" :verify="check" @correct="failedId ? correctFailure() : correct()" @update:model-value="draft = $event">
+          :observation="observation" :verify="check" :context="contactContext"
+          @correct="failedId ? correctFailure() : correct()" @update:model-value="draft = $event">
           <template v-if="risk">
             <template v-if="correctingRisk">
               <p>仅在刚才描述有误，现场确实没有异常时继续。</p>
@@ -220,7 +224,7 @@
       </template>
     </div>
 
-    <GuideAskBar v-if="taskPage && !risk" class="ask-footer" :title="pageTitle" :question="helpPrompt"
+    <GuideAskBar v-if="!risk && (taskPage || (page === 'parts' && targets.some(t => t.ai_citable))) && (page !== 'task' || activeTarget?.ai_citable === true)" class="ask-footer" :title="pageTitle" :question="helpPrompt"
       :busy="locked" @ask="startQuestion()"/>
     <nav v-if="primary && !trial && !risk && (targets.length || available || legacyTasks.length || showScope)" aria-label="产品服务">
       <button v-for="tab in tabs" :key="tab.name" :aria-current="page === tab.name ? 'page' : undefined"
@@ -253,10 +257,11 @@ import GuideAskBar from './GuideAskBar.vue'
 import GuideContact from './GuideContact.vue'
 import PackageMark from './PackageMark.vue'
 import GuideIcon from './GuideIcon.vue'
+import { isGuideHazard } from './guideSafety'
 import { usePanelPictures } from './usePanelPictures'
 import {
   getScopeDimensionLabel, lookupObservation, lookupSummary, needsScopeSelection,
-  categoryNames, type GuideTarget, type GuideStep, type GuideQuestion, type GuideReply, type GuideCategory,
+  categoryNames, type GuideTarget, type GuideStep, type GuideQuestion, type GuideReply, type GuideCategory, type GuideReference,
   type GuidePhase, type GuideOutcome, type VerifyTarget, type GuidePanel, type LookupAction, type LookupReason, type SharedKnowledgeItem, type SharedTaskSnapshot,
 } from './taskRunnerModel'
 
@@ -266,6 +271,7 @@ const props = defineProps<{
   transition: (action: LookupAction) => Promise<SharedTaskSnapshot | null>
   loadPrivateImage?: (url: string, signal: AbortSignal) => Promise<Blob>
   verify?: (variant?: string) => Promise<boolean>
+  context?: (reference: GuideReference) => Promise<string | null>
   run?: VerifyTarget
   request?: (query: GuideQuestion) => Promise<GuideReply>
   busy?: boolean
@@ -290,7 +296,7 @@ const tabs = [
   { name: 'service', icon: 'support', label: '服务' },
 ] as const
 type Tab = typeof tabs[number]['name']
-type Page = Tab | 'category' | 'task' | 'talk' | 'diagram' | 'choose' | 'answer' | 'compare' | 'checked' | 'light' | 'contact' | 'reason'
+type Page = Tab | 'category' | 'care' | 'task' | 'talk' | 'diagram' | 'choose' | 'answer' | 'compare' | 'checked' | 'light' | 'contact' | 'reason'
 const trial = props.mode === 'trial'
 
 const directory = computed(() => trial ? undefined : props.snapshot.directory)
@@ -320,15 +326,41 @@ const beforeTalk = ref<Page>('guide')
 const seed = ref('')
 const photoFirst = ref(false)
 const talking = computed(() => page.value === 'talk' || page.value === 'ai')
-const taskPage = computed(() => page.value === 'task' || page.value === 'category')
+const taskPage = computed(() => page.value === 'task' || page.value === 'category' || page.value === 'care')
 const examples = computed(() => Array.from(new Set([
-  ...targets.value.map(t => t.steps.find(s => s.help_question)?.help_question || t.aliases?.find(s => s.endsWith('？')) || t.title),
+  ...targets.value.filter(t => t.ai_citable === true).map(t => t.title),
   ...(lookup.value?.title ? [lookup.value.title] : []),
   ...legacyTasks.value.map(t => t.payload.title as string),
 ].filter(Boolean))).slice(0, 3))
-const helpPrompt = computed(() => page.value === 'task' ? selectedStep.value?.help_question || '这一步怎么做？' : '说说你想了解的情况')
+const helpPrompt = computed(() => {
+  if (page.value === 'care') return '保养前要注意什么？'
+  if (page.value === 'parts') return '找不到随箱物品怎么办？'
+  if (page.value === 'category' && category.value === 'fault') return '说说你看到的现象'
+  if (page.value !== 'task') return '说说你想了解的情况'
+  if (selectedStep.value?.help_question) return selectedStep.value.help_question
+  if (activeTarget.value?.kind === 'diagram') return '这里指什么？'
+  if (activeTarget.value?.kind === 'professional') return '这一步指什么？'
+  return '这一步怎么做？'
+})
 const suggestion = ref('')
 const failedTasks = new Map<string, string>()
+// 仅在当前会话、同一正式版本和适用范围保存已试失败的目标 ID，不存买家文字。
+const failureKey = 'ak_guide_failed_' + JSON.stringify([
+  props.snapshot.product_id, props.snapshot.entry_code, props.snapshot.event_id, props.snapshot.audience_key,
+  props.snapshot.lang, props.snapshot.variant, props.snapshot.pack, props.snapshot.spec,
+])
+if (!trial) try {
+  const ids: unknown = JSON.parse(sessionStorage.getItem(failureKey) || '[]')
+  if (Array.isArray(ids)) for (const task of targets.value) {
+    if (ids.includes(task.item_id)) failedTasks.set(task.item_id, '「' + task.title + '」，我按说明试过，仍未解决。')
+  }
+} catch { /* 禁用存储时仅保留当前页面状态 */ }
+function saveFailures() {
+  if (!trial) try {
+    if (failedTasks.size) sessionStorage.setItem(failureKey, JSON.stringify([...failedTasks.keys()]))
+    else sessionStorage.removeItem(failureKey)
+  } catch { /* 会话存储不可用 */ }
+}
 const originKey = 'akkk_guide_risk_' + props.snapshot.product_id
 const deviceUrl = computed(() => directory.value?.device_url || lookup.value?.device_url)
 function resetTask() {
@@ -375,7 +407,7 @@ async function verifyCurrent() {
 async function goStep(index: number) {
   const current = activeTarget.value
   if (!current || !current.steps[index] || locked.value || !props.run) return
-  if (!(await props.run(current, 'move', frame.value.index, index))) return
+  if (!(await props.run(current, 'move', frame.value.index, index===frame.value.index ? undefined : index))) return
   frame.value.index = index
   frame.value.phase = 'step'
   clearDraft()
@@ -423,16 +455,17 @@ async function taskBack() {
     return
   }
   frame.value = emptyFrame()
-  move('category', false)
+  move(current?.category==='use' && (current.kind==='professional' || current.guidance?.care==='personal') ? 'care' : 'category', false)
 }
 function startQuestion(text = '', photo = false) {
+  if (isGuideHazard(text)) return stop()
   if (locked.value || risk.value) return
   selected.value = undefined
   beforeTalk.value = page.value
-  talkContext.value = taskPage.value ? pageTitle.value : ''
+  talkContext.value = taskPage.value || page.value === 'parts' ? pageTitle.value : ''
   contextTarget.value = page.value === 'task' ? activeTarget.value : undefined
   contextStep.value = page.value === 'task' && frame.value.phase !== 'precheck' ? selectedStep.value : undefined
-  suggestion.value = contextStep.value?.help_question || (contextStep.value ? '这一步怎么做？' : '')
+  suggestion.value = contextStep.value ? helpPrompt.value : ''
   talkTitle.value = ''
   seed.value = text
   photoFirst.value = photo
@@ -449,20 +482,34 @@ async function verifyConversation() {
 }
 const failedId = ref('')
 const draftMismatch = ref(false)
-async function requestHelp(note: string, wrong = false, failure?: string, mismatch = false) {
+function currentReference(): GuideReference {
+  if (page.value === 'task') return {
+    task_ref: frame.value.id,
+    step_id: frame.value.phase === 'precheck' ? undefined : selectedStep.value?.item_id,
+  }
+  return { variant: selected.value?.variant }
+}
+async function requestHelp(note: string, wrong = false, failure?: string, mismatch = false,
+                           reference?: GuideReference | null) {
   selected.value = undefined
-  if (failure) failedTasks.set(failure, note)
-  if (draft.value === null || reason.value !== 'context' || failedId.value !== (failure || '')) {
+  if (failure) { failedTasks.set(failure, note); saveFailures() }
+  const nextRef = reference === undefined ? currentReference() : reference
+  if (draft.value === null || wrong || reason.value !== 'context' || failedId.value !== (failure || '')
+    || JSON.stringify(draftRef.value) !== JSON.stringify(nextRef)) {
     clearDraft()
-    draft.value = note
+    draft.value = note || '请帮我核实一下。'
     draftMismatch.value = mismatch
     failedId.value = failure || ''
     reason.value = wrong ? 'wrong_model' : 'context'
+    draftRef.value = nextRef
+    if (failure && draftRef.value && draftRef.value.task_ref !== failure) draftRef.value = { task_ref: failure }
+    draftVariant.value = draftRef.value?.variant
   }
   await resumeContact()
 }
 function correctFailure() {
   failedTasks.delete(failedId.value)
+  saveFailures()
   failedId.value = ''
   clearDraft()
   move(from.value, false)
@@ -511,8 +558,10 @@ const switchLabel = computed(() => props.canSwitchScope
   : '按' + getScopeDimensionLabel(props.snapshot.scope_dimension) + '查看其他指导')
 const page = ref<Page>(props.target === 'lookup' && available.value ? 'choose' : 'guide')
 const pageTitle = computed(() => ({
+  parts: '核对随箱物品',
   task: frame.value.phase === 'result' ? '核对结果' : activeTarget.value?.title,
   category: category.value ? categoryNames[category.value] : '',
+  care: '日常保养',
   ai: talkTitle.value, talk: talkTitle.value || '问小灵',
   choose: intent.value === 'lookup' ? lookup.value?.title : '核对手里的包装',
   answer: '适配结果', compare: '确认包装', checked: '核对结果', light: '换后提示仍亮',
@@ -531,12 +580,29 @@ const dialog = ref<HTMLDialogElement>()
 const zoom = ref<'marking' | GuidePanel>()
 const draft = ref<string | null>(null)
 const draftVariant = ref<string>()
+const draftRef = ref<GuideReference | null>(null)
+const contactContext = computed(() => {
+  const request = props.context
+  const ref = draftRef.value
+  if (!request || !ref || trial || risk.value || reason.value === 'wrong_model' || reason.value === 'unknown') return
+  return () => request(ref)
+})
 const observation = ref('')
 const reason = ref<LookupReason>('help')
 const from = ref<Page>('guide')
 const failedOnce = ref(false)
 const checkedFromLookup = ref(false)
 const part = ref('')
+const partLocations = computed(() => {
+  const locations = new Map<string, string>()
+  for (const item of targets.value.filter(t => t.kind === 'checklist').flatMap(t => t.steps)) {
+    const place = item.location || ''
+    // 同名物品存在不同位置时，只展示名称，避免替用户猜测包装。
+    if (!locations.has(item.title)) locations.set(item.title, place)
+    else if (locations.get(item.title) !== place) locations.set(item.title, '')
+  }
+  return locations
+})
 const partNames = computed(() => {
   const names = Object.values(props.snapshot.items)
     .filter(item => ['box_item', 'pack_line'].includes(item.item_kind))
@@ -573,6 +639,7 @@ function clearDraft() {
   draftMismatch.value = false
   draft.value = null
   draftVariant.value = undefined
+  draftRef.value = null
   observation.value = ''
   reason.value = 'help'
 }
@@ -580,6 +647,7 @@ function activeVariant() {
   return selected.value?.variant || (page.value === 'service' || page.value === 'contact' ? draftVariant.value : undefined)
 }
 async function check() {
+  if (risk.value) return true // 仅有停止提示和中性求助，不需要网络即可复制
   if (!props.verify) return true
   return await props.verify(activeVariant())
 }
@@ -662,9 +730,12 @@ async function contact(type: LookupReason, note = '') {
   if ((type === 'unknown' || type === 'failed') && !(await advance({ type }))) return
   if (type === 'failed') failedOnce.value = true
   if (type === 'wrong_model' || type === 'unknown') selected.value = undefined
-  if (type !== reason.value || draft.value === null || type === 'parts') {
-    draftVariant.value = selected.value?.variant
+  if (type !== reason.value || draft.value === null || type === 'parts'
+    || JSON.stringify(draftRef.value) !== JSON.stringify(currentReference())) {
+    draftRef.value = currentReference()
+    draftVariant.value = draftRef.value.variant
     draft.value = lookupSummary(props.snapshot, type, selected.value, note)
+      || (type === 'risk' ? '可能有异常情况，需要专业人员协助。' : '请帮我核实一下。')
     observation.value = type === 'help' ? '' : lookupObservation(type, note)
   }
   reason.value = type
@@ -705,7 +776,9 @@ async function selectTab(tab: Tab) {
   if (tab === 'guide') return home()
   if (tab === 'service' && draftVariant.value && props.verify && !(await props.verify(draftVariant.value))) return
   if (tab === 'service' && draft.value === null) {
-    draft.value = lookupSummary(props.snapshot, 'help', undefined)
+    draftRef.value = currentReference()
+    draftVariant.value = draftRef.value.variant
+    draft.value = lookupSummary(props.snapshot, 'help', undefined) || '请帮我核实一下。'
   }
   if (tab === 'parts') part.value = ''
   if (tab === 'ai') {
@@ -741,6 +814,8 @@ async function onBack() {
     if (!conversation.value?.innerBack()) await closeTalk()
   } else if (page.value === 'task') {
     await taskBack()
+  } else if (page.value === 'care') {
+    move('category', false)
   } else if (page.value === 'contact') {
     if (from.value === 'task' && !(await verifyCurrent())) return
     if (selected.value && !(await check())) return

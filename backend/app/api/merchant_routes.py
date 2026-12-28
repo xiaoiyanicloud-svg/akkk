@@ -27,6 +27,7 @@ from app.schemas.api_schemas import (
     DashboardFunnelDTO,
     MerchantClaimDTO,
     MerchantClaimOutcomePatchRequest,
+    OutcomeEvidence,
     MerchantClaimRemarkPatchRequest,
     MerchantClaimsSummaryResponse,
     MerchantDashboardResponse,
@@ -158,9 +159,12 @@ def _claim_to_dto(
     product_name = str(name_map.get("zh") or name_map.get("en") or model_code)
     script_zh, script_en = _build_reply_scripts(ticket.code)
     ledger = claim_accounting(ticket, merchant)
+    basis = ticket.financial_basis or {}
     financial = {}
     if viewer.role == "owner":
         financial = {
+            "evidence": {k: basis[k] for k in OutcomeEvidence.model_fields
+                         if isinstance(basis.get(k), (int, float, str))},
             "spare_part_cost": ledger.cost,
             "return_loss_avoided": ledger.avoided,
             "net_saved_amount": ledger.net,
@@ -186,6 +190,8 @@ def _claim_to_dto(
         handoff_summary=ticket.handoff_summary,
         consent_at=_ensure_utc_iso(ticket.consent_at),
         needs_review=ledger.needs_review,
+        result_revision=int(basis.get("result_revision", 0)),
+        dispatched=bool(basis.get("dispatch_ref")),
         **financial,
         dup_claim_count=dup_claim_count,
         remark=ticket.remark,
@@ -316,6 +322,8 @@ async def merchant_claim_models(
 
 @router.get("/claims", response_model=list[MerchantClaimDTO], response_model_exclude_unset=True)
 async def merchant_list_claims(
+    range: Literal["7d", "30d", "month", "all"] = Query(default="all"),
+    period_basis: Literal["all", "verified", "outcome"] = Query(default="all"),
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     status: str | None = Query(default=None),
@@ -354,6 +362,15 @@ async def merchant_list_claims(
     if q_lower:
         tickets = [t for t in tickets if _matches_claim_search(t, models.get(t.model_id), q_lower)]
 
+    start = range_start_utc(range)
+    if period_basis == "all":
+        tickets = [t for t in tickets if claim_in_period(t, start, None)]
+    else:
+        field = "verified_at" if period_basis == "verified" else "outcome_at"
+        tickets = [t for t in tickets if t.status == "VERIFIED" and getattr(t, field)
+                   and (not start or as_utc(getattr(t, field)) >= start)
+                   and (field != "outcome_at" or claim_accounting(t, merchant).final)]
+        tickets.sort(key=lambda t: as_utc(getattr(t, field)), reverse=True)
     paged = tickets[offset : offset + limit]
     if not paged:
         return []
@@ -548,28 +565,56 @@ async def merchant_update_claim_outcome(
     )
     model = pm_res.scalar_one_or_none()
 
+    basis = dict(ticket.financial_basis or {})
+    revision = int(basis.get("result_revision", 0))
+    if req.expected_revision != revision:
+        raise HTTPException(409, "结果已被更新，请重新查单后核对")
+    if req.evidence is not None and user.role != "owner":
+        raise HTTPException(403, "只有负责人可以登记经营凭据")
+    if ticket.outcome == "INTERCEPTED_RETURN" and user.role != "owner":
+        raise HTTPException(409, "本单关联经营凭据，请由负责人核对")
+    evidence = req.evidence.model_dump(exclude_none=True) if req.evidence else {}
+    proof = ("return_intent_ref", "intervention_ref", "retention_ref")
     if req.outcome == "INTERCEPTED_RETURN":
-        raise HTTPException(status_code=409, detail="缺少可核实的退货意向、干预及保留凭据，请由负责人核实")
-    if ticket.outcome == "INTERCEPTED_RETURN" and not claim_accounting(ticket, merchant).needs_review:
-        raise HTTPException(status_code=409, detail="本单关联已核实的经营凭据，请由负责人先核对更正影响")
-    if ticket.outcome != req.outcome:
-        changes: dict[str, Any] = {
-            "outcome": req.outcome,
-            "outcome_at": None if req.outcome == "UNVERIFIED" else datetime.now(timezone.utc),
-        }
+        if user.role != "owner" or not all(evidence.get(k) for k in proof):
+            raise HTTPException(409, "请负责人核实退货意向、干预及保留凭据")
+    elif any(k in evidence for k in (*proof, "avoided_loss", "avoided_loss_ref")):
+        raise HTTPException(422, "仅确认拦退时可以登记避损与拦退凭据")
+    for field in ("actual_cost", "avoided_loss"):
+        if (field in evidence) != (field + "_ref" in evidence):
+            raise HTTPException(422, "金额与对应凭据需同时提供，未知时请留空")
+        if field in evidence and (req.currency != merchant.currency or round(evidence[field], 2) != evidence[field]):
+            raise HTTPException(422, "金额须使用本店当前币种，最多两位小数")
+    if req.outcome == "SELF_FIXED_NO_PART" and (basis.get("dispatch_ref") or evidence.get("dispatch_ref")):
+        raise HTTPException(409, "已有寄出依据，不能登记为自行解决未补件")
+    if req.outcome != ticket.outcome or evidence:
+        stamp = datetime.now(timezone.utc)
+        previous = {k: basis[k] for k in OutcomeEvidence.model_fields if k in basis}
+        if any(k in evidence for k in ("actual_cost", "avoided_loss")):
+            if basis.get("currency") not in (None, merchant.currency) and previous:
+                raise HTTPException(409, "原凭据币种与本店不符，请先核实")
+            basis["currency"] = merchant.currency
+        for k in (*proof, "avoided_loss", "avoided_loss_ref"):
+            basis.pop(k, None)
+        basis.update(evidence)
+        basis["result_revision"] = revision + 1
+        basis["corrections"] = [*(basis.get("corrections") or []), {
+            "from": ticket.outcome, "to": req.outcome, "at": stamp.isoformat(), "by": user.id,
+            "previous_at": _ensure_utc_iso(ticket.outcome_at), "previous": previous,
+        }]
+        when = ticket.outcome_at if req.outcome == ticket.outcome else stamp
+        changes = {"outcome": req.outcome, "financial_basis": basis,
+                   "outcome_at": None if req.outcome == "UNVERIFIED" else when}
         if req.remark is not None:
             changes["remark"] = req.remark.strip() or None
-        updated = await db.execute(
-            update(ClaimTicket)
-            .where(
-                ClaimTicket.id == ticket.id, ClaimTicket.merchant_id == merchant.id,
-                ClaimTicket.status == "VERIFIED", ClaimTicket.outcome == ticket.outcome,
-                ClaimTicket.outcome_at == ticket.outcome_at,
-            )
-            .values(**changes)
-        )
+        updated = await db.execute(update(ClaimTicket).where(
+            ClaimTicket.id == ticket.id, ClaimTicket.merchant_id == merchant.id,
+            ClaimTicket.status == "VERIFIED", ClaimTicket.outcome == ticket.outcome,
+            ClaimTicket.outcome_at == ticket.outcome_at, ClaimTicket.verified_at == ticket.verified_at,
+            func.coalesce(ClaimTicket.financial_basis["result_revision"].as_integer(), 0) == revision,
+        ).values(**changes).execution_options(synchronize_session=False))
         if updated.rowcount != 1:
-            raise HTTPException(status_code=409, detail="处理结果已更新，请重新查单")
+            raise HTTPException(409, "处理结果已更新，请重新查单")
         await db.commit()
         await db.refresh(ticket)
 
@@ -825,6 +870,8 @@ async def merchant_update_settings(
     if req.currency is not None:
         merchant.currency = req.currency.strip().upper()
     if req.cross_border_mode is not None:
+        from app.services.merchant_svc import check_channel_ceiling
+        check_channel_ceiling(merchant, "AMAZON_PURE_SUPPORT" if req.cross_border_mode else "STANDARD_DIRECT")
         merchant.cross_border_mode = bool(req.cross_border_mode)
 
     await db.commit()

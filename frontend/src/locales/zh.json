@@ -12,8 +12,8 @@
   },
   "landing": {
     "heroBadge": "品牌官方扫码自助服务",
-    "heroPromise": "少件/小件损坏拍照免费直补 · 免搬运退整机",
-    "heroPromiseShort": "少件/小件损坏拍照免费直补",
+    "heroPromise": "缺件或损坏可拍照联系店铺核实",
+    "heroPromiseShort": "拍照核实缺件或损坏",
     "searchPlaceholder": "搜报错码（如 E08 / E04）或现象...",
     "searchPlaceholderWithCodes": "搜报错码（如 {codes}）或现象...",
     "searchPlaceholderGeneric": "搜报错码或异常现象...",
@@ -29,10 +29,10 @@
     "installCta": "立即开始分步安装",
     "faultQuickTitle": "机器报错 / 异常快查",
     "rescueTitle": "机器报错 / 异常 / 少件快修",
-    "rescueSub": "点选下方对应灯效或现象，1 分钟自查或免费领补件口令",
+    "rescueSub": "先自查，仍未解决可联系店铺",
     "viewAllFaults": "全部排障",
     "missingQuickTitle": "开箱少小件 / 运输配件破损",
-    "missingQuickSub": "无需寄回整机 · 拍张照即领 4 位免费补发口令",
+    "missingQuickSub": "拍照提交给店铺，处理方式和费用待核实",
     "sceneOps": "日常使用与换芯保养",
     "sceneOpsSub": "滤芯到期复位 · 关机散热与换季收纳",
     "sceneFault": "报错 / 闪灯 / 缺件排障",
@@ -41,10 +41,10 @@
     "faultMeta": "{count} 项常见异常"
   },
   "aiParts": {
-    "voucherCardTitle": "免费补件核销凭证",
+    "voucherCardTitle": "补件核实凭证",
     "voucherStatusPending": "待客服核销",
     "voucherStatusVerified": "已核销",
-    "voucherTypeSpare": "免费补件",
+    "voucherTypeSpare": "补件核实",
     "voucherTypeDiag": "诊断凭证",
     "voucherDetail": "完整凭证",
     "copyToSupport": "复制发客服",
@@ -64,8 +64,8 @@
   "service": {
     "officialBadge": "官方自助服务",
     "warrantyTitle": "服务保障",
-    "promise1Title": "小件损坏免费直补",
-    "promise1Desc": "开箱少件或运输小件破损，拍照生成口令即可免费补寄，免寄整机。",
+    "promise1Title": "小件损坏核实",
+    "promise1Desc": "提交照片，由原店铺确认补件方式及费用。",
     "promise2Title": "免拆整机退换指导",
     "promise2Desc": "优先提供分步自查与图文复位方案，减少不必要的拆装与退换耗时。",
     "promise3Title": "官方质保支持",
@@ -79,10 +79,10 @@
   },
   "unboxing": {
     "title": "确认安装环境与开箱配件",
-    "tip": "配件齐全可直接点击底部开始安装；如缺少或破损小件，点对应配件「缺损免费补寄」即可。",
+    "tip": "核对清单。缺少或破损时，选择对应配件联系店铺核实。",
     "checkAllBtn": "一键标记全部已齐",
     "allCheckedDone": "已全部核对齐全",
-    "missingBtn": "缺损免费补寄",
+    "missingBtn": "缺损核实",
     "specTitle": "1. 选择安装环境",
     "partsTitle": "2. 开箱核心配件",
     "startBtn": "配件齐全，开始安装"
@@ -104,27 +104,27 @@
   },
   "fault": {
     "title": "点选机器指示灯或异常现象",
-    "subtitle": "先勾对 30 秒快速自检项（约 30% 假故障当场恢复），仍未解决可直接拍照申请免费补寄配件",
+    "subtitle": "先核对现象。仍未解决时，请联系原店铺。",
     "precheckTitle": "第 1 步：30 秒快速自检（点击勾选已确认项）",
-    "remedyTitle": "第 2 步：按引导恢复或免费申领补件",
+    "remedyTitle": "第 2 步 · 对照说明或联系店铺",
     "jumpStep": "查看 1 分钟图文修复步骤",
-    "claimPart": "以上已确认仍报错 → 拍照免费领补件口令",
+    "claimPart": "仍未解决，拍照联系店铺",
     "otherIssueTitle": "开箱缺件 / 运输磕碰破损 / 其他异常",
     "otherIssueSub": "拍一张故障部位或配件箱照片，生成 4 位核销码发客服快速处理",
     "otherIssueBtn": "拍照生成售后核销口令"
   },
   "voucher": {
-    "title": "官方售后诊断与免费补发凭证",
+    "title": "售后核实凭证",
     "codeLabel": "4 位极速核销短码（免填订单号）",
     "step1": "复制 4 位口令",
     "step2": "发回原购店铺客服",
-    "step3": "客服秒核免费补寄",
+    "step3": "由店铺核实处理",
     "copyBtn": "复制完整话术发客服",
     "copied": "已复制 · 去发给店铺客服",
     "saveImgBtn": "保存凭证长图",
     "saveTip": "长按上方凭证图即可保存至相册备用"
   },
   "legal": {
-    "footer": "本指南技术规范由品牌官方核准 · 拆装水电油路接口前请务必先断电、关紧阀门（遇强电/锂电异常请立即停机）。"
+    "footer": "以本款正式指南为准，遇到危险请停止操作并联系专业人员。"
   }
 }

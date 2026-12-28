@@ -138,10 +138,10 @@
         </div>
       </div>
     </div>
-    <SourceInboxDrawer v-if="showInbox" :products="products" :active-product-id="product?.id || null" @close="showInbox = false; refresh(); desk?.load()" />
+    <SourceInboxDrawer :key="'inbox-'+product?.id" v-if="showInbox" :products="products" :active-product-id="product?.id || null" @close="showInbox = false; refresh(); desk?.load()" />
     <KnowledgeArchiveDrawer v-if="showArchive && product" :product-id="product.id" :product-code="product.model_code" :initial-scene="(category || archiveCategory) === 'installation' ? 'install' : (category || archiveCategory) === 'troubleshooting' ? 'fault' : 'operation'" @close="showArchive = false" />
     <ReleaseCenterDrawer v-if="showRelease && product" :product-id="product.id" :product-code="product.model_code" @close="showRelease = false" @changed="emit('refresh')" />
-    <ExtractionCoachDrawer v-if="showCoach" :products="products" :product-id="product?.id || null" :product-code="product?.model_code" @close="showCoach = false" />
+    <ExtractionCoachDrawer :key="product?.id" v-if="showCoach" :products="products" :product-id="product?.id || null" :product-code="product?.model_code" @close="showCoach = false" />
   </div>
 </template>
 

@@ -17,10 +17,10 @@
         <h3 class="text-[15px] font-bold text-[#111827] m-0">
           {{
             store.lang === 'zh'
-              ? '申请免费补件'
+              ? '申请补件核实'
               : store.lang === 'de'
-                ? 'Gratis-Ersatz anfordern'
-                : 'Request Free Part'
+                ? 'Ersatzteil prüfen lassen'
+                : 'Request a part review'
           }}
         </h3>
         <button
@@ -49,7 +49,7 @@
                 ? 'border-[#111827] bg-[#F5F6F8] text-[#111827]'
                 : 'border-[#EAECF0] bg-white text-[#374151] hover:bg-[#F5F6F8]/60'
             "
-            @click="selectedSpareSku = sp.sku"
+             :disabled="uploading" @click="selectedSpareSku = sp.sku"
           >
             <span class="truncate">{{ sp.label }}</span>
             <Check
@@ -165,12 +165,21 @@
         {{ uploadError }}
       </div>
 
+      <div v-if="unresolved" class="space-y-2 text-sm" role="alert">
+        <p>{{ store.lang==='zh'?'申请结果未确认，请回原订单联系店铺，不要重复提交。':store.lang==='de'?'Status unklar. Bitte zuerst beim Händler nachfragen.':'Status unknown. Contact the seller before resubmitting.' }}</p>
+        <label><input type="checkbox" v-model="shopChecked"/> {{ store.lang==='zh'?'店铺已确认没有收到申请':store.lang==='de'?'Händler bestätigt fehlenden Antrag':'Seller confirmed no request was received' }}</label>
+        <button type="button" class="block text-blue-600 disabled:opacity-50" :disabled="!shopChecked" @click="resumeAfterCheck">{{ store.lang==='zh'?'重新核对':store.lang==='de'?'Erneut prüfen':'Review again' }}</button>
+      </div>
+      <label v-else class="flex items-start gap-2 text-xs leading-5">
+        <input v-model="consent" :disabled="uploading" type="checkbox" class="mt-1"/>
+        {{ store.lang==='zh'?'同意将这张照片和本次说明提交给购买店铺核实。是否补发及费用由店铺确认。':store.lang==='de'?'Foto und Hinweise zur Prüfung an den Verkäufer senden. Kosten und Versand sind noch offen.':'Share this photo and note with the seller for review. Shipping and costs require confirmation.' }}
+      </label>
       <button
         type="button"
-        :disabled="!stagedFile || uploading"
+        :disabled="!stagedFile || uploading || !consent || unresolved"
         class="w-full h-12 rounded-[12px] font-bold text-sm flex items-center justify-center transition"
         :class="
-          !stagedFile || uploading
+          !stagedFile || uploading || !consent || unresolved
             ? 'bg-[#E5E7EB] text-[#9CA3AF] cursor-not-allowed'
             : 'bg-[#111827] hover:bg-slate-800 text-white active:scale-[0.99] cursor-pointer'
         "
@@ -420,7 +429,8 @@ import { Camera, Check, Flashlight, ImagePlus, Loader2, RotateCcw, X } from 'luc
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { H5ClaimTicket, PhotoCheckConfig, StepPhotoCheckResult } from '../types/guide'
-import { apiCreateH5Claim, apiInspectStepPhoto, apiUploadH5Photo } from '../utils/api'
+import { useRoute } from 'vue-router'
+import { apiClaimEligibility, pendingClaim, clearPendingClaim, apiCreateH5Claim, apiInspectStepPhoto, apiUploadH5Photo } from '../utils/api'
 import { compressCanvasToJpegFile, guardAndCompressImage } from '../utils/imageHeicExifGuard'
 
 const props = defineProps<{
@@ -440,6 +450,16 @@ const emit = defineEmits<{
 }>()
 
 const store = useGuideStore()
+const route = useRoute()
+const consent = ref(false)
+const unresolved = ref(false)
+const shopChecked = ref(false)
+function resumeAfterCheck() {
+  if (!shopChecked.value || !store.product) return
+  clearPendingClaim(store.product.product_id)
+  unresolved.value = shopChecked.value = consent.value = false
+  uploadError.value = ''
+}
 const videoEl = ref<HTMLVideoElement | null>(null)
 const cameraActive = ref(false)
 const uploading = ref(false)
@@ -479,6 +499,7 @@ const spareOptions = computed(() => {
   return list
 })
 
+watch([selectedSpareSku, noteText, stagedFile], () => { consent.value = false })
 function clearStaged() {
   if (stagedPreviewUrl.value && stagedPreviewUrl.value.startsWith('blob:')) {
     URL.revokeObjectURL(stagedPreviewUrl.value)
@@ -549,13 +570,23 @@ function resolveSelectedPartName(): string {
 }
 
 async function uploadCheckedFile(file: File) {
-  if (!store.product) return
+  if (!store.product || uploading.value || inspecting.value) return
+  const gen = sessionGen
+  const product = store.product
+  const sku = selectedSpareSku.value
+  const claimMode = isSpareApplyMode.value
+  const ctx = {model_id:product.product_id,part_sku:sku || null,
+    entry_code:typeof route.query.entry==='string'?route.query.entry:String(route.params.shortCode || product.product_id)}
+  if (claimMode && (!consent.value || unresolved.value)) return
   uploading.value = true
   inspecting.value = false
   guardWarning.value = ''
   uploadError.value = ''
   try {
+    if (claimMode) await apiClaimEligibility(ctx, store.lang)
+    if (gen !== sessionGen || !props.show || store.product !== product || sku !== selectedSpareSku.value) return
     const uploaded = await apiUploadH5Photo(file, store.lang)
+    if (gen !== sessionGen || !props.show || store.product !== product || sku !== selectedSpareSku.value) return
     const partName = resolveSelectedPartName()
     const traceParts = [props.faultId || props.faultContext || '', noteText.value.trim()].filter(Boolean)
     const faultTrace = traceParts.length ? traceParts.join(' | ') : props.stepId
@@ -563,15 +594,15 @@ async function uploadCheckedFile(file: File) {
     if (isSpareApplyMode.value) {
       const claim = await apiCreateH5Claim(
         {
-          model_id: store.product.product_id,
-          part_name: partName,
-          part_sku: selectedSpareSku.value || null,
+          ...ctx, consent: consent.value, part_name: partName,
           fault_trace: faultTrace,
           photo_url: uploaded.photo_url,
         },
         store.lang,
       )
+      if (store.product !== product) return
       store.setCurrentClaim(claim)
+      if (gen !== sessionGen || !props.show) return
       stopCamera()
       clearStaged()
       emit('claimed', claim)
@@ -623,6 +654,8 @@ async function uploadCheckedFile(file: File) {
     })
     emit('update:show', false)
   } catch (err: unknown) {
+    if (gen !== sessionGen || store.product !== product) return
+    if (claimMode && pendingClaim(product.product_id)) { unresolved.value = true; return }
     uploadError.value =
       err instanceof Error && err.message
         ? err.message
@@ -723,6 +756,8 @@ watch(
     uploadError.value = ''
     if (val) {
       sessionGen++
+      consent.value = shopChecked.value = false
+      unresolved.value = pendingClaim(store.product?.product_id || '')
       clearStaged()
       const eligibleSkus = new Set(spareOptions.value.map((o) => o.sku).filter(Boolean))
       if (props.spareSkuHint === null) {
@@ -730,7 +765,7 @@ watch(
       } else if (props.spareSkuHint && eligibleSkus.has(props.spareSkuHint)) {
         selectedSpareSku.value = props.spareSkuHint
       } else {
-        selectedSpareSku.value = spareOptions.value.find((o) => o.sku)?.sku || ''
+        selectedSpareSku.value = ''
       }
       noteText.value = ''
       if (!isSpareApplyMode.value) {

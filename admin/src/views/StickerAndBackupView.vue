@@ -325,6 +325,7 @@
                 type="button"
                 :title="`复制 302 短链：${entryShortUrl}`"
                 class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E6EB] bg-white hover:bg-[#F7F8FA] text-[11px] font-medium text-[#4E5969] inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
+                :disabled="!entryShortUrl"
                 @click="copyEntryUrl"
               >
                 <Check v-if="copiedShortUrl" class="w-3 h-3 text-[#059669]" />
@@ -332,7 +333,7 @@
                 <span>{{ copiedShortUrl ? '已复制' : '复制短链' }}</span>
               </button>
               <a
-                :href="entryShortUrl"
+                :href="entryShortUrl || undefined"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E6EB] bg-white hover:bg-[#F7F8FA] text-[11px] font-medium text-[#2563EB] inline-flex items-center gap-1 no-underline transition whitespace-nowrap"
@@ -373,19 +374,20 @@
               302 短链
             </span>
             <span class="ak-num text-[11.5px] text-[#1D2129] truncate min-w-0 flex-1">
-              {{ entryShortUrl }}
+              {{ entryShortUrl || '入口缺失，请重新加载产品' }}
             </span>
             <button
               type="button"
               class="h-7 px-2.5 rounded-[6px] border border-[#E5E6EB] bg-white active:bg-[#F4F5F7] text-[11px] font-semibold text-[#2563EB] inline-flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
-              @click="copyEntryUrl"
+              :disabled="!entryShortUrl"
+                @click="copyEntryUrl"
             >
               <Check v-if="copiedShortUrl" class="w-3 h-3 text-[#059669]" />
               <Copy v-else class="w-3 h-3" />
               <span>{{ copiedShortUrl ? '已复制' : '一键复制' }}</span>
             </button>
             <a
-              :href="entryShortUrl"
+              :href="entryShortUrl || undefined"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="扫码预览"
@@ -396,15 +398,40 @@
           </div>
 
           <div class="border-t border-[#ECEEF2] px-3 min-[600px]:px-5 py-3 space-y-2">
-            <h3 class="text-xs font-semibold m-0">实扫样贴</h3>
+            <h3 class="text-xs font-semibold m-0">实扫样贴 · {{ sampleLabels[sampleState] }}</h3>
+            <div v-if="sampleReview?.review" class="rounded-lg bg-[#F5F6F8] p-3 text-xs leading-5 break-words" role="status">
+              <strong v-if="sampleReview.review === 'flagged'">平台退回核对 · {{ sampleReview.reason }}</strong>
+              <strong v-else-if="sampleReview.review === 'ready'">商家已登记重验，等平台复核</strong>
+              <strong v-else>平台已复核本次样贴</strong>
+              <div>{{ selectedChannel.short_code }} · {{ selectedBatchCode }} · 当前发布 {{ selectedProduct.state_event_id }}</div>
+              <div v-if="sampleReview.size && !sampleReview.same_design">
+                上次登记为 {{ sampleReview.size }} mm {{ sampleReview.lang }}，与当前版式不同。请先核对后再操作。
+              </div>
+              <div v-if="sampleReview.review === 'flagged'">请核对机身码、批次和版式，重新验样。若已投放的入口会误导买家，请先暂停分发。</div>
+              <div v-if="sampleLocked">本批次完成平台复核前，禁止批量下载。</div>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center text-xs">
+              <button type="button" class="rounded-md px-3 py-2 bg-[#111827] text-white disabled:opacity-50"
+                :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('start')">{{ sampleState === 'missing' ? '开始验样' : '重新验样' }}</button>
+              <button type="button" :disabled="!sampleCanCheck || sampleSaving" @click="refreshSample">刷新记录</button>
+            </div>
+            <p v-if="!sampleCanCheck" class="text-xs text-[#667085]">
+              {{ selectedProduct.official_status !== 'v1_published' || !selectedProduct.state_event_id
+                ? '本款还没有可验样的正式版本。请先完成签发，或选择已有正式版本的机型。'
+                : '请选定硬件批次，并打开贴纸上的批次号显示。' }}
+            </p>
+            <p v-if="sampleState === 'fail'" class="text-xs text-amber-800">已退回，批量下载已锁定。请核对入口和版式，重印单张样贴并重新验样。</p>
+            <label v-if="sampleState === 'waiting'" class="block text-xs">10 分钟内扫本批样贴，填入手机顶部复核码
+              <input v-model.trim="sampleReceipt" maxlength="10" autocomplete="off" class="w-full border rounded-md p-2 mt-1 uppercase"/>
+            </label>
             <p class="text-xs text-[#667085] m-0">打开批次号显示，打印本批次样贴。用手机扫码核对机型、批次和正式版。每个批次通过后开放批量下载。</p>
             <label class="flex items-center gap-2 text-xs">
-              <input type="checkbox" v-model="sampleConfirmed" :disabled="!sampleCanCheck || sampleSaving" />
+              <input type="checkbox" v-model="sampleConfirmed" :disabled="!sampleCanCheck || sampleSaving || !validReceipt" />
               已用手机实扫，入口与当前产品核对一致
             </label>
             <div class="flex flex-wrap gap-2 text-xs">
-              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || !sampleConfirmed || sampleSaving" @click="saveSample('pass')">记录通过</button>
-              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('fail')">记录失败</button>
+              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || !sampleConfirmed || !validReceipt || sampleSaving" @click="saveSample('pass')">记录通过</button>
+              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('fail')">记录失败，退回复核</button>
             </div>
           </div>
           <!-- Docked Export Action Bar (Tight 3 Actions Below) -->
@@ -443,7 +470,7 @@
               <button
                 v-if="selectedProduct.guides.length"
                 type="button"
-                :disabled="batchDownloading"
+                :disabled="batchDownloading || sampleSaving || !sampleCanCheck || sampleLocked"
                 class="col-span-3 h-8.5 min-[600px]:h-9 px-3 rounded-[8px] bg-[#F7F8FA] hover:bg-[#F2F3F5] border border-[#ECEEF2] disabled:opacity-50 text-[#2563EB] text-[11.5px] min-[600px]:text-xs font-medium ak-num inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 @click="downloadAllBatchesSvg"
               >
@@ -1113,7 +1140,7 @@ import type {
 import {
   apiDownloadOfflineBackup,
   apiDownloadStickerBatch,
-  apiRecordStickerSample,
+  apiRecordStickerSample, apiSampleStatus,
   apiGetBackupStatus,
   apiGetWorkspace,
   apiTestMerchantWebhook,
@@ -1131,7 +1158,6 @@ const message = useMessage()
 const auth = useAuthStore()
 const route = useRoute()
 const router = useRouter()
-const h5BaseUrl = (import.meta.env.VITE_H5_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 
 const activeTab = ref<'sticker' | 'alert_compliance' | 'backup'>('sticker')
 const loading = ref(false)
@@ -1154,6 +1180,33 @@ const batchDownloading = ref(false)
 const batchProgressText = ref('')
 const sampleSaving = ref(false)
 const sampleConfirmed = ref(false)
+const sampleLabels = { missing: '尚未验样', waiting: '等待实扫', fail: '退回待重验', pass: '本版已确认', expired: '已超时，请重验', unavailable: '待核实', loading: '读取中' }
+const sampleState = ref<keyof typeof sampleLabels>('unavailable')
+const sampleReview = ref<Awaited<ReturnType<typeof apiSampleStatus>>>()
+const sampleLocked = computed(() => ['flagged', 'ready'].includes(sampleReview.value?.review || ''))
+const sampleReceipt = ref('')
+const validReceipt = computed(() => sampleState.value === 'waiting' && /^[a-f0-9]{10}$/i.test(sampleReceipt.value))
+let sampleRevision = 0
+async function refreshSample() {
+  const rev = ++sampleRevision
+  sampleConfirmed.value = false
+  sampleReceipt.value = ''
+  const design = currentStickerDesign()
+  const product = selectedProduct.value
+  sampleState.value = 'unavailable'
+  sampleReview.value = undefined
+  if (!sampleCanCheck.value || !design || !product) return
+  sampleState.value = 'loading'
+  try {
+    const info = await apiSampleStatus(product.id, { ...design, batch_code: selectedBatchCode.value })
+    if (rev === sampleRevision) {
+      sampleReview.value = info
+      sampleState.value = info.status
+    }
+  } catch {
+    if (rev === sampleRevision) sampleState.value = 'unavailable'
+  }
+}
 const previewLoading = ref(false)
 const copiedShortUrl = ref(false)
 const cacheBust = ref(Date.now())
@@ -1215,9 +1268,8 @@ const isTaglineDirty = computed(
 const entryShortUrl = computed(() => {
   if (!selectedChannel.value) return ''
   const rawEntry = (selectedChannel.value.entry_url || '').trim()
-  const base = rawEntry
-    ? rawEntry.replace(/\/+$/, '')
-    : `${h5BaseUrl}/g/${selectedChannel.value.short_code}`
+  if (!rawEntry) return ''
+  const base = rawEntry.replace(/\/+$/, '')
   if (showBatchOnSticker.value && selectedBatchCode.value) {
     const sep = base.includes('?') ? '&' : '?'
     return `${base}${sep}batch=${encodeURIComponent(selectedBatchCode.value)}`
@@ -1575,8 +1627,10 @@ const sampleCanCheck = computed(() => Boolean(
   && selectedChannel.value && selectedBatchCode.value && showBatchOnSticker.value,
 ))
 
-watch([selectedProductId, selectedBatchCode, stickerSize, taglineInput, enableTagline, showBatchOnSticker],
-  () => { sampleConfirmed.value = false },
+watch([selectedProductId, selectedBatchCode, stickerSize, taglineInput, enableTagline, showBatchOnSticker,
+  activeTaglineLang, () => selectedChannel.value?.short_code, () => selectedProduct.value?.state_event_id,
+  () => selectedProduct.value?.official_status],
+  () => { void refreshSample() }, { flush: 'post' },
 )
 
 function currentStickerDesign() {
@@ -1592,29 +1646,31 @@ function currentStickerDesign() {
   }
 }
 
-async function saveSample(result: 'pass' | 'fail') {
+async function saveSample(result: 'pass' | 'fail' | 'start') {
   const design = currentStickerDesign()
   const product = selectedProduct.value
-  if (!sampleCanCheck.value || sampleSaving.value || !design || !product || (result === 'pass' && !sampleConfirmed.value)) return
+  if (!sampleCanCheck.value || sampleSaving.value || !design || !product || (result === 'pass' && (!sampleConfirmed.value || !validReceipt.value))) return
   sampleSaving.value = true
   try {
     await apiRecordStickerSample(product.id, {
       ...design, batch_code: selectedBatchCode.value,
+      receipt: result === 'pass' ? sampleReceipt.value : undefined,
       request_key: `sample_${Date.now()}_${Math.random().toString(36).slice(2)}`, result,
     })
     sampleConfirmed.value = false
-    message.success(result === 'pass' ? '已记录当前版样贴通过' : '已记录失败，重新试扫通过前无法批量下载')
+    message.success(result === 'start' ? '请用手机扫刚打印的样贴' : result === 'pass' ? '已登记本次实扫，批印前请核对复核状态' : '已记录失败，重新试扫通过前无法批量下载')
   } catch (err) {
     message.error(err instanceof Error ? err.message : '样贴记录失败')
   } finally {
     sampleSaving.value = false
+    await refreshSample()
   }
 }
 
 async function downloadAllBatchesSvg() {
   const design = currentStickerDesign()
   const product = selectedProduct.value
-  if (!design || !product || product.official_status !== 'v1_published') {
+  if (!design || !product || !sampleCanCheck.value || sampleSaving.value || batchDownloading.value || sampleLocked.value) {
     message.warning('先正式发布并试扫当前版本的样贴')
     return
   }
@@ -1626,6 +1682,7 @@ async function downloadAllBatchesSvg() {
     message.success('已下载当前版批量印刷包')
   } catch (err) {
     message.error(err instanceof Error ? err.message : '批量导出失败')
+    await refreshSample()
   } finally {
     batchDownloading.value = false
     batchProgressText.value = ''

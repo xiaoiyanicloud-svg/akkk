@@ -183,7 +183,7 @@
               >
                 {{
                   selectedSpare.allow_free_claim === true
-                    ? (store.lang === 'zh' ? '免费直补小件' : store.lang === 'de' ? 'Gratis-Kleinteil' : 'Free Spare Part')
+                    ? (store.lang === 'zh' ? '核实补件' : store.lang === 'de' ? 'Teil prüfen' : 'Part review')
                     : (store.lang === 'zh' ? '原厂周期耗材' : store.lang === 'de' ? 'Original-Verbrauchsteil' : 'OEM Consumable')
                 }}
               </span>
@@ -227,10 +227,10 @@
             <span>
               {{
                 store.lang === 'zh'
-                  ? '免费申请补发小件 · 拍照领 4 位口令'
+                  ? '申请核实补件 · 拍照领 4 位口令'
                   : store.lang === 'de'
-                    ? 'Gratis-Ersatz per Foto anfordern'
-                    : 'Claim Free Spare · Snap Photo for Code'
+                    ? 'Teileprüfung per Foto anfordern'
+                    : 'Request support · Snap Photo for Code'
               }}
             </span>
           </button>

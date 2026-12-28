@@ -28,6 +28,7 @@ from app.models.db_models import (
 )
 from app.services.knowledge_studio_svc import DEFAULT_REQUIRED_DUTIES
 from app.services.source_inbox_svc import normalize_token
+from app.services import guide_directory as guides, guide_manifest
 
 VALID_CHANNELS = frozenset({"STANDARD_DIRECT", "AMAZON_PURE_SUPPORT"})
 VALID_LANGS = frozenset({"zh", "en", "de"})
@@ -518,6 +519,18 @@ async def resolve_official_product_state(
                 detail="当前正式快照缺失或损坏，已保守停止分发",
                 support_contact=support,
             )
+        if guides.is_guide_snapshot(snap):
+            guides.require(pub.action == "publish" and pub.agreed and pub.manifest_digest == snap.manifest_digest,
+                           "正式授权与冻结摘要不一致")
+            # 直接 model_id 也只能走唯一有效的主入口。显式指定了入口时绝不替换。
+            if entry is None:
+                choices = list((await db.scalars(select(ProductEntry).where(
+                    ProductEntry.product_id == pm.id, ProductEntry.merchant_id == merchant.id,
+                    ProductEntry.kind == "primary", ProductEntry.status == "active").limit(2))).all())
+                guides.require(len(choices) == 1, "请从当前机型有效入口重新进入")
+                entry = choices[0]
+            guides.require(entry.status == "active" and entry.product_id == pm.id
+                           and entry.merchant_id == merchant.id, "当前入口已失效")
         return OfficialProductState(
             status="v1_published",
             read_mode="v1",
@@ -881,6 +894,14 @@ async def evaluate_snapshot_live_validity(
         if p in pair_set:
             evs_by_pair.setdefault(p, []).append(ev)
 
+    denied = {}
+    if guide_manifest.verify(snap, members, p_items, rev_rows, ref_rows, evs_by_pair):
+        # 延迟导入，避免向导的原件核对模块反向导入当前模块。
+        from app.services.guide_rights import invalid_guide_members
+        denied = await invalid_guide_members(
+            db, merchant=merchant, pm=pm, snap=snap, members=members, rev_rows=rev_rows,
+            lock=require_all_members_valid)
+
     def evaluate_slice(audience: str, slice_members: list[ReleaseMember]) -> LiveValidityReport:
         report = LiveValidityReport()
         scope = parse_audience_key(audience)
@@ -1037,6 +1058,11 @@ async def evaluate_snapshot_live_validity(
                 elif p_kind and bad_id not in str(report.invalid_items[parent_id]):
                     report.invalid_items[parent_id].append(f"依赖对象 {bad_id} 已失效")
 
+        raw_slice = snap.public_bundle.get(audience, {})
+        guide_ids = guides.member_ids(raw_slice)
+        guides.invalidate_groups(raw_slice, report, {
+            iid: reason for (key, iid), reason in denied.items() if key == audience
+        })
         # Determine conservative whole-product block conditions
         if require_all_members_valid and report.invalid_items:
             report.whole_product_blocked = True
@@ -1050,7 +1076,7 @@ async def evaluate_snapshot_live_validity(
             if b_kind == "identity":
                 report.whole_product_blocked = True
                 report.block_reasons.append(f"产品核心身份 {bad_id} 已失效")
-            elif b_kind == "safety" and b_pl.get("mandatory", True) is True and not b_pl.get("applies_to_tasks"):
+            elif b_kind == "safety" and bad_id not in guide_ids and b_pl.get("mandatory", True) is True and not b_pl.get("applies_to_tasks"):
                 report.whole_product_blocked = True
                 report.block_reasons.append(f"全局必读安全警示 {bad_id} 已失效")
             elif not b_kind:
@@ -1096,6 +1122,7 @@ def _build_clean_slice_content(
     if validity.whole_product_blocked:
         return [], {}
     clean_items: dict[str, dict[str, Any]] = {}
+    guide_ids = guides.member_ids(raw_slice)
     for iid, raw_it in raw_items.items():
         if not isinstance(raw_it, dict) or iid not in validity.valid_item_ids:
             continue
@@ -1112,6 +1139,15 @@ def _build_clean_slice_content(
             media_query_params=media_query_params,
             trial_audience_key=trial_audience_key,
         )
+        if iid in guide_ids:
+            # 仅由已验冻结图恢复标记。防止标题通过普通任务或成效事件回流。
+            sanitized_pl["guide_kind"] = "root" if ik in ("manual", "task") else ik
+            if ik == "media" and sanitized_pl and not for_trial:
+                from urllib.parse import urlencode
+                if not pm.state_event_id:
+                    continue
+                sep = "&" if "?" in sanitized_pl["public_url"] else "?"
+                sanitized_pl["public_url"] += sep + urlencode({"event": pm.state_event_id})
         if ik == "media" and not sanitized_pl:
             continue
         clean_refs = [
@@ -1273,6 +1309,18 @@ def resolve_trusted_channel_and_slice(
     if scope_matched and requested_audience_key and requested_audience_key not in remaining:
         raise HTTPException(status_code=409, detail="提交的范围与当前入口、语言或已辨识范围不一致")
 
+    # 同款可同时签发整机通用指南和单独的多款适配表。只有其余切片完全由
+    # 适配表占用时，未选款的读者才可单独读取明确的默认指南。适配仍须选款。
+    if (not for_trial and not requested_audience_key and not any(selected_scope.values())
+            and scope_matched and len(remaining) > 1):
+        defaults = [k for k in remaining if raw_bundle[k].get("guide_targets")
+                    and all(parsed_slices[k][d] == "default" for d in selected_scope)]
+        if len(defaults) == 1 and all(
+                raw_bundle[k].get("lookup") and not raw_bundle[k].get("guide_targets")
+                and set(raw_bundle[k]["items"]) == set(raw_bundle[k]["lookup"]["members"])
+                for k in remaining if k != defaults[0]):
+            remaining = defaults
+
     eff_entry = entry_code or (entry.token_key if entry is not None else None)
     mqp_base: dict[str, str] = {"lang": effective_lang}
     if eff_entry:
@@ -1299,6 +1347,14 @@ def resolve_trusted_channel_and_slice(
             media_query_params=mqp,
             trial_audience_key=k if for_trial else None,
         )
+        if raw_bundle[k].get("guide_targets"):
+            # 显式语种不回落、单切片也不自动选择非默认款式。L07 当前只产默认三维。
+            if (not scope_matched or (requested_locale and requested_locale != p["lang"])
+                    or any((value or "default") != p[dim] for dim, value in selected_scope.items())
+                    or (not entry_limit and _default_channel_for_model(pm, merchant) != locked_channel)):
+                hidden = guides.member_ids(raw_bundle[k])
+                ci = {iid: item for iid, item in ci.items() if iid not in hidden}
+                ct = [t for t in ct if t["item_id"] not in hidden]
         cleaned_map[k] = (ct, ci)
         # Fingerprint based on actual guidance content (excluding URL query params)
         fp_obj = {
@@ -1425,7 +1481,8 @@ def resolve_trusted_channel_and_slice(
     clean_tasks, clean_items = cleaned_map[selected_slice_key]
     raw_items = (raw_bundle.get(selected_slice_key) or {}).get("items") or {}
 
-    if validity.for_audience(selected_slice_key).whole_product_blocked or (not clean_tasks and any(
+    guide_slice = bool(raw_bundle[selected_slice_key].get("guide_targets"))
+    if validity.for_audience(selected_slice_key).whole_product_blocked or (not guide_slice and not clean_tasks and any(
         isinstance(v, dict) and v.get("item_kind") == "task" for v in raw_items.values()
     )):
         raise HTTPException(

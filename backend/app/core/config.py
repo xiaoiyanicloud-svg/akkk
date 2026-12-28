@@ -34,16 +34,26 @@ class Settings(BaseSettings):
     dashscope_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     dashscope_text_model: str = "qwen-plus"
     dashscope_vision_model: str = "qwen-vl-plus"
+    # 提供方返回的精确版本名 -> 每百万输入和输出 token 各多少分。无报价不估价。
+    extraction_prices: dict[str, tuple[int, int]] = {}
 
     gemini_api_key: str = ""
     gemini_text_model: str = "gemini-2.5-flash"
     gemini_vision_model: str = "gemini-2.5-flash"
 
+    shared_rate_limits: bool = False
+    load_demo_data: bool = True
     merchant_ttl_seconds: int = 86400 * 7
     max_upload_bytes: int = 2 * 1024 * 1024
     max_source_doc_bytes: int = 30 * 1024 * 1024
     max_source_image_bytes: int = 10 * 1024 * 1024
     max_source_video_bytes: int = 15 * 1024 * 1024
+    # 具名运营凭据独立配置，值为既有 hash_password 的结果。缺省不开通。
+    ops_accounts: dict[str, str] = {}
+    ops_environment: str = "disabled"
+    # 仅本地回环与独立 SQLite 可写新版指南。关闭后已签版本仍需完整校验。
+    guide_release_mode: str = "disabled"
+
     superadmin_user: str = "admin"
     superadmin_pass: str = "akkk_super_2026"
 

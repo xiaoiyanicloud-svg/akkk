@@ -1,0 +1,80 @@
+# 仅本机合成验收。禁止载入业务环境变量或挂载业务目录。
+x-api: &api
+  image: akkk-r03-local:20261228
+  env_file: [../../output/environment-20261228/private/api.env]
+  environment: &settings
+    DATABASE_URL: postgresql+asyncpg://akkk_check:${PG_TEST:?required}@pgcheck:5432/akkk_acceptance
+    LOAD_DEMO_DATA: "false"
+    OPS_ENVIRONMENT: synthetic
+    GUIDE_RELEASE_MODE: disabled
+    SHARED_RATE_LIMITS: "true"
+    PUBLIC_BASE_URL: https://app.localhost:18443
+    ADMIN_BASE_URL: https://admin.localhost:18443
+    ENTRY_SHORT_BASE_URL: https://qr.localhost:18443/g
+    CORS_ORIGINS: https://app.localhost:18443,https://admin.localhost:18443
+  depends_on:
+    pgcheck:
+      condition: service_healthy
+  networks: [isolated]
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+    interval: 4s
+    retries: 12
+services:
+  pgcheck:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: akkk_acceptance
+      POSTGRES_USER: akkk_check
+      POSTGRES_PASSWORD: ${PG_TEST:?required}
+    volumes:
+      - scratch_db:/var/lib/postgresql/data
+      - ../../output/environment-20261228/lab/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks: [isolated]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "akkk_check", "-d", "akkk_acceptance"]
+      interval: 3s
+      retries: 12
+  api:
+    <<: *api
+    build: ../../output/environment-20261228/lab/backend
+    volumes: [scratch_data:/app/data]
+  restored:
+    <<: *api
+    profiles: [restore]
+    environment:
+      <<: *settings
+      DATABASE_URL: postgresql+asyncpg://akkk_check:${PG_TEST:?required}@pgcheck:5432/akkk_restored
+    volumes:
+      - type: volume
+        source: recovery
+        target: /app/data
+        volume:
+          subpath: files
+  snapshot:
+    image: akkk-r03-local:20261228
+    profiles: [restore]
+    network_mode: none
+    volumes: [scratch_data:/source:ro, recovery:/recovery]
+    command: ["sh","-ec","python tools/private_snapshot.py backup /source /recovery/backup && python tools/private_snapshot.py restore /recovery/backup /recovery/files && test ! -d /recovery/files/private-ops/runtime"]
+  proxy:
+    image: nginx:1.30.6
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [edge,isolated]
+    ports: ["127.0.0.1:18443:443"]
+    volumes:
+      - ../../output/environment-20261228/lab/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../../output/environment-20261228/private/local.key:/etc/nginx/local.key:ro
+      - ../../output/environment-20261228/private/local.pem:/etc/nginx/local.pem:ro
+      - ../../output/environment-20261228/lab/frontend/dist:/var/www/akkk-frontend/dist:ro
+      - ../../output/environment-20261228/lab/admin/dist:/var/www/akkk-admin/dist:ro
+networks:
+  isolated:
+    internal: true
+  edge: {}
+volumes:
+  scratch_db: {}
+  scratch_data: {}
+  recovery: {}

@@ -121,7 +121,7 @@
               <div class="px-1">
                 <div class="text-[10px] font-mono font-bold text-emerald-600">03</div>
                 <div class="text-[10.5px] text-[#6B7280] mt-0.5">
-                  {{ store.lang === 'zh' ? '免费补寄' : 'Free Dispatch' }}
+                  {{ store.lang === 'zh' ? '核实处理' : 'Seller review' }}
                 </div>
               </div>
             </div>
@@ -206,12 +206,16 @@
             @click="openApplyPartCamera()"
           >
             <Camera class="w-4 h-4 shrink-0" />
-            <span>{{ store.lang === 'zh' ? '2. 拍照生成 4 位补件口令' : store.lang === 'de' ? '2. Foto für 4-stelligen Code' : '2. Snap Photo for 4-Char Code' }}</span>
+            <span>{{ store.lang === 'zh' ? '2. 拍照生成 4 位核实口令' : store.lang === 'de' ? '2. Foto für 4-stelligen Code' : '2. Snap Photo for 4-Char Code' }}</span>
           </button>
         </div>
       </van-popup>
     </template>
 
+    <section v-else-if="store.claimProgress || store.claimUnavailable" class="bg-white p-5 space-y-3">
+      <h2>{{ store.lang==='zh'?'先核对已有申请':store.lang==='de'?'Antrag prüfen':'Check your existing request' }}</h2>
+      <p>{{ store.claimProgress?.code }} {{ store.lang==='zh'?'请凭原申请回执查询，或回原订单联系店铺核实。':store.lang==='de'?'Mit dem Originalbeleg oder beim Händler prüfen.':'Use the original receipt or contact your seller.' }}</p>
+    </section>
     <!-- BRANCH B: No Active Claim -> Clean Step-by-Step Application Flow (or Neutral Support if No Free-Claim Policy) -->
     <template v-else-if="!freeClaimSpares.length">
       <section class="bg-white px-4 py-4 border-b border-black/[0.06]">
@@ -242,16 +246,16 @@
     <template v-else>
       <section class="bg-white px-4 py-4 border-b border-black/[0.06]">
         <h2 class="text-[16px] font-bold tracking-[-0.015em] text-[#111827] m-0">
-          {{ store.lang === 'zh' ? '少件 / 坏件免费直补' : store.lang === 'de' ? 'Kostenloser Ersatzteil-Antrag' : 'Free Replacement Part Claim' }}
+          {{ store.lang === 'zh' ? '核实缺件或损坏' : store.lang === 'de' ? 'Ersatzteil prüfen lassen' : 'Ask about a missing or damaged part' }}
         </h2>
         <p class="text-[12px] text-[#6B7280] mt-1 leading-snug m-0">
           {{
             store.showNoReturnNotice
               ? (store.lang === 'zh'
-                  ? '拍 1 张现场照片秒出 4 位补发口令，免退整机'
-                  : 'Snap 1 photo for a 4-char free dispatch code — no return needed')
+                  ? '提交现场照片，店铺核实是否补发及费用'
+                  : 'Share a photo for seller review. Fees and shipping require confirmation.')
               : (store.lang === 'zh'
-                  ? '拍 1 张现场照片生成 4 位核销口令，客服极速核实'
+                  ? '提交现场照片，生成联系店铺的 4 位口令'
                   : 'Snap 1 photo to generate a 4-char support code')
           }}
         </p>
@@ -299,8 +303,8 @@
           <div class="text-xs font-semibold text-[#6B7280]">
             {{
               freeClaimSpares.length
-                ? (store.lang === 'zh' ? '2. 拍照生成 4 位补发口令' : store.lang === 'de' ? '2. Foto für 4-stelligen Code' : '2. Snap photo for 4-char code')
-                : (store.lang === 'zh' ? '拍照生成 4 位补发口令' : store.lang === 'de' ? 'Foto für 4-stelligen Code' : 'Snap photo for 4-char code')
+                ? (store.lang === 'zh' ? '2. 拍照生成 4 位核实口令' : store.lang === 'de' ? '2. Foto für 4-stelligen Code' : '2. Snap photo for 4-char code')
+                : (store.lang === 'zh' ? '拍照生成 4 位核实口令' : store.lang === 'de' ? 'Foto für 4-stelligen Code' : 'Snap photo for 4-char code')
             }}
           </div>
 
@@ -316,8 +320,8 @@
           <div class="text-center text-[11px] text-[#9CA3AF] pt-1">
             {{
               store.lang === 'zh'
-                ? '01 拍件留证 → 02 复制 4 位口令 → 03 客服免费补寄'
-                : '01 Snap Photo → 02 Copy 4-Char Code → 03 Free Dispatch'
+                ? '01 拍件留证 → 02 复制 4 位口令 → 03 客服核实处理'
+                : '01 Snap Photo → 02 Copy 4-Char Code → 03 Seller review'
             }}
           </div>
           <p class="text-center text-[10.5px] text-[#9CA3AF] m-0">

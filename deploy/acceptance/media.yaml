@@ -1,0 +1,9 @@
+services:
+  api:
+    image: akkk-r03-media:20261228
+    build:
+      dockerfile: ../../../../deploy/acceptance/local.Dockerfile
+  restored:
+    image: akkk-r03-media:20261228
+  snapshot:
+    image: akkk-r03-media:20261228

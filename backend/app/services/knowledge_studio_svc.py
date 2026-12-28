@@ -183,6 +183,7 @@ async def _verify_product_binding_usable(
     binding_id: str,
     grant_rev: int,
     require_display_copy: bool = False,
+    guide_internal: bool = False,
 ) -> SourceBinding:
     bnd = (
         await db.execute(
@@ -196,6 +197,8 @@ async def _verify_product_binding_usable(
     ).scalar_one_or_none()
     if bnd is None:
         raise HTTPException(status_code=422, detail=f"找不到归属本机型的原件许可绑定 {binding_id}@r{grant_rev}")
+    if bnd.context_key.startswith("gi1:") and not guide_internal:
+        raise HTTPException(403, "请从原件重新取得本次使用授权")
     if bnd.decision == "revoke":
         raise HTTPException(status_code=422, detail=f"原件许可 {binding_id}@r{grant_rev} 已被撤销，不可引用")
     if require_display_copy and "display_copy" not in (bnd.rights or []):
@@ -435,6 +438,7 @@ async def get_product_work(
     item_kind: str | None = None,
     item_id: str | None = None,
     include_archived: bool = False,
+    guide_internal: bool = False,
 ) -> dict[str, Any]:
     pm = await _require_owned_product(db, merchant_id, product_id)
 
@@ -529,6 +533,8 @@ async def get_product_work(
     for it in items:
         hr = int(it.head_rev)
         rev_row = rev_map.get((it.item_id, hr))
+        if not guide_internal and rev_row and "gi1" in (rev_row.field_state or {}):
+            continue  # 向导需按原授权重新投影，不能通过旧工作稿取回受限摘录。
         ir_refs = sorted(refs_by_ir.get((it.item_id, hr), []), key=lambda x: (x.slot, int(x.position)))
         ir_ev = ev_by_ir.get((it.item_id, hr), [])
         ir_decs = [d for d in dec_all if d.item_id == it.item_id and int(d.rev) == hr]
@@ -591,8 +597,11 @@ async def apply_product_changes(
     operations: list[dict[str, Any]],
     reason: str | None = None,
     lookup_authorized: bool = False,
+    guide_internal: bool = False,
 ) -> dict[str, Any]:
     cleaned_key = (request_key or "").strip()
+    if (guide_internal and lookup_authorized) or cleaned_key.startswith("gi1:") != guide_internal:
+        raise HTTPException(403, "不允许复用其他入口的请求键")
     if not cleaned_key or len(cleaned_key) > 128:
         raise HTTPException(status_code=400, detail="缺少有效的 request_key（1-128 字符）")
     if not operations:
@@ -676,6 +685,7 @@ async def apply_product_changes(
         iid for (iid, _), row in existing_revs.items()
         if (row.payload or {}).get("lookup_kind")
     }
+    guide_ids = {iid for (iid, _), r in existing_revs.items() if "gi1" in (r.field_state or {})}
     # First pass: validate operations & assign item_ids for new items
     seen_targets: set[str] = set()
     staged_ops: list[dict[str, Any]] = []
@@ -736,6 +746,15 @@ async def apply_product_changes(
         payload = raw.get("payload")
         if not isinstance(payload, dict):
             raise HTTPException(status_code=422, detail=f"对象 {item_id} 的 payload 必须是 JSON 对象")
+        if not guide_internal and (
+            item_id in guide_ids or "guide_kind" in payload
+            or (isinstance(raw.get("field_state"), dict) and "gi1" in raw["field_state"])
+            or str(raw.get("owner_item_id") or "").strip() in guide_ids
+        ):
+            raise HTTPException(422, "请在产品向导中修改本项及其证据")
+        if guide_internal and (not (raw.get("field_state") or {}).get("gi1")
+                               or not payload.get("guide_kind") or (not is_new and item_id not in guide_ids)):
+            raise HTTPException(422, "向导只能创建或修改向导对象")
         if not lookup_authorized and (item_id in protected or "lookup_kind" in payload):
             raise HTTPException(status_code=422, detail="请从适配表核对入口保存此项")
         mode = payload.get("maintenance_mode")
@@ -768,14 +787,14 @@ async def apply_product_changes(
                 raise HTTPException(status_code=422, detail="origin_binding_id 必须搭配 origin_grant_rev")
             await _verify_product_binding_usable(
                 db, merchant_id=merchant_id, product_id=product_id,
-                binding_id=origin_binding_id, grant_rev=int(origin_grant_rev),
+                binding_id=origin_binding_id, grant_rev=int(origin_grant_rev), guide_internal=guide_internal,
             )
         if copy_binding_id:
             if copy_grant_rev is None:
                 raise HTTPException(status_code=422, detail="copy_binding_id 必须搭配 copy_grant_rev")
             await _verify_product_binding_usable(
                 db, merchant_id=merchant_id, product_id=product_id,
-                binding_id=copy_binding_id, grant_rev=int(copy_grant_rev),
+                binding_id=copy_binding_id, grant_rev=int(copy_grant_rev), guide_internal=guide_internal,
                 require_display_copy=True,
             )
 
@@ -784,6 +803,8 @@ async def apply_product_changes(
         for idx, rf in enumerate(raw.get("refs") or []):
             slot = str(rf.get("slot") or "").strip()
             target_id = str(rf.get("target_id") or "").strip()
+            if not guide_internal and target_id in guide_ids:
+                raise HTTPException(422, "禁止在普通对象中引用向导私稿")
             if not lookup_authorized and target_id in protected:
                 raise HTTPException(status_code=422, detail="适配依据只能由对应查询入口引用")
             if not slot or not target_id:
@@ -830,7 +851,7 @@ async def apply_product_changes(
                     raise HTTPException(status_code=422, detail="引用原件绑定证据时必须指定 grant_rev")
                 await _verify_product_binding_usable(
                     db, merchant_id=merchant_id, product_id=product_id,
-                    binding_id=bnd_id, grant_rev=int(gr_rev),
+                    binding_id=bnd_id, grant_rev=int(gr_rev), guide_internal=guide_internal,
                 )
             elif not statement or not originator:
                 raise HTTPException(status_code=422, detail="无绑定原件的证据必须同时提供 originator 责任人与 statement 书面陈述")
@@ -1119,7 +1140,7 @@ async def apply_product_changes(
         # 6) Advance T03 draft_revision & row_revision (NEVER touch config_json!)
         pm.draft_revision = next_draft_rev
         pm.row_revision = next_row_rev
-        if lookup_authorized:
+        if lookup_authorized or guide_internal:
             await db.flush()
         else:
             await db.commit()
@@ -1215,7 +1236,8 @@ async def compute_impact(
             (ItemRevision.origin_binding_id == binding_id) | (ItemRevision.copy_binding_id == binding_id),
         )
         for ir in (await db.execute(ir_stmt)).scalars().all():
-            if grant_rev is None or ir.origin_grant_rev == grant_rev or ir.copy_grant_rev == grant_rev:
+            if (grant_rev is None or (ir.origin_binding_id == binding_id and ir.origin_grant_rev == grant_rev)
+                    or (ir.copy_binding_id == binding_id and ir.copy_grant_rev == grant_rev)):
                 seed_nodes.add((ir.item_id, int(ir.rev)))
 
     if item_id:
@@ -1286,7 +1308,35 @@ async def compute_impact(
         if (iid, drev) in affected_keys and d.action == "approve"
     ]
 
+    # 正式使用只读当前发布事件冻结的成员。草稿头、历史引用和已暂停版本不代表在用。
+    from app.models.db_models import ReleaseMember
+    from app.services.official_state_svc import resolve_official_product_state, evaluate_snapshot_live_validity
+    state = await resolve_official_product_state(db, model_id_or_code=product_id)
+    active = []
+    if (state.status == "v1_published" and state.snapshot and state.publication and state.merchant
+            and state.merchant.id == merchant_id and state.model and state.model.id == product_id):
+        live = await evaluate_snapshot_live_validity(db, merchant=state.merchant, pm=state.model, snap=state.snapshot)
+        members = (await db.scalars(select(ReleaseMember).where(
+            ReleaseMember.merchant_id == merchant_id, ReleaseMember.product_id == product_id,
+            ReleaseMember.snapshot_id == state.snapshot.snapshot_id,
+        ).order_by(ReleaseMember.audience_key, ReleaseMember.item_id))).all()
+        for member in members:
+            direct = bool(binding_id and any(
+                br.get("binding_id") == binding_id and (grant_rev is None or br.get("grant_rev") == grant_rev)
+                for br in member.binding_refs or []
+            ))
+            if not (direct or (member.item_id, member.rev) in affected_keys
+                    or (member.item_id == item_id and rev is None)):
+                continue
+            validity = live.for_audience(member.audience_key)
+            active.append({
+                "event_id": state.publication.event_id, "release_no": state.publication.release_no,
+                "audience_key": member.audience_key, "item_id": member.item_id, "rev": member.rev,
+                "use_mask": member.use_mask, "origin": member.origin,
+                "available": not validity.whole_product_blocked and member.item_id in validity.valid_item_ids,
+            })
     return {
+        "official_status": state.status, "published_members": active,
         "query": {"item_id": item_id, "rev": rev, "binding_id": binding_id, "grant_rev": grant_rev},
         "binding_evidence_hits": binding_evidence_hits,
         "affected_draft_items": affected_draft,
@@ -1309,8 +1359,11 @@ async def record_review_decisions(
     request_key: str,
     decisions: list[dict[str, Any]],
     lookup_authorized: bool = False,
+    guide_internal: bool = False,
 ) -> dict[str, Any]:
     cleaned_key = (request_key or "").strip()
+    if (guide_internal and lookup_authorized) or cleaned_key.startswith("gi1:") != guide_internal:
+        raise HTTPException(403, "不允许复用其他入口的请求键")
     if not cleaned_key or len(cleaned_key) > 128:
         raise HTTPException(status_code=400, detail="缺少有效的 request_key")
     if not decisions:
@@ -1388,6 +1441,10 @@ async def record_review_decisions(
             if ir is None:
                 raise HTTPException(status_code=404, detail=f"目标修订 {item_id}@r{rev} 不存在或无权访问")
 
+            if "gi1" in (ir.field_state or {}) and not guide_internal and action not in ("withdraw", "reject", "conflict"):
+                raise HTTPException(422, "请在产品向导核对当前整项及其证据")
+            if guide_internal and "gi1" not in (ir.field_state or {}):
+                raise HTTPException(422, "不能在向导中登记其他对象")
             if not lookup_authorized and (ir.payload or {}).get("lookup_kind"):
                 raise HTTPException(status_code=422, detail="请从适配表核对入口登记对应修订的回执")
             # Verify evidence_set belongs to exact (merchant, product, item, rev)
@@ -1535,7 +1592,7 @@ async def record_review_decisions(
             if pm_row is not None:
                 pm_row.row_revision = int(pm_row.row_revision or 0) + 1
 
-        if lookup_authorized:
+        if lookup_authorized or guide_internal:
             await db.flush()
         else:
             await db.commit()

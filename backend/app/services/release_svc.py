@@ -47,6 +47,9 @@ from app.services.official_state_svc import (
 from app.services.source_inbox_svc import read_private_source_bytes, resolve_entry_to_model
 from app.services.lookup_release_svc import active_lookup, advance_lookup, freeze_lookup, lookup_trials, lookup_view
 
+from app.services import guide_directory as guides, guide_manifest
+from app.services.guide_trials import advance_guide, guide_pass, guide_trials
+
 RULES_VERSION = 1
 RENDERER_VERSION = "v1"
 DEFAULT_AUDIENCE_KEY = "STANDARD_DIRECT|zh|default|default|default"
@@ -210,6 +213,7 @@ def _build_required_trials(
 ) -> list[dict[str, Any]]:
     """Generate deterministic mandatory trial checklist per slice/task/path & 5D scope disambiguation."""
     required = lookup_trials(public_bundle, slice_keys)
+    required.extend(guide_trials(public_bundle, slice_keys))
     scopes = {key: parse_audience_key(key) for key in slice_keys}
     unknown_case_added: set[tuple[str, ...]] = set()
     for aud in slice_keys:
@@ -217,7 +221,9 @@ def _build_required_trials(
         ch = parsed["channel"]
         sl = public_bundle.get(aud) or {}
         items = sl.get("items") or {}
-        tasks = [it for it in (sl.get("tasks") or []) if isinstance(it, dict)]
+        guide_ids = guides.member_ids(sl)
+        tasks = [it for it in (sl.get("tasks") or [])
+                 if isinstance(it, dict) and it.get("item_id") not in guide_ids]
         for task in tasks:
             tid = str(task.get("item_id") or "")
             refs = task.get("refs") or []
@@ -260,7 +266,7 @@ def _build_required_trials(
                 "enforce_zero_external_links": ch == "AMAZON_PURE_SUPPORT",
             })
 
-        if not tasks and sl.get("lookup"):
+        if not tasks and not guide_ids and sl.get("lookup"):
             continue
         dimensions = ("variant", "pack", "spec")
         for index, dim in enumerate(dimensions):
@@ -479,6 +485,9 @@ async def create_candidate_snapshot(
     if existing is not None:
         if existing.request_digest != req_digest:
             raise HTTPException(status_code=409, detail="同一 request_key 已用于不同的候选构建参数")
+        if guides.is_guide_snapshot(existing):
+            await _guide_current(db, pm, existing)
+            _guide_live(existing, await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=existing))
         mc = int(
             (
                 await db.execute(
@@ -596,6 +605,16 @@ async def create_candidate_snapshot(
 
     # 1) Retain previous published slice members if requested (NEVER pull unrelated drafts!)
     if retain_from_base and base_pub and base_pub.snapshot_id:
+        previous = await db.scalar(select(ReleaseSnapshot).where(
+            ReleaseSnapshot.merchant_id == merchant_id, ReleaseSnapshot.product_id == product_id,
+            ReleaseSnapshot.snapshot_id == base_pub.snapshot_id))
+        guides.require(previous is not None, "沿用的基线快照已缺失")
+        if guides.is_guide_snapshot(previous):
+            guides.require(base_pub.agreed and base_pub.manifest_digest == previous.manifest_digest,
+                           "旧版成员来源不可确认")
+            # 允许在新选择中剔除撤权根。禁止拿损坏或被篡改的快照作为保留来源。
+            base_report = await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=previous)
+            guides.require(base_report.by_audience, "旧版成员清单不可确认")
         prev_members = list(
             (
                 await db.execute(
@@ -650,6 +669,10 @@ async def create_candidate_snapshot(
         if (iid, rev_no) not in revs_map:
             raise HTTPException(status_code=422, detail=f"所选对象修订 {iid}@r{rev_no} 不存在")
         targets = [s.strip() for s in (sel.get("audience_keys") or default_slices) if s and s.strip()]
+        if guides.meta(revs_map[iid, rev_no]):
+            if (not sel.get("audience_keys") or len(targets) != 1 or type(sel.get("rev")) is not int
+                    or any(i == iid for _, i, _ in explicit_pairs)):
+                raise HTTPException(422, "请选择唯一指南及核准修订和范围")
         for aud in targets:
             prev = slice_members.get(aud, {}).get(iid)
             if prev is not None and not prev["from_selected"] and int(prev["rev"]) != rev_no:
@@ -672,6 +695,17 @@ async def create_candidate_snapshot(
     for aud, members in list(slice_members.items()):
         for iid, info in list(members.items()):
             ir = revs_map[iid, info["rev"]]
+            info_g = guides.meta(ir)
+            if info_g:
+                if info["from_selected"] and (iid != info_g.get("root") or ir.rev != items_map[iid].head_rev
+                                              or (aud, iid) in removed_set):
+                    raise HTTPException(422, "只能按当前根修订选择整项指南，不能单选步骤或重复移除")
+                if iid != info_g.get("root"):
+                    # 移除、替换或保留根，都从其 T12 精确引用重建，旧子件不作为独立内容。
+                    del members[iid]
+                elif info_g.get("scope") != aud:
+                    raise HTTPException(422, "指南范围与原件、核准范围不一致")
+                continue
             if not ir.payload.get("lookup_kind"):
                 continue
             if items_map[iid].item_kind != "presentation":
@@ -687,6 +721,10 @@ async def create_candidate_snapshot(
             del slice_members[aud]
     if not slice_members:
         raise HTTPException(status_code=422, detail="候选快照不能为空，请至少选择一个已核准对象")
+
+    from app.services.merchant_svc import check_channel_ceiling
+    for aud in slice_members:
+        check_channel_ceiling(merchant, aud.split("|", 1)[0])
 
     # 3) Expand all dependency & navigation refs preserving ROOT provenance (P0-R7)!
     # Selected roots run with src_is_selected=True; retained-only roots stay pinned to old published revisions!
@@ -717,6 +755,11 @@ async def create_candidate_snapshot(
                         trev = int(items_map[tid].head_rev)
                 if trev <= 0 or (tid, trev) not in revs_map:
                     raise HTTPException(status_code=422, detail=f"切片 {aud} 引用目标 {tid}@r{trev} 不存在")
+                if guides.meta(revs_map[iid, rev_no]) or guides.meta(revs_map[tid, trev]):
+                    if (rf.target_rev != trev or (aud, tid) in removed_set
+                            or (src_is_selected and trev != items_map[tid].head_rev)
+                            or (not src_is_selected and (aud, tid) not in retained_members)):
+                        raise HTTPException(409, "指南依赖已被移除、替换或不属于原发布版本")
                 prev_info = slice_members[aud].get(tid)
                 enqueue = prev_info is None or (src_is_selected and not prev_info["from_selected"])
                 _assign_slice_member(aud, tid, trev, src_is_selected=src_is_selected)
@@ -762,6 +805,9 @@ async def create_candidate_snapshot(
             origin = "updated" if (from_sel and from_ret) else ("new" if from_sel else "retained")
             it = items_map[iid]
             ir = revs_map[(iid, rev_no)]
+            # 通用冻结路径同样受新版指南写权限约束，包括沿用旧版的成员。
+            if "gi1" in (ir.field_state or {}) and not guides.release_enabled():
+                raise HTTPException(422, "该指南仍为私稿，当前版本尚不支持新版指南试走与签发")
             ir_refs = sorted(refs_by_ir.get((iid, rev_no), []), key=lambda r: (r.slot, int(r.position)))
             ir_evs = ev_by_ir.get((iid, rev_no), [])
             retained = retained_members.get((aud, iid)) if origin == "retained" else None
@@ -814,6 +860,8 @@ async def create_candidate_snapshot(
             # Collect binding refs from evidence and media revisions, pinning LATEST valid grant_rev (P0-R3)
             item_binding_refs: list[dict[str, Any]] = []
             def grant_rev(binding_id: str, original: int) -> int:
+                if guides.meta(ir):
+                    return original
                 if retained:
                     return next(
                         (int(ref["grant_rev"]) for ref in (retained.binding_refs or []) if ref["binding_id"] == binding_id),
@@ -893,6 +941,8 @@ async def create_candidate_snapshot(
                 if "scene" not in clean_pl:
                     clean_pl["scene"] = str((ir.payload or {}).get("scene") or "operation")
 
+            if guides.meta(ir):
+                clean_pl["guide_kind"] = ir.payload["guide_kind"]
             item_public = {
                 "item_id": iid,
                 "item_kind": it.item_kind,
@@ -913,6 +963,9 @@ async def create_candidate_snapshot(
             "tasks": aud_tasks_out,
             "items": aud_items_out,
         }
+        targets = guides.freeze_guides(aud, members, items_map, revs_map, refs_by_ir, ev_by_ir)
+        if targets:
+            public_bundle[aud]["guide_targets"] = targets
         lookup = freeze_lookup(aud, members, items_map, revs_map, refs_by_ir)
         if lookup:
             public_bundle[aud]["lookup"] = lookup
@@ -1007,6 +1060,8 @@ async def create_candidate_snapshot(
             request_key=cleaned_key,
             request_digest=req_digest,
         )
+        if guides.is_guide_snapshot(snap):
+            manifest_digest = guide_manifest.seal(snap, member_rows_to_insert, items_map, revs_map, refs_by_ir, ev_by_ir)
         db.add(snap)
         await db.flush()
 
@@ -1051,9 +1106,11 @@ async def create_candidate_snapshot(
             db.add(chk)
             auto_checks.append(chk)
 
-        if any(sl.get("lookup") for sl in public_bundle.values()):
+        if guides.is_guide_snapshot(snap) or any(sl.get("lookup") for sl in public_bundle.values()):
             await db.flush()
             report = await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=snap)
+            if guides.is_guide_snapshot(snap):
+                _guide_live(snap, report)
             for aud, sl in public_bundle.items():
                 if sl.get("lookup") and not active_lookup(sl["lookup"], report.for_audience(aud)):
                     raise HTTPException(422, "识别图展示许可、适配依据或回执已失效，不能生成试走版本")
@@ -1120,8 +1177,60 @@ async def list_candidates(
             .scalars()
             .all()
         )
-        out.append(_snapshot_to_dict(sn, members_count=mc, checks=chks))
+        summary = _snapshot_to_dict(sn, members_count=mc, checks=chks)
+        if guides.is_guide_snapshot(sn):
+            # 历史列表不执行正文回放。真实试走内容必须重新调用受控 preview。
+            summary["scope_plan"] = {"slices": list((sn.scope_plan or {}).get("slices", []))}
+            summary["checks"] = [{**c, "observed": {}} for c in summary["checks"]]
+        out.append(summary)
     return out
+
+
+async def _guide_current(db, pm, snap, *, serial=False):
+    if not guides.is_guide_snapshot(snap):
+        return
+    guides.require(guides.release_enabled(), "新版指南尚未开放试走与签发")
+    if serial:
+        # 按候选串行化事件、登记和签发。SQLite 使用同值 UPDATE 取得写锁。
+        where = (ReleaseSnapshot.merchant_id == pm.merchant_id, ReleaseSnapshot.product_id == pm.id,
+                 ReleaseSnapshot.snapshot_id == snap.snapshot_id,
+                 ReleaseSnapshot.manifest_digest == snap.manifest_digest)
+        if db.get_bind().dialect.name == "sqlite":
+            await db.execute(update(ReleaseSnapshot).where(*where).values(
+                manifest_digest=ReleaseSnapshot.manifest_digest).execution_options(synchronize_session=False))
+        locked = await db.scalar(select(ReleaseSnapshot).where(*where).with_for_update()
+                                 .execution_options(populate_existing=True))
+        guides.require(locked is not None, "试走候选已经改变")
+        await db.refresh(pm)
+    guides.require(_ensure_aware(snap.expires_at) > _now() and snap.rules_version == RULES_VERSION
+                   and snap.renderer_version == RENDERER_VERSION
+                   and (pm.state_event_id or None) == (snap.base_event_id or None),
+                   "试走候选已过期、换版或基线改变")
+    drift = await _find_drifted_selected_heads(db, merchant_id=pm.merchant_id, product_id=pm.id, snap=snap)
+    guides.require(not drift, "选中对象或引用修订已变化，请重新冻结")
+    try:
+        cases = _build_required_trials(public_bundle=snap.public_bundle, slice_keys=sorted(snap.public_bundle))
+        guides.require(cases and any(c["path_kind"].startswith("guide_") for c in cases)
+                       and cases == snap.scope_plan.get("required_trials"), "指南必测项不匹配")
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError) as exc:
+        raise HTTPException(409, "指南必测项损坏") from exc
+
+
+def _guide_live(snap, validity):
+    if guides.is_guide_snapshot(snap):
+        guides.require(not validity.whole_product_blocked and not validity.invalid_items
+                       and set(snap.public_bundle) == set(validity.by_audience),
+                       "候选有成员失效，请重新核对选择范围及许可")
+
+
+def _check_session_deadline(session, *, at=None):
+    try:
+        end = datetime.fromisoformat(session.observed["expires_at"].replace("Z", "+00:00"))
+        start = datetime.fromisoformat(session.observed["events"][0]["at"].replace("Z", "+00:00"))
+        return (start.tzinfo is not None and end.tzinfo is not None
+                and start <= (at or _now()) < end <= start + timedelta(hours=TRIAL_SESSION_TTL_HOURS))
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError, OverflowError):
+        return False
 
 
 async def preview_candidate(
@@ -1139,6 +1248,7 @@ async def preview_candidate(
     ).scalar_one_or_none()
     if snap is None:
         raise HTTPException(status_code=404, detail="候选快照不存在或无权访问")
+    await _guide_current(db, pm, snap)
     chks = list(
         (
             await db.execute(
@@ -1180,9 +1290,15 @@ async def preview_candidate(
         db, merchant=merchant, pm=pm, snap=snap, require_all_members_valid=False
     )
 
+    _guide_live(snap, validity)
     # Render each slice using the exact same whitelist sanitizer used for real consumers.
     trial_slices: dict[str, Any] = {}
     for aud in sorted((snap.public_bundle or {}).keys()):
+        if guides.is_guide_snapshot(snap):
+            view = _build_case_trial_view(pm=pm, merchant=merchant, snap=snap, validity=validity,
+                                          req_case={"audience_key": aud, "path_kind": "preview"})
+            trial_slices[aud] = {**view, "channel": view["locked_channel"]}
+            continue
         raw_sl = (snap.public_bundle or {}).get(aud) or {}
         parsed = parse_audience_key(aud)
         eff_ch = parsed["channel"] if parsed["channel"] in VALID_CHANNELS else "STANDARD_DIRECT"
@@ -1257,7 +1373,8 @@ async def preview_candidate(
         "slices": trial_slices,
         "case_views": case_views,
         "public_bundle": {
-            aud: {"audience_key": aud, "tasks": sl["tasks"], "items": sl["items"]}
+            aud: {"audience_key": aud, "tasks": sl["tasks"], "items": sl["items"],
+                  **({"directory": sl["directory"]} if "directory" in sl else {})}
             for aud, sl in trial_slices.items()
         },
     }
@@ -1296,7 +1413,7 @@ def _build_case_trial_view(
                     raise HTTPException(409, "面板目录的核准或许可已变化，请重新生成候选")
         view = lookup_view(
             pm=pm, merchant=merchant, snap=snap, validity=validity, channel=eff_ch,
-            lang=parsed["lang"], trial=True,
+            lang=parsed["lang"], trial=True, pack=parsed["pack"], spec=parsed["spec"],
             variant=parsed["variant"] if req_case["path_kind"] == "lookup_answer" else None,
         )
         if not view or not view["panels"]:
@@ -1335,10 +1452,25 @@ def _build_case_trial_view(
         requested_audience_key=None if is_unknown_case else c_aud,
         for_trial=True,
     )
+    directory = guides.projection(snap, narrowed)
+    if guides.is_guide_snapshot(snap):
+        hidden = {iid for sl in snap.public_bundle.values() for iid in (sl.get("lookup") or {}).get("members", {})}
+        narrowed["items"] = {iid: it for iid, it in narrowed["items"].items() if iid not in hidden}
+        lookup = lookup_view(pm=pm, merchant=merchant, snap=snap, validity=validity, channel=eff_ch,
+                             lang=narrowed.get("lang"), trial=True, matched=narrowed.get("scope_matched", True),
+                             pack=narrowed.get("pack"), spec=narrowed.get("spec"))
+        if lookup:
+            directory["lookup"] = lookup
     task_id = req_case.get("task_id")
+    if req_case.get("path_kind", "").startswith("guide_"):
+        targets = directory.get("directory", {}).get("targets", [])
+        guides.require(targets and (not task_id or any(
+            t["item_id"] == task_id and t["rev"] == req_case["task_rev"] for t in targets)),
+            "该试走范围内已无对应指南")
     if task_id and task_id not in (narrowed.get("items") or {}):
         raise HTTPException(status_code=409, detail="试走任务的核准或依赖已失效")
     return {
+        **directory,
         "read_mode": "v1",
         "product_id": pm.id,
         "model_code": pm.code,
@@ -1381,7 +1513,9 @@ def _compute_session_progress(state: dict[str, Any], req_case: dict[str, Any]) -
     term_ok = state.get("terminal_state") == expected_term
 
     can_pass = False
-    if path_kind.startswith("lookup_"):
+    if path_kind.startswith("guide_"):
+        can_pass = guide_pass(state, req_case)
+    elif path_kind.startswith("lookup_"):
         can_pass = term_ok and state.get("verified_lookup") == req_case["case_key"]
     elif path_kind == "success":
         can_pass = all_steps_seen and safety_ok and term_ok and state.get("result_choice") in ("completed", "solved")
@@ -1435,6 +1569,7 @@ async def start_trial_session(
     if _ensure_aware(snap.expires_at) <= _now():
         raise HTTPException(status_code=409, detail="候选快照已过期，请重新构建")
 
+    await _guide_current(db, pm, snap, serial=True)
     sp = snap.scope_plan or {}
     valid_slices = set(sp.get("slices") or (snap.public_bundle or {}).keys())
     clean_aud = (audience_key or "").strip()
@@ -1454,6 +1589,7 @@ async def start_trial_session(
     validity = await evaluate_snapshot_live_validity(
         db, merchant=merchant, pm=pm, snap=snap, require_all_members_valid=False
     )
+    _guide_live(snap, validity)
     trial_view = _build_case_trial_view(
         pm=pm, merchant=merchant, snap=snap, validity=validity, req_case=req_case
     )
@@ -1479,6 +1615,10 @@ async def start_trial_session(
     if dup is not None and dup.executor_kind == "trial_session":
         if dup.request_digest != req_digest:
             raise HTTPException(status_code=409, detail="同一 request_key 已用于不同试走会话")
+        if guides.is_guide_snapshot(snap):
+            guides.require(dup.result == "active" and _check_session_deadline(dup)
+                           and dup.actor_id == actor_id and dup.manifest_digest == manifest_digest,
+                           "该会话已被消费或已过期，请重新开始")
         st = dict(dup.observed or {})
         return {
             "session_id": dup.check_id,
@@ -1567,6 +1707,7 @@ async def record_trial_session_event(
     ).scalar_one_or_none()
     if snap is None:
         raise HTTPException(status_code=404, detail="候选快照不存在")
+    await _guide_current(db, pm, snap, serial=True)
     sess = (
         await db.execute(
             select(ReleaseCheck).where(
@@ -1584,6 +1725,8 @@ async def record_trial_session_event(
         raise HTTPException(status_code=403, detail="不能操作其他账号发起的试走会话")
     if sess.manifest_digest != snap.manifest_digest:
         raise HTTPException(status_code=409, detail="试走会话对应的候选已变更")
+    if guides.is_guide_snapshot(snap):
+        guides.require(sess.result == "active" and _check_session_deadline(sess), "会话不可继续")
     st = dict(sess.observed or {})
     exp_raw = st.get("expires_at")
     if exp_raw:
@@ -1609,6 +1752,7 @@ async def record_trial_session_event(
         raise HTTPException(status_code=422, detail="试走用例定义已失效")
 
     validity = await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=snap)
+    _guide_live(snap, validity)
     choices = dict(st.get("scope_choices") or {})
     trial_view = _build_case_trial_view(
         pm=pm, merchant=merchant, snap=snap, validity=validity, req_case=req_case,
@@ -1626,7 +1770,13 @@ async def record_trial_session_event(
 
     trial_view_override: dict[str, Any] | None = None
 
-    if req_case["path_kind"].startswith("lookup_"):
+    answer = None
+    guide_case = req_case["path_kind"].startswith("guide_")
+    if guide_case:
+        answer = advance_guide(st, req_case, trial_view, ev_t, data)
+    elif ev_t.startswith("guide_"):
+        raise HTTPException(422, "该事件与试走类型不匹配")
+    elif req_case["path_kind"].startswith("lookup_"):
         advance_lookup(st, req_case, trial_view["lookup"], ev_t, data)
         events.append({"type": ev_t, "at": now_iso})
     elif ev_t == "ack_safety":
@@ -1722,7 +1872,8 @@ async def record_trial_session_event(
     else:
         raise HTTPException(status_code=422, detail=f"不支持的试走事件类型: {ev_t}")
 
-    st["events"] = events[-100:]
+    if not guide_case:
+        st["events"] = events[-100:]
     sess.observed = st
     from sqlalchemy.orm.attributes import flag_modified
     flag_modified(sess, "observed")
@@ -1733,6 +1884,8 @@ async def record_trial_session_event(
         "status": sess.result,
         "progress": _compute_session_progress(st, req_case),
     }
+    if answer is not None:
+        out["answer"] = answer
     if trial_view_override is not None:
         out["trial_view"] = trial_view_override
     return out
@@ -1784,6 +1937,10 @@ async def _verify_and_consume_trial_session(
         except ValueError:
             pass
 
+    if req_case["path_kind"].startswith("guide_"):
+        guides.require(_check_session_deadline(sess), "会话已过期或期限异常")
+        if type(observed.get("external_links_count", 0)) is not int or observed.get("external_links_count", 0):
+            raise HTTPException(422, "指南试走不允许外链")
     progress = _compute_session_progress(st, req_case)
     if not progress["can_pass"]:
         raise HTTPException(
@@ -1810,6 +1967,7 @@ async def record_release_check(
     result: str,
     observed: dict[str, Any] | None = None,
     trial_session_id: str | None = None,
+    verified_design: bool = False,
 ) -> dict[str, Any]:
     cleaned_key = (request_key or "").strip()
     if not cleaned_key:
@@ -1834,10 +1992,18 @@ async def record_release_check(
     if manifest_digest != snap.manifest_digest:
         raise HTTPException(status_code=409, detail="候选摘要不匹配，请重新加载最新候选后再试走")
 
+    # 样贴对应已签发的当前正式版，不能用签发前的候选基线校验替代。
+    if verified_design:
+        if executor_kind != "sample_sticker" or not pm.state_event_id or (observed or {}).get("publication_id") != pm.state_event_id:
+            raise HTTPException(409, "样贴版本已改变")
+    else:
+        await _guide_current(db, pm, snap, serial=True)
     sp = snap.scope_plan or {}
     valid_slices = set(sp.get("slices") or (snap.public_bundle or {}).keys())
     clean_aud = (audience_key or "").strip()
     clean_case = (case_key or "").strip()
+    if clean_case.startswith("sticker:") and not verified_design:
+        raise HTTPException(422, "批印用的样贴复核只能经当前版实扫入口登记")
     obs_dict = dict(observed) if isinstance(observed, dict) else {}
     eff_session_id = (trial_session_id or obs_dict.get("trial_session_id") or "").strip() or None
 
@@ -1863,6 +2029,10 @@ async def record_release_check(
         )
     ).scalar_one_or_none()
     if dup is not None:
+        if guides.is_guide_snapshot(snap):
+            guides.require(dup.actor_id == actor_id and dup.manifest_digest == manifest_digest,
+                           "该请求键不属于本次检查")
+            _guide_live(snap, await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=snap))
         if dup.request_digest != req_digest:
             raise HTTPException(status_code=409, detail="同一 request_key 已提交不同检查记录")
         return {
@@ -1873,6 +2043,9 @@ async def record_release_check(
         }
 
     consumed_session: ReleaseCheck | None = None
+    if not verified_design and guides.is_guide_snapshot(snap) and (executor_kind != "human_trial" or result != "pass"):
+        # 允许记录失败说明，丢弃客户端提交的任何伪造轨迹和证明字段。
+        obs_dict = {"reason": str(obs_dict.get("reason") or obs_dict.get("note") or "")[:300]}
     if executor_kind == "human_trial":
         if clean_aud not in valid_slices:
             raise HTTPException(status_code=422, detail=f"试走范围 {clean_aud or '(空)'} 不属于该候选快照")
@@ -1892,6 +2065,7 @@ async def record_release_check(
                     detail="必须先通过真实交互试走会话 (trial_session_id) 完成全部必经步骤，禁止仅提交摘要或 pass",
                 )
             validity = await evaluate_snapshot_live_validity(db, merchant=merchant, pm=pm, snap=snap)
+            _guide_live(snap, validity)
             _build_case_trial_view(pm=pm, merchant=merchant, snap=snap, validity=validity, req_case=req_case)
             if validity.whole_product_blocked or validity.for_audience(clean_aud).invalid_items:
                 raise HTTPException(status_code=409, detail="候选范围的核准或原件许可已失效，无法登记通过")
@@ -1915,6 +2089,8 @@ async def record_release_check(
                 "verified_by_server_session": True,
                 "trial_session_id": consumed_session.check_id,
                 "verified_lookup": st.get("verified_lookup"),
+                **({"verified_guide": st["verified_guide"], "guide_trace": st["guide_trace"]}
+                   if req_case["path_kind"].startswith("guide_") else {}),
                 "visited_steps": list(st.get("visited_steps") or []),
                 "safety_acknowledged": bool(st.get("safety_acknowledged")),
                 "handoff_checked": bool(st.get("handoff_opened")),
@@ -2055,6 +2231,7 @@ async def publish_candidate(
     if (snap.base_event_id or None) != (pm.state_event_id or None):
         raise HTTPException(status_code=409, detail="该候选基于旧正式版构建，已过期，请重新构建")
 
+    await _guide_current(db, pm, snap, serial=True)
     # Capture optimistic concurrency tokens BEFORE validity checks
     expected_row_rev = int(pm.row_revision or 0)
     expected_policy_epoch = int(merchant.policy_epoch or 1)
@@ -2083,7 +2260,7 @@ async def publish_candidate(
         public_bundle=snap.public_bundle or {},
         slice_keys=sorted((snap.public_bundle or {}).keys()),
     )
-    if any(sl.get("lookup") for sl in snap.public_bundle.values()):
+    if guides.is_guide_snapshot(snap) or any(sl.get("lookup") for sl in snap.public_bundle.values()):
         computed = _build_required_trials(public_bundle=snap.public_bundle, slice_keys=sorted(snap.public_bundle))
         if not computed or sp.get("required_trials") != computed:
             raise HTTPException(422, "适配试走清单缺失或已过期，请重新生成候选")
@@ -2100,7 +2277,29 @@ async def publish_candidate(
         if chk.result != "pass":
             failed_cases.append({"audience_key": aud_k, "case_key": case_k, "result": chk.result})
             continue
-        if rc["path_kind"].startswith("lookup_"):
+        if rc["path_kind"].startswith("guide_"):
+            session = sessions.get(chk.reused_check_id)
+            trace = chk.observed or {}
+            state = (session.observed or {}) if session else {}
+            if (not session or session.actor_id != chk.actor_id or session.audience_key != aud_k
+                    or session.case_key != case_k or session.rules_version != snap.rules_version
+                    or chk.rules_version != snap.rules_version or chk.manifest_digest != snap.manifest_digest
+                    or session.manifest_digest != snap.manifest_digest
+                    or trace.get("trial_session_id") != session.check_id
+                    or session.request_digest != _digest({
+                        "session_start": True, "snapshot_id": snapshot_id, "manifest_digest": manifest_digest,
+                        "audience_key": aud_k, "case_key": case_k, "actor_id": session.actor_id,
+                    })
+                    or trace.get("verified_by_server_session") is not True
+                    or trace.get("verified_guide") != case_k or trace.get("guide_trace") != state.get("guide_trace")
+                    or trace.get("terminal_state") != rc["expected_terminal"]
+                    or trace.get("visited_steps") != state.get("visited_steps")
+                    or trace.get("external_links_count") != 0
+                    or _ensure_aware(chk.checked_at) < _ensure_aware(session.checked_at)
+                    or not _check_session_deadline(session, at=_ensure_aware(chk.checked_at))
+                    or not guide_pass(state, rc)):
+                failed_cases.append({"audience_key": aud_k, "case_key": case_k, "result": "invalid_session"})
+        elif rc["path_kind"].startswith("lookup_"):
             session = sessions.get(chk.reused_check_id)
             trace = chk.observed or {}
             if (not session or session.actor_id != chk.actor_id
@@ -2143,6 +2342,7 @@ async def publish_candidate(
         snap=snap,
         require_all_members_valid=True,
     )
+    _guide_live(snap, validity)
     if validity.whole_product_blocked or validity.invalid_items:
         raise HTTPException(
             status_code=409,
@@ -2163,6 +2363,8 @@ async def publish_candidate(
         ).scalar_one()
         or 0
     )
+    if guides.is_guide_snapshot(snap):
+        guides.require(_ensure_aware(snap.expires_at) > _now(), "候选已过期")
     prev_pub_id = snap.base_release_id
     event_id = f"pub_{uuid.uuid4().hex[:16]}"
     now = _now()
@@ -2373,6 +2575,19 @@ async def restore_publication_to_draft(
     if pub is None or not pub.snapshot_id:
         raise HTTPException(status_code=404, detail="指定的历史发布版本不存在")
 
+    snap = await db.scalar(select(ReleaseSnapshot).where(
+        ReleaseSnapshot.merchant_id == merchant_id, ReleaseSnapshot.product_id == product_id,
+        ReleaseSnapshot.snapshot_id == pub.snapshot_id))
+    if snap and guides.is_guide_snapshot(snap):
+        from app.models.db_models import MerchantUser
+        from app.services.guide_intake_svc import GuideIntake
+        merchant, pm = await _require_owned_product_and_merchant(db, merchant_id, product_id)
+        actor = await db.scalar(select(MerchantUser).where(
+            MerchantUser.merchant_id == merchant_id, MerchantUser.id == actor_id))
+        guides.require(actor and pub.manifest_digest == snap.manifest_digest, "历史发布依据已变化")
+        return await GuideIntake(db, actor, merchant).write(
+            "restore", pm.id, {"request_key": request_key, "event_id": event_id,
+                               "snapshot_id": snap.snapshot_id})
     members = list(
         (
             await db.execute(
@@ -2559,9 +2774,13 @@ async def read_public_published_bundle(
         for_trial=False,
     )
 
+    if guides.is_guide_snapshot(snap):
+        guides.require(pub.manifest_digest == snap.manifest_digest and pub.snapshot_id == snap.snapshot_id,
+                       "正式版本与冻结清单不符")
     lookup = lookup_view(
         pm=pm, merchant=merchant, snap=snap, validity=validity, channel=narrowed["locked_channel"],
         lang=narrowed.get("lang"), entry=eff_entry_code, event_id=pub.event_id,
+        pack=requested_pack, spec=requested_spec,
         matched=narrowed.get("scope_matched", True), variant=requested_variant if target == "lookup" else None,
     )
     # 底层依据始终只由只读目录投影，不能在通用任务或问答中直接分发。
@@ -2569,6 +2788,7 @@ async def read_public_published_bundle(
     narrowed["items"] = {key: item for key, item in narrowed["items"].items() if key not in hidden}
     return {
         **({"lookup": lookup} if lookup else {}),
+        **guides.projection(snap, narrowed),
         "read_mode": "v1",
         "product_id": pm.id,
         "model_code": pm.code,
@@ -2631,9 +2851,13 @@ async def read_authorized_media_bytes(
         ).scalar_one_or_none()
         if snap is None:
             raise HTTPException(status_code=404, detail="候选快照不存在")
+        await _guide_current(db, pm, snap)
         validity = await evaluate_snapshot_live_validity(
             db, merchant=merchant, pm=pm, snap=snap, require_all_members_valid=False
         )
+        _guide_live(snap, validity)
+        if guides.is_guide_snapshot(snap) and not audience_key:
+            raise HTTPException(403, "请按试走范围查看指南图片")
         if not audience_key and len(validity.by_audience) == 1:
             audience_key = next(iter(validity.by_audience))
         if not audience_key:
@@ -2668,6 +2892,10 @@ async def read_authorized_media_bytes(
             # A common media item has an identical binding in every matching slice.
             media_scope = narrowed.get("common_media_audiences", {}).get(item_id)
 
+    if not for_trial and item_id in guides.member_ids(snap.public_bundle.get(media_scope) or {}):
+        guides.require(expected_event and expected_event == pm.state_event_id and state.publication
+                       and state.publication.manifest_digest == snap.manifest_digest,
+                       "该图片未绑定当前发布版本")
     local = validity.for_audience(media_scope or "")
     lookup = (snap.public_bundle.get(media_scope) or {}).get("lookup")
     if lookup and item_id in (lookup["photo_id"], lookup.get("device_id")) and not active_lookup(lookup, local):

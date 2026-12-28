@@ -34,10 +34,20 @@ export function useGuidePacket(productId:()=>string|undefined, changed:()=>void)
     grants.sort((a,b)=>Number(b.rights.includes('public_display'))-Number(a.rights.includes('public_display')))
     if(grants.length) return {source,grant:grants[0]!}
   }
+  let loadVersion=0
   async function load(){
+    const version=++loadVersion
     const result=await apiListSources()
-    clearImages()
-    inbox.value=result.items.flatMap(s=>wrap(s)||[])
+    if(!alive||version!==loadVersion)return
+    const next=result.items.flatMap(s=>wrap(s)||[])
+    for(const [id,url] of Object.entries(urls.value)){
+      const old=inbox.value.find(p=>p.grant.binding_id===id)
+      if(old&&next.some(p=>p.grant.binding_id===id&&p.grant.grant_rev===old.grant.grant_rev
+          &&p.source.source_version_id===old.source.source_version_id))continue
+      URL.revokeObjectURL(url)
+      delete urls.value[id]
+    }
+    inbox.value=next
   }
   function restore(ids:string[]){
     selected.value=ids.filter(id=>inbox.value.some(p=>p.source.source_version_id===id))
@@ -64,7 +74,8 @@ export function useGuidePacket(productId:()=>string|undefined, changed:()=>void)
     pending.add(id)
     try {
       const blob=await apiDownloadSource(p.source.source_version_id)
-      if(alive&&inbox.value.some(q=>q.grant.binding_id===id))urls.value[id]=URL.createObjectURL(blob)
+      if(alive&&inbox.value.some(q=>q.grant.binding_id===id&&q.grant.grant_rev===p.grant.grant_rev
+        &&q.source.source_version_id===p.source.source_version_id))urls.value[id]=URL.createObjectURL(blob)
     } finally {pending.delete(id)}
   }
   async function send(jobs:UploadJob[]){

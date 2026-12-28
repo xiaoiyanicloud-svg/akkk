@@ -48,7 +48,7 @@ HAZARD_PATTERNS = re.compile(
 def is_hazard(text: str) -> bool:
     compact = re.sub(r"[\s·，,。./\-_\u200b]+", "", unicodedata.normalize("NFKC", text))
     return bool(HAZARD_PATTERNS.search(text) or HAZARD_PATTERNS.search(compact)
-                or re.search(r"鼓包|短路|明火|漏水|过热|烧糊|burning|electricshock", compact, re.I))
+                or re.search(r"鼓包|短路|明火|漏水|过热|烧糊|烧塑料|塑料(?:烧|焦|糊|融)|冒[白黑浓青]烟|燃气味|burning|burntplastic|electricshock|shortcircuit|onfire|highvoltage", compact, re.I))
 
 
 MISSING_PART_PATTERNS = re.compile(

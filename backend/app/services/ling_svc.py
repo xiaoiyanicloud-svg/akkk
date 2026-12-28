@@ -1,6 +1,8 @@
 """在有效发布切片内解释本次描述。只用目录与展示副本，禁止回读私有原件。"""
 from __future__ import annotations
 
+import hmac
+import json
 import re
 import unicodedata
 from typing import Any
@@ -69,12 +71,75 @@ def public_targets(view: dict) -> list[dict]:
     return targets
 
 
+_SCOPE_FIELDS = ("product_id", "entry_code", "event_id", "locked_channel", "lang", "variant", "pack", "spec")
+
+
+def support_proof(view: dict, task_ref=None, step_id=None) -> str | None:
+    """交接只证明厂家本版可见的入口、范围和引用，不能代替身份、买家确认或实时复核。"""
+    from app.core.config import settings
+    secret = settings.app_secret
+    if not secret or secret == type(settings).model_fields["app_secret"].default:
+        return None
+    if (not view.get("scope_matched") or view.get("needs_scope_selection")
+            or not all(view.get(k) for k in _SCOPE_FIELDS)
+            or view["audience_key"] != "|".join(view[k] for k in _SCOPE_FIELDS[3:])):
+        return None
+    rev = None
+    if task_ref:
+        row = next((r for r in (view.get("directory") or {}).get("targets", [])
+                    if r["item_id"] == task_ref and r.get("ai_citable") is True), None)
+        if not row or (step_id and not any(s["item_id"] == step_id for s in row["steps"])):
+            return None
+        rev = row["rev"]
+    elif step_id:
+        return None
+    lookup = view.get("lookup") or {}
+    fit = {} if task_ref else lookup.get("answer") or {}
+    if not task_ref and not fit and not any(
+        t.get("ai_citable") is True for t in (view.get("directory") or {}).get("targets", [])
+    ):
+        return None
+    scope = [view[k] for k in _SCOPE_FIELDS]
+    body = ["support-v1", *scope, task_ref, rev, step_id, fit.get("item_id"), fit.get("rev")]
+    return hmac.digest(secret.encode(), json.dumps(body, separators=(",", ":")).encode(), "sha256").hex()
+
+
+def attach_support_proofs(view, *, entry, lang, variant, pack, spec):
+    # 只为明确的原入口和请求语言生成。单一非默认切片也需要买家明确选择。
+    if (not entry or entry != view.get("entry_code") or lang not in ("zh", "en", "de")
+            or lang != view.get("lang") or any((value or "default") != view.get(k)
+                for k, value in (("variant", variant), ("pack", pack), ("spec", spec)))):
+        return
+    if proof := support_proof(view):
+        view["support_proof"] = proof
+    for t in (view.get("directory") or {}).get("targets", []):
+        if proof := support_proof(view, t["item_id"]):
+            t["support_proof"] = proof
+            for step in t["steps"]:
+                step["support_proof"] = support_proof(view, t["item_id"], step["item_id"])
+
+
+def _question_key(raw: str) -> str:
+    # 只去除明确的提问形式，不截去否定、附加诉求、型号和限定条件。
+    text = re.sub(r"(?:怎么弄|怎么做|怎样做|(?:怎么|怎样|如何)操作)[呢呀啊嘛吗？?。！!\s]*$", "", raw.strip())
+    text = re.sub(r"^((?:请问|请教|我想|怎么|怎样|如何|要|应该|\s)*)把(?=.{3})", r"\1", text)
+    return _key(text)
+
+
+def _reordered(query: str, term: str) -> bool:
+    # 保留受词完整性。调节、调整在 _key 中统一为单字动作。
+    if len(term) != len(query):
+        return False
+    start = 1 if term.startswith("调") else 2
+    return any(term[i:] + term[:i] == query for i in range(start, len(term) - 1))
+
+
 def _score(query: str, label: str) -> int:
     """保留名词与动作组合，同分冲突不按顺序选第一项。"""
     term = _key(label)
     if len(term) < 2 or len(query) < 2:
         return 0
-    if term == query:
+    if term == query or _reordered(query, term):
         return 200 + len(term)
     if term in query:
         return 100 + len(term)
@@ -89,9 +154,10 @@ def _score(query: str, label: str) -> int:
 
 def _find_target(raw: str, targets: list[dict]) -> dict | None:
     scores = []
-    query = _key(raw)
+    query = _question_key(raw)
     for t in targets:
         names = [t.get("title") or "", *t.get("aliases", [])]
+        names.append(_without_page(names[0]))
         score = max(_score(query, name) for name in names if isinstance(name, str))
         if score:
             scores.append((score, t))
@@ -146,6 +212,43 @@ def _facts(raw: str, panels: list[str], req: H5AiAssistRequest) -> tuple[LingFac
     return facts, None
 
 
+_GUIDE_OTHER = re.compile(r"(?:别的|其他|其它|另外|不同|不确定|不知道|不清楚|另一|其他的)(?:的)?(?:机型|型号|规格|款式|款|版本)")
+_GUIDE_FOLLOW = re.compile(
+    r"(?:请问|请教)?(?:这里|这儿|这个|这个步骤|这一步|本步|当前步骤|图中|这个位置|这步|下一步)?"
+    r"(?:具体)?(?:怎么做|如何做|怎么操作|怎么弄|什么意思|在哪里|在哪儿?|指什么|看不懂|没看懂|不明白|怎么继续|怎么办|what is this|where is it)"
+    r"[呢啊呀吗?？。！!]*", re.I)
+_GUIDE_UNTRIED = re.compile(r"(?:还|尚)?(?:没有|没|未)(?:按说明)?(?:尝试|检查|试|查|操作|排查)(?:过|了)?")
+_READ_ONLY = re.compile(r"(?:看|读|阅读|查阅|翻看)(?:了|过|完)(?:了)?(?:说明书?|手册|指南|教程|资料|文档)")
+
+
+def _without_page(title: str) -> str:
+    # 核准页码仅用于定位。去掉页码后如有重名，仍由匹配器按歧义拒答。
+    return re.sub(r"（第 [0-9]+ 页）$", "", title)
+
+
+def _guide_matches(raw: str, target: dict, model: str) -> bool:
+    """完整问题须由标题或核准别名解释，不能凭局部重合回答附加问题。"""
+    text = raw
+    if model:
+        text = re.sub(r"^(?:我的|我用的是|型号是)?\s*" + re.escape(model)
+                      + r"(?![a-zA-Z0-9_.+-])\s*", "", text, count=1, flags=re.I)
+    if target.get("category") == "fault":
+        text = _GUIDE_UNTRIED.sub("", text)
+    query = _question_key(text)
+    for label in (target["title"], _without_page(target["title"]), *target.get("aliases", [])):
+        term = _key(label)
+        if query and query == term:
+            return True
+        if target.get("category") == "fault" and len(term) >= 3 and len(query) == len(term) + 1:
+            # 故障口语中可能补上标题里的部件名末字。只接受来自同一标题的单字。
+            if any(query[pos] in target["title"] and query[:pos] + query[pos + 1:] == term
+                   for pos in range(1, len(term))):
+                return True
+        if _reordered(query, term):
+            return True
+    return False
+
+
 def _summary(target: dict, step: dict | None) -> str:
     if step and target.get("kind") != "professional":
         parts = [step.get("title"), step.get("location"), step.get("instruction")]
@@ -178,7 +281,10 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
         raise HTTPException(409, "指南版本已变化，请重新核实本次情况")
     if not raw:
         raise HTTPException(422, "请输入本次问题")
-    allowed = public_targets(bundle)
+    # 仅对向导对象执行独立引用许可。旧版任务由 public_targets 从已核准切片构造。
+    guide_ids = {t["item_id"] for t in (bundle.get("directory") or {}).get("targets", [])}
+    allowed = [t for t in public_targets(bundle)
+               if t["item_id"] not in guide_ids or t.get("ai_citable") is True]
     titles = list(dict.fromkeys(t["title"] for t in allowed))[:4]
 
     def reply(result: str, reason: str, text: str, **values) -> H5AiAssistResponse:
@@ -230,9 +336,22 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
         if req.facts.variant and req.facts.variant not in panels:
             return help_desk("unknown_variant", facts=req.facts)
         return help_desk("scope")
-    facts, conflict = _facts(raw, panels, req)
+    if guide_ids and _GUIDE_OTHER.search(raw):
+        return help_desk("model")
+    if guide_ids:
+        # “看过说明”不能当成试过操作。买家和客服采用同样的尝试判断。
+        action_text = _READ_ONLY.sub("", raw)
+        facts, conflict = _facts(action_text, panels, req)
+        if req.confirmed and req.facts.attempted is None and not req.facts.variant:
+            inferred, conflict = _facts(action_text, panels, req.model_copy(update={"confirmed": False}))
+            facts.attempted = inferred.attempted
+    else:
+        facts, conflict = _facts(raw, panels, req)
     if not lookup:
         facts = LingFacts(attempted=facts.attempted)
+    elif req.confirmed and facts.variant:
+        # 口头或看图确认时仍需核查同一问句里的明确否定和冲突。
+        _, conflict = _facts(raw, panels, req.model_copy(update={"confirmed": False}))
     if conflict:
         return help_desk(conflict)
     context = next((t for t in allowed if t["item_id"] == req.task_ref), None)
@@ -246,6 +365,10 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
             raise HTTPException(409, "当前步骤或图示已不可用，请重新核对")
         context, step = choices[0]
     matched = _find_target(raw, allowed)
+    if matched and matched["item_id"] in guide_ids and not _guide_matches(raw, matched, model):
+        matched = None
+    if context and context["item_id"] in guide_ids and matched and matched is not context:
+        return help_desk("scope")
     if facts.attempted and (not matched or matched.get("category") == "fault"
                             or re.search(r"未解决|仍没|失败|不行|没效果|没用|没成功|没变化|还是一样", raw)):
         return help_desk("tried", facts=facts, task_ref=matched["item_id"] if matched else req.task_ref)
@@ -253,12 +376,21 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
     help_match = bool(detail.get("help_question") and _score(_key(raw), detail["help_question"]))
     in_place = context and (help_match or req.mode == "manual" or _DEICTIC.search(raw)
                             or (facts.attempted is not None and context.get("category") == "fault"))
+    if context and context["item_id"] in guide_ids:
+        help_match = bool(detail.get("help_question") and _key(raw)
+                          and _key(raw) == _key(detail["help_question"])
+                          and (matched is context or _GUIDE_FOLLOW.fullmatch(raw)))
+        in_place = bool(help_match or _GUIDE_FOLLOW.fullmatch(raw)
+                        or (context.get("category") == "fault" and _GUIDE_UNTRIED.fullmatch(raw)))
     lookup_name = lookup.get("title") or ""
     subject = re.sub(r"查询?|核对|型号|款式|适配", "", lookup_name)
-    lookup_question = bool(lookup and (
-        facts.variant or facts.marking or _score(_key(raw), lookup_name)
+    lookup_question = bool(lookup and not context and not matched and (
+        re.fullmatch(r"(?:核对|确认|型号|查型号|核对型号|核对适配|查适配|查询型号)", raw)
+        or (req.confirmed and facts.variant in panels and raw.strip() in {facts.variant, facts.variant + "款"})
+        or _score(_key(raw), lookup_name)
         or (len(subject) > 1 and subject in raw and re.search(r"哪|买|配|型号|规格|款式", raw))
         or re.search(r"面板|适配|适用|匹配|盒子|外盒|包装|哪个型号", raw)
+        or (not req.confirmed and (facts.variant or facts.marking))
     ))
     # 当前步骤里的指代优先于模糊的适配词。明确提到实物款式时才转入核对。
     explicit_observation = facts.variant or facts.marking

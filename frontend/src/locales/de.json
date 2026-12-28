@@ -12,8 +12,8 @@
   },
   "landing": {
     "heroBadge": "Offizieller QR-Geräteservice",
-    "heroPromise": "Kleinteil fehlt oder defekt? Kostenloser Ersatz ohne Rückversand",
-    "heroPromiseShort": "Gratis-Ersatz für Kleinteile per Foto",
+    "heroPromise": "Fehlende oder defekte Teile per Foto melden",
+    "heroPromiseShort": "Fehlendes oder defektes Teil prüfen",
     "searchPlaceholder": "Fehlercode (z.B. E08 / E04) oder Symptom...",
     "searchPlaceholderWithCodes": "Fehlercode (z.B. {codes}) oder Symptom...",
     "searchPlaceholderGeneric": "Fehlercode oder Symptom suchen...",
@@ -29,10 +29,10 @@
     "installCta": "Aufbau jetzt starten",
     "faultQuickTitle": "Fehlercode / Schnellcheck",
     "rescueTitle": "Fehlercode / Blinklicht / Fehlteil",
-    "rescueSub": "Symptom antippen: 60-Sek.-Lösung oder kostenloser Ersatzteil-Code",
+    "rescueSub": "Erst prüfen, dann beim Händler nachfragen",
     "viewAllFaults": "Alle Hilfen",
     "missingQuickTitle": "Kleinteil fehlt oder Transportschaden?",
-    "missingQuickSub": "Kein Geräterückversand nötig — 1 Foto für 4-stelligen Ersatz-Code",
+    "missingQuickSub": "Foto zur Prüfung senden. Kosten noch offen.",
     "sceneOps": "Betrieb, Pflege & Filterwechsel",
     "sceneOpsSub": "Reset nach Wechsel · Nachlaufzeit & Wartung",
     "sceneFault": "Blinkcode & Fehlerhilfe",
@@ -41,10 +41,10 @@
     "faultMeta": "{count} Prüfungen"
   },
   "aiParts": {
-    "voucherCardTitle": "Gratis-Ersatzteil Beleg",
+    "voucherCardTitle": "Beleg zur Teileprüfung",
     "voucherStatusPending": "Prüfung ausstehend",
     "voucherStatusVerified": "Bestätigt",
-    "voucherTypeSpare": "Ersatzteil",
+    "voucherTypeSpare": "Teileprüfung",
     "voucherTypeDiag": "Diagnose",
     "voucherDetail": "Vollansicht",
     "copyToSupport": "Code kopieren",
@@ -64,8 +64,8 @@
   "service": {
     "officialBadge": "Offizieller Service",
     "warrantyTitle": "Service-Zusagen",
-    "promise1Title": "Gratis-Ersatz für Kleinteile",
-    "promise1Desc": "Fehlende oder defekte Kleinteile werden per Foto-Code kostenlos nachgesendet.",
+    "promise1Title": "Defektes Teil prüfen",
+    "promise1Desc": "Foto senden und Kosten beim Händler klären.",
     "promise2Title": "Hilfe ohne Geräte-Rückversand",
     "promise2Desc": "Schritt-für-Schritt-Prüfung spart unnötiges Abbauen und Einsenden.",
     "promise3Title": "Offizielle Garantie-Hilfe",
@@ -79,10 +79,10 @@
   },
   "unboxing": {
     "title": "Einbauvariante & Teile-Check",
-    "tip": "Alles vollständig? Unten starten. Fehlt ein Kleinteil, tippen Sie beim Teil auf Gratis-Ersatz.",
+    "tip": "Liste prüfen. Fehlende oder defekte Teile zur Prüfung auswählen.",
     "checkAllBtn": "Alle als vollständig markieren",
     "allCheckedDone": "Alle Teile geprüft",
-    "missingBtn": "Fehlt? Gratis-Ersatz",
+    "missingBtn": "Problem melden",
     "specTitle": "1. Einbauvariante wählen",
     "partsTitle": "2. Lieferumfang prüfen",
     "startBtn": "Alles bereit, Aufbau starten"
@@ -104,27 +104,27 @@
   },
   "fault": {
     "title": "Blinkcode oder Symptom antippen",
-    "subtitle": "Erst den 30-Sek.-Schnellcheck abhaken (~30% sofort gelöst) oder per Foto kostenlosen Ersatz anfordern.",
+    "subtitle": "Symptome prüfen. Bei Bedarf den Händler kontaktieren.",
     "precheckTitle": "1. 30-Sek.-Schnellcheck (Zum Abhaken tippen)",
-    "remedyTitle": "2. Lösungsschritt oder Gratis-Ersatzteil",
+    "remedyTitle": "Schritt 2 · Anleitung oder Händlerhilfe",
     "jumpStep": "1-Min.-Lösungsschritt öffnen",
-    "claimPart": "Geprüft & weiterhin Fehler → Foto für Ersatz-Code",
+    "claimPart": "Foto an den Händler senden",
     "otherIssueTitle": "Fehlteil im Karton / Transportschaden",
     "otherIssueSub": "1 Foto aufnehmen und 4-stelligen Service-Code für den Händler-Chat erhalten",
     "otherIssueBtn": "Foto für 4-stelligen Code aufnehmen"
   },
   "voucher": {
-    "title": "Offizieller Diagnose- & Ersatzteilbeleg",
+    "title": "Servicebeleg",
     "codeLabel": "4-stelliger Service-Code (Ohne Bestellnr.)",
     "step1": "Code kopieren",
     "step2": "Im Bestell-Chat senden",
-    "step3": "Gratis-Ersatzversand",
+    "step3": "Prüfung durch den Händler",
     "copyBtn": "Vollständigen Text kopieren",
     "copied": "Kopiert · Im Bestell-Chat einfügen",
     "saveImgBtn": "Beleg als Bild speichern",
     "saveTip": "Bild oben gedrückt halten zum Speichern"
   },
   "legal": {
-    "footer": "Offizielle Hersteller-Anleitung. Vor Arbeiten an Anschlüssen Strom und Ventile trennen."
+    "footer": "Anleitung für das Modell beachten. Bei Gefahr stoppen und Fachpersonal kontaktieren."
   }
 }

@@ -18,7 +18,7 @@
       :guide="activeGuide"
       :content="editableContent"
       :editor-dirty="isDirty"
-      :preview-url="((activeProduct?.official_status === 'v1_published') || (activeProduct?.read_mode !== 'v1' && activeGuide?.content_confirmed_at && activeGuide?.is_active)) && primaryShortCode ? `${h5BaseUrl}/g/${primaryShortCode}` : ''"
+      :preview-url="((activeProduct?.official_status === 'v1_published') || (activeProduct?.read_mode !== 'v1' && activeGuide?.content_confirmed_at && activeGuide?.is_active)) ? activeProduct?.channels?.[0]?.entry_url || '' : ''"
       @create="showNewSkuModal = true"
       @product="requestProductChange"
       @batch="requestSelectGuide"
@@ -39,8 +39,6 @@
           :active-product="activeProduct"
           :active-guide="activeGuide"
           :batch-meta="editableBatchMeta"
-          :primary-short-code="primaryShortCode"
-          :h5-base-url="h5BaseUrl"
           :saving="saving"
           :is-dirty="isDirty"
           :deleting-product="deletingProduct"
@@ -384,7 +382,6 @@ const auth = useAuthStore()
 const route = useRoute()
 const editing = ref(Boolean(route.query.section || route.query.fault || route.query.lang))
 const materialCategory = ref<MaterialCategory | null>(null)
-const h5BaseUrl = (import.meta.env.VITE_H5_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 
 const loading = ref(false)
 const workspace = ref<WorkspaceResponse | null>(null)
@@ -539,7 +536,6 @@ const newBatch = reactive({
 const activeProduct = computed(
   () => workspace.value?.products.find((p) => p.id === selectedProductId.value) || null,
 )
-const primaryShortCode = computed(() => activeProduct.value?.channels?.[0]?.short_code || '')
 const activeGuide = computed(
   () => activeProduct.value?.guides.find((g) => g.id === selectedGuideId.value) || null,
 )

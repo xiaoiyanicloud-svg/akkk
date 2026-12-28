@@ -206,7 +206,7 @@ def test_h5_upload_validation_and_claim_lifecycle():
         # Reject empty/missing photo_url on claim creation
         no_photo = client.post(
             "/api/h5/claims",
-            json={"model_id": "ro600", "part_name": "蓝色卡扣", "fault_trace": "ro_fault_leak", "photo_url": ""},
+            json={"consent": True, "model_id": "ro600", "part_name": "蓝色卡扣", "fault_trace": "ro_fault_leak", "photo_url": ""},
         )
         assert no_photo.status_code == 400
 
@@ -243,7 +243,7 @@ def test_h5_upload_validation_and_claim_lifecycle():
         # Create claim with valid photo_url
         claim_res = client.post(
             "/api/h5/claims",
-            json={
+            json={"consent": True,
                 "model_id": "ro600",
                 "part_name": "3分蓝色C型防漏卡扣",
                 "fault_trace": "ro_fault_leak",
@@ -321,7 +321,7 @@ def test_merchant_tenant_isolation_verify_409_dashboard_settings_and_csv_bom():
 
         c_ps = client.post(
             "/api/h5/claims",
-            json={
+            json={"consent": True,
                 "model_id": "ro600",
                 "part_name": "蓝色C型卡扣",
                 "fault_trace": "ro_fault_leak",
@@ -330,7 +330,7 @@ def test_merchant_tenant_isolation_verify_409_dashboard_settings_and_csv_bom():
         ).json()
         c_nh = client.post(
             "/api/h5/claims",
-            json={
+            json={"consent": True,
                 "model_id": "h1heat",
                 "part_name": "Fuel Line Clamp",
                 "fault_trace": "h1_fault_e08",
@@ -1316,7 +1316,7 @@ def test_ai_engine_3_photo_preaudit_blocks_junk_and_saves_note():
         # Pitch-black photo is rejected with clear retake message
         bad_dark = client.post(
             "/api/h5/claims",
-            json={"model_id": "ro600", "part_name": "蓝色卡扣", "photo_url": dark_up["photo_url"]},
+            json={"consent": True, "model_id": "ro600", "part_name": "蓝色卡扣", "photo_url": dark_up["photo_url"]},
         )
         assert bad_dark.status_code == 400
         assert "暗" in bad_dark.json()["detail"] or "黑" in bad_dark.json()["detail"]
@@ -1324,7 +1324,7 @@ def test_ai_engine_3_photo_preaudit_blocks_junk_and_saves_note():
         # Featureless / blurry flat photo is rejected
         bad_flat = client.post(
             "/api/h5/claims",
-            json={"model_id": "ro600", "part_name": "蓝色卡扣", "photo_url": flat_up["photo_url"]},
+            json={"consent": True, "model_id": "ro600", "part_name": "蓝色卡扣", "photo_url": flat_up["photo_url"]},
         )
         assert bad_flat.status_code == 400
         assert "模糊" in bad_flat.json()["detail"] or "细节" in bad_flat.json()["detail"]
@@ -1332,7 +1332,7 @@ def test_ai_engine_3_photo_preaudit_blocks_junk_and_saves_note():
         # Clear photo succeeds and persists ai_audit_note across H5, merchant lookup, and CSV export
         ok_claim = client.post(
             "/api/h5/claims",
-            json={"model_id": "ro600", "part_name": "3分蓝色C型防漏卡扣", "photo_url": good_up["photo_url"]},
+            json={"consent": True, "model_id": "ro600", "part_name": "3分蓝色C型防漏卡扣", "photo_url": good_up["photo_url"]},
         )
         assert ok_claim.status_code == 201
         cdata = ok_claim.json()
@@ -1547,7 +1547,7 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         # Claim 1 on ro600: matches SP-CLIP-06 (part_cost=4.5, ro600 loss=300.0)
         c1 = client.post(
             "/api/h5/claims",
-            json={
+            json={"consent": True,
                 "model_id": "ro600",
                 "part_name": "蓝色C型卡扣",
                 "fault_trace": "__UNBOXING__",
@@ -1558,7 +1558,7 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         # Claim 2 on ro800: matches SP-RO800-PUMP (part_cost=20.0, ro800 loss=500.0)
         c2 = client.post(
             "/api/h5/claims",
-            json={
+            json={"consent": True,
                 "model_id": "ro800",
                 "part_name": "RO800静音增压泵",
                 "fault_trace": "ro_fault_pump",
@@ -1725,7 +1725,7 @@ def test_dup_claim_alert_search_pagination_uv_bot_filter_and_range():
 
         # 3. Same device submits 2 claims within 30 days -> dup_claim_count == 1; unique device -> 0
         img_bytes = _make_image_bytes("JPEG")
-        up = client.post("/api/h5/upload", files={"file": ("d.jpg", img_bytes, "image/jpeg")}).json()
+        uploads = []
         claims_created = []
         for idx, (fp, part) in enumerate(
             [
@@ -1737,9 +1737,11 @@ def test_dup_claim_alert_search_pagination_uv_bot_filter_and_range():
                 ("fp_milestone_6", "蓝色C型卡扣"),
             ]
         ):
+            up = client.post("/api/h5/upload", files={"file": (f"d{idx}.jpg", img_bytes, "image/jpeg")}).json()
+            uploads.append(up["photo_url"])
             r_clm = client.post(
                 "/api/h5/claims",
-                json={
+                json={"consent": True,
                     "model_id": "ro600",
                     "part_name": part,
                     "fault_trace": "__UNBOXING__" if idx == 0 else "ro_fault_leak",
@@ -1810,7 +1812,8 @@ def test_dup_claim_alert_search_pagination_uv_bot_filter_and_range():
         assert unboxing_fault["model_id"] == "ro600"
         assert "开箱点检缺件" in unboxing_fault["label"]
 
-        (UPLOAD_DIR / Path(up["photo_url"]).name).unlink(missing_ok=True)
+        for url in uploads:
+            (UPLOAD_DIR / Path(url).name).unlink(missing_ok=True)
 
 
 def test_h5_step_inspect_quality_gate_vlm_guardrail_and_safe_fallback(monkeypatch):
@@ -2064,7 +2067,7 @@ def test_merchant_video_upload_and_safe_delete_protection():
             ).json()
             c_post = client.post(
                 "/api/h5/claims",
-                json={"model_id": "ro600", "part_name": "蓝色防漏卡扣", "photo_url": up_claim["photo_url"]},
+                json={"consent": True, "model_id": "ro600", "part_name": "蓝色防漏卡扣", "photo_url": up_claim["photo_url"]},
             )
             assert c_post.status_code in (200, 201), c_post.text
             claim_res = c_post.json()
@@ -2356,7 +2359,7 @@ def test_team_management_password_and_weekly_report_idempotency(monkeypatch):
                 r_claim = client.post(
                     "/api/h5/claims",
                     headers={"X-AK-DID": f"did-weekly-smoke-{idx}"},
-                    json={
+                    json={"consent": True,
                         "model_id": "ro600",
                         "part_name": "3分蓝色C型卡扣",
                         "photo_url": photo_url,
@@ -2546,7 +2549,7 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
         for bad_url in ("https://evil.example/x.jpg", "/uploads/nonexistent_file_999.jpg"):
             c_bad = client.post(
                 "/api/h5/claims",
-                json={"model_id": "ro600", "part_name": "蓝色卡扣", "photo_url": bad_url},
+                json={"consent": True, "model_id": "ro600", "part_name": "蓝色卡扣", "photo_url": bad_url},
             )
             assert c_bad.status_code == 400
             s_bad = client.post(
@@ -2583,7 +2586,7 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
 
         formula_claim = client.post(
             "/api/h5/claims",
-            json={"model_id": "ro600", "part_name": "=CMD|test", "photo_url": uploaded_photo},
+            json={"consent": True, "model_id": "ro600", "part_name": "=CMD|test", "photo_url": uploaded_photo},
         )
         assert formula_claim.status_code == 201
         formula_code = formula_claim.json()["code"]
@@ -2614,7 +2617,7 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
         client.patch(
             f"/api/merchant/claims/{formula_code}/outcome",
             headers=ps_headers,
-            json={"outcome": "STILL_RETURNED"},
+            json={"outcome": "STILL_RETURNED", "expected_revision": self_fixed.json()["result_revision"]},
         )
 
         # 7. Password change invalidates old JWT (401), returns fresh token, case-insensitive username login
@@ -2738,7 +2741,7 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
         # Blank product guard99 has NO free-claim policy -> claim rejected with 400 (A10)
         no_policy_claim = client.post(
             "/api/h5/claims",
-            json={"model_id": "guard99", "part_name": "密封圈", "photo_url": uploaded_photo},
+            json={"consent": True, "model_id": "guard99", "part_name": "密封圈", "photo_url": uploaded_photo},
         )
         assert no_policy_claim.status_code == 400
 
@@ -2772,7 +2775,7 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
         )
         pend_claim = client.post(
             "/api/h5/claims",
-            json={"model_id": "guard99", "part_name": "密封圈", "part_sku": "SP-SEAL-G99", "photo_url": uploaded_photo},
+            json={"consent": True, "model_id": "guard99", "part_name": "密封圈", "part_sku": "SP-SEAL-G99", "photo_url": uploaded_photo},
         )
         assert pend_claim.status_code == 201
         del_blocked = client.delete(f"/api/v1/merchant/products/{t_pid}", headers=ps_headers)
@@ -2865,7 +2868,7 @@ def test_e0_security_isolation_and_honesty_regressions(monkeypatch):
         photo_url = client.post("/api/h5/upload", files={"file": ("ok.jpg", jpg, "image/jpeg")}).json()["photo_url"]
         deny_filter = client.post(
             "/api/h5/claims",
-            json={"model_id": "ro600", "part_name": "PPC滤芯", "part_sku": "SP-RO-FILTER1", "photo_url": photo_url},
+            json={"consent": True, "model_id": "ro600", "part_name": "PPC滤芯", "part_sku": "SP-RO-FILTER1", "photo_url": photo_url},
         )
         assert deny_filter.status_code == 400
 
@@ -2944,7 +2947,7 @@ def test_e0_security_isolation_and_honesty_regressions(monkeypatch):
         # 7. A13: SELF_FIXED_NO_PART counted separately from INTERCEPTED_RETURN
         c_sf = client.post(
             "/api/h5/claims",
-            json={"model_id": "ro600", "part_name": "3分蓝色C型防漏卡扣", "part_sku": "SP-CLIP-06", "photo_url": photo_url},
+            json={"consent": True, "model_id": "ro600", "part_name": "3分蓝色C型防漏卡扣", "part_sku": "SP-CLIP-06", "photo_url": photo_url},
         )
         assert c_sf.status_code == 201
         sf_code = c_sf.json()["code"]

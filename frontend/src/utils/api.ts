@@ -200,11 +200,39 @@ function claimKey(modelId: string, code: string) {
   return `akkk_claim_receipt_${encodeURIComponent(modelId)}_${code.trim().toUpperCase()}`
 }
 
+export interface ClaimContext {
+  model_id: string
+  part_sku?: string | null
+  entry_code?: string
+  publication_id?: string | null
+  audience_key?: string | null
+  part_ref?: string | null
+}
+export async function apiClaimEligibility(ctx:ClaimContext,lang?:LangCode) {
+  const query=new URLSearchParams()
+  for (const [k,v] of Object.entries({entry:ctx.entry_code,part_sku:ctx.part_sku,part_ref:ctx.part_ref,audience_key:ctx.audience_key,lang}))
+    if(v) query.set(k,v)
+  const r=await fetch(`/api/h5/models/${encodeURIComponent(ctx.model_id)}/claim-eligibility?${query}`, {cache:'no-store'})
+  if(!r.ok)throw new Error(await extractErrorMessage(r,'请回原渠道核实补件资格'))
+  const info=await r.json()
+  if (!info.eligible || (info.publication_id || null)!==(ctx.publication_id || null)
+    || (ctx.publication_id && (info.audience_key!==ctx.audience_key || info.part_ref!==ctx.part_ref)))
+    throw new Error(info.eligible ? '产品指南已换版，请从原入口重新核对' : info.message || '请联系原店铺核实')
+  return info
+}
+const pendingClaims=new Set<string>()
+export function pendingClaim(id:string) {
+  try {return pendingClaims.has(id)||!!sessionStorage.getItem('ak_pending_claim_'+id)} catch{return pendingClaims.has(id)}
+}
+export function clearPendingClaim(id:string){
+  pendingClaims.delete(id)
+  try {sessionStorage.removeItem('ak_pending_claim_'+id)} catch { /* 当前页生效 */ }
+}
+
 export async function apiCreateH5Claim(
-  payload: {
-    model_id: string
+  payload: ClaimContext & {
     part_name: string
-    part_sku?: string | null
+    consent: boolean
     fault_trace?: string | null
     photo_url: string
   },
@@ -221,7 +249,12 @@ export async function apiCreateH5Claim(
   }
   const did = getOrCreateDeviceId()
   const qs = lang ? `?lang=${encodeURIComponent(lang)}` : ''
+  if(!payload.consent || pendingClaim(payload.model_id))throw new Error('请先核实本次申请')
+  const request_key=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
+  pendingClaims.add(payload.model_id)
+  try {sessionStorage.setItem('ak_pending_claim_'+payload.model_id,request_key)} catch { /* 当前页防重 */ }
   const res = await fetch(`/api/h5/claims${qs}`, {
+    signal:AbortSignal.timeout(30000),
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -230,19 +263,23 @@ export async function apiCreateH5Claim(
     body: JSON.stringify({
       model_id: payload.model_id,
       part_name: payload.part_name,
-      part_sku: payload.part_sku || null,
+      part_sku: payload.part_sku || null, consent: payload.consent, request_key,
+      entry_code:payload.entry_code, part_ref:payload.part_ref,
+      publication_id:payload.publication_id, audience_key:payload.audience_key,
       fault_trace: payload.fault_trace || null,
       photo_url: payload.photo_url.trim(),
       device_fp_hash: did,
     }),
   })
   if (!res.ok) {
+    if(res.status<500 && ![408,409].includes(res.status))clearPendingClaim(payload.model_id)
     throw new Error(await extractErrorMessage(res, 'Claim failed'))
   }
   const claim: H5ClaimTicket = await res.json()
   if (!claim.id || !claim.code || claim.model_id !== payload.model_id) {
     throw new Error('Invalid claim receipt')
   }
+  clearPendingClaim(payload.model_id)
   const key = claimKey(claim.model_id, claim.code)
   try {
     sessionStorage.setItem(key, claim.id)

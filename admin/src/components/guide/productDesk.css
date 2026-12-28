@@ -24,7 +24,7 @@
   & button:not(.trial-body *):disabled { opacity: .5; cursor: default; }
   & :is(button, a):not(.trial-body *):hover:not(:disabled) { color: var(--blue); }
   & :is(button, input, select):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-  & :is(select, input:not([type=checkbox])):not(.trial-body *) {
+  & :is(select, input:not([type=checkbox],[type=radio])):not(.trial-body *) {
     width: 100%; height: 40px; padding: 9px 12px; background: white; border-radius: 6px; border: 1px solid #cdd0d6;
   }
   & :is(b, strong) { font-weight: 600; }

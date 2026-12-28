@@ -64,7 +64,9 @@ class H5ClaimCreateRequest(BaseModel):
     audience_key: str | None = Field(default=None, max_length=128)
     part_ref: str | None = Field(default=None, max_length=64)
     handoff_summary: str | None = Field(default=None, max_length=1000)
-    consent: bool = False
+    consent: bool = Field(False, strict=True)
+    request_key: str | None = Field(None, min_length=16, max_length=96, pattern=r"^[A-Za-z0-9_-]+$")
+    publication_id: str | None = Field(None, max_length=64)
 
 
 class H5ClaimResponse(BaseModel):
@@ -196,8 +198,23 @@ class MerchantClaimRemarkPatchRequest(BaseModel):
     remark: str | None = Field(default=None, max_length=500)
 
 
+class OutcomeEvidence(BaseModel):
+    model_config = {"extra": "forbid", "str_strip_whitespace": True}
+    return_intent_ref: str | None = Field(None, min_length=1, max_length=96)
+    intervention_ref: str | None = Field(None, min_length=1, max_length=96)
+    retention_ref: str | None = Field(None, min_length=1, max_length=96)
+    dispatch_ref: str | None = Field(None, min_length=1, max_length=96)
+    actual_cost_ref: str | None = Field(None, min_length=1, max_length=96)
+    avoided_loss_ref: str | None = Field(None, min_length=1, max_length=96)
+    actual_cost: float | None = Field(None, ge=0, le=1e12, allow_inf_nan=False, strict=True)
+    avoided_loss: float | None = Field(None, ge=0, le=1e12, allow_inf_nan=False, strict=True)
+
+
 class MerchantClaimOutcomePatchRequest(BaseModel):
     outcome: ClaimOutcome
+    expected_revision: int = Field(0, ge=0)
+    evidence: OutcomeEvidence | None = None
+    currency: str | None = Field(None, min_length=1, max_length=8)
     remark: str | None = Field(default=None, max_length=500)
 
 
@@ -242,6 +259,9 @@ class MerchantClaimDTO(BaseModel):
     handoff_summary: str | None = None
     consent_at: str | None = None
     needs_review: bool = False
+    result_revision: int = 0
+    evidence: dict[str, str | float] | None = None
+    dispatched: bool = False
     spare_part_cost: float | None = None
     return_loss_avoided: float | None = None
     net_saved_amount: float | None = None

@@ -176,6 +176,10 @@
         </span>
       </button>
 
+      <label class="flex gap-2 items-start text-xs leading-5">
+        <input type="checkbox" :disabled="issuing" v-model="sharePhoto" />
+        {{ store.lang==='zh'?'同意将本步照片及故障说明交给购买店铺核实，费用和补发待确认。':store.lang==='de'?'Foto und Hinweise zur Prüfung an den Verkäufer senden.':'Share this photo and issue with the seller for review.' }}
+      </label>
       <div class="grid grid-cols-2 gap-2">
         <button
           type="button"
@@ -201,7 +205,7 @@
 
         <button
           type="button"
-          :disabled="issuing"
+          :disabled="issuing || !sharePhoto"
           class="h-11 rounded-[12px] font-semibold text-xs flex items-center justify-center gap-1 transition disabled:opacity-50 cursor-pointer px-2"
           :class="
             result.verdict === 'PART_DEFECT'
@@ -215,10 +219,10 @@
               issuing
                 ? '...'
                 : store.lang === 'zh'
-                  ? '坏件/装不上 · 领补件码'
+                  ? '请店铺核实'
                   : store.lang === 'de'
-                    ? 'Defekt · Gratis-Code'
-                    : 'Damaged? Free Code'
+                    ? 'Prüfung anfordern'
+                    : 'Ask seller'
             }}
           </span>
           <ArrowRight class="w-3.5 h-3.5 shrink-0" />
@@ -234,7 +238,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { PhotoCheckConfig, StepPhotoCheckResult } from '../types/guide'
-import { apiCreateH5Claim } from '../utils/api'
+import { apiClaimEligibility, pendingClaim, apiCreateH5Claim } from '../utils/api'
 
 const props = defineProps<{
   result: StepPhotoCheckResult
@@ -250,6 +254,7 @@ const store = useGuideStore()
 const route = useRoute()
 const router = useRouter()
 const issuing = ref(false)
+const sharePhoto = ref(false)
 const issueErr = ref('')
 
 const countdownSeconds = ref(0)
@@ -290,7 +295,7 @@ const verdictStyle = computed(() => {
     case 'PART_DEFECT':
       return {
         icon: ShieldAlert,
-        title: l === 'zh' ? '疑似配件缺损 · 可免费直补' : l === 'de' ? 'Teil defekt · Gratis-Ersatz' : 'Part Defect · Free Spare',
+        title: l === 'zh' ? '疑似配件缺损 · 请店铺核实' : l === 'de' ? 'Teil prüfen lassen' : 'Possible defect · Ask seller',
         badgeClass: 'bg-[#FEF2F2] text-[#B91C1C]',
       }
     case 'UNCERTAIN':
@@ -336,6 +341,7 @@ watch(
   () => props.result.photo_url,
   () => {
     clearCountdown()
+    sharePhoto.value = false
     countdownActive.value = false
     countdownSeconds.value = 0
     verifiedDry.value = false
@@ -347,7 +353,9 @@ onBeforeUnmount(() => {
 })
 
 async function issueClaim() {
-  if (!store.product) return
+  if (!store.product || issuing.value || !sharePhoto.value) return
+  const product = store.product
+  const original = props.result.photo_url
   issuing.value = true
   issueErr.value = ''
   try {
@@ -358,9 +366,16 @@ async function issueClaim() {
       props.result.spare_name ||
       (store.lang === 'zh' ? '接口异常配件' : 'Connector / Seal Part')
 
+    const ctx = {model_id:product.product_id,part_sku:sku,entry_code:typeof route.query.entry==='string'?route.query.entry:String(route.params.shortCode||product.product_id)}
+    if (store.currentClaim || pendingClaim(ctx.model_id)) {
+      await router.push({name:'parts',params:{shortCode:product.short_code},query:route.query})
+      return
+    }
+    await apiClaimEligibility(ctx,store.lang)
+    if (store.product !== product || original !== props.result.photo_url || !sharePhoto.value) return
     const claim = await apiCreateH5Claim(
       {
-        model_id: store.product.product_id,
+        ...ctx, consent:sharePhoto.value,
         part_name: partName,
         part_sku: sku,
         fault_trace: props.result.fault_trace || props.result.step_id,
@@ -368,14 +383,16 @@ async function issueClaim() {
       },
       store.lang,
     )
+    if (store.product !== product) return
     store.setCurrentClaim(claim)
     const q: Record<string, string> = { code: claim.code }
     if (route.query.demo === '1') q.demo = '1'
     if (route.query.preview === '1') q.preview = '1'
     router.push({ path: `/s/${store.product.short_code}/voucher`, query: q })
   } catch (err: unknown) {
-    issueErr.value =
-      err instanceof Error && err.message
+    issueErr.value = pendingClaim(product.product_id)
+      ? (store.lang==='zh'?'提交状态未知，请先回原订单联系店铺核实。':'Please confirm the request with your seller first.')
+      : err instanceof Error && err.message
         ? err.message
         : store.lang === 'zh'
           ? '生成凭证失败，请稍后重试。'

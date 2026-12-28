@@ -39,6 +39,18 @@ class Store:
                            _make_png(), _make_png("#333333"), _make_png("#555555")])]
         self.base = None
 
+    def handoff(self, variant="圆环"):
+        view = self.client.get(self.read, params={
+            "entry": self.pid, "lang": "zh", "variant": variant, "target": "lookup",
+        }).json()
+        return {**{k: view[k] for k in ("event_id", "entry_code", "variant", "lang", "pack", "spec")},
+                "proof": view["support_proof"]}
+
+    def support_get(self, actor, context, **options):
+        params = {**context, **options}
+        headers = {**actor, "X-Guide-Proof": params.pop("proof")}
+        return self.client.get(self.support, params=params, headers=headers)
+
     def post(self, path, data, status=200):
         r = self.client.post(self.url + path, headers=self.owner, json={"request_key": key(), **data})
         assert r.status_code == status, (path, r.status_code, r.text[:480])
@@ -148,7 +160,12 @@ def test_lookup_catalog_trials_service_and_stale_copy(clean_r2_env):
             assert r.status_code == 200 and "Q7-A" not in r.text and "技术甲" not in r.text
         assert client.get(s.read + "?entry=no-entry").status_code == 404
         assert client.get(s.read + "?target=lookup&variant=圆环").json()["lookup"]["answer"]["marking"] == "Q7-A"
-        assert "link" in client.get(s.support + "?channel=direct", headers=cs).json()
+        assert client.get(s.support + "?channel=direct", headers=cs).status_code == 409
+        original = s.handoff()
+        assert "link" in s.support_get(cs, original, channel="direct").json()
+        for field in original:
+            forged = {field: "de" if field == "lang" else "invalid"}
+            assert s.support_get(cs, original, **forged).status_code == 409, field
         row = s.prepare(1)
         s.freeze(row)
         assert len(s.cases) == 4
@@ -158,6 +175,7 @@ def test_lookup_catalog_trials_service_and_stale_copy(clean_r2_env):
         s.trial()
         s.publish()
         assert client.get(s.support + "?event_id=" + first, headers=cs).status_code == 409
+        assert s.support_get(cs, original).status_code == 409
         for service in (False, True):
             if service:
                 s.release(s.review(row, 7, "after_sales"))
@@ -166,11 +184,13 @@ def test_lookup_catalog_trials_service_and_stale_copy(clean_r2_env):
             assert answer["answer"]["professional"] is service
             assert "Q7-B" == answer["answer"]["marking"]
             assert "Q7-A" not in str(answer)
-            reply = client.get(s.support + "?variant=横条", headers=cs).json()["reply"]
+            latest = s.handoff("横条")
+            reply = s.support_get(cs, latest).json()["reply"]
             assert ("专业人员" in reply) is service and "Q7-B" in reply
             assert not client.get(s.read + "?target=lookup&variant=圆环").json()["lookup"]["answer"]["professional"]
         s.post("/suspensions", {"expected_event_id": s.base, "reason": "测试紧急停发"})
-        assert client.get(s.support + "?variant=横条", headers=cs).status_code == 423
+        assert client.get(s.support + "?variant=横条", headers=cs).status_code == 409
+        assert s.support_get(cs, latest).status_code == 423
 
 
 def test_lookup_permissions_and_two_stores(clean_r2_env):
@@ -182,16 +202,23 @@ def test_lookup_permissions_and_two_stores(clean_r2_env):
         r = client.get("/g/q-restricted?entry=q-shop", follow_redirects=False)
         assert "entry=q-restricted" in r.headers["location"]
         assert client.get(s.read + "?entry=q-restricted&target=lookup&variant=圆环").status_code == 409
-        assert client.get(s.support, headers=cs).json()["link"] is None
-        assert client.get(s.support + "?channel=restricted", headers=cs).json()["link"] is None
-        assert client.get(s.support + "?channel=direct", headers=cs).json()["link"].endswith("/g/q-shop?target=lookup")
+        assert client.get(s.support, headers=cs).status_code == 409
+        context = s.handoff()
+        assert s.support_get(cs, context).json()["link"] is None
+        assert s.support_get(cs, context, channel="restricted").json()["link"] is None
+        from urllib.parse import urlsplit, parse_qs
+        link = urlsplit(s.support_get(cs, context, channel="direct").json()["link"])
+        assert link.path == "/g/q-shop"
+        assert parse_qs(link.query) == {"target": ["lookup"], "lang": ["zh"], "variant": ["圆环"],
+                                        "pack": ["default"], "spec": ["default"]}
         other = Store(client, "q-second", owner="nordheat_boss", channel="AMAZON_PURE_SUPPORT", mark="乙")
         other.release(other.prepare(0))
         assert client.get(other.support, headers=cs).status_code == 404
         assert client.get(other.read + "?entry=q-shop").status_code == 403
         public = client.get(other.read + "?target=lookup&variant=圆环")
         assert "Q7-A" not in public.text and "乙-A" in public.text and "https:" not in public.text
-        assert client.get(other.support + "?channel=direct", headers=other.owner).json()["link"] is None
+        assert other.support_get(other.owner, other.handoff(), channel="direct").json()["link"] is None
+        assert other.support_get(other.owner, context, channel="direct").status_code == 409
 
 
 def test_lookup_revoke_during_trial_and_after_publication(clean_r2_env):
@@ -274,3 +301,11 @@ def test_lookup_common_and_scoped_guidance_coexist(clean_r2_env):
         assert "Q8-B" not in str(home)
         assert len(client.get(s.read + "?variant=横条").json()["tasks"]) == 2
         assert len(client.get(s.read + "?variant=圆环").json()["tasks"]) == 1
+        # 只有旧任务和分款适配表的首页没有可交接的公共引用。不能借用某款的凭据。
+        cs = _login(client, "purespring_cs")
+        entry = client.get(s.read, params={"entry": s.pid, "lang": "zh", "variant": "default",
+                                           "target": "lookup"}).json()
+        assert "support_proof" not in entry
+        request = dict(s.handoff("圆环"), variant="default", question="外盒写着 Q8-B，没拆封",
+                       channel="restricted", confirmed=True)
+        assert client.post(s.support + "/assist", headers=cs, json=request).status_code == 409

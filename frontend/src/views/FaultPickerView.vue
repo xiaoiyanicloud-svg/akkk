@@ -87,10 +87,10 @@
         <div class="text-xs text-[#6B7280]">
           {{
             store.lang === 'zh'
-              ? '未匹配到该灯效或报错码，可重置筛选或拍照申请免费补件'
+              ? '未匹配到该灯效或报错码，可重置筛选或拍照申请补件核实'
               : store.lang === 'de'
-                ? 'Kein passender Fehlercode — Filter zurücksetzen oder Foto für Gratis-Ersatz senden'
-                : 'No matching LED or code — reset filter or snap a photo for a free part'
+                ? 'Kein passender Fehlercode — Filter zurücksetzen oder Foto für Teileprüfung senden'
+                : 'No matching LED or code — reset filter or snap a photo for a part review'
           }}
         </div>
         <div class="flex items-center justify-center gap-2">
@@ -107,7 +107,7 @@
             class="px-4 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-semibold cursor-pointer"
             @click="openGeneralEvidenceCamera"
           >
-            {{ store.lang === 'zh' ? '拍照申请免费补件' : store.lang === 'de' ? 'Gratis-Ersatz per Foto' : 'Request Free Part' }}
+            {{ store.lang === 'zh' ? '拍照申请补件核实' : store.lang === 'de' ? 'Teileprüfung per Foto' : 'Request Part Review' }}
           </button>
         </div>
       </div>
@@ -119,7 +119,7 @@
             {{ store.lang === 'zh' ? '未找到对应症状 / 开箱少小件' : store.lang === 'de' ? 'Sonstiges Problem / Fehlteil' : 'Unlisted Issue / Missing Part' }}
           </div>
           <div class="text-[11px] text-[#6B7280] mt-0.5 truncate">
-            {{ store.lang === 'zh' ? '拍照上传现场情况，生成 4 位免费补件口令' : store.lang === 'de' ? 'Foto hochladen für 4-stelligen Code' : 'Upload a photo for a 4-char support code' }}
+            {{ store.lang === 'zh' ? '拍照上传现场情况，生成 4 位补件核实口令' : store.lang === 'de' ? 'Foto hochladen für 4-stelligen Code' : 'Upload a photo for a 4-char support code' }}
           </div>
         </div>
         <button
@@ -270,10 +270,10 @@
           >
             {{
               store.lang === 'zh'
-                ? '仍未解决 / 申请免费补件'
+                ? '仍未解决 / 申请补件核实'
                 : store.lang === 'de'
-                  ? 'Noch ungelöst · Gratis-Ersatz'
-                  : 'Still Unresolved · Request Free Part'
+                  ? 'Noch ungelöst · Teileprüfung'
+                  : 'Still Unresolved · Request Part Review'
             }}
           </button>
         </div>
@@ -408,17 +408,17 @@ const precheckDoneSummary = computed(() => {
   const n = totalPrechecks.value
   if (store.lang === 'zh') {
     return linkedFixSteps.value.length
-      ? `已完成 ${n}/${n} 项基础核对，请按下方图解处理或直接申请免费补件`
-      : `已完成 ${n}/${n} 项基础核对，如仍未恢复请点下方「仍未解决 / 申请免费补件」`
+      ? `已完成 ${n}/${n} 项基础核对，请按下方图解处理或直接申请补件核实`
+      : `已完成 ${n}/${n} 项基础核对，如仍未恢复请点下方「仍未解决 / 申请补件核实」`
   }
   if (store.lang === 'de') {
     return linkedFixSteps.value.length
-      ? `${n}/${n} Prüfpunkte bestätigt — bitte Anleitung unten folgen oder Gratis-Ersatz anfordern`
-      : `${n}/${n} Prüfpunkte bestätigt — falls ungelöst, unten Gratis-Ersatz anfordern`
+      ? `${n}/${n} Prüfpunkte bestätigt — bitte Anleitung unten folgen oder Teileprüfung anfordern`
+      : `${n}/${n} Prüfpunkte bestätigt — falls ungelöst, unten Teileprüfung anfordern`
   }
   return linkedFixSteps.value.length
-    ? `Completed ${n}/${n} checks — follow visual steps below or request a free spare part`
-    : `Completed ${n}/${n} checks — tap below to request a free part if unresolved`
+    ? `Completed ${n}/${n} checks — follow visual steps below or request a part review`
+    : `Completed ${n}/${n} checks — tap below to request a part review if unresolved`
 })
 
 const activeFaultContext = computed(() => {

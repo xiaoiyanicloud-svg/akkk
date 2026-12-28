@@ -430,3 +430,24 @@ def test_e7_sqlite_backup_restore_deactivated_user_401_and_soft_limiter(tmp_path
         )
         assert deact.status_code == 200
         assert client.get("/api/merchant/claims", headers=cs_headers).status_code == 401
+
+
+def test_v04_internal_inspection_only(monkeypatch):
+    from app import admin_console as ops
+    from app.main import app
+    for view in (ops.MerchantAdmin, ops.MerchantUserAdmin, ops.ProductModelAdmin,
+                 ops.TelemetryEventAdmin, ops.ClaimTicketAdmin, ops.SampleInspectionAdmin):
+        assert not any([view.can_create, view.can_edit, view.can_delete, view.can_export, view.can_view_details])
+        assert not {column.key for column in view.column_list} & {
+            "observed", "config_json", "ai_audit_note", "photo_url", "password_hash", "handoff_summary",
+            "notify_webhook_url", "remark", "financial_basis", "part_name", "code_hash"}
+    monkeypatch.setattr(ops.settings, "superadmin_user", "test-inspection")
+    monkeypatch.setattr(ops.settings, "superadmin_pass", "synthetic-only")
+    with TestClient(app) as client:
+        path = "/sys-admin/release-check/list"
+        assert client.get(path, follow_redirects=False).status_code in (302, 303, 307, 401, 403)
+        login = client.post("/sys-admin/login", data={"username":"test-inspection","password":"synthetic-only"})
+        assert login.status_code == 200
+        result = client.get(path)
+        assert result.status_code == 200 and "样贴记录" in result.text
+        assert client.get("/sys-admin/product-model/create").status_code in (403, 404, 405)

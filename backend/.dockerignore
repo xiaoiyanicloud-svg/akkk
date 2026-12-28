@@ -7,3 +7,5 @@ data/uploads/
 data/guide-materials/
 data/private-sources/
 data/backups/
+/data/
+.env*

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 from datetime import datetime, timezone
+import hashlib
 import hmac
 import io
 import re
@@ -13,7 +14,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Header, HTTPExcep
 from fastapi.responses import JSONResponse, RedirectResponse
 from PIL import Image, ImageOps
 import pillow_heif
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,7 +43,7 @@ from app.services.ai_assist_svc import (
     is_hazard,
 )
 from app.services.claim_eligibility_svc import evaluate_claim_eligibility
-from app.services.ling_svc import answer_public
+from app.services.ling_svc import answer_public, attach_support_proofs
 from app.services.merchant_svc import (
     effective_model_compliance,
     get_model_unit_return_loss,
@@ -382,16 +383,23 @@ async def short_entry_redirect(
         target = f"{target}/tasks"
     qp = dict(request.query_params)
     qp.pop("entry", None)
+    qp.pop("sample_receipt", None)
+    if qp.get("batch") and state.status == "v1_published" and state.entry:
+        from app.services.sample_scan import records, receipt
+        recent = await records(db, state, qp["batch"])
+        code = receipt(recent[0]) if recent else ""
+        if code:
+            qp["sample_receipt"] = code
     if (
         state.entry is not None
         and state.entry.token_key
-        and state.entry.token_key != dest_id.lower()
+        and (state.status == "v1_published" or state.entry.token_key != dest_id.lower())
     ):
         qp["entry"] = state.entry.token_key
     if qp:
         from urllib.parse import urlencode
         target = f"{target}?{urlencode(qp)}"
-    return RedirectResponse(url=target, status_code=302)
+    return RedirectResponse(url=target, status_code=302, headers={"Cache-Control": "no-store"})
 
 
 @router.get("/api/h5/models")
@@ -570,7 +578,7 @@ async def get_h5_model_published_snapshot(
 ) -> dict[str, Any]:
     """Unified V1 public readback with channel locking, 5D scope narrowing, field whitelist & live validity check."""
     response.headers["Cache-Control"] = "no-store"
-    return await read_public_published_bundle(
+    view = await read_public_published_bundle(
         db,
         token_or_id=model_id,
         target=target,
@@ -581,6 +589,8 @@ async def get_h5_model_published_snapshot(
         requested_spec=spec,
         requested_audience_key=audience_key,
     )
+    attach_support_proofs(view, entry=entry, lang=lang, variant=variant, pack=pack, spec=spec)
+    return view
 
 
 @router.post("/api/h5/models/{model_id}/verify-action")
@@ -657,6 +667,21 @@ async def verify_h5_action(
                 "support_contact": pub_view.get("support_contact") or state.support_contact,
             }
         task = items.get(req.task_id or "") or {}
+        guides = (pub_view.get("directory") or {}).get("targets") or []
+        guide = next((g for g in guides if g["item_id"] == req.task_id), None)
+        steps = [s["item_id"] for s in guide["steps"]] if guide else []
+        has_guide_step = any((items.get(sid, {}).get("payload") or {}).get("guide_kind")
+                             for sid in (req.step_id, req.next_step_id) if sid)
+        if guide or has_guide_step or (task.get("payload") or {}).get("guide_kind"):
+            if (not guide or req.event_id != cur_ev or guide["rev"] != task.get("rev")
+                    or any(sid and sid not in steps for sid in (req.step_id, req.next_step_id))
+                    or (req.action in ("advance_step", "resume_bookmark", "submit_result") and not req.step_id)
+                    or (req.action == "submit_result" and req.step_id != steps[-1])
+                    or (req.action == "advance_step" and req.next_step_id
+                        and abs(steps.index(req.next_step_id) - steps.index(req.step_id)) != 1)
+                    or (guide["kind"] == "professional" and req.action in ("advance_step", "submit_result"))):
+                return {"valid": False, "reason_code": "guide_invalid", "current_event_id": cur_ev,
+                        "message": "当前版本或步骤不适用，请重新核对指南。", "must_reload": True}
         mode = (task.get("payload") or {}).get("maintenance_mode")
         if req.action in ("advance_step", "resume_bookmark", "submit_result") and (
             mode == "professional" or mode == "self_service" and not req.compatible_confirmed
@@ -741,6 +766,7 @@ async def get_h5_model_controlled_media(
 async def get_h5_claim_eligibility(
     model_id: str,
     response: Response,
+    lang: LangCode | None = Query(default=None),
     part_sku: str | None = Query(default=None),
     part_ref: str | None = Query(default=None),
     audience_key: str | None = Query(default=None),
@@ -775,7 +801,7 @@ async def get_h5_claim_eligibility(
         published_cfg=published_cfg,
         part_sku=part_sku,
         part_ref=part_ref,
-        audience_key=audience_key,
+        audience_key=audience_key, entry=state.entry, lang=lang,
         raise_on_ineligible=False,
     )
 
@@ -888,32 +914,17 @@ async def create_h5_event(
         raise HTTPException(status_code=409, detail="旧版机型不接受无效的 publication_id")
 
     client_ev_id = (req.client_event_id or "").strip() or None
+    # 回滚会使 ORM 对象过期。提前绑定租户和产品，避免冲突重试触发隐式异步查询。
+    receipt_query = None
     if client_ev_id is not None:
-        dup = (
-            await db.execute(
-                select(TelemetryEvent).where(
-                    TelemetryEvent.merchant_id == model.merchant_id,
-                    TelemetryEvent.model_id == model.id,
-                    TelemetryEvent.client_event_id == client_ev_id,
-                )
-            )
-        ).scalar_one_or_none()
+        receipt_query = select(TelemetryEvent).where(
+            TelemetryEvent.merchant_id == model.merchant_id,
+            TelemetryEvent.model_id == model.id,
+            TelemetryEvent.client_event_id == client_ev_id,
+        )
+        dup = await db.scalar(receipt_query)
         if dup is not None:
-            return {
-                "id": dup.id,
-                "deduplicated": True,
-                "merchant_id": dup.merchant_id,
-                "model_id": dup.model_id,
-                "event_type": dup.event_type,
-                "fault_id": dup.fault_id,
-                "publication_id": dup.publication_id,
-                "audience_key": dup.audience_key,
-                "task_ref": dup.task_ref,
-                "result_basis": dup.result_basis,
-                "client_event_id": dup.client_event_id,
-                "device_fp_hash": dup.device_fp_hash,
-                "created_at": _ensure_utc_iso(dup.created_at),
-            }
+            return _event_receipt(dup, deduplicated=True)
 
     ev = TelemetryEvent(
         merchant_id=model.merchant_id,
@@ -932,33 +943,19 @@ async def create_h5_event(
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        if client_ev_id:
-            dup = (
-                await db.execute(
-                    select(TelemetryEvent).where(
-                        TelemetryEvent.merchant_id == model.merchant_id,
-                        TelemetryEvent.model_id == model.id,
-                        TelemetryEvent.client_event_id == client_ev_id,
-                    )
-                )
-            ).scalar_one_or_none()
+        if receipt_query is not None:
+            dup = await db.scalar(receipt_query)
             if dup is not None:
-                return {
-                    "id": dup.id,
-                    "deduplicated": True,
-                    "merchant_id": dup.merchant_id,
-                    "model_id": dup.model_id,
-                    "event_type": dup.event_type,
-                    "fault_id": dup.fault_id,
-                    "publication_id": dup.publication_id,
-                    "device_fp_hash": dup.device_fp_hash,
-                    "created_at": _ensure_utc_iso(dup.created_at),
-                }
+                return _event_receipt(dup, deduplicated=True)
         raise
     await db.refresh(ev)
+    return _event_receipt(ev, deduplicated=False)
+
+
+def _event_receipt(ev: TelemetryEvent, *, deduplicated: bool) -> dict[str, Any]:
     return {
         "id": ev.id,
-        "deduplicated": False,
+        "deduplicated": deduplicated,
         "merchant_id": ev.merchant_id,
         "model_id": ev.model_id,
         "event_type": ev.event_type,
@@ -1046,24 +1043,29 @@ async def create_h5_claim(
     if not photo_url or not photo_url.startswith(ALLOWED_IMAGE_PREFIXES) or _resolve_local_image_path(photo_url) is None:
         raise HTTPException(status_code=400, detail="photo_url 不能为空，必须先上传本站有效的现场实拍照片")
 
-    state = await resolve_official_product_state(
-        db, model_id_or_code=req.model_id, entry_code=(req.entry_code or "").strip() or None
-    )
-    raise_for_unavailable_state(state)
-    assert state.model is not None and state.merchant is not None
-    model, merchant = state.model, state.merchant
-    published_cfg = _sanitize_cross_border_config(model.config_json or {}, merchant, preview=False)
-    elig = await evaluate_claim_eligibility(
-        db,
-        model=model,
-        merchant=merchant,
-        published_cfg=published_cfg,
-        part_sku=req.part_sku,
-        part_ref=req.part_ref,
-        audience_key=req.audience_key,
-        raise_on_ineligible=True,
-    )
+    async def validate():
+        state = await resolve_official_product_state(
+            db, model_id_or_code=req.model_id, entry_code=(req.entry_code or "").strip() or None
+        )
+        raise_for_unavailable_state(state)
+        assert state.model is not None and state.merchant is not None
+        model, merchant = state.model, state.merchant
+        eligible = await evaluate_claim_eligibility(
+            db, model=model, merchant=merchant, entry=state.entry, lang=lang,
+            published_cfg=_sanitize_cross_border_config(model.config_json or {}, merchant, preview=False),
+            part_sku=req.part_sku, part_ref=req.part_ref, audience_key=req.audience_key,
+            raise_on_ineligible=True,
+        )
+        if not req.consent:
+            raise HTTPException(422, "请先同意将本次照片与说明交给购买店铺处理")
+        if eligible.get("publication_id") != req.publication_id or (req.publication_id and (
+                not req.entry_code or req.audience_key != eligible.get("audience_key"))):
+            raise HTTPException(409, "补件适用范围或发布版本已变，请从原入口重新核对")
+        return model, merchant, eligible
 
+    model, merchant, elig = await validate()
+    origin = (model.id, merchant.id)
+    application_key = hashlib.sha256((req.request_key or photo_url).encode()).hexdigest()
     part_name = (req.part_name or "").strip() or "现场实拍待核配件"
     fault_trace = req.fault_trace.strip() if req.fault_trace else None
     cfg = model.config_json or {}
@@ -1073,9 +1075,12 @@ async def create_h5_claim(
     prod_name = str(prod_name_map.get(effective_lang) or prod_name_map.get("zh") or model.code)
 
     client_ip = get_client_ip(request)
+    model_code = model.code
+    # 审图期间不占用数据库事务，写入前重新锁定本款和读取最新政策。
+    await db.rollback()
     audit = await audit_claim_photo(
         photo_url,
-        model_code=model.code,
+        model_code=model_code,
         product_name=prod_name,
         part_name=part_name,
         fault_trace=fault_trace,
@@ -1086,11 +1091,24 @@ async def create_h5_claim(
         raise HTTPException(status_code=400, detail=audit["reject_reason"])
 
     device_fp = _extract_device_fp(request, req.device_fp_hash)
-    spare_cost = resolve_spare_part_cost(cfg, part_name, req.part_sku)
-    loss_avoided = get_model_unit_return_loss(model, merchant)
-
     ticket: ClaimTicket | None = None
     for _attempt in range(10):
+        await db.execute(update(ProductModel).where(
+            ProductModel.id == origin[0], ProductModel.merchant_id == origin[1],
+        ).values(code=ProductModel.code).execution_options(synchronize_session=False))
+        db.expire_all()
+        model, merchant, current = await validate()
+        if (model.id, merchant.id) != origin or current != elig:
+            raise HTTPException(409, "审图期间补件资格已变，请重新核对")
+        duplicate = await db.scalar(select(ClaimTicket.id).where(
+            ClaimTicket.merchant_id == merchant.id, ClaimTicket.model_id == model.id,
+            (ClaimTicket.financial_basis["application_key"].as_string() == application_key)
+            | (ClaimTicket.photo_url == photo_url),
+        ).limit(1))
+        if duplicate:
+            raise HTTPException(409, "这次申请已有记录，请查看原回执或联系购买店铺，不要重复提交")
+        spare_cost = resolve_spare_part_cost(model.config_json or {}, part_name, req.part_sku)
+        loss_avoided = get_model_unit_return_loss(model, merchant)
         candidate_code = generate_short_code()
         exists_row = (
             await db.execute(select(ClaimTicket.id).where(ClaimTicket.code == candidate_code))
@@ -1117,8 +1135,9 @@ async def create_h5_claim(
             bundle_ref=elig.get("bundle_ref"),
             policy_ref=elig.get("policy_ref"),
             handoff_summary=(req.handoff_summary or "").strip() or None,
-            consent_at=datetime.now(timezone.utc) if req.consent else None,
+            consent_at=datetime.now(timezone.utc),
             financial_basis={
+                "application_key": application_key,
                 "currency": merchant.currency,
                 "unit_return_loss_snapshot": loss_avoided,
                 "spare_part_cost_snapshot": spare_cost,
@@ -1203,29 +1222,36 @@ async def h5_ai_assist(
 ) -> H5AiAssistResponse:
     response.headers["Cache-Control"] = "no-store"
     eff_entry_ai = (req.entry_code or "").strip() or None
+    hazard = is_hazard(req.question)
     state = await resolve_official_product_state(
         db, model_id_or_code=req.model_id, entry_code=eff_entry_ai
     )
+    if hazard and state.status not in ("v1_published", "legacy_published"):
+        return answer_public({}, req)
     raise_for_unavailable_state(state)
     assert state.model is not None and state.merchant is not None
     model, merchant = state.model, state.merchant
 
     if state.status == "v1_published":
         # 口头提及的款式不能替代适用切片，确认后才按正式索引取完整标记。
-        hazard = is_hazard(req.question)
+        if not hazard and (not eff_entry_ai or not req.lang or not req.event_id):
+            raise HTTPException(409, "缺少原入口、语言或正式版本，请从原指南重新核对")
         selected = req.facts.variant if req.confirmed and not hazard else None
         if selected and req.variant and selected != req.variant:
             raise HTTPException(409, "本次面板与原适用范围不同，请重新确认")
-        if not req.event_id and (req.confirmed or req.task_ref or req.step_id) and not hazard:
-            raise HTTPException(409, "请先刷新当前发布版本后再核实本次信息")
-        pub_view = await read_public_published_bundle(
-            db, token_or_id=model.id, target="lookup" if selected else None,
-            entry_code=eff_entry_ai or (state.entry.token_key if state.entry is not None else None),
-            requested_lang=req.lang,
-            requested_variant=selected or req.variant,
-            requested_pack=req.pack,
-            requested_spec=req.spec,
-        )
+        if hazard:
+            pub_view = {}
+        else:
+            pub_view = await read_public_published_bundle(
+                db, token_or_id=model.id, target="lookup" if selected else None,
+                entry_code=eff_entry_ai, requested_lang=req.lang,
+                requested_variant=selected or req.variant, requested_pack=req.pack, requested_spec=req.spec,
+            )
+            if any(pub_view.get(k) not in (None, "default", value) and not value
+                   for k, value in (("pack", req.pack), ("spec", req.spec))):
+                raise HTTPException(409, "请先核对原包装和规格")
+            if (req.task_ref or req.step_id) and pub_view.get("variant") not in ("default", req.variant):
+                raise HTTPException(409, "请先核对原款式")
         result = answer_public(pub_view, req)
         deploy_cfg = merchant.deploy_config_json or {}
         triggers = deploy_cfg.get("webhook_triggers") or {}

@@ -1,10 +1,15 @@
 <template>
   <Teleport v-if="mounted" to="#service-nav">
-    <button :aria-pressed="!showClaims" @click="switchTab(false)">当前接待</button>
+    <button :aria-pressed="!showClaims && !showFollow" @click="switchTab(false)">当前接待</button>
     <button :aria-pressed="showClaims" @click="switchTab(true)">查口令</button>
+    <button :aria-pressed="showFollow" @click="switchTab(false,true)">待跟进{{ followCount ? ' · ' + followCount : '' }}</button>
   </Teleport>
-  <div v-show="!showClaims" class="flex-1 min-h-0 overflow-y-auto bg-[#F5F6F8]">
-    <SupportDesk :active="!showClaims" />
+  <div v-show="!showClaims && !showFollow" class="flex-1 min-h-0 overflow-y-auto bg-[#F5F6F8]">
+    <SupportDesk ref="desk" :active="!showClaims && !showFollow" @pending="switchTab(false,true)" />
+  </div>
+  <div v-show="showFollow" class="flex-1 min-h-0 overflow-y-auto bg-[#F5F6F8]">
+    <SupportFollow :active="showFollow" :ticket="desk?.ticket || '当前接待'" @back="switchTab(false)"
+      @count="followCount=$event" @closed="desk?.markClosed($event)" />
   </div>
   <div v-if="showClaims" class="flex-1 min-h-0 overflow-y-auto bg-[#F5F6F8]">
     <section class="voucher flow" :inert="!!previewPhotoUrl">
@@ -112,7 +117,10 @@
             </div>
           </template>
           <template v-else>
-            <div class="copy">已登记处理记录。寄送和费用仍需在原渠道核实。</div>
+            <div class="copy">已登记处理记录。{{ activeClaim.dispatched ? '已有寄出凭据。' : '尚未核实寄出。' }}请在原渠道核对实际结果。</div>
+            <ClaimResultForm v-if="canCorrect && !confirm" :key="activeClaim.id + ':' + activeClaim.result_revision"
+              :claim="activeClaim" :owner="auth.isOwner" :currency="auth.merchant?.currency || ''"
+              :busy="saving" @save="updateCurrent('outcome', $event)" />
             <div ref="replyEl" class="copy">{{ reply }}</div>
             <div class="row">
               <button class="cmd main" @click="copy(reply, true)">复制本单回复</button>
@@ -280,7 +288,10 @@ import { ExternalLink, RotateCcw, RotateCw, X } from 'lucide-vue-next'
 import { useMessage } from 'naive-ui'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import ClaimResultForm from '../components/ClaimResultForm.vue'
+import type { OutcomeSubmission } from '../types'
 import SupportDesk from '../components/SupportDesk.vue'
+import SupportFollow from '../components/SupportFollow.vue'
 import { useAuthStore } from '../stores/useAuthStore'
 import type { ClaimsFilterStatus, MerchantClaimDTO, MerchantClaimsSummaryResponse, MerchantModelOption } from '../types'
 import {
@@ -293,6 +304,9 @@ const route = useRoute()
 const message = useMessage()
 const mounted = ref(false)
 const showClaims = ref(false)
+const desk = ref<InstanceType<typeof SupportDesk>>()
+const showFollow = ref(false)
+const followCount = ref(0)
 const search = ref<HTMLInputElement>()
 const replyEl = ref<HTMLElement>()
 const activeClaim = ref<MerchantClaimDTO | null>(null)
@@ -308,7 +322,7 @@ const confirm = ref<'verify' | 'return' | 'correct' | null>(null)
 const reply = computed(() => (english.value ? activeClaim.value?.reply_script_en : activeClaim.value?.reply_script_zh) || '')
 const canCorrect = computed(() => {
   const ticket = activeClaim.value
-  if (!ticket?.verified_at || (ticket.outcome === 'INTERCEPTED_RETURN' && !ticket.needs_review)) return false
+  if (!ticket?.verified_at || (ticket.outcome === 'INTERCEPTED_RETURN' && !auth.isOwner)) return false
   return Date.now() - Date.parse(ticket.verified_at) <= 7 * 86400000
 })
 
@@ -336,11 +350,12 @@ function reset(text: string) {
   looking.value = saving.value = expanded.value = english.value = false
   closeLightbox()
 }
-function switchTab(toClaims: boolean) {
-  if (showClaims.value === toClaims) return
+function switchTab(toClaims: boolean, toFollow = false) {
+  if (showClaims.value === toClaims && showFollow.value === toFollow) return
   reset('')
   queueOpen.value = false
   showClaims.value = toClaims
+  showFollow.value = toFollow
   if (toClaims) nextTick(() => search.value?.focus())
 }
 function guardComposition(event: KeyboardEvent) {
@@ -399,18 +414,18 @@ async function chooseCode(code: string) {
   }
 }
 
-async function updateCurrent(action: 'verify' | 'outcome' | 'remark') {
+async function updateCurrent(action: 'verify' | 'outcome' | 'remark', data?: OutcomeSubmission) {
   const c = activeClaim.value
   if (!c || c.code !== input.value || c.merchant_id !== auth.merchant?.id || saving.value) return
   if (action === 'verify' && (c.status !== 'PENDING' || confirm.value !== 'verify')) return
-  if (action === 'outcome' && (c.status !== 'VERIFIED' || !canCorrect.value || !['correct','return'].includes(confirm.value || ''))) return
+  if (action === 'outcome' && (c.status !== 'VERIFIED' || !canCorrect.value || !data && !['correct','return'].includes(confirm.value || ''))) return
   const seq = current
   saving.value = true
   try {
     const result = action === 'verify'
       ? await apiVerifyClaim(c.code, remark.value === (c.remark || '') ? undefined : remark.value)
       : action === 'outcome'
-        ? await apiPatchClaimOutcome(c.code, { outcome: confirm.value === 'return' ? 'STILL_RETURNED' : 'UNVERIFIED' })
+        ? await apiPatchClaimOutcome(c.code, { ...(data || { outcome: confirm.value === 'return' ? 'STILL_RETURNED' : 'UNVERIFIED' }), expected_revision: c.result_revision })
         : await apiUpdateClaimRemark(c.code, remark.value)
     if (seq !== current) return
     if (result.id !== c.id || result.merchant_id !== c.merchant_id || result.code !== c.code) throw new Error('工单不匹配')
@@ -421,6 +436,10 @@ async function updateCurrent(action: 'verify' | 'outcome' | 'remark') {
     if (queueOpen.value) void loadList()
   } catch (err) {
     if (seq !== current) return
+    if (action === 'outcome' && err instanceof ApiError && [400,403,422].includes(err.status)) {
+      message.error(err.status === 422 ? '请核实金额和对应凭据。' : err.message)
+      return
+    }
     if (action === 'remark') {
       message.error('备注未保存，请核实后重试')
       return

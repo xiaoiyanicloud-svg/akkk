@@ -30,8 +30,14 @@
       <textarea rows="3" aria-label="试问内容" v-model.trim="question" @input="answer=undefined;canPass=false" :disabled="busy"/>
       <button class="cmd main" :disabled="busy||!question||!session||canPass">试问小灵</button>
     </form>
-    <div v-else-if="view&&target" class="trial-body">
-      <GuideTargetView v-if="!canPass" :snapshot="view" :target="target" :load-private-image="apiLoadTrialImage"
+    <div v-else-if="view&&target" :class="{'trial-body':phase!=='precheck'}">
+      <article v-if="phase==='precheck'" class="lbox">
+        <h2>先确认使用条件</h2>
+        <p class="ldetail">{{ target.prerequisite }}</p>
+        <button class="cmd main" :disabled="busy" @click="next">已确认，继续</button>
+        <button class="plain" :disabled="busy" @click="choose('uncertain')">实物不同，或还不确定</button>
+      </article>
+      <GuideTargetView v-else-if="!canPass" :snapshot="view" :target="target" :load-private-image="apiLoadTrialImage"
         :step-index="index" :phase="phase" :busy="busy" :checked-items="checked" mode="trial"
         @checked="items=>checked=items" @next-step="next" @prev-step="index=Math.max(0,index-1)"
         @open-handoff="choose('still_failing')" @choose-outcome="choose" @back="emit('cancel')"/>
@@ -44,7 +50,7 @@
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import GuideTargetView from '@shared/task-runner/GuideTargetView.vue'
 import type { GuideOutcome, GuidePhase, SharedTaskSnapshot } from '@shared/task-runner/taskRunnerModel'
 import { apiLoadTrialImage, apiRecordReleaseCheck, apiStartTrialSession } from '../../utils/api'
@@ -52,7 +58,7 @@ import { readableError, trialEvent, type PublicAnswer, type GuideTrial } from '.
 import { lookupKey } from './lookupStudio'
 import LingMark from './LingMark.vue'
 const props=defineProps<{productId:string,snapshotId:string,manifestDigest:string,trialCase:GuideTrial}>()
-const emit=defineEmits<{recorded:[result:string],cancel:[]}>()
+const emit=defineEmits<{recorded:[result:string],cancel:[],working:[value:boolean]}>()
 const c=props.trialCase
 const handoff=c.path_kind==='guide_handoff'||c.expected_terminal==='handoff'
 const questionMode=c.path_kind==='guide_question'
@@ -71,6 +77,8 @@ const canPass=ref(false)
 const session=ref('')
 const reason=ref('')
 const busy=ref(false)
+watch(busy,value=>emit('working',value),{flush:'sync'})
+onBeforeUnmount(()=>emit('working',false))
 const error=ref('')
 let visited=-1
 async function act(fn:()=>Promise<void>){
@@ -95,7 +103,13 @@ function start(){
     const result=await apiStartTrialSession(props.productId,props.snapshotId,{...params,request_key:lookupKey()})
     view.value=result.trial_view as SharedTaskSnapshot
     if(!questionMode&&!target.value)throw new Error('当前目标已失效，请重新冻结本次内容。')
-    if(target.value?.prerequisite&&target.value.kind==='action')phase.value='precheck'
+    if(!questionMode){
+      if(Boolean(target.value?.prerequisite)!==Boolean(c.requires_safety_ack)){
+        view.value=undefined
+        throw new Error('本次检查与使用条件不一致，退出后请重新冻结。')
+      }
+      if(c.requires_safety_ack)phase.value='precheck'
+    }
     session.value=result.session_id
   })
 }
@@ -109,7 +123,11 @@ async function visit(){
 }
 function next(){
   return act(async()=>{
-    if(phase.value==='precheck'){phase.value='step';return}
+    if(phase.value==='precheck'){
+      await send('ack_safety',{})
+      phase.value='step'
+      return
+    }
     await visit()
     if(index.value===target.value!.steps.length-1)phase.value='result'
     else index.value++
@@ -117,6 +135,7 @@ function next(){
 }
 function choose(outcome:GuideOutcome){
   return act(async()=>{
+    if(phase.value==='precheck')throw new Error('前提未确认，不能进入操作。请记录问题或退出试走，核对资料。')
     if(outcome==='not_done'){phase.value='step';return}
     const isHandoff=outcome!=='match'
     if(isHandoff!==handoff)throw new Error('本次任务要验证另一条路径。'+instructions)

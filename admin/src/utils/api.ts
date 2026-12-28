@@ -72,9 +72,10 @@ function extractErrorDetail(err: any, fallback: string): string {
   return fallback
 }
 
-async function handleUnauthorized(res: Response): Promise<never> {
+async function handleUnauthorized(res: Response, token: string): Promise<never> {
   const auth = useAuthStore()
   const err = await res.json().catch(() => ({}))
+  if(auth.token!==token)throw new ApiError('当前账号已切换，请重新读取。',409)
   const reason = extractErrorDetail(err, '登录已过期或账号状态已变更，请重新登录')
   auth.clearAuth()
   if (window.location.pathname !== '/login') {
@@ -85,6 +86,7 @@ async function handleUnauthorized(res: Response): Promise<never> {
 
 async function authResponse(url: string, init: RequestInit = {}): Promise<Response> {
   const auth = useAuthStore()
+  const token=auth.token
   const headers: Record<string, string> = {
     ...((init.headers as Record<string, string>) || {}),
   }
@@ -92,8 +94,9 @@ async function authResponse(url: string, init: RequestInit = {}): Promise<Respon
     headers.Authorization = `Bearer ${auth.token}`
   }
   const res = await fetch(url, { ...init, headers })
+  if(auth.token!==token)throw new ApiError('当前账号已切换，请重新读取。',409)
   if (res.status === 401) {
-    return handleUnauthorized(res)
+    return handleUnauthorized(res,token)
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: `HTTP ${res.status}` }))
@@ -111,8 +114,11 @@ export async function apiLoadTrialImage(url: string, signal: AbortSignal): Promi
 }
 
 export async function authFetch<T>(url: string, init: RequestInit = {}): Promise<T> {
+  const auth=useAuthStore(),token=auth.token
   const response = await authResponse(url, init)
-  return response.json()
+  const data=await response.json()
+  if(auth.token!==token)throw new ApiError('当前账号已切换，请重新读取。',409)
+  return data
 }
 
 export async function apiLogin(username: string, password: string): Promise<LoginResponse> {
@@ -129,6 +135,8 @@ export async function apiLogin(username: string, password: string): Promise<Logi
 }
 
 export interface ListClaimsParams {
+  range?: DashboardRange
+  period_basis?: 'verified' | 'outcome'
   limit?: number
   offset?: number
   status?: ClaimsFilterStatus
@@ -139,6 +147,8 @@ export interface ListClaimsParams {
 export function apiListClaims(params: ListClaimsParams = {}): Promise<MerchantClaimDTO[]> {
   const qs = new URLSearchParams()
   qs.set('limit', String(params.limit ?? 20))
+  if (params.range) qs.set('range', params.range)
+  if (params.period_basis) qs.set('period_basis', params.period_basis)
   if (params.offset && params.offset > 0) {
     qs.set('offset', String(params.offset))
   }
@@ -196,14 +206,14 @@ export function apiVerifyClaim(code: string, remark?: string): Promise<MerchantC
 
 export function apiPatchClaimOutcome(
   code: string,
-  payload: { outcome: ClaimOutcome; remark?: string | null },
+  payload: { outcome: ClaimOutcome; remark?: string | null; expected_revision: number; evidence?: Record<string,string|number>; currency?: string },
 ): Promise<MerchantClaimDTO> {
   const normalized = code.trim().toUpperCase()
   return authFetch(`/api/merchant/claims/${encodeURIComponent(normalized)}/outcome`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      outcome: payload.outcome,
+      ...payload,
       remark: payload.remark?.trim() || null,
     }),
   })
@@ -270,17 +280,10 @@ export async function apiExportClaimsCsv(
     if (params.range) qs.set('range', params.range)
   }
   const suffix = qs.toString() ? `?${qs.toString()}` : ''
-  const res = await fetch(`/api/merchant/claims/export${suffix}`, {
-    headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
-  })
-  if (res.status === 401) {
-    return handleUnauthorized(res)
-  }
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: '导出失败' }))
-    throw new ApiError(extractErrorDetail(err, '导出失败'), res.status, err)
-  }
+  const token=auth.token
+  const res = await authResponse(`/api/merchant/claims/export${suffix}`)
   const blob = await res.blob()
+  if(token!==auth.token)throw new ApiError('账号已切换，已停止导出。',409)
   const disposition = res.headers.get('Content-Disposition') || ''
   const match = disposition.match(/filename="?([^"]+)"?/i)
   const filename = match?.[1] || `claims-export-${new Date().toISOString().slice(0, 10)}.csv`
@@ -413,8 +416,22 @@ interface StickerDesign {
   tagline: string
 }
 
+export function apiSampleStatus(productId: string, design: StickerDesign & { batch_code: string }) {
+  return authFetch<{
+    status: 'missing' | 'waiting' | 'expired' | 'fail' | 'pass'
+    review: '' | 'flagged' | 'ready' | 'closed'
+    reason: string
+    size: string | null
+    lang: string | null
+    same_design: boolean
+  }>(
+    `/api/v1/merchant/products/${encodeURIComponent(productId)}/stickers/status`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(design) },
+  )
+}
+
 export function apiRecordStickerSample(productId: string, design: StickerDesign & {
-  batch_code: string; request_key: string; result: 'pass' | 'fail'
+  batch_code: string; request_key: string; result: 'pass' | 'fail' | 'start'; receipt?: string
 }) {
   return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/stickers/sample-check`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(design),
@@ -815,43 +832,17 @@ export function apiRestorePublication(
 }
 
 export async function apiUploadMedia(file: File): Promise<{ url: string }> {
-  const auth = useAuthStore()
   const form = new FormData()
   form.append('file', file)
-  const res = await fetch('/api/v1/merchant/media/upload', {
-    method: 'POST',
-    headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
-    body: form,
-  })
-  if (res.status === 401) {
-    return handleUnauthorized(res)
-  }
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: '上传失败' }))
-    throw new ApiError(extractErrorDetail(err, '上传失败'), res.status, err)
-  }
-  return res.json()
+  return authFetch('/api/v1/merchant/media/upload', {method:'POST',body:form})
 }
 
 export async function apiUploadVideo(
   file: File,
 ): Promise<{ url: string; size_bytes: number; transcoded: boolean; note?: string }> {
-  const auth = useAuthStore()
   const form = new FormData()
   form.append('file', file)
-  const res = await fetch('/api/v1/merchant/media/video', {
-    method: 'POST',
-    headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
-    body: form,
-  })
-  if (res.status === 401) {
-    return handleUnauthorized(res)
-  }
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: '视频上传失败' }))
-    throw new ApiError(extractErrorDetail(err, '视频上传失败'), res.status, err)
-  }
-  return res.json()
+  return authFetch('/api/v1/merchant/media/video', {method:'POST',body:form})
 }
 
 export function apiUpdateMerchantSettings(payload: {
@@ -952,17 +943,10 @@ export function apiAiRecommendParts(payload: {
 
 export async function apiDownloadOfflineBackup(): Promise<void> {
   const auth = useAuthStore()
-  const res = await fetch('/api/v1/merchant/backup/offline.zip', {
-    headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
-  })
-  if (res.status === 401) {
-    return handleUnauthorized(res)
-  }
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({ detail: '导出失败' }))
-    throw new ApiError(extractErrorDetail(err, '导出失败'), res.status, err)
-  }
+  const token=auth.token
+  const res = await authResponse('/api/v1/merchant/backup/offline.zip')
   const blob = await res.blob()
+  if(token!==auth.token)throw new ApiError('账号已切换，已停止导出。',409)
   const disposition = res.headers.get('Content-Disposition') || ''
   const match = disposition.match(/filename="?([^"]+)"?/i)
   const filename = match?.[1] || 'akkk-offline-backup.zip'

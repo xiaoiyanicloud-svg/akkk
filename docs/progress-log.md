@@ -4,6 +4,78 @@
 > 每次任何 AI / 协作者完成一次开发、修复或配置任务并实测通过后，**必须在结束前在本文件顶部新增一条记录**（最新日期在最前），包含：① 日期与任务摘要；② 实际改动的文件与实现内容；③ 实测命令与通过结果（禁止未跑通先写）；④ 下一步待办。如涉及表结构、接口或前后端阶段变化，须同步更新 [AGENTS.md](file:///D:/akkk/AGENTS.md)。
 
 ---
+## 2026-12-28 · R03–R04 独立 PostgreSQL、Nginx、多进程与恢复
+
+- 新增 `deploy/acceptance/` 环境、合成验收脚本与[复验命令](../deploy/acceptance/README.md)。更新 `.gitignore`、部署说明、开发队列、商用前交接和 AGENTS。仅本机 Docker Desktop，数据卷独立，只有 127.0.0.1:18443 映射主机。未接真实库、外部模型或生产网络。
+- `admin/src/views/{GuideBuilderForm,StickerAndBackupView}.vue`、`admin/src/components/guide/{GuideSign,GuideTopToolbar}.vue` 统一读取渠道入口，移除 H5 域名拼接。双端 `npm run build` 通过。运行 `node deploy/acceptance/browser.cjs`，商家预览经短链回读买家同一事件，样贴一致。
+- `backend/app/api/h5_routes.py` 捕获事件写入唯一冲突后使用提前绑定的查询，统一新写与重试回执。运行 `events.py`，首次同键 12 次中 11 次 500，修复后恢复库和原合成库各 5 组共 60 次全部 201，过期事件 409。运行 `race.py`，六路竞争开通和签发分别仅一次成功。四进程 60 次额度竞争仅放行 20 次。SQLite 专项 31 项通过。独立副本执行 `python -m pytest -v --assert=plain --tb=short`，119 项通过，1 项因副本缺少 CLI 脚本失败。补齐原脚本后重跑 `tests/test_v1_closed_loop.py` 25/25，通过记录按名称去重合计 120 项。
+- 执行 `docker compose up`、`nginx -t`、`verify.py`、`archive.sh`、`private_snapshot.py`、`migration.py` 和 `media.py`。PostgreSQL 16.16 双次升级，18 张表异库逐表比对，72 个文件校验、旧会话和撤权复验通过。Nginx 1.30.6 域名、上传限制、TLS、双 worker、短片转码及范围请求通过。详见[日志、截图和边界](../output/environment-20261228/README.md)。
+- Debian 软件源返回 502，原 Dockerfile 构建失败。独立测试构建使用 imageio-ffmpeg 0.6.0，不改生产构建。后续需在可用软件源复核原镜像、实际域名和存储。真机、厂家授权、真实模型和首店仍待配合。
+
+## 2026-12-28 · R01–R06 商用前工作完成本地开发和复验
+
+- **试走与签发**　更新 `app/core/config.py`、`guide_directory.py`、`guide_manifest.py`、`guide_intake_svc.py`、`release_svc.py`。以服务端受控配置替代测试进程改常量，限定本地回环和独立 SQLite。保留原件、逐项授权、核准、试走终点与幂等签发。停写不影响已签回读，冻结清单异常时拒绝分发。
+- **模型和部署**　`extraction_svc.py`、`admin/src/types.ts`、`ExtractionCoachDrawer.vue` 区分报价估算和费用未知。`core/local_state.py`、`soft_limiter.py`、`api/ops_routes.py` 增加同机多进程限流和会话共享。`bootstrap.py`、`main.py`、`backend/.dockerignore`、`deploy/` 关闭部署模板的样板数据、收窄端口与路由、强化凭据配置和备份检查。`backend/tools/private_snapshot.py` 校验私有文件与全新目录恢复，排除短期会话。
+- **试点与弱网**　`backend/app/ops/app.js` 和 `ops_delivery.py` 记录自助、放弃、误操作、交接与未知结果，合资格样本才推算净分钟和正净值下的建档时间回收期。修正弱网脚本的请求目标，两次慢响应不跳步，恢复后前进一次。
+- **验证**　新增或扩展 `test_guide_workflow.py`、`test_p1_first_merchant.py`、`test_commercial.py`、`test_ops_delivery.py`。隔离执行 `python -m pytest -v --assert=plain --tb=short --durations=10` 为 [120/120](../output/commercial-20261228/complete.log)，仅 TestClient 弃用警告。`check.ps1 final ui` 双端类型与构建通过。`walk.py`、`extra.py`、`workers.py`、`snapshot-check.py`、`verify-evidence.py` 完成 31 条浏览器场景、43 项抽查、旧版兼容、跨进程登录注销与重启、损坏阻断和 193 张实装截图校验。[命令与证据](../output/commercial-20261228/README.md)。
+- **未验**　Docker 引擎不可用。Compose 配置与备份脚本语法通过，Nginx 仅静态检查。运行中 PostgreSQL、Nginx、真实模型计费、现场照片、真机实扫、厂家签认、独立盲测及首店验证仍待配合。生产写入默认关闭，未提交、推送或上线。[下一步](commercial-readiness.md)。
+
+## 2026-12-28 · 六个独立工作页、三角色联调与异常复测
+
+- **实施**　59 由 `SupportDesk.vue`、`SupportFollow.vue`、`VoucherVerifyView.vue`、`support_routes.py` 和 `follow_work.py` 负责登记、切换和复核结束。61–65 使用 `backend/app/ops/`、`api/ops_routes.py`、`services/ops_delivery.py`、`ops_inspection.py`、`ops_quality.py`，在 `core/config.py`、`main.py` 配置独立具名运营入口。更新 `sample_scan.py`、`api/v1/merchant_routes.py`、`StickerAndBackupView.vue` 等，退回样贴后须商家重验和平台复核。保留 18 表，新增单机私有台账路径已忽略。
+- **修复**　开通核验前移，主体编号统一防重，重放核对数据库中的企业名和渠道。通过 `merchant_svc.py`、`source_inbox_svc.py`、`release_svc.py` 和商家设置限制站内企业渠道。交付按正式入口展示，空巡检无可用范围。试点换题清除旧值，换版拦截，演练和未接通不推算节省。新增 `test_follow_work.py` 及 `test_ops_*.py`。详见[操作说明](platform-operations.md)。
+- **实测**　在独立副本执行 `python -m pytest -v --assert=plain --tb=short --durations=10`，中间版空巡检缺字段失败，修复后 [115/115 通过](../output/platform-six-20261228/accepted-suite.log)，仅 TestClient 依赖弃用警告。`check.ps1 delivery ui` 双端 vue-tsc、Vite 构建通过。`extra.py finance lookup` 默认门禁下复测旧版适配签发、试走撤权、双客服并发核销和经营访问。`walk.py` 27 条流程与四款巡览通过，`walk.py again` 用最新副本复验六页及 Q7、L2、M4、T8 共 43 项抽查。`verify-evidence.py` 校验 186 张实装截图和 6 张原稿的链接与尺寸。[验收报告与重跑命令](../output/platform-six-20261228/README.md) · [浏览器图册](../output/platform-six-20261228/gallery.html) · [211 份指纹](../output/platform-six-20261228/final-check.log)。
+- **后续**　新版协议仅在合成验收进程放行，正式门禁和运营入口默认关闭。现场图片、独立盲测、真机样贴、实际厂家与首店数据、真实模型、系统剪贴板、PostgreSQL、Nginx、多 worker、跨机持久化与生产部署未验。未提交、推送或外发，保留历次本地记录。
+
+## 2026-12-28 · S01–S05 完成本地开发与三端联验
+
+- [交付记录](../output/platform-lvs-20261228/README.md) · [逐项验收范围](../output/platform-lvs-20261228/A01-A22.md) · [浏览器实测图](../output/platform-lvs-20261228/gallery.html)。同一主工作区保留既有 L4、L10/V 与 Q10 的修改和证据。18 张业务表不变。
+- S01 涉及 extraction_svc.py、ExtractionCoachDrawer.vue、GuideMaterials.vue、test_e5_extraction_and_coach.py。按原件、轮次、目标机型核对，未归属原件须另选，切换产品和撤权清空旧候选。E5 专项 4 项通过。S02 修改 api/merchant_routes.py、schemas/api_schemas.py、test_q_finance.py，结果修订并发校验、七天封账、凭据和更正、核销期及结果期下钻，专项 9 项通过。
+- S03 修改 ClaimResultForm.vue、ClaimLedger.vue、VoucherVerifyView.vue、DashboardSavingsView.vue 和商家 api.ts、types.ts，实测负值入账和半屏操作。S04 修改 h5_routes.py、claim_eligibility_svc.py、api_schemas.py、买家 api.ts、GuidedCameraModal、CompareVerdictCard、PartsView、PublishedClaim、PublishedTaskView、GuideLookup 及相关文案和 E6、V1 测试。新申请复核正式范围、同意、审图期间的撤权与并发重复，失去回执阻止自动重提。专项初次 2 项失败，修复后 9 项通过。
+- S05 隔离执行 python -m pytest -v --assert=plain --tb=short --durations=10，106 通过、1 warning。check.ps1 delivery ui 双端 vue-tsc、npm run build 四项通过。walk.py 首次样贴在私稿超时，改为验证私稿禁验后选择 T8，StickerAndBackupView 增加原因说明。复查发现辅导抽屉可默认选择未归属原件，已修复。全新合成库 [15 组 Chrome 联验](../output/platform-lvs-20261228/acceptance.log)通过，含 L2 同码第二版、跨品类、商家、买家、客服、补件回包丢失与正式事件一致性。此后仅调整 ClaimResultForm 样式，walk.py again confirm/ledger/B725 三宽实点通过。194 份源码和隔离文件指纹一致，后端与全量回归起点一致。
+- 下一步为用户检查、独立复核与授权后的现场检查。默认新版指南发布门禁仍关闭，真实印刷、厂家签字、D10 实拍、D20 盲测、真实模型、线上环境与首店成效未验。未触碰真实业务库、付费模型、生产环境或提交推送。
+
+## 2026-12-28 · 合并 L4 与 V01–V05 本地联验
+
+- [记录与未测项](../output/platform-lvs-20261228/V.md)。knowledge_studio_svc、KnowledgeArchiveDrawer、types 增加按发布事件、修订及适用范围反查，PublishedTaskView、GuideLookup 隔离书签和失败状态。admin_console 只读巡检。E3、E7、ling_assist 补测试。
+- [191 份合并源码一致](../output/platform-lvs-20261228/merged-check.log)。隔离 python -m pytest -v 104 通过；check.ps1 merged ui 双端通过；walk.py 三端首轮保养测试漏点二级页，node ../journey.cjs l4 care 补齐点击后通过；node ../journey.cjs version verify 台灯复发，旧书签停用与客服旧上下文拒绝通过。仅本地合成，真实门禁不变。下一步 S01。
+
+## 2026-12-28 · L10 五项本地补验与 V 批接续
+
+- 修改 shared/task-runner 下 GuideMenu、GuideTargetView、GuideLookup，admin 下 GuideTargetEditor、StickerAndBackupView、utils/api，frontend 下 PublishedTaskView，后端 guide_parse、sample_scan、release_svc、h5_routes、v1/merchant_routes 与 test_p1_first_merchant。专业准备和交付分开，异常退出，专业维护分组，单项预览和样贴复验。保留并复验同目录后续合入的原件条件与专业服务分组。
+- [本地记录](../output/platform-lvs-20261228/L10.md)。隔离 python -m pytest -q 101 通过，check.ps1 l10b ui 双端类型与构建成功。python ../walk.py again consumer/use business/files business/sticker 最终 l10d-walk.log 退出 0，旧失败日志保留。试走签发限测试进程。手机实扫、厂家线下签发、真实模型未验。
+- 下一步按用户本轮指示在本机实施 V01 → S05，保持 18 表和正式协议默认门禁。
+
+## 2026-12-28 · L10 第三轮逐场景复核
+
+沿用 18 表和原有接口。在 [65 项矩阵](../output/platform-l3-20261228/coverage.md)逐项登记前提、操作、断言与结果。新增 [90 组同尺寸对照](../output/platform-l3-20261228/compare.html)，覆盖 59 个场景。54 项通过、5 项部分符合、6 项无独立业务页。两轮共 91 个不同原型有实装截图，仍待独立复验。
+
+- `backend/app/services/guide_parse.py`、`guide_intake_svc.py`、`guide_sources.py` 与 `backend/tests/test_guide_workflow.py` 处理厂家私有适用性标注，限定型号、来源、许可、用途和当前修订。商家读取指定完整通用范围，修复与多款适配共存时的线上状态误判。仅在原图父子许可有效时回传工作台需要的源版本。
+- `admin/src/components/guide/{GuideWizard.vue,IntakeFiles.vue,ProductDesk.vue,guideIntake.ts}` 展示四栏资料缺口、适用性来源和本款许可。收件区紧凑化，工作台恢复整机图，读取失败清除过时内容。`admin/src/views/StickerAndBackupView.vue` 更新样贴状态清空条件，未通过服务端核查不能批量下载。
+- `shared/task-runner/{GuideLookup.vue,GuideTargetView.vue}` 调整排障分流、配件核对与结果对照、随箱位置、任务内提问。核实小屏末项、已试失败交接和关联返回原热点。
+- 新证据目录为 `output/platform-l3-20261228`。执行 `regress.ps1 integrated`，完整后端 [101/101](../output/platform-l3-20261228/integrated-suite.log)，有一条测试客户端依赖弃用警告。`check.ps1 release web` 双端 vue-tsc、Vite 均退出 0。`http_check.py T8 L2 M4 lookup water verify-water`、`node ../signoff.cjs all`、`node ../journey.cjs` 分组、`node ../correction.cjs`、`quality.py`、`audit.py 2f380c228a` 和 `report.py` 复核四类商品、同名企业隔离、20 组双端答复、10 次合成签发及其 81 个终点、并发核销和更正。[详细命令、偏差、证据及复跑](../output/platform-l3-20261228/README.md)。
+- 下一步复核专业准备、异常处理、保养分区、单项编辑和样贴重验。真实实拍、独立盲测和模型、实际签字、部署环境未测。只在隔离候选进程验证签发，默认三款均拒绝。旧恢复包不变，未提交或重试 GitHub 推送。L10 未放行，未进入 V/S。
+
+## 2026-12-28 · L10 交付、换图和接待补测
+
+保持 18 张业务表。当前仅限隔离合成数据。未提交或推送本轮改动，未修改原恢复包，未触碰生产、真实客户、真实经营记录或付费模型。
+
+- `backend/app/api/guide_routes.py`、`backend/app/services/guide_{intake_svc,objects,directory,trials}.py` 接通同款后续教程，写入精确修订，拒绝越权、跳过专业交付、错范围和失效依赖。换图要求新图许可，清空原坐标和用途后重新标记、核准及试走。补充 `backend/tests/test_guide_workflow.py`。
+- `admin/src/components/guide/` 下的 GuideWizard、GuideTargetEditor、GuideReview 和 guideIntake.ts 支持关联和重标。`shared/task-runner/GuideMenu.vue` 与 `GuideTargetView.vue` 避免默认代选多项交付，消除重复提示，按实际图像尺寸定位热点。
+- `admin/src/App.vue`、`stores/useAuthStore.ts`、`utils/api.ts` 隔离切店和迟到回包。`backend/app/api/support_routes.py` 修正未核实款式时的空选项追问，`backend/app/services/ling_svc.py` 补充纯提问句尾，保留附加问题和否定。新增 `test_ling_assist.py`、`test_lookup_release.py` 内的回归断言。
+- 在 [独立副本](../output/platform-l2-20261228/METHOD.md) 执行 `./sync.ps1`、`./check.ps1 releasecheck backend`、`./check.ps1 verified web`。193 个文件指纹匹配，后端 [100/100](../output/platform-l2-20261228/releasecheck-suite.log)，一条 TestClient 弃用提醒，双端 vue-tsc 和构建通过。保留种子、脚本缺失、公共页无交接凭据等首次失败记录及复测。
+- `python ../../server.py --candidate-test` 只在一次性回环实例中测试新版。主轮 [12 次签发与 111 项试走](../output/platform-l2-20261228/live-audit.log)，问法更新后在另一新库[补测四款](../output/platform-l2-20261228/confirm-audit.log)。每库 3 条合成扫码，完成和申领均为零。[无参数启动](../output/platform-l2-20261228/default-check.log)三款仍全部阻止冻结。已停止本轮服务。
+- `node ../journey.cjs` 分场景操作真实 Chrome，重点验证交付与前提、新旧图片、跨标签页同名异店、旧单晚到、仅站内和暂停后选中旧回复。见 [C01–C12、D01–D24 分项结果](../output/platform-l2-20261228/README.md)、[主对照册](../output/platform-l2-20261228/compare-73277548ec.html)与[最终问答复测](../output/platform-l2-20261228/compare-7e86477588.html)。
+- 97 个原型场景与 168 张参考图已离线走查宽度。主册 144 组对照覆盖 32 个不同场景，另 65 个没有本轮独立业务配对。真机实拍、独立盲测、真实模型、PostgreSQL、Nginx、厂家实际签字及部署均未验。L10 未签收。按[当前队列](platform-development-queue.md)保留 V/S 前置检查。
+
+## 2026-12-28 · L 批真实接口联调与隔离回归
+
+- 在本地 `72e890a` 后保留工作区增量。核对 5 份候选差异并接入 `backend/app/api/guide_routes.py`、`guide_intake_svc.py`、`guide_sources.py`、`guide_directory.py`、`guide_trials.py`、`release_svc.py` 等。商家可以从未归属资料起步，按原文、来源、修订、职责与用途核准。原件父授权撤回后阻断对应展示图和引用。仍为 18 张表。
+- 更新 `admin/src/components/guide/`、`SupportDesk.vue`、`frontend/src/views/PublishedTaskView.vue`、`shared/task-runner/` 和 `ling_svc.py`。修复核准姓名在半屏竖排、错误示例对应步骤、返回原步被误判为跳步、未证实机洗问题被误答、口语语序导致的过度转人工。客服沿用买家原入口、渠道、语言、款式、包装、规格和版本证明。旧请求缺少证明时继续拒绝。
+- 在独立 lab 副本执行 `python -m pytest -v --assert=plain --tb=short --durations=10`， [98 项通过](../output/platform-l-20261228/final-suite.log)，有 1 条 Starlette 测试客户端弃用提示。两端 `vue-tsc --noEmit` 与 `npm run build` 均通过。[证据与复跑命令](../output/platform-l-20261228/README.md)包含 `http_check.py`、`check_edges.py`、`journey.cjs` 与 `audit.py`，核对 188 份源码指纹、10 次签发、76 项人工试走、3 条合成扫码、零完成及零工单。[六宽度同宽对照](../output/platform-l-20261228/compare-3f7fa25f24.html)共 100 组。
+- 本轮联调仅在独立合成库临时开启新版协议。默认配置在另一空库核准 3 款后均拒绝新版冻结，未产生发布事件。L10 未放行，需独立复核、专业交付关联、换图重标和真人盲测。未调用付费模型，未操作真实数据或上线。运行中 PostgreSQL、Nginx、多 worker、真机实扫未测。
+- GitHub 对先前两笔本地提交的推送返回 403。未更新远端，本轮增量未提交。未对外上传测试目录、凭据、原件或本地验收数据。
+
 ## 2026-12-28 · Q10 放行与 L 批开发快照
 
 - 用户放行 Q10，授权本地开发至 L10，并要求同步至一物一灵仓库。源码提交 `cb4c1bd` 含 admin、frontend、backend、shared 下 78 个源文件与测试变更。配套文档收录 Q7、Ling 交互原型和评审图册。

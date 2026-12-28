@@ -1,0 +1,12 @@
+.inspect-empty,.inspect .inspect-body{padding:16px}
+.inspect,.inspect .row>div,.inspect .band>b{min-width:0;overflow-wrap:anywhere}
+.inspect .row small{display:block;margin-top:4px}
+.inspect .tag{flex:none}
+.inspect .band,.inspect .notice,.inspect .title,.inspect .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.inspect .notice,.inspect .title,.inspect .band{flex-wrap:wrap}
+.inspect .inspect-note{padding:12px 14px;border-left:3px solid #eaecf0;background:#f5f6f8;line-height:1.7}
+.inspect [hidden]{display:none}
+.inspect button,.inspect select{max-width:100%}
+.inspect .inspect-body button{min-height:40px}
+.inspect .inspect-body p{margin:0 0 12px}
+.inspect .inspect-body select{margin-bottom:12px}

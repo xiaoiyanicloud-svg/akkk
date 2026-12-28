@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import type { LoginResponse, MerchantInfoDTO, MerchantUserDTO } from '../types'
 
-const STORAGE_KEY = 'akkk_merchant_auth_v2'
+export const STORAGE_KEY = 'akkk_merchant_auth_v2'
 
 export const useAuthStore = defineStore('auth', () => {
   const token = ref('')
@@ -55,10 +55,14 @@ export const useAuthStore = defineStore('auth', () => {
     persist()
   }
 
-  function clearAuth() {
+  function dropSession() {
     token.value = ''
     user.value = null
     merchant.value = null
+  }
+
+  function clearAuth() {
+    dropSession()
     localStorage.removeItem(STORAGE_KEY)
   }
 
@@ -72,5 +76,6 @@ export const useAuthStore = defineStore('auth', () => {
     updateMerchant,
     updateToken,
     clearAuth,
+    dropSession,
   }
 })

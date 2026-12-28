@@ -128,8 +128,9 @@ import GuideMark from './GuideMark.vue'
 import GuideIcon from './GuideIcon.vue'
 import PackageMark from './PackageMark.vue'
 import { compareGuidePhoto } from './compareGuidePhoto'
+import { isGuideHazard } from './guideSafety'
 import { usePanelPictures } from './usePanelPictures'
-import type { GuideFacts, GuidePanel, GuideQuestion, GuideReply, GuideStep, GuideTarget, SharedTaskSnapshot } from './taskRunnerModel'
+import type { GuideFacts, GuidePanel, GuideQuestion, GuideReference, GuideReply, GuideStep, GuideTarget, SharedTaskSnapshot } from './taskRunnerModel'
 
 const props = defineProps<{
   snapshot: SharedTaskSnapshot
@@ -150,7 +151,7 @@ const emit = defineEmits<{
   close: []
   home: []
   manual: [variant?: string]
-  handoff: [note: string, wrong: boolean, failedId?: string, mismatch?: boolean]
+  handoff: [note: string, wrong: boolean, failedId?: string, mismatch?: boolean, reference?: GuideReference | null]
   changed: []
 }>()
 type Stage = 'ask' | 'photo' | 'answer' | 'candidate' | 'blur' | 'source' | 'manual' | 'offline'
@@ -237,14 +238,12 @@ async function compare() {
   }
 }
 async function submit(text: string, observations?: GuideFacts, confirmed = false) {
-  if (waiting.value || !text.trim()) return
-  // 离线或请求丢失时，同样优先阻断危险操作。
-  const compact = text.normalize('NFKC').replace(/[\s·，,。./\-\u200b]+/g, '')
-  if (/漏电|电火花|冒烟|起火|焦[糊味臭]|烧焦|糊味|触电|电击|鼓包|烫手|异常发热|煤气味|燃气泄漏|高压电|强电|拆机|短路|明火|火花|漏水|过热|烧糊|拆电池|拆锂电|拆开主机|短接|smok(e|ing)|burning|electricshock|brandgeruch|rauch|stromschlag/i.test(compact)) {
+  if (isGuideHazard(text)) {
     reset()
     emit('danger')
     return
   }
+  if (waiting.value || !text.trim()) return
   const previous = reply.value
   const follow = !!observations && !confirmed
   const query: GuideQuestion = {
@@ -284,7 +283,8 @@ async function submit(text: string, observations?: GuideFacts, confirmed = false
 function confirm() {
   if (!picture.value || !panel.value) return
   const item: GuidePanel = panel.value
-  void submit(question.value || item.label, { ...facts.value, variant: item.variant }, true)
+  const prompt = stage.value === 'candidate' ? '核对适配' : question.value || item.variant
+  void submit(prompt, { ...facts.value, variant: item.variant }, true)
 }
 async function source() {
   if (await props.verify()) stage.value = 'source'
@@ -306,7 +306,13 @@ function handoff() {
   } else if (reply.value?.reason === 'tried') {
     lines.push((responseTarget.value?.title || props.target?.title || '这个问题') + '，我按说明试过，仍未解决。')
   } else if (denied.value) lines.push('机型或款式还不能确认，请帮我核实。')
-  emit('handoff', lines.join('\n'), denied.value, reply.value?.reason === 'tried' ? reply.value.task_ref : undefined, mismatch.value)
+  const task = reply.value?.task_ref || props.target?.item_id
+  const reference = denied.value || waiting.value || issue.value || (panel.value && !reply.value?.expected_marking)
+    ? null : reply.value?.expected_marking
+      ? { variant: confirmedFacts.value?.variant }
+      : { task_ref: task, step_id: task && task === props.target?.item_id ? props.step?.item_id : undefined }
+  emit('handoff', lines.join('\n'), denied.value, reply.value?.reason === 'tried' ? reply.value.task_ref : undefined,
+    mismatch.value, reference)
 }
 function innerBack() {
   if (stage.value === 'source') { void returnAnswer(); return true }

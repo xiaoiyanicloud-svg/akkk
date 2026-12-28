@@ -83,7 +83,7 @@ def active_lookup(row, report):
 
 
 def lookup_view(*, pm, merchant, snap, validity, channel, lang, entry=None, variant=None,
-                matched=True, trial=False, event_id=None) -> dict[str, Any] | None:
+                matched=True, trial=False, event_id=None, pack=None, spec=None) -> dict[str, Any] | None:
     """目录只给经许可的辨认图。即使只剩一款，仍需显式选择才返回型号。"""
     panels = []
     device_url = None
@@ -93,7 +93,9 @@ def lookup_view(*, pm, merchant, snap, validity, channel, lang, entry=None, vari
     for aud, data in sorted(snap.public_bundle.items()):
         row = data.get("lookup")
         scope = parse_audience_key(aud)
-        if not row or scope["channel"] != channel or scope["lang"] != lang:
+        if (not row or scope["channel"] != channel or scope["lang"] != lang
+                or scope["pack"] != (pack or "default") or scope["spec"] != (spec or "default")
+                or scope["variant"] != row["variant"]):
             continue
         found = True
         report = validity.for_audience(aud)

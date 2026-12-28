@@ -340,7 +340,7 @@ def _version_to_dict(
         "access_epoch": int(sv.access_epoch),
         "blocked_at": _iso(sv.blocked_at),
         "created_at": _iso(sv.created_at),
-        "bindings": [_binding_to_dict(b) for b in effective_bindings],
+        "bindings": [_binding_to_dict(b) for b in effective_bindings if not b.context_key.startswith("gi1:")],
         "duplicate_candidates": duplicate_candidates if duplicate_candidates is not None else [],
     }
 
@@ -635,7 +635,7 @@ async def list_merchant_sources(
     results: list[dict[str, Any]] = []
     for sv in versions:
         sv_bindings = by_sv.get((sv.source_id, int(sv.version_no)), [])
-        latest = _latest_bindings_by_id(sv_bindings)
+        latest = [b for b in _latest_bindings_by_id(sv_bindings) if not b.context_key.startswith("gi1:")]
         if product_id:
             if not any(b.product_id == product_id and b.decision != "revoke" for b in latest):
                 continue
@@ -653,13 +653,14 @@ def _parse_optional_iso(raw: str | datetime | None) -> datetime | None:
     if raw is None:
         return None
     if isinstance(raw, datetime):
-        return raw if raw.tzinfo is not None else raw.replace(tzinfo=timezone.utc)
+        return raw.astimezone(timezone.utc) if raw.tzinfo is not None else raw.replace(tzinfo=timezone.utc)
     s = str(raw).strip()
     if not s:
         return None
     try:
         dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
-        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+        # SQLite 不保存偏移量，写入前先转为 UTC，确保重读与权限截止时刻一致。
+        return dt.astimezone(timezone.utc) if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=f"时间格式无效: {raw}") from exc
 
@@ -688,10 +689,14 @@ async def create_or_update_binding(
     valid_from: str | datetime | None = None,
     valid_until: str | datetime | None = None,
     reason: str | None = None,
+    guide_internal: bool = False,
 ) -> dict[str, Any]:
     cleaned_req_key = (request_key or "").strip()
     if not cleaned_req_key or len(cleaned_req_key) > 128:
         raise HTTPException(status_code=400, detail="缺少有效的 request_key")
+    if (cleaned_req_key.startswith("gi1:") != guide_internal
+            or (context_key or "").strip().startswith("gi1:") != guide_internal):
+        raise HTTPException(403, "向导内部许可只能由负责人通过整款采用入口创建")
     if decision not in ALLOWED_DECISIONS:
         raise HTTPException(status_code=400, detail="decision 仅支持 grant / restrict / revoke")
 
@@ -701,7 +706,7 @@ async def create_or_update_binding(
                 SourceVersion.merchant_id == merchant_id,
                 SourceVersion.source_id == source_id,
                 SourceVersion.version_no == version_no,
-            )
+            ).with_for_update().execution_options(populate_existing=True)
         )
     ).scalar_one_or_none()
     if sv is None:
@@ -727,6 +732,12 @@ async def create_or_update_binding(
             "version_no": version_no,
             "binding_id": binding_id,
             "expected_grant_rev": expected_grant_rev,
+            **({"allowed_channels": sorted(allowed_channels or []),
+                "allowed_locales": sorted(allowed_locales or []),
+                "permitted_ranges": permitted_ranges, "allowed_run_id": allowed_run_id,
+                "valid_from": _iso(_parse_optional_iso(valid_from)),
+                "valid_until": _iso(_parse_optional_iso(valid_until))}
+               if guide_internal else {}),
             "product_id": verified_pid,
             "context_key": context_key,
             "purpose_tags": sorted(norm_tags),
@@ -747,7 +758,16 @@ async def create_or_update_binding(
         )
     ).scalar_one_or_none()
     if dup is not None:
-        if dup.request_digest != req_digest:
+        # 旧摘要缺少部分范围字段。重放时还需对照不可变授权行，兼容历史同键同内容。
+        same_scope = (
+            sorted(dup.allowed_channels or []) == sorted(allowed_channels or [])
+            and sorted(dup.allowed_locales or []) == sorted(allowed_locales or [])
+            and _canonical_digest({"ranges": dup.permitted_ranges}) == _canonical_digest({"ranges": permitted_ranges})
+            and dup.allowed_run_id == allowed_run_id
+            and _parse_optional_iso(dup.valid_from) == _parse_optional_iso(valid_from)
+            and _parse_optional_iso(dup.valid_until) == _parse_optional_iso(valid_until)
+        )
+        if dup.request_digest != req_digest or not same_scope:
             raise HTTPException(status_code=409, detail="同一 request_key 已提交过不同授权内容")
         return {"binding": _binding_to_dict(dup), "idempotent_replay": True, "access_epoch": int(sv.access_epoch)}
 
@@ -763,6 +783,8 @@ async def create_or_update_binding(
         ).scalar_one_or_none()
         if cur_latest is None:
             raise HTTPException(status_code=404, detail="指定的许可绑定不存在")
+        if cur_latest.context_key.startswith("gi1:"):
+            raise HTTPException(403, "内部派生许可不可单独变更，请修改原始授权")
         if cur_latest.source_id != source_id or int(cur_latest.version_no) != int(version_no):
             raise HTTPException(status_code=409, detail="许可绑定与指定原件版本不匹配")
         if expected_grant_rev is None or expected_grant_rev != int(cur_latest.grant_rev):
@@ -825,7 +847,10 @@ async def create_or_update_binding(
         ).scalar_one_or_none()
         if pm_row is not None:
             pm_row.row_revision = int(pm_row.row_revision or 0) + 1
-    await db.commit()
+    if guide_internal:
+        await db.flush()
+    else:
+        await db.commit()
     await db.refresh(row)
     await db.refresh(sv)
     return {"binding": _binding_to_dict(row), "idempotent_replay": False, "access_epoch": int(sv.access_epoch)}
@@ -857,6 +882,12 @@ async def create_product_entry(
     if existing is not None:
         raise HTTPException(status_code=409, detail=f"入口短码 '{cleaned_tok}' 已被永久占用")
     eff_limit = (channel_limit or "").strip() or None
+    from app.models.db_models import Merchant
+    from app.services.merchant_svc import check_channel_ceiling
+    merchant = await db.get(Merchant, merchant_id)
+    if (merchant.deploy_config_json or {}).get("channel_ceiling") == "AMAZON_PURE_SUPPORT":
+        eff_limit = eff_limit or "AMAZON_PURE_SUPPORT"
+        check_channel_ceiling(merchant, eff_limit)
     is_live = bool(pm.state_event_id) or any(
         b.get("is_active") is True and bool(str(b.get("content_confirmed_at") or "").strip())
         for b in ((pm.config_json or {}).get("batches") or [])

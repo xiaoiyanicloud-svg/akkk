@@ -19,6 +19,19 @@
     <p v-else class="ling-tip">当前入口暂无可用的指南，请向购买店铺核实。</p>
     <button v-if="!lookup" class="ling-link" @click="emit('contact')">遇到异常，联系店铺</button>
   </section>
+  <section v-else-if="showCare && category==='use'" class="ling-flow care">
+    <h1>保养前先分清位置</h1>
+    <article v-for="entry in [...care,...services]" :key="entry.item_id" class="ling-box">
+      <div class="ling-flex"><h2>{{ entry.title }}</h2>
+        <small class="ling-end">● {{ entry.kind==='professional'?'专业人员处理':'可自行查看' }}</small>
+      </div>
+      <p class="ling-quote">{{ entry.prerequisite || entry.summary }}</p>
+      <button class="ling-link" :disabled="busy" @click="emit('open-target',entry.item_id,0)">
+        {{ entry.kind==='professional'?'核对服务要求':'查看'+entry.title }} <GuideIcon name="next" :size="16"/>
+      </button>
+    </article>
+    <button class="ling-link" :disabled="busy" @click="emit('contact')">未列出的维护事项，请向店铺核实</button>
+  </section>
   <section v-else class="ling-flow">
     <div class="ling-heading">
       <h1>{{ headings[category] }}</h1>
@@ -28,7 +41,8 @@
       <span class="ling-flex"><b>{{ diagram.title }}</b><span class="ling-end">查看图解 ›</span></span>
       <span class="ling-figure"><img :src="image(art)" :alt="diagram.title"/></span>
     </button>
-    <div class="ling-list">
+    <h2 v-if="category === 'use' && rows.length">日常使用</h2>
+    <div v-if="rows.length || category === 'fault'" class="ling-list">
       <button v-for="(entry,index) in rows" :key="entry.target.item_id+':'+entry.index" class="ling-row" :disabled="busy"
         :class="{ featured:index === 0 && (category === 'install' || category === 'use') }"
         @click="emit('open-target',entry.target.item_id,entry.index)">
@@ -40,9 +54,14 @@
         <button class="ling-row" @click="emit('ask','')"><i><GuideIcon name="chat"/></i><span>说不清楚，问小灵</span><GuideIcon name="next"/></button>
       </template>
     </div>
+    <div v-if="category==='use' && (care.length || services.length)" class="ling-list">
+      <button class="ling-row" :disabled="busy" @click="emit('open-care')">
+        <i><GuideIcon name="tool"/></i><span><b>日常保养</b><small>{{ [...care,...services].slice(0,3).map(t=>t.title).join('、') }}</small></span><GuideIcon name="next"/>
+      </button>
+    </div>
     <template v-if="category === 'install' && professional">
       <p class="ling-tip">{{ professional.prerequisite || professional.summary }}</p>
-      <button v-if="delivered" class="ling-link" @click="emit('open-target',delivered.item_id,0)">已交付，直接看{{ delivered.title }}教程</button>
+      <button v-if="delivered" class="ling-link" @click="emit('open-target',professional.item_id,0)">已安装，去核对交付</button>
     </template>
     <template v-if="category === 'use' && lookup">
       <h2>耗材与提示</h2>
@@ -62,8 +81,9 @@ import GuideIcon from './GuideIcon.vue'
 import GuideMark from './GuideMark.vue'
 import { categoryNames, type GuideCategory, type SharedTaskSnapshot } from './taskRunnerModel'
 import { usePanelPictures } from './usePanelPictures'
-const props = defineProps<{ snapshot: SharedTaskSnapshot; category?: GuideCategory; busy?: boolean; examples: string[] }>()
+const props = defineProps<{ snapshot: SharedTaskSnapshot; category?: GuideCategory; showCare?: boolean; busy?: boolean; examples: string[] }>()
 const emit = defineEmits<{
+  'open-care': []
   'open-category': [category: GuideCategory]
   'open-target': [id: string, index: number]
   'shortcut': [type: 'lookup' | 'box' | 'light']
@@ -78,12 +98,18 @@ const targets = computed(() => props.snapshot.directory?.targets || [])
 const lookup = computed(() => props.snapshot.lookup?.panels?.length && props.snapshot.lookup.state !== 'unavailable' ? props.snapshot.lookup : null)
 const chapters = computed(() => (Object.keys(categoryNames) as GuideCategory[]).filter(key => targets.value.some(t => t.category === key)))
 const names = computed(() => targets.value.filter(t => t.category === props.category))
-const professional = computed(() => names.value.find(t => t.kind === 'professional'))
+const professional = computed(() => {
+  const options = names.value.filter(t => t.kind === 'professional')
+  // 多个交付对象需要买家自己选择，不能用第一项的条件和后续教程代表整款。
+  return options.length === 1 ? options[0] : undefined
+})
 const delivered = computed(() => targets.value.find(t => t.item_id === professional.value?.related_id && t.category === 'use'))
 const diagram = computed(() => names.value.find(t => t.kind === 'diagram'))
 const art = computed(() => diagram.value?.photo_url || diagram.value?.steps[0]?.photo_url)
 const { image } = usePanelPictures(() => art.value ? [{ photo_url: art.value }] : [], false)
-const rows = computed(() => names.value.filter(t => !(t.kind === 'professional' && names.value.some(other => other.related_id === t.item_id)))
+const services = computed(() => names.value.filter(t => props.category === 'use' && t.kind === 'professional'))
+const care = computed(() => names.value.filter(t => props.category==='use' && t.kind==='action' && t.guidance?.care==='personal'))
+const rows = computed(() => names.value.filter(t => !care.value.includes(t) && !services.value.includes(t) && !(props.category === 'install' && t === professional.value && names.value.some(other => other.related_id === t.item_id)))
   .flatMap(t => t.kind === 'diagram' ? t.steps.map((part, index) => ({ target: t, index, title: part.title, sub: part.location || '' }))
     : [{ target: t, index: 0, title: t.title, sub: t.summary }]))
 const subtitle = computed(() => ({
@@ -98,12 +124,13 @@ function description(category: GuideCategory) {
   if (category === 'manual') return group.some(t => t.kind === 'diagram') ? '查部件与图解' : '查看产品说明'
   if (category === 'install') return group.some(t => t.kind === 'checklist') ? '开箱与安装准备' : '查看安装方法'
   const titles = group.slice(0, 2).map(t => t.title).join('与')
-  return titles.length <= 10 ? titles : '操作与日常使用'
+  return titles.length <= 7 ? titles : '操作与日常使用'
 }
 </script>
 <style scoped src="./ling.css"></style>
 <style scoped>
 .home-menu { gap:11px; }
+.care article .ling-link { justify-self:start; }
 .chapters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
 .chapter { display:flex; justify-content:space-between; align-items:center; padding:14px 13px; gap:6px; border:1px solid var(--border); background:white; border-radius:12px; text-align:left; min-height:91px; }
 .chapter:only-child { grid-column:1 / -1; }

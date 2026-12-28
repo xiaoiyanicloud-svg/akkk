@@ -94,7 +94,9 @@ def test_q09_two_agents_verify_once_and_results_stay_separate():
         assert client.patch(f"{base}/A309/outcome", headers=a, json={"outcome": "INTERCEPTED_RETURN"}).status_code == 409
         final = client.patch(f"{base}/A309/outcome", headers=a, json={"outcome": "STILL_RETURNED"}).json()
         assert final["outcome"] == "STILL_RETURNED" and final["outcome_at"]
-        reset = client.patch(f"{base}/A309/outcome", headers=a, json={"outcome": "UNVERIFIED"}).json()
+        assert client.patch(f"{base}/A309/outcome", headers=a, json={"outcome": "UNVERIFIED"}).status_code == 409
+        reset = client.patch(f"{base}/A309/outcome", headers=a, json={"outcome": "UNVERIFIED",
+                              "expected_revision": final["result_revision"]}).json()
         assert reset["outcome_at"] is None and reset["verified_at"] == winner["verified_at"]
         assert reset["verified_by"] == winner["verified_by"] and reset["status"] == "VERIFIED"
         assert client.post(f"{base}/A309/verify", headers=a).status_code == 409
@@ -149,3 +151,46 @@ def test_q02_explicit_evidence_is_counted_once_without_clamping():
 
     asyncio.run(_check_confirmed())
 
+
+
+def test_s02_owner_evidence_stale_result_and_cross_period():
+    mid = asyncio.run(_seed())
+    base = "/api/merchant/claims"
+    async def past_verification():
+        async with AsyncSessionLocal() as db:
+            row = await db.scalar(select(ClaimTicket).filter_by(merchant_id=mid,code="A309"))
+            assert row.financial_basis["corrections"][-1]["previous"]["retention_ref"] == "keep-2"
+            row.verified_at = datetime.now(timezone.utc) - timedelta(days=8)
+            row.outcome_at = datetime.now(timezone.utc) - timedelta(days=2)
+            await db.commit()
+    with TestClient(app) as c:
+        owner = _login(c,"purespring_boss")
+        cs = _login(c,"purespring_cs")
+        before = c.post(base + "/A309/verify", headers=cs, json={}).json()
+        def patch(auth, **body):
+            return c.patch(base + "/A309/outcome", headers=auth, json=body)
+        fields = dict(outcome="INTERCEPTED_RETURN",currency="CNY",expected_revision=0)
+        proof = dict(return_intent_ref="intent-2", intervention_ref="visit-2", retention_ref="keep-2",
+                     avoided_loss=120, avoided_loss_ref="loss-2", actual_cost=140, actual_cost_ref="cost-2",
+                     dispatch_ref="sent-2")
+        assert patch(cs, **fields, evidence=proof).status_code == 403
+        assert patch(owner, **fields, evidence={"return_intent_ref":"intent-2"}).status_code == 409
+        assert patch(owner, **fields, evidence={**proof,"actual_cost_ref":None}).status_code == 422
+        saved = patch(owner, **fields, evidence=proof)
+        assert saved.status_code == 200, saved.text
+        result = saved.json()
+        assert result["net_saved_amount"] == -20 and result["dispatched"]
+        assert "evidence" not in c.get(base+"/lookup?code=A309",headers=cs).json()
+        assert patch(owner, **fields, evidence=proof).status_code == 409
+        assert patch(cs, outcome="STILL_RETURNED",expected_revision=1).status_code == 409
+        assert c.get("/api/merchant/dashboard?range=7d",headers=owner).json()["hard_net_saved"] == -20
+        csv_data = c.get(base+"/export?range=7d", headers=owner).content.decode("utf-8-sig")
+        assert "-20.00" in csv_data
+        corrected = patch(owner, outcome="STILL_RETURNED", expected_revision=1).json()
+        assert corrected["net_saved_amount"] == -140 and corrected["verified_at"] == before["verified_at"]
+        asyncio.run(past_verification())
+        assert patch(owner, outcome="UNVERIFIED",expected_revision=2).status_code == 400
+        assert not c.get(base+"?range=7d&period_basis=verified",headers=owner).json()
+        assert [r["code"] for r in c.get(base+"?range=7d&period_basis=outcome",headers=owner).json()] == ["A309"]
+        summary=c.get(base+"/summary?range=7d", headers=owner).json()
+        assert summary["verified"] == summary["intercepted_return"] == 0 and summary["still_returned"] == 1

@@ -26,3 +26,7 @@ Thumbs.db
 
 # Historical placeholder build cache
 akkk/unpackage/
+backend/data/private-ops/
+
+# 仅本机 Docker 演练的临时构建、测试凭据及归档
+/output/environment-*/

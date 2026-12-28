@@ -9,6 +9,28 @@
       <button class="link" @click="init">重新读取</button>
     </div>
     <template v-else>
+      <div v-if="risk" class="sheet empty" role="alert">
+        <strong>请先停止操作，远离异常物品，联系专业人员处理。请勿继续尝试。</strong>
+        <p>已停止本单指导。请在原会话转交专业人员。</p>
+      </div>
+      <div v-else-if="!scope || !catalog" class="sheet empty">
+        <label>买家原指南
+          <textarea class="field" rows="3" v-model="handoff" maxlength="2400" :disabled="busy"
+            placeholder="粘贴买家复制的【指南上下文】一行" autocomplete="off" spellcheck="false"/>
+        </label>
+        <small>请买家在原指南的求助页勾选附带指南信息。只核对该行，不提交会话原文。</small>
+        <button class="primary" :disabled="busy || !handoff.trim()" @click="acceptScope">{{ busy ? '正在核对…' : '核对原指南' }}</button>
+        <p v-if="error" class="warn" role="alert">{{ error }}</p>
+        <p>没有指南信息时，请买家从原二维码重新打开指南，核对款式后进入「找客服」，勾选「附上当前指南信息」再复制摘要。无法取得时请在原会话转交负责人核实。</p>
+        <button v-if="error" type="button" class="link" :disabled="busy" @click="init">刷新本店机型，重新核对</button>
+      </div>
+      <template v-else>
+      <div v-if="!compact || scope.task_ref || scopeSummary" class="band context">
+        <strong>{{ currentCode }} · 第 {{ catalog.release_no }} 版</strong>
+        <span>{{ scopeSummary || '已核对原指南' }}</span>
+        <small v-if="scope.task_ref">当前目标 · {{ catalog.targets[0]?.title }}{{ scope.step_id ? ' · 已定位到步骤' : '' }}</small>
+        <button class="link" @click="next">换一份指南</button>
+      </div>
       <div class="band" v-if="!assist">
         <LingMark />
         <div><strong>小灵 · 接待辅助</strong><small>按原话核对已尝试的步骤，给出下一问或回复建议。</small></div>
@@ -23,10 +45,7 @@
               <option value="restricted">仅站内支持 · 仅文字</option>
             </select>
           </label>
-          <select v-if="assist" aria-label="接待机型" v-model="product" @change="resetProduct" :disabled="risk">
-            <option value="" disabled>选择机型</option>
-            <option v-for="p in products" :key="p.id" :value="p.id">{{ p.id === product && catalog?.brand ? catalog.brand + " " + p.code : p.code }}</option>
-          </select>
+          <span v-if="assist && !compact">{{ currentCode }} · 已核对原入口</span>
           <small v-if="channel === 'restricted'">本次接待只用站内文字。</small>
         </div>
         <div class="case" :class="{ box: assist }">
@@ -34,7 +53,7 @@
             <header><strong><LingMark />小灵 · 接待辅助</strong><small>{{ ticket }}</small></header>
             <label>粘贴已脱敏的本次提问
               <textarea v-model.trim="question" class="field" :rows="compact ? 2 : 3" maxlength="500" :disabled="risk"
-                autocomplete="off" spellcheck="false" @input="catalog && resetAnalysis()" placeholder="只保留问题和已经尝试的操作"></textarea>
+                autocomplete="off" spellcheck="false" @input="resetAnalysis()" placeholder="只保留问题和已经尝试的操作"></textarea>
             </label>
             <div v-if="catalog?.targets.length" class="pills">
               <button v-for="t in catalog.targets" :key="t.item_id" :disabled="risk" :aria-pressed="question === t.title"
@@ -78,10 +97,7 @@
         <div class="result">
           <article :class="assist ? 'box' : 'sheet'" aria-live="polite">
             <header v-if="!assist">
-              <select aria-label="接待机型" v-model="product" @change="resetProduct">
-                <option value="" disabled>选择机型</option>
-                <option v-for="p in products" :key="p.id" :value="p.id">{{ p.id === product && catalog?.brand ? catalog.brand + " " + p.code : p.code }}</option>
-              </select>
+              <strong>{{ currentCode }}</strong>
               <small v-if="catalog" class="status">在用 · 第 {{ catalog.release_no }} 版</small>
             </header>
             <header v-else>
@@ -139,7 +155,7 @@
                 <small v-if="!assist && reply.citation">{{ reply.citation }}</small>
                 <div>
                   <p v-if="assist && !brief">待发送文字</p>
-                  <div ref="copyText" :class="assist ? 'field draft' : 'reply'" @copy="onCopy">{{ format(reply) }}</div>
+                  <div ref="copyText" :class="assist ? 'field draft' : 'reply'">{{ format(reply) }}</div>
                 </div>
                 <div class="buttons">
                   <button class="primary" :disabled="busy" @click="copy(false)"><Copy v-if="!assist" :size="16" />选中回复</button>
@@ -162,6 +178,22 @@
             </template>
             <template v-else>
               <p>在原会话记录已核实的情况和接手人，确认接手后再结束跟进。</p>
+              <div class="follow-action" v-if="scope && catalog && !risk">
+                <template v-if="!registered">
+                  <label>待跟进问题
+                    <select v-model="issue" :disabled="savingFollow" aria-label="待跟进问题">
+                      <option value="tried">已试仍未解决</option>
+                      <option value="different">实物与指南不同</option>
+                      <option value="verify">需要人工核实</option>
+                    </select>
+                  </label>
+                  <button class="primary" :disabled="busy || savingFollow" @click="recordFollow">登记待跟进</button>
+                  <small>仅本店可见。请在原会话备注跟进编号，不保存买家原话。</small>
+                </template>
+                <span v-else-if="registered === 'closed'">本单跟进已结束。</span>
+                <button v-else class="link" @click="emit('pending')">查看本单跟进</button>
+                <small v-if="followError" role="alert" class="warn">{{ followError }}</small>
+              </div>
               <button v-if="!gap" class="link" @click="gap = true">记录匿名知识缺口</button>
               <template v-else>
                 <label>缺少哪项依据
@@ -177,6 +209,7 @@
           </aside>
         </div>
       </div>
+      </template>
     </template>
   </section>
 </template>
@@ -188,16 +221,23 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { authFetch } from '../utils/api'
 
 type Product = { id: string; code: string; restricted: boolean }
-type Target = { item_id: string; title: string; category: string }
+type Target = { item_id: string; title: string; category: string; rev: number; ai_citable: boolean }
 type Facts = { variant?: string; marking?: string; sealed?: boolean; attempted?: boolean }
 type Reply = {
+  product_id: string; entry_code: string; lang: string; variant: string; pack: string; spec: string
+  scope_matched: boolean; audience_key: string; locked_channel: string; context_ref?: string; step_id?: string
   event_id: string; brand: string; release_no: number; reply: string; panels: string[]
   restricted: boolean; link: string | null; targets: Target[]; lookup_title: string
   result?: string; facts?: Facts; task_ref?: string; reason?: string; citation?: string
 }
 type Intent = 'lookup' | 'light' | 'failed' | 'unsure' | 'different'
-type Check = { url: string; body?: string }
+type Check = { url: string; body?: string; proof?: string }
+import { parseHandoff, matchesScope, sameReply, type GuideScope } from './supportContext'
+import { isGuideHazard, unsafeHandoffText } from '@shared/task-runner/guideSafety'
+const scope = ref<GuideScope>()
+const handoff = ref('')
 const props = defineProps<{ active: boolean }>()
+const emit = defineEmits<{ pending: [] }>()
 const products = ref<Product[]>([])
 const product = ref('')
 const currentCode = computed(() => products.value.find(p => p.id === product.value)?.code || '')
@@ -212,10 +252,27 @@ const manualTarget = ref<Target>()
 const busy = ref(false)
 const error = ref('')
 const follow = ref(false)
+const issue = ref<'tried'|'different'|'verify'>('verify')
+const registered = ref('')
+const savingFollow = ref(false)
+const followError = ref('')
+let followKey = ''
+function markClosed(id:string) {
+  if (registered.value === id) registered.value = 'closed'
+}
+defineExpose({ ticket, markClosed })
 const feedback = ref('')
 const copyText = ref<HTMLElement>()
 const assist = ref(false)
 const compact = computed(() => assist.value && !!catalog.value?.targets?.length && !catalog.value.lookup_title)
+const scopeSummary = computed(() => {
+  const v = scope.value
+  if (!v) return ''
+  return [v.lang === 'de' ? '德语' : v.lang === 'en' ? '英语' : '',
+    v.variant !== 'default' ? '款式 ' + v.variant : '',
+    v.pack !== 'default' ? '包装 ' + v.pack : '',
+    v.spec !== 'default' ? '规格 ' + v.spec : ''].filter(Boolean).join(' · ')
+})
 const brief = computed(() => compact.value && reply.value?.reason === 'guide' && !!reply.value.citation)
 const risk = ref(false)
 const question = ref('')
@@ -266,7 +323,6 @@ const reference = computed(() => {
 const base = '/api/merchant/support/products'
 const url = () => base + '/' + encodeURIComponent(product.value)
 let request = 0
-let nativeCopyUntil = 0
 let lastCheck: Check | undefined
 let suspended: { check: Check; reply: Reply } | undefined
 
@@ -274,8 +330,8 @@ function format(data: Reply) {
   return data.link ? data.reply + '\n' + data.link : data.reply
 }
 function invalidate() {
+  followError.value = ''
   request++
-  nativeCopyUntil = 0
   suspended = lastCheck = undefined
   reply.value = undefined
   feedback.value = error.value = gapFeedback.value = ''
@@ -296,13 +352,33 @@ async function init() {
     const rows = await authFetch<Product[]>(base, { cache: 'no-store' })
     if (id !== request) return
     products.value = rows
-    product.value = rows.length === 1 ? rows[0].id : ''
-    if (product.value) resetProduct()
+    product.value = ''
   } catch {
     if (id === request) error.value = '本店指南读取失败，请稍后重试。'
   } finally {
     if (id === request) busy.value = false
   }
+}
+function haltRisk() {
+  risk.value = true
+  resetAnalysis()
+  catalog.value = manualTarget.value = scope.value = undefined
+  handoff.value = question.value = ''
+}
+watch([handoff,question], values => {
+  if (!risk.value && values.some(isGuideHazard)) haltRisk()
+}, { flush: 'sync' })
+function acceptScope() {
+  if (busy.value || risk.value) return
+  const parsed = parseHandoff(handoff.value)
+  if (!parsed || !products.value.some(p => p.id === parsed.model_id)) {
+    error.value = '无法核实本店原指南，请买家从原入口重新复制完整的指南信息。'
+    return
+  }
+  scope.value = parsed
+  product.value = parsed.model_id
+  handoff.value = ''
+  resetProduct()
 }
 function selectChannel(e: Event) {
   if (channel.value === 'restricted' || risk.value) return
@@ -316,8 +392,11 @@ function changeMode(value: boolean) {
 }
 function next() {
   number.value++
+  followKey = registered.value = ''
+  savingFollow.value = false
   channel.value = 'unknown'
-  product.value = ''
+  product.value = handoff.value = ''
+  scope.value = undefined
   risk.value = assist.value = false
   resetProduct()
   void init()
@@ -341,11 +420,11 @@ function pick(t: Target) {
 function choose(value: string) {
   resetAnalysis()
   panel.value = value
-  if (!props.active || !product.value || risk.value) return
-  const params = new URLSearchParams({ channel: channel.value, intent: intent.value })
-  if (value) params.set('variant', value)
-  if (catalog.value) params.set('event_id', catalog.value.event_id)
-  void load({ url: url() + '?' + params })
+  if (!props.active || !scope.value || !product.value || risk.value) return
+  const { model_id, proof, ...fields } = scope.value
+  if (value && value !== fields.variant) return stop()
+  const params = new URLSearchParams({ ...fields, channel: channel.value, intent: intent.value })
+  void load({ url: url() + '?' + params, proof })
 }
 function adjust<K extends keyof Facts>(key: K, value: Facts[K]) {
   invalidate()
@@ -357,32 +436,42 @@ function changeMarking(e: Event) {
   privateWarning.value = false
 }
 function analyze(confirmed: boolean) {
-  if (!catalog.value || (risk.value && !confirmed)) return
+  if (!catalog.value || !scope.value || risk.value) return
   const raw = assist.value ? question.value.trim() : manualTarget.value?.title
   if (!raw) return
+  if (isGuideHazard(raw) || isGuideHazard(facts.value.marking || '')) return haltRisk()
+  if (unsafeHandoffText(raw)) { privateWarning.value = true; return }
   if (!confirmed) resetAnalysis()
   if (/(?:https?[:/]|www\.|[\w.-]+@[\w.-]+\.\w+|(?<!\d)\+?\d(?:[ -]?\d){9,}(?!\d)|(?:微信|手机|订单号|收货地址|联系电话|身份证|姓名|收件人)(?:号|是|为|[:：]|\s)*[\w\u4e00-\u9fff-]{2,})/i.test([raw, facts.value.marking].join(' ').normalize('NFKC'))) {
     privateWarning.value = true
     return
   }
+  const { model_id, ...fields } = scope.value
   const body = JSON.stringify({
-    channel: channel.value, event_id: catalog.value.event_id, question: raw,
+    ...fields, channel: channel.value, question: raw,
     mode: assist.value ? 'local' : 'manual', confirmed, facts: facts.value,
-    task_ref: assist.value ? extracted.value?.task_ref : manualTarget.value?.item_id,
+    selected_ref: assist.value ? extracted.value?.task_ref : manualTarget.value?.item_id,
   })
   void load({ url: url() + '/assist', body })
 }
 function read(check: Check) {
   return authFetch<Reply>(check.url, check.body ?
     { method: 'POST', body: check.body, headers: { 'Content-Type': 'application/json' }, cache: 'no-store' } :
-    { cache: 'no-store' })
+    { headers: { 'X-Guide-Proof': check.proof! }, cache: 'no-store' })
 }
-function stop() {
+function usable(data: Reply) {
+  return props.active && !document.hidden && !!scope.value && !risk.value && matchesScope(scope.value,data,channel.value)
+    && !unsafeHandoffText(data.reply || '')
+}
+function stop(cause?: unknown) {
   resetAnalysis()
   catalog.value = manualTarget.value = undefined
   panel.value = ''
+  scope.value = undefined
+  handoff.value = question.value = ''
   error.value = risk.value ? '本单涉及风险，请先停止操作，并在原会话交由专业人员处理。' :
-    '暂时无法确认本版指导。请勿继续使用旧答复，核实店铺、机型与当前版本后重试。'
+    (cause as {status?:number})?.status === 423 ? '指南已暂停，请交负责人核实，恢复正式发布后再获取新摘要。' :
+    '原入口、版本或依据暂时无法核实，旧答复已清除。请联网后重新粘贴买家最新的指南信息。'
 }
 async function load(check: Check, previous?: Reply) {
   invalidate()
@@ -391,16 +480,16 @@ async function load(check: Check, previous?: Reply) {
   try {
     const data = await read(check)
     if (id !== request) return
-    if (previous && (data.event_id !== previous.event_id || format(data) !== format(previous))) return stop()
+    if (data.result === 'hazard') return haltRisk()
+    if (!usable(data) || (previous && !sameReply(previous,data))) return stop()
     if (data.restricted) channel.value = 'restricted'
-    if (!catalog.value) catalog.value = data
+    catalog.value = data
     if (assist.value && check.body) {
-      risk.value ||= data.result === 'hazard'
       extracted.value = data
       facts.value = { ...data.facts }
       changed.value = editingPack.value = false
     }
-    if (data.reply && (!assist.value || check.body)) {
+    if (data.reply && (check.body || (!assist.value && (panel.value || intent.value !== 'lookup')))) {
       reply.value = data
       if (!check.body) {
         const query = new URL(check.url, window.location.origin)
@@ -409,9 +498,11 @@ async function load(check: Check, previous?: Reply) {
       }
       lastCheck = check
       follow.value = ['handoff', 'hazard'].includes(data.result || '') || ['failed', 'different'].includes(intent.value)
+      issue.value = intent.value === 'failed' || data.reason === 'tried' ? 'tried' :
+        intent.value === 'different' || data.reason === 'different' ? 'different' : 'verify'
     }
-  } catch {
-    if (id === request) stop()
+  } catch (err) {
+    if (id === request) stop(err)
   } finally {
     if (id === request) busy.value = false
   }
@@ -419,6 +510,27 @@ async function load(check: Check, previous?: Reply) {
 function handover() {
   if (!assist.value && intent.value === 'lookup' && catalog.value?.lookup_title && !manualTarget.value) setIntent('different')
   else follow.value = true
+}
+async function recordFollow() {
+  if (!scope.value || busy.value || risk.value || !props.active || savingFollow.value || registered.value) return
+  const session = number.value
+  const seq = request
+  savingFollow.value = true
+  followError.value = ''
+  try {
+    followKey ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2,'0')).join('')
+    const record = await authFetch<{id:string}>('/api/merchant/support/follow-ups',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({request_key:followKey, session_no:session, channel:channel.value, scope:scope.value, issue:issue.value}),
+    })
+    if (session !== number.value) return
+    registered.value = record.id
+    if (props.active && seq === request) emit('pending')
+  } catch {
+    if (session === number.value) followError.value = '登记结果未确认。请先查看待跟进，未登记时重新核对原指南。'
+  } finally {
+    if (session === number.value) savingFollow.value = false
+  }
 }
 function selectText(node?: HTMLElement) {
   if (!node) return
@@ -432,8 +544,8 @@ function selectGap() {
   gapFeedback.value = '已选中。请复制到原渠道，由负责人核实。'
 }
 function onCopy(e: ClipboardEvent) {
-  // 快捷键和右键复制也复验。浏览器拒绝写剪贴板后，仅允许刚复核过的选区短暂手动复制。
-  if (performance.now() < nativeCopyUntil && window.getSelection()?.toString() === copyText.value?.innerText) return
+  const selection = window.getSelection()
+  if (!copyText.value || !selection?.containsNode(copyText.value,true)) return
   e.preventDefault()
   void copy(true)
 }
@@ -441,12 +553,11 @@ async function copy(clipboard: boolean) {
   const current = reply.value
   if (!current || busy.value || !props.active || !lastCheck) return
   const id = ++request
-  nativeCopyUntil = 0
   busy.value = true
   try {
     const latest = await read(lastCheck)
     if (id !== request) return
-    if (latest.event_id !== current.event_id || format(latest) !== format(current)) return stop()
+    if (!usable(latest) || !sameReply(current,latest)) return stop()
     selectText(copyText.value)
     feedback.value = '已选中文字，请核对原会话后复制粘贴。'
     if (clipboard) {
@@ -455,13 +566,12 @@ async function copy(clipboard: boolean) {
         if (id === request) feedback.value = '已复制，请回到原会话核对收件人后发送。'
       } catch {
         if (id === request) {
-          nativeCopyUntil = performance.now() + 5000
-          feedback.value = '未能写入剪贴板，请手动复制刚核实的文字。'
+          feedback.value = '浏览器未允许写入剪贴板，请允许后重试。'
         }
       }
     }
-  } catch {
-    if (id === request) stop()
+  } catch (err) {
+    if (id === request) stop(err)
   } finally {
     if (id === request) busy.value = false
   }
@@ -475,17 +585,20 @@ function refresh() {
   }
   if (suspended) return void load(suspended.check, suspended.reply)
   if (!products.value.length) return void init()
+  if (!scope.value) return
   if (product.value && !catalog.value) return resetProduct()
   if (product.value && !assist.value && !manualTarget.value && !reply.value) choose(panel.value)
 }
 watch(() => props.active, refresh)
 onMounted(() => {
   refresh()
+  document.addEventListener('copy', onCopy, true)
   document.addEventListener('visibilitychange', refresh)
   window.addEventListener('offline', stop)
 })
 onUnmounted(() => {
   invalidate()
+  document.removeEventListener('copy', onCopy, true)
   document.removeEventListener('visibilitychange', refresh)
   window.removeEventListener('offline', stop)
 })
@@ -505,6 +618,8 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 .link{justify-self:start}
 .primary{background:#111827;color:white;padding:0 15px;min-height:40px;border-radius:6px;font-weight:600}
 .band{background:#fff;border:1px solid #eaecf0;border-radius:10px;justify-content:flex-start;margin-top:12px;padding:14px 16px;gap:12px}
+.context{overflow-wrap:anywhere;flex-wrap:wrap;font-size:13px}
+.context .link{margin-left:auto}
 .band small{display:block;margin-top:4px}
 .tint{color:#2563eb;background:#eff5ff;border-radius:6px;padding:9px 13px;margin-left:auto;font-weight:600}
 .grid{margin-top:14px;display:grid;grid-template-columns:minmax(238px,.8fr) minmax(0,1.22fr);gap:18px 20px;align-items:start;grid-template-rows:auto 1fr}
@@ -528,6 +643,9 @@ label select,.controls>select{width:100%;height:40px;margin:5px 0 0}
 .buttons,.pills,.tags{justify-content:start}
 aside{background:#eff5ff;border-radius:6px;padding:7px 14px;font-size:13px;border-left:3px solid #2563eb;margin-top:14px}
 aside label{width:100%}
+.follow-action{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%}
+.follow-action label{flex:1;min-width:155px}
+.follow-action small{width:100%}
 .assisted{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:15px}
 .assisted .controls{grid-column:1/-1;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(120px,30%)}
 .controls small{display:block;grid-column:1/-1;margin-top:5px}
@@ -546,6 +664,7 @@ aside label{width:100%}
 .warn{color:#9a3412}
 .compact .inline{min-height:20px}.compact .controls small{display:none}
 .compact .pills{grid-row:2}
+.compact .case .pills button{max-width:100%;overflow-wrap:anywhere}
 .compact .content .pills{grid-row:auto}
 .compact .buttons .primary{flex:1}
 .compact .case .field{border:0;border-left:2px solid #eaecf0;border-radius:0;padding:9px 12px}

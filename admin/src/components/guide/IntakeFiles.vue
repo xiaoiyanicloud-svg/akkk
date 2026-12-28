@@ -6,10 +6,12 @@
     <article class="lbox">
       <div class="row between"><h2>{{ current?'新增资料':'产品资料' }}</h2><small>原件仅供本店核对</small></div>
       <input hidden style="display:none" ref="picker" type="file" :multiple="!replacement" @change="onPick"/>
-      <div class="wzone" @dragover.prevent @drop.prevent="sendFiles($event.dataTransfer?.files)">
-        <FileText :size="24" color="#2563eb"/>
-        <b>说明书、图片、清单可以一起交</b>
-        <p>拖到这里，或从电脑选择。请先遮盖个人信息。</p>
+      <div class="wzone" :class="{compactFiles:inboxOpen||packet.selection.length}" @dragover.prevent @drop.prevent="sendFiles($event.dataTransfer?.files)">
+        <template v-if="!inboxOpen&&!packet.selection.length">
+          <FileText :size="24" color="#2563eb"/>
+          <b>说明书、图片、清单可以一起交</b>
+          <p>拖到这里，或从电脑选择。请先遮盖个人信息。</p>
+        </template>
         <button class="cmd main" :disabled="busy" @click="pick()">{{ packet.uploading?'正在收件…':'选择文件' }}</button>
         <button class="plain" @click="inboxOpen=!inboxOpen">{{ inboxOpen?'收起收件箱':'从本店收件箱选择' }}</button>
       </div>
@@ -46,6 +48,12 @@
     <article class="lbox">
       <h2 class="row"><LingMark />小灵会帮你做什么？</h2>
       <p class="ldetail">识别产品与型号 → 生成可预览的指南 → 标出依据和缺口。</p>
+      <details><summary>哪些内容能在本地整理？</summary>
+        <p>原件里应有完整型号。支持说明书、安装教程、使用教程和故障排查等栏目，栏目下用“标题：正文”分行。表格可按“栏目｜标题｜正文｜核对结果”排列。</p>
+        <p>型号下可注明“适用性｜安装指南｜不适用”或“适用性｜故障排查｜适用”。仅随同份原件中采用的内容保存，供本店核对。</p>
+        <p>保养可标为“日常保养”或“专业维护”。专业安装的结果后可加“｜准备：物品一、物品二”，使用教程的结果后可加“｜异常：无法停止”。仅使用厂家原件中的明确条件。</p>
+        <p>开箱清单用顿号分隔，多步操作可标 ①、②。暂时无法读取的内容可手工定位，不会替你补写。</p>
+      </details>
       <label class="lradio"><input type="checkbox" :checked="consent" :disabled="packet.uploading||busy&&!reading" @change="toggle"/>
         仅允许本次在本地读取所选资料，整理私有初稿。不会自动对外发布。</label>
       <button v-if="reading" class="cmd" @click="emit('cancel')">正在整理，取消本次读取</button>
@@ -127,3 +135,6 @@ async function preview(p:Packet){
   }catch(e){emit('error',readableError(e))}
 }
 </script>
+<style scoped>
+.wzone.compactFiles { display:flex; flex-wrap:wrap; justify-content:space-between; padding:10px 12px; gap:8px; }
+</style>

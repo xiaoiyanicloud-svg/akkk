@@ -278,6 +278,7 @@ export interface PublishedVariantOption {
 }
 
 export interface PublishedModelSnapshot {
+  support_proof?: string
   directory?: GuideDirectory | null
   lookup?: import('@shared/task-runner/taskRunnerModel').GuideLookupData | null
   has_scoped_tasks?: boolean

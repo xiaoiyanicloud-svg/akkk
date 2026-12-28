@@ -12,8 +12,8 @@
   },
   "landing": {
     "heroBadge": "Official QR Self-Service",
-    "heroPromise": "Missing or damaged small part? Free replacement — no full return needed",
-    "heroPromiseShort": "Free small-part replacement via photo",
+    "heroPromise": "Send a photo to ask about missing or damaged parts",
+    "heroPromiseShort": "Check a missing or damaged part",
     "searchPlaceholder": "Search error code (e.g. E08 / E04) or symptom...",
     "searchPlaceholderWithCodes": "Search error code (e.g. {codes}) or symptom...",
     "searchPlaceholderGeneric": "Search error code or symptom...",
@@ -29,10 +29,10 @@
     "installCta": "Start Guided Setup",
     "faultQuickTitle": "Error Code / Symptom Quick Check",
     "rescueTitle": "Error Code / Blink Light / Missing Part",
-    "rescueSub": "Tap your symptom below for a 60-second fix or free replacement part code",
+    "rescueSub": "Check first, then ask the seller for help",
     "viewAllFaults": "All Checks",
     "missingQuickTitle": "Missing or Damaged Part in Box?",
-    "missingQuickSub": "Skip heavy returns — snap 1 photo for a 4-char free dispatch code",
+    "missingQuickSub": "Send a photo for review. Costs require confirmation.",
     "sceneOps": "Daily Use & Routine Care",
     "sceneOpsSub": "Filter timer reset · safe cool-down & seasonal care",
     "sceneFault": "Blink Light / Error Troubleshooter",
@@ -41,10 +41,10 @@
     "faultMeta": "{count} common checks"
   },
   "aiParts": {
-    "voucherCardTitle": "Free Part Support Voucher",
+    "voucherCardTitle": "Part review receipt",
     "voucherStatusPending": "Pending Review",
     "voucherStatusVerified": "Verified",
-    "voucherTypeSpare": "Free Spare",
+    "voucherTypeSpare": "Part review",
     "voucherTypeDiag": "Diagnostic",
     "voucherDetail": "Full Ticket",
     "copyToSupport": "Copy for Support",
@@ -64,8 +64,8 @@
   "service": {
     "officialBadge": "Official Self-Service",
     "warrantyTitle": "Service Commitments",
-    "promise1Title": "Free Small-Part Replacement",
-    "promise1Desc": "Missing or damaged small parts are dispatched free with a photo code — no full return.",
+    "promise1Title": "Damaged part review",
+    "promise1Desc": "Send a photo to confirm options and costs with your seller.",
     "promise2Title": "No-Return Troubleshooting First",
     "promise2Desc": "Step-by-step checks and visual resets help resolve issues without repacking the unit.",
     "promise3Title": "Official Warranty Support",
@@ -79,10 +79,10 @@
   },
   "unboxing": {
     "title": "Setup Fit & Parts Check",
-    "tip": "If everything is in the box, tap Start below. Missing or damaged small part? Tap 'Missing? Free Spare' on that part.",
+    "tip": "Check the list. Select any missing or damaged part for review.",
     "checkAllBtn": "Mark All Intact",
     "allCheckedDone": "All Parts Verified",
-    "missingBtn": "Missing? Free Spare",
+    "missingBtn": "Report a problem",
     "specTitle": "1. Select Setup Environment",
     "partsTitle": "2. Key Box Contents",
     "startBtn": "Parts Ready, Start Setup"
@@ -104,27 +104,27 @@
   },
   "fault": {
     "title": "Tap Your Error Code or LED Blink",
-    "subtitle": "Run the 30-second sanity checks first (fixes ~30% of false alarms), or snap a photo for a free replacement part code.",
+    "subtitle": "Check the symptoms. Contact the seller if unresolved.",
     "precheckTitle": "Step 1: 30s Sanity Check (Tap to Confirm)",
-    "remedyTitle": "Step 2: Fix Now or Claim Free Replacement Part",
+    "remedyTitle": "Step 2 · Follow the guide or ask the seller",
     "jumpStep": "Open 1-Min Guided Fix Step",
-    "claimPart": "Checked & Still Failing → Snap Photo for Free Part",
+    "claimPart": "Send a photo to the seller",
     "otherIssueTitle": "Missing Box Part / Shipping Damage / Other Issue",
     "otherIssueSub": "Take 1 photo of the part or box to generate a 4-char support code for seller chat",
     "otherIssueBtn": "Snap Photo for 4-Char Support Code"
   },
   "voucher": {
-    "title": "Official Diagnostic & Part Dispatch Code",
+    "title": "Support receipt",
     "codeLabel": "4-Char Support Code (No Order # Needed Here)",
     "step1": "Copy 4-Char Code",
     "step2": "Paste in Order Chat",
-    "step3": "Free Part Dispatched",
+    "step3": "Seller review",
     "copyBtn": "Copy Full Script for Support",
     "copied": "Copied · Send to Order Chat",
     "saveImgBtn": "Save Ticket Image",
     "saveTip": "Long-press the voucher image above to save"
   },
   "legal": {
-    "footer": "Official brand-authorized technical guide. Always disconnect power and shut valves before servicing joints."
+    "footer": "Follow the guide for your model. Stop and contact a professional if unsafe."
   }
 }

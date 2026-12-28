@@ -1,11 +1,13 @@
 <template>
   <div class="product-frame ak-scroll" ref="frame">
-    <div class="studio wizard"><main class="studio-page">
+    <div class="studio wizard">
+    <p v-if="checking" role="status">正在重新核对原件授权…</p>
+    <main v-show="!checking" class="studio-page">
       <div class="row between">
-        <button class="plain" :disabled="busy&&!reading||packet.uploading" @click="close"><ChevronLeft :size="15"/>产品工作台</button>
+        <button class="plain" :disabled="busy&&!reading||packet.uploading||signBusy" @click="close"><ChevronLeft :size="15"/>产品工作台</button>
         <div class="row">
           <small>{{ probe?'仅根据当前正式版答复':signed?'已签发':'本次暂存 · 仅本店可见' }}</small>
-          <button v-if="!probe&&!receiptKey&&!signed&&(saved||packet.selected.length)" :disabled="busy||packet.uploading" @click="forget">清除续办位置</button>
+          <button v-if="!probe&&!receiptKey&&!signed&&(saved||packet.selected.length)" :disabled="signBusy||busy||packet.uploading" @click="forget">清除续办位置</button>
         </div>
       </div>
       <div class="row between">
@@ -25,10 +27,13 @@
       </template>
       <template v-else-if="!ready"><p v-if="busy">正在核对资料和授权…</p></template>
       <GuideSign v-else-if="draft&&snapshotId" :draft="draft" :snapshot-id="snapshotId" :receipt-key="receiptKey"
+        @working="signBusy=$event"
         @pending="pending" @back="back" @stage="i=>stage=i" @top="top" @signed="finish" @probe="probe=true" @close="close"/>
       <GuideTargetEditor v-else-if="editing" :key="editing.key" :original="editing" :files="intake?.files||[]" :images="images"
+        :targets="linkTargets"
         :urls="packet.urls" :latest="conflictHead?.targets.find(t=>t.key===editing?.key)" :busy="busy"
-        @latest="adoptHead" @save="saveEdit" @cancel="editing=undefined;conflictHead=undefined;top()" @preview="preview"/>
+        :can-adopt="!!(intake&&model.code&&model.name&&model.brand&&!unresolved&&!conflictHead)"
+        @adopt="adopt($event)" @latest="adoptHead" @save="saveEdit" @cancel="editing=undefined;conflictHead=undefined;top()" @preview="preview"/>
       <div v-else-if="trace&&intake" class="lbox">
         <div class="row between"><h2>核对整理结果</h2><button class="plain" @click="trace=false">返回上一步</button></div>
         <div v-for="f in intake.files" :key="f.binding_id" class="col">
@@ -87,7 +92,7 @@
           <article v-if="unresolved" class="lbox">
             <h2>{{ unresolved.title }} · 同一范围有不同依据</h2>
             <small>请核对双方出处。只采用适用的原文，未确认可暂缓。</small>
-            <button v-for="option in unresolved.options" :key="option" class="cmd" @click="resolve(option)">{{ option }}</button>
+            <button v-for="(option,i) in unresolved.options" :key="unresolved.keys[i]" class="cmd" @click="resolve(unresolved.keys[i])">{{ option }}</button>
             <div class="row between"><button class="plain" @click="trace=true">查看原文</button>
               <button class="plain" @click="resolve()">暂缓这一项</button></div>
           </article>
@@ -97,22 +102,25 @@
             <small>{{ intake?'来自 '+intake.files.length+' 份资料。':'' }}{{ rows.length }} 项内容，未核实的事实暂不公开。</small>
           </div>
           <button v-if="intake" class="plain" @click="trace=true">核对整理结果</button>
-          <button class="plain" @click="adjust">{{ intake?'调整资料':'新增资料' }}</button>
+          <button class="plain" :disabled="busy" @click="adjust">{{ intake?'调整资料':'新增资料' }}</button>
         </div>
         <div class="lpanel">
           <article class="lbox">
-            <div class="row between"><h2>买家视角</h2><small>仅自己可见</small></div>
+            <div class="row between"><h2>本次私稿</h2><small>仅本店可见</small></div>
             <div class="row">
               <img v-if="device&&packet.urls[device]" class="lthumb" :src="packet.urls[device]" alt="产品图"/>
               <span class="fill"><h2>{{ model.code }} {{ model.name }}</h2><small>{{ model.brand }} · 中文</small></span>
             </div>
-            <button v-for="t in rows" :key="t.key" class="lcell" :disabled="busy" @click="editing=t;top()">
+            <button v-for="t in rows" :key="t.key" class="lcell" :disabled="busy" @click="openEditor(t)">
               <span class="fill"><b>{{ t.title }}</b><small>{{ t.steps[0]?.instruction||t.summary }}</small>
-                <small>{{ guideSections[t.category] }} · 原件第 {{ t.line }} 行</small></span>
+                <small>{{ guideSections[t.category] }} · 原件第 {{ t.line }} 行 · {{ visibilityLabel(t.visibility) }}</small></span>
               <ChevronRight :size="16"/>
             </button>
-            <p v-if="!rows.length" class="ldetail">没有能直接采用的内容。可补充资料，或按原件手工整理。</p>
-            <p v-else class="ldetail active">可展示{{ visible.join('、') }}。没有适用内容的栏目暂不显示。</p>
+            <p v-if="!rows.length" class="ldetail">没有可用的内容。请核对原件授权或补充资料。</p>
+            <p v-else-if="visible.length" class="ldetail active">核准、试用和签发后可展示{{ visible.join('、') }}。</p>
+            <p v-else class="ldetail">本稿只供内部核对，可先保存，之后逐项调整用途。</p>
+            <small v-for="h in gaps" :key="h.title">{{ h.title }} · {{ h.status }}　{{ h.text }}</small>
+            <button v-if="draft&&!intake" class="plain" :disabled="busy" @click="refreshAccess">刷新授权和稿件</button>
             <button class="plain" v-if="intake" @click="add">手动补一项</button>
             <template v-if="draft&&intake">
               <small>本次会影响 {{ draft.model_code }} 的以下内容，线上版在重新签发前保持不变。</small>
@@ -129,16 +137,24 @@
                 <option v-for="p in images" :key="p.grant.binding_id" :value="p.grant.binding_id">{{ fileLabel(p) }}</option>
               </select>
             </label>
-            <div v-for="c in sectionKeys" :key="c" class="lcell">
-              <span class="fill"><b>{{ guideSections[c] }}</b><small>{{ by(c).map(t=>t.title).join('、')||'当前没有适用内容' }}</small></span>
-              <button v-if="by(c).length" class="plain" @click="editing=by(c)[0];top()">看原文</button>
-              <small v-else>暂不显示</small>
-            </div>
-            <button class="cmd main" :disabled="busy||!rows.length||!model.code||!model.name||!!unresolved||!!conflictHead" @click="adopt">
+            <h2>逐项选择用途</h2>
+            <small>默认仅供内部核对。只选买家查看时，小灵不能引用。原件不会对外发送。</small>
+            <fieldset v-for="t in rows" :key="t.key" class="col" :disabled="busy">
+              <legend>{{ t.title }} · {{ visibilityLabel(t.visibility) }}</legend>
+              <div class="row between"><small>{{ guideSections[t.category] }} · 原件第 {{ t.line }} 行</small>
+                <button class="plain" @click="openEditor(t)">核对原文</button>
+              </div>
+              <label class="lradio"><input type="checkbox" :checked="t.visibility.length>0"
+                @change="changePurpose(t,'public',$event)"/>允许买家查看</label>
+              <label class="lradio"><input type="checkbox" :disabled="!t.visibility.length" :checked="t.visibility.length===2"
+                @change="changePurpose(t,'assistant',$event)"/>允许小灵引用已核准内容</label>
+            </fieldset>
+            <button class="cmd main" :disabled="busy||!rows.length||!model.code||!model.name||!model.brand||!!unresolved||!!conflictHead" @click="adopt()">
               {{ draft?'保存到已有产品私稿':'保存为产品私稿' }}</button>
             <button class="plain" :disabled="busy" @click="close">暂存原件，稍后建档</button>
           </article>
-          <GuideReview v-else-if="draft" :draft="draft" :busy="busy" @freeze="freeze"/>
+          <GuideReview v-else-if="draft" :draft="draft" :busy="busy" :urls="packet.urls"
+            @preview="preview" @freeze="freeze" @edit="openEditor"/>
         </div>
       </template>
     </main></div>
@@ -160,9 +176,9 @@ import IntakeFiles from './IntakeFiles.vue'
 import LingMark from './LingMark.vue'
 import { fileLabel, useGuidePacket } from './useGuidePacket'
 import {
-  guideSections, sectionKeys, adoptIntake, getDraft, reviewDraft, editDraft, inspectIntake, readPending,
+  guideSections, sectionKeys, sectionStatus, adoptIntake, getDraft, reviewDraft, editDraft, inspectIntake, readPending,
   writePending, pendingKey, replayKey, draftPayload, readableError, type DraftTarget, type Draft, type Review, type Intake,
-  type IntakeRequest, type GuideModel, type WizardMode, type RecordTarget, type Section,
+  visibilityChange, visibilityLabel, visibilityOf, type IntakeRequest, type GuideModel, type WizardMode, type RecordTarget,
 } from './guideIntake'
 import './ling.css'
 const props=defineProps<{mode:WizardMode,product?:WorkspaceProduct}>()
@@ -172,7 +188,9 @@ const frame=ref<HTMLElement>()
 const stage=ref(1)
 const error=ref('')
 const ready=ref(false)
+const checking=ref(false)
 const busy=ref(false)
+const signBusy=ref(false)
 const message=ref('')
 const saved=readPending(key)
 const productId=ref(key||saved?.product_id)
@@ -199,20 +217,39 @@ const model=ref<GuideModel>({code:'',name:'',brand:''})
 const device=ref<string>()
 const packet=reactive(useGuidePacket(()=>productId.value,changed))
 const images=computed(()=>packet.images.filter(p=>!intake.value||packet.selected.includes(p.source.source_version_id)))
-const rows=computed<DraftTarget[]>(()=>intake.value?.targets||draft.value?.targets||[])
-const by=(s:Section)=>rows.value.filter(t=>t.category===s)
-const visible=computed(()=>sectionKeys.filter(s=>by(s).length).map(s=>guideSections[s]))
+const rows=computed<DraftTarget[]>(()=>intake.value?.targets||draft.value?.targets.filter(t=>t.valid)||[])
+const gaps=computed(()=>sectionKeys.flatMap(category=>{
+  const packet=intake.value??draft.value
+  if(!packet)return []
+  const hint=sectionStatus(category,packet.applicability,packet.targets.some(t=>t.category===category))
+  return hint?[{title:guideSections[category],...hint}]:[]
+}))
+const linkTargets=computed(()=>[...intake.value?.targets||[],...draft.value?.targets.filter(t=>t.valid)||[]])
+const visible=computed(()=>sectionKeys.filter(s=>rows.value.some(t=>t.category===s&&t.visibility.length)).map(s=>guideSections[s]))
 const needChoice=computed(()=>intake.value&&!intake.value.selected&&intake.value.models.length>1)
 const unresolved=computed(()=>intake.value?.conflicts[0])
 const saveToken=replayKey(),reviewToken=replayKey(),freezeToken=replayKey()
 let controller:AbortController|undefined
 let alive=true
 function top(){frame.value?.scrollTo(0,0)}
+function changePurpose(t:DraftTarget,permission:'public'|'assistant',event:Event){
+  t.visibility=visibilityChange(t.visibility,permission,event)
+  changedPreview.value=true
+}
+watch([()=>model.value.code,()=>model.value.brand,()=>model.value.name,device],()=>{
+  if(!intake.value?.targets.some(t=>t.visibility.length))return
+  intake.value.targets.forEach(t=>{t.visibility=[]})
+  changedPreview.value=true
+  message.value='产品或整机图已变，请重新核对每项用途。'
+},{flush:'sync'})
 async function act(fn:()=>Promise<void>){
   if(busy.value)return
   busy.value=true
   error.value=''
   try{await fn()}catch(e){
+    if(alive&&ready.value&&stage.value===2&&!snapshotId.value&&e instanceof ApiError&&[401,403,404,409,410,423].includes(e.status)){
+      try{await checkAccess()}catch{ /* 已清空无法继续核验的页面，保留原始请求的错误提示。 */ }
+    }
     if(alive){error.value=readableError(e);top()}
   }finally{busy.value=false}
 }
@@ -230,9 +267,9 @@ function forget(){
   emit('close',draft.value?.product_id)
 }
 const dirty=computed(()=>!!editing.value||unsubmitted.value||changedPreview.value)
-const allowLeave=()=>!dirty.value||window.confirm('尚未保存到私稿的改写或未提交的文字会丢失，确定退出吗？')
+const allowLeave=()=>!signBusy.value&&(!dirty.value||window.confirm('尚未保存到私稿的改写或未提交的文字会丢失，确定退出吗？'))
 function beforeUnload(e:BeforeUnloadEvent){
-  if(!dirty.value&&!packet.uploading&&!busy.value)return
+  if(!dirty.value&&!packet.uploading&&!busy.value&&!signBusy.value)return
   e.preventDefault()
   e.returnValue=''
 }
@@ -248,6 +285,75 @@ function setDraft(d:Draft){
   model.value={code:d.model_code,brand:d.brand,name:d.name,product_id:d.product_id}
   device.value=d.device_id
   preview(device.value)
+}
+function closePrivateView(){
+  editing.value=undefined
+  conflictHead.value=undefined
+  changedPreview.value=false
+  trace.value=false
+  consent.value=false
+  intake.value=undefined
+  device.value=undefined
+  for(const url of Object.values(packet.urls))URL.revokeObjectURL(url)
+  packet.urls={}
+  packet.inbox=[]
+}
+async function checkAccess(){
+  checking.value=true
+  try{
+    if(intake.value){
+      // 只核对原许可头，不用旧同意再次解析资料。
+      await packet.load()
+      const current=lastRequest.bindings.every(b=>packet.selection.some(p=>
+        p.grant.binding_id===b.binding_id&&p.grant.grant_rev===b.grant_rev))
+      if(current)return
+      const selected=[...packet.selected]
+      closePrivateView()
+      await packet.load()
+      packet.restore(selected)
+      stage.value=1
+      message.value='授权已变化，已关闭旧预览。请重新选择有效原件。'
+      return
+    }
+    if(!draft.value)return
+    const current=await getDraft(draft.value.product_id)
+    if(!alive||JSON.stringify(current)===JSON.stringify(draft.value))return
+    const old=editing.value&&draft.value.targets.find(t=>t.key===editing.value?.key)
+    const next=old&&current.targets.find(t=>t.item_id===old.item_id)
+    if(old&&(!next?.valid||next.binding_id!==old.binding_id||next.line!==old.line)){
+      closePrivateView()
+      message.value='编辑依据已变或受限，已关闭旧稿。请核对授权。'
+      await packet.load()
+      packet.restore(packet.selected)
+    }else if(old&&next&&old.rev!==next.rev){
+      conflictHead.value=current
+      message.value='本项已有新修订，请核对最新稿和用途。'
+    }else{
+      message.value='稿件或授权已更新，请重新核对本次选择。'
+    }
+    setDraft(current)
+  }catch(e){
+    closePrivateView()
+    draft.value=undefined
+    ready.value=false
+    throw e
+  }finally{checking.value=false}
+}
+function refreshAccess(){
+  if(!ready.value||probe.value||snapshotId.value||stage.value!==2||document.hidden)return
+  return act(checkAccess)
+}
+function openEditor(t:DraftTarget){
+  return act(async()=>{
+    if(intake.value)editing.value=t
+    else{
+      await checkAccess()
+      const current=draft.value?.targets.find(r=>r.key===t.key)
+      if(!current?.valid||!('rev' in t)||current.rev!==t.rev)return
+      editing.value=current
+    }
+    top()
+  })
 }
 async function preview(id?:string){
   const p=packet.images.find(p=>p.grant.binding_id===id)
@@ -332,8 +438,9 @@ function inspect(allowed:boolean,code?:string){
       const d=await inspectIntake(lastRequest,signal)
       if(signal.aborted)return
       const choice=d.models.find(t=>t.code===(d.selected||code))||(d.models.length===1?d.models[0]:undefined)
-      if(choice?.product_id&&!draft.value)setDraft(await getDraft(choice.product_id))
-      if(signal.aborted)return
+      const existing=choice?.product_id&&!draft.value?await getDraft(choice.product_id):undefined
+      if(signal.aborted||!alive||identity!==pendingKey(key))return
+      if(existing)setDraft(existing)
       if(choice&&draft.value&&choice.code!==draft.value.model_code)throw new Error('原件型号与正在整理的产品不一致，请更换资料或另建产品。')
       model.value=choice||model.value
       manualCode.value=!model.value.code
@@ -350,17 +457,17 @@ function inspect(allowed:boolean,code?:string){
     finally{reading.value=false;controller=undefined}
   })
 }
-function resolve(option?:string){
+function resolve(key?:string){
   if(!intake.value||!unresolved.value)return
   const c=unresolved.value
-  intake.value.targets=intake.value.targets.filter(t=>t.title!==c.title||!!option&&option.includes(t.steps[0]?.instruction||t.summary))
+  intake.value.targets=intake.value.targets.filter(t=>t.title!==c.title||t.key===key)
   intake.value.conflicts.shift()
 }
 function add(){
   const f=intake.value?.files.find(f=>f.status!=='image')
   if(!f){error.value='请先选择一份文字原件。';top();return}
   editing.value={
-    key:lookupKey(),binding_id:f.binding_id,line:f.lines[0]?.line||1,category:'use',kind:'action',scope:'product',
+    key:lookupKey(),binding_id:f.binding_id,line:f.lines[0]?.line||1,category:'use',kind:'action',scope:'product',visibility:[],
     title:'',summary:'',prerequisite:'',aliases:[],failure:'',steps:[{title:'',instruction:'',expected_result:''}],
   }
   top()
@@ -377,35 +484,52 @@ function saveEdit(target:DraftTarget){
       const list=intake.value.targets
       const index=list.findIndex(t=>t.key===target.key)
       if(index===-1)list.push(target)
-      else list[index]=target
+      else list[index]={...target,guidance:list[index]?.guidance}
       changedPreview.value=true
     }else if(draft.value){
       const d=draft.value
-      try{
-        setDraft(await editDraft(d.product_id,target,d.revision,saveToken({revision:d.revision,target})))
-        message.value='已保存新修订。请重新核准并试走，线上内容仍按已发布版提供。'
-      }catch(e){
-        if(e instanceof ApiError&&e.status===409)conflictHead.value=await getDraft(d.product_id)
-        throw e
-      }
+      if(conflictHead.value||!d.targets.some(t=>t.key===target.key&&t.valid))throw new Error('原件或修订已变化，请核对最新稿。')
+      const current=d.targets.find(t=>t.key===target.key)!
+      const grant=target.photo_id!==current.photo_id?images.value.find(p=>p.grant.binding_id===target.photo_id)?.grant:undefined
+      const replacement=grant?{binding_id:grant.binding_id,grant_rev:grant.grant_rev}:undefined
+      const updated=await editDraft(d.product_id,target,d.revision,saveToken({revision:d.revision,target,replacement}),replacement)
+      if(!alive||identity!==pendingKey(key))return
+      setDraft(updated)
+      message.value='已保存新修订，请重新核准本项及用途。线上内容仍按已发布版提供。'
     }
     editing.value=undefined
     top()
   })
 }
-function adopt(){
+function adopt(only?:DraftTarget){
   return act(async()=>{
     const d=intake.value!
+    if(only&&(only.related||d.targets.some(t=>t.related===only.key))){
+      throw new Error('这项与其他指南有关联。请先回到初稿核对并一起保存，或取消关联后单独保存。')
+    }
     const body={...lastRequest,digest:d.digest,model_code:model.value.code,name:model.value.name,brand:model.value.brand,
-      targets:d.targets.map(draftPayload),product_id:productId.value,expected_revision:draft.value?.revision,device_id:device.value}
+      targets:(only?[only]:d.targets).map(draftPayload),product_id:productId.value,expected_revision:draft.value?.revision,device_id:device.value}
     try{
-      setDraft(await adoptIntake({...body,request_key:saveToken(body)}))
+      const saved=await adoptIntake({...body,request_key:saveToken(body)})
+      if(!alive||identity!==pendingKey(key))return
+      setDraft(saved)
     }catch(e){
       if(draft.value&&e instanceof ApiError&&e.status===409){
         const current=await getDraft(draft.value.product_id)
         if(current.revision!==draft.value.revision)conflictHead.value=current
       }
       throw e
+    }
+    editing.value=undefined
+    if(only){
+      d.targets=d.targets.filter(t=>t.key!==only.key)
+      if(d.targets.length){
+        changedPreview.value=true
+        message.value='已单独保存「'+only.title+'」到私稿。其余 '+d.targets.length+' 项仍待采纳。'
+        persist()
+        top()
+        return
+      }
     }
     intake.value=undefined
     changedPreview.value=false
@@ -418,15 +542,33 @@ function adopt(){
 function freeze(items:RecordTarget[],reviews:Review[]){
   return act(async()=>{
     let d=draft.value!
+    if(items.some(t=>t.related&&!items.some(dest=>dest.item_id===t.related&&dest.rev===t.related_rev))){
+      throw new Error('还需勾选对应修订的后续指南，或先编辑本项取消关联。')
+    }
     if(reviews.length){
+      for(const r of reviews){
+        const row=d.targets.find(t=>t.item_id===r.item_id&&t.rev===r.rev)
+        if(!row?.valid||!r.confirmed||JSON.stringify(row.visibility)!==JSON.stringify(r.visibility)){
+          throw new Error('用途、依据或修订已变，请重新核对。')
+        }
+      }
       d=await reviewDraft(d.product_id,reviews,reviewToken({reviews}))
       setDraft(d)
       message.value='已按职责登记本次核准。'
+    }else if(items.length){
+      d=await getDraft(d.product_id)
+      if(JSON.stringify(d)!==JSON.stringify(draft.value)){
+        setDraft(d)
+        throw new Error('稿件或授权已变化，请重新勾选本次试用内容。')
+      }
     }
-    if(!items.length)return
+    if(!items.length){top();return}
     const selected_items=items.map(t=>{
       const current=d.targets.find(r=>r.item_id===t.item_id&&r.rev===t.rev)
-      if(!current?.approved||!current.valid)throw new Error('本次核准范围已改变，请对照新稿重新选择。')
+      if(!current?.approved||!current.valid||!visibilityOf(current.visibility).length
+          ||JSON.stringify(current.visibility)!==JSON.stringify(t.visibility)){
+        throw new Error('仅可试用已核准且允许买家查看的当前修订，请重新核对。')
+      }
       return {item_id:t.item_id,rev:t.rev,audience_keys:d.audience_keys}
     })
     const body={base_event_id:d.state_event_id,retain_from_base:true,selected_items}
@@ -464,6 +606,19 @@ watch(()=>pendingKey(key),value=>{
   emit('close')
 })
 onBeforeRouteLeave(allowLeave)
-onMounted(()=>{window.addEventListener('beforeunload',beforeUnload);void init()})
-onBeforeUnmount(()=>{alive=false;cancel();window.removeEventListener('beforeunload',beforeUnload)})
+onMounted(()=>{
+  window.addEventListener('beforeunload',beforeUnload)
+  document.addEventListener('visibilitychange',refreshAccess)
+  void init()
+})
+onBeforeUnmount(()=>{
+  alive=false
+  cancel()
+  window.removeEventListener('beforeunload',beforeUnload)
+  document.removeEventListener('visibilitychange',refreshAccess)
+})
 </script>
+<style scoped>
+fieldset{min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:8px}
+legend{max-width:100%;overflow-wrap:anywhere;font-size:13px;font-weight:600}
+</style>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>运营工作台 · 一物一灵</title>
+  <link rel="stylesheet" href="./assets/app.css">
+  <link rel="stylesheet" href="./assets/inspection.css">
+  <link rel="stylesheet" href="./assets/quality.css">
+  <script type="module" src="./assets/app.js"></script>
+</head>
+<body>
+<header>
+  <div class="shell">
+    <strong class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#111827"/><path d="M5 8H21M5 13H15M5 18H12" stroke="white" stroke-width="2"/><circle cx="19" cy="17" r="2.4" fill="white"/></svg>一物一灵<span>平台运营</span></strong>
+    <nav hidden><a href="#queue">交付队列</a><a href="#inspection">入口巡检</a><a href="#pilot">试点复核</a><a href="#quality">AI 抽查</a></nav>
+    <div id="identity" hidden><small></small><button class="link">退出</button></div>
+  </div>
+</header>
+<aside id="alert" role="alert" hidden></aside>
+<main id="workspace" tabindex="-1" aria-live="polite">正在核对身份…</main>
+<template id="login">
+  <form class="panel stack login">
+    <h1>登录运营工作台</h1>
+    <p class="muted">仅限已授权的平台运营人员使用。</p>
+    <label>运营账号<input name="username" autocomplete="username" required maxlength="48"></label>
+    <label>登录密码<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+    <button class="primary">登录运营台</button>
+  </form>
+</template>
+</body></html>

@@ -1,0 +1,8 @@
+# 仅用于下载 ffmpeg 期间的 HTTP 先行检查。完整镜像复验时不用。
+services:
+  api:
+    image: akkk-r03-http:20261228
+  restored:
+    image: akkk-r03-http:20261228
+  snapshot:
+    image: akkk-r03-http:20261228

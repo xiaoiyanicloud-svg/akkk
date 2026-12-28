@@ -264,7 +264,8 @@ const langMenuRef = ref<HTMLElement | null>(null)
 
 const isSystemRoute = computed(() => route.name === 'demo' || route.name === 'magic-confirm')
 const published = computed(() => !isSystemRoute.value && (store.product?.read_mode === 'v1' || route.name === 'published-tasks'))
-const publishedKey = computed(() => JSON.stringify([route.params.shortCode, route.query.entry, route.query.lang, route.query.target]))
+const publishedKey = computed(() => JSON.stringify([route.params.shortCode, route.query.entry, route.query.lang,
+  route.query.variant, route.query.pack, route.query.spec, route.query.target]))
 const isPrimaryTabRoute = computed(() => {
   const n = String(route.name || '')
   return n === 'landing' || n === 'ai' || n === 'parts' || n === 'service'
@@ -348,7 +349,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
 function preservedContextQuery() {
   const q: Record<string, string> = {}
-  for (const key of ['entry', 'lang', 'batch']) {
+  for (const key of ['entry', 'lang', 'batch', 'variant', 'pack', 'spec']) {
     const value = route.query[key]
     if (typeof value === 'string') q[key] = value
   }

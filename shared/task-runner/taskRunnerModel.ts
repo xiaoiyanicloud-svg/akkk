@@ -24,6 +24,7 @@ export interface SharedScopeOption {
 }
 
 export interface SharedTaskSnapshot {
+  support_proof?: string
   directory?: GuideDirectory | null
   lookup?: GuideLookupData | null
   has_scoped_tasks?: boolean
@@ -61,6 +62,7 @@ export const categoryNames = {
 } as const
 
 export interface GuideStep {
+  support_proof?: string
   item_id: string
   title: string
   instruction: string
@@ -75,7 +77,16 @@ export interface GuideStep {
   y?: number
 }
 
+export interface GuideGuidance {
+  care?: 'personal' | 'professional'
+  preparation?: string[]
+  stop_condition?: string
+}
+
 export interface GuideTarget {
+  guidance?: GuideGuidance
+  ai_citable?: boolean
+  support_proof?: string
   item_id: string
   rev: number
   category: GuideCategory
@@ -117,6 +128,7 @@ export interface GuideQuestion {
   confirmed?: boolean
   mode?: 'local' | 'manual'
 }
+export type GuideReference = { task_ref?: string; step_id?: string; variant?: string }
 export interface GuideReply {
   status: 'ANSWERED' | 'HAZARD_ABORT'
   answer: string

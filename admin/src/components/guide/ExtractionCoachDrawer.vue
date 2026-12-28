@@ -21,16 +21,21 @@
         <section class="card">
           <div class="card-head">
             <strong>1. 选择已授权原件开始整理</strong>
-            <span class="pill neutral">T09</span>
+            <span class="pill neutral">仅写入私稿</span>
           </div>
+          <label v-if="productId && bindings.some(b => !b.product)" class="row-actions">
+            <input type="checkbox" v-model="unassigned" :disabled="busy || loading" @change="switchSourceGroup" />
+            从未归属原件选择，采用前需核对型号
+          </label>
           <p v-if="!availableBindings.length" class="mini-empty">
-            暂无可读取的原件授权记录。请先到「标准收件箱」上传文件并保存。
+            本款暂无已授权原件。请先上传并关联本款，或选择未归属原件。
           </p>
           <template v-else>
             <div class="form-row">
               <label class="field">
                 <span>原件授权版本</span>
-                <select v-model="selectedBindingId">
+                <select :disabled="busy || loading" v-model="selectedBindingId" @change="resetRun">
+                  <option disabled value="">请选择原件及版本</option>
                   <option v-for="b in availableBindings" :key="b.binding_id" :value="b.binding_id">
                     {{ b.label }}
                   </option>
@@ -56,16 +61,16 @@
         </section>
 
         <!-- 2. Recent runs -->
-        <section v-if="runs.length" class="card">
+        <section v-if="scopedRuns.length" class="card">
           <div class="card-head">
-            <strong>已有整理轮次（{{ runs.length }}）</strong>
-            <button type="button" class="btn" :disabled="loading" @click="loadInitial">
+            <strong>已有整理轮次（{{ scopedRuns.length }}）</strong>
+            <button type="button" class="btn" :disabled="loading || busy" @click="loadInitial">
               <RefreshCw :size="13" :class="{ 'animate-spin': loading }" />刷新
             </button>
           </div>
           <div class="run-list">
             <button
-              v-for="r in runs"
+              v-for="r in scopedRuns" :disabled="loading || busy"
               :key="r.run_id"
               type="button"
               class="run-item"
@@ -116,6 +121,13 @@
               <small class="muted">
                 范围：{{ formatRanges(activeRun.coverage.merged_ranges) }} · 请求 {{ activeRun.usage.requests }} 次
                 <template v-if="activeRun.simulated"> · 模拟测试数据</template>
+                <template v-if="activeRun.usage.cost_status === 'estimated'">
+                  · 输入 {{ activeRun.usage.input_tokens }} / 输出 {{ activeRun.usage.output_tokens }} token
+                  · 估算 {{ activeRun.usage.cost_fen }} 分，以提供方账单为准
+                </template>
+                <template v-else-if="activeRun.usage.cost_status === 'unknown'">
+                  · 用量回执或报价不完整，费用待核
+                </template>
               </small>
               <button
                 v-if="hasContinuableChunk && !activeRun.revoked_restricted"
@@ -158,7 +170,7 @@
                 @click="handleCoachOption(opt.key, activeRun.next_question.question_key)"
               >
                 <strong>{{ opt.label }}</strong>
-                <small>{{ opt.consequence }}</small>
+                <small>{{ opt.key === 'adopt_selected' ? '只保存已选内容，核准后方可发布' : opt.consequence }}</small>
               </button>
             </div>
             <div class="row-actions">
@@ -215,10 +227,11 @@
                     </select>
                   </label>
                   <small v-else class="muted">将写入 {{ activeRun.coach?.model_code || productCode }} 私有草稿，等待厂家核准</small>
+                  <small v-if="!resolvedAdoptProductId" class="muted">请先核对本轮型号和目标机型，受限或不匹配时不可采用。</small>
                   <button
                     type="button"
                     class="btn primary"
-                    :disabled="busy || !selectedCandIds.length || !resolvedAdoptProductId"
+                    :disabled="busy || loading || !selectedCandIds.length || !resolvedAdoptProductId"
                     @click="handleAdopt"
                   >
                     采用选中（{{ selectedCandIds.length }}）
@@ -310,14 +323,33 @@ const tab = ref<'candidates' | 'conflicts' | 'rejections' | 'chunks'>('candidate
 const selectedCandIds = ref<string[]>([])
 const adoptTargetProductId = ref('')
 
-const resolvedAdoptProductId = computed(() => activeRun.value?.coach?.model_code
-  ? activeRun.value.coach.product_id || props.products.find(
-    product => product.model_code.toLowerCase() === activeRun.value?.coach?.model_code?.toLowerCase(),
-  )?.id || ''
-  : props.productId || adoptTargetProductId.value)
+function resetRun() {
+  activeRun.value = null
+  selectedCandIds.value = []
+  adoptTargetProductId.value = ''
+  tab.value = 'candidates'
+}
+const scopedRuns = computed(() => runs.value.filter(r =>
+  (!props.productId || !r.product_id || props.productId === r.product_id) && r.binding_id === selectedBindingId.value))
+const resolvedAdoptProductId = computed(() => {
+  const run = activeRun.value
+  if (!run || run.binding_id !== selectedBindingId.value || run.revoked_restricted || run.coach?.model_uncertain) return ''
+  const target = props.productId || adoptTargetProductId.value || run.product_id || run.coach?.product_id
+  const product = props.products.find(p => p.id === target)
+  if (!product || (run.product_id && run.product_id !== target)
+    || (run.coach?.product_id && run.coach.product_id !== target)
+    || (run.coach?.model_code && product.model_code.toLowerCase() !== run.coach.model_code.toLowerCase())) return ''
+  return product.id
+})
 
-const availableBindings = computed(() => {
-  const out: Array<{ binding_id: string; label: string }> = []
+const unassigned = ref(false)
+function switchSourceGroup() {
+  resetRun()
+  selectedBindingId.value = ''
+  loadError.value = ''
+}
+const bindings = computed(() => {
+  const out: Array<{ binding_id: string; label: string; product: boolean }> = []
   const seen = new Set<string>()
   for (const s of sources.value) {
     if (s.ingest_state !== 'ready') continue
@@ -327,12 +359,14 @@ const availableBindings = computed(() => {
       seen.add(b.binding_id)
       const tag = b.product_id ? `已归属` : '未归属'
       const ai = b.ai_allowed ? ' · AI已许' : ' · 仅本地'
-      out.push({ binding_id: b.binding_id, label: `${s.original_name} v${s.version_no} (${tag}${ai})` })
+      out.push({ binding_id: b.binding_id, product: !!b.product_id, label: `${s.original_name} v${s.version_no} (${tag}${ai})` })
     }
   }
   return out
 })
 
+const availableBindings = computed(() =>
+  bindings.value.filter(b => !props.productId || (unassigned.value ? !b.product : b.product)))
 const hasContinuableChunk = computed(() =>
   Boolean(activeRun.value?.chunks.some(c => c.state === 'pending' || c.state === 'failed')),
 )
@@ -413,15 +447,27 @@ async function loadInitial() {
     ])
     sources.value = srcRes.items || []
     runs.value = runRes.items || []
-    if (!selectedBindingId.value && availableBindings.value.length) {
-      selectedBindingId.value = availableBindings.value[0].binding_id
+    if (!bindings.value.some(b => !b.product)) unassigned.value = false
+    if (!availableBindings.value.some(b => b.binding_id === selectedBindingId.value)) {
+      const previous = selectedBindingId.value
+      resetRun()
+      const [only] = availableBindings.value
+      selectedBindingId.value = !previous && availableBindings.value.length === 1 && only?.product ? only.binding_id : ''
+      if (previous) {
+        loadError.value = '原件授权已变化，请先重新核对所选资料。'
+        return
+      }
     }
     if (activeRun.value) {
       await selectRun(activeRun.value.run_id)
-    } else if (runs.value.length) {
-      await selectRun(runs.value[0].run_id)
+    } else if (scopedRuns.value.length) {
+      await selectRun(scopedRuns.value[0].run_id)
     }
   } catch (err: any) {
+    resetRun()
+    sources.value = []
+    runs.value = []
+    selectedBindingId.value = ''
     loadError.value = err?.message || '读取整理任务失败'
   } finally {
     loading.value = false
@@ -429,6 +475,8 @@ async function loadInitial() {
 }
 
 async function selectRun(runId: string) {
+  resetRun()
+  if (!scopedRuns.value.some(r => r.run_id === runId)) return
   loading.value = true
   loadError.value = ''
   try {
@@ -443,7 +491,8 @@ async function selectRun(runId: string) {
 }
 
 async function handleCreateRun() {
-  if (!selectedBindingId.value) return
+  if (!selectedBindingId.value || busy.value || loading.value) return
+  resetRun()
   busy.value = true
   loadError.value = ''
   try {
@@ -454,7 +503,7 @@ async function handleCreateRun() {
     })
     activeRun.value = detail
     selectedCandIds.value = []
-    message.success('已创建整理轮次并完成首段处理')
+    message.success(detail.state === 'succeeded' ? '已完成整理，请核对候选' : '已创建轮次，请检查未读区间和暂停原因')
     const runRes = await apiListExtractions()
     runs.value = runRes.items || []
   } catch (err: any) {
@@ -471,6 +520,7 @@ async function handleContinue() {
   try {
     const detail = await apiContinueExtraction(activeRun.value.run_id, { max_chunks: 1 })
     activeRun.value = detail
+    selectedCandIds.value = []
     message.success('已续跑下一区间')
     const runRes = await apiListExtractions()
     runs.value = runRes.items || []
@@ -505,7 +555,7 @@ async function handleCoachOption(optKey: string, qKey: string) {
 }
 
 async function handleAdopt() {
-  if (!activeRun.value || !selectedCandIds.value.length || !resolvedAdoptProductId.value) return
+  if (busy.value || loading.value || !activeRun.value || !selectedCandIds.value.length || !resolvedAdoptProductId.value) return
   busy.value = true
   loadError.value = ''
   try {

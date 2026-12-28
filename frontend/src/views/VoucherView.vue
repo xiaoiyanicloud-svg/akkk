@@ -601,7 +601,6 @@ function generateLongImage() {
           statusPrefix: '状态：',
           verified: '已核销',
           pending: '待核销',
-          noReturn: '免寄回整机',
         }
       : l === 'de'
         ? {
@@ -611,7 +610,6 @@ function generateLongImage() {
             statusPrefix: 'Status: ',
             verified: 'VERIFIZIERT',
             pending: 'AUSSTEHEND',
-            noReturn: 'Kein Komplett-Rückversand nötig',
           }
         : {
             header: 'OFFICIAL PART DISPATCH VOUCHER',
@@ -620,7 +618,6 @@ function generateLongImage() {
             statusPrefix: 'Status: ',
             verified: 'VERIFIED',
             pending: 'PENDING',
-            noReturn: 'No Full Return Required',
           }
 
   const drawBase = (includePhoto: HTMLImageElement | null) => {
@@ -662,9 +659,7 @@ function generateLongImage() {
     ctx.fillStyle = '#6B7280'
     ctx.font = '20px sans-serif'
     const stText = c.status === 'VERIFIED' ? labels.verified : labels.pending
-    const statusLine = store.showNoReturnNotice
-      ? `${labels.statusPrefix}${stText}  |  ${labels.noReturn}`
-      : `${labels.statusPrefix}${stText}`
+    const statusLine = `${labels.statusPrefix}${stText}`
     ctx.fillText(statusLine, 36, 366, 648)
 
     if (includePhoto && includePhoto.naturalWidth > 0 && includePhoto.naturalHeight > 0) {

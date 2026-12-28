@@ -4,6 +4,8 @@ from collections import defaultdict, deque
 import time
 
 from fastapi import Request
+from app.core import local_state
+from app.core.config import settings
 
 
 def get_client_ip(request: Request) -> str:
@@ -51,12 +53,18 @@ class SoftLimiter:
         return True
 
     def allow_ai_live(self, ip: str, *, limit: int = 20, window_sec: int = 3600) -> bool:
+        if settings.shared_rate_limits:
+            return local_state.allow("ai", ip, limit, window_sec)
         return self._allow_sliding(self._ai_hits, ip, limit, window_sec)
 
     def allow_upload(self, ip: str, *, limit: int = 30, window_sec: int = 3600) -> bool:
+        if settings.shared_rate_limits:
+            return local_state.allow("upload", ip, limit, window_sec)
         return self._allow_sliding(self._upload_hits, ip, limit, window_sec)
 
     def allow_claim(self, ip: str, *, limit: int = 30, window_sec: int = 3600) -> bool:
+        if settings.shared_rate_limits:
+            return local_state.allow("claim", ip, limit, window_sec)
         return self._allow_sliding(self._claim_hits, ip, limit, window_sec)
 
     def reset(self) -> None:

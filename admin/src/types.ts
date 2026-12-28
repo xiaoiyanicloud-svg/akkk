@@ -26,7 +26,15 @@ export interface LoginResponse {
   merchant: MerchantInfoDTO
 }
 
+export interface OutcomeSubmission {
+  outcome: ClaimOutcome
+  evidence?: Record<string, string | number>
+  currency?: string
+}
 export interface MerchantClaimDTO {
+  result_revision: number
+  dispatched: boolean
+  evidence?: Record<string, string | number>
   id: string
   code: string
   merchant_id: string
@@ -347,6 +355,8 @@ export interface ProductWorkResponse {
 }
 
 export interface ProductImpactResponse {
+  official_status: string
+  published_members: Array<{ event_id: string; release_no: number; audience_key: string; item_id: string; rev: number; available: boolean; use_mask: string; origin: string }>
   query: { item_id: string | null; rev: number | null; binding_id: string | null; grant_rev: number | null }
   binding_evidence_hits: Array<{ evidence_id: string; item_id: string; rev: number; field_code: string }>
   affected_draft_items: Array<{
@@ -815,7 +825,7 @@ export interface ExtractionRunDetailDTO {
   revoked_restricted: boolean
   already_sent_ranges: Array<{ start: number; end: number }>
   coverage: ExtractionCoverageDTO
-  usage: { input_tokens: number; output_tokens: number; requests: number; cost_fen: number }
+  usage: { input_tokens: number; output_tokens: number; requests: number; cost_fen: number | null; cost_status: "estimated" | "unknown" | "not_billed" }
   chunks: ExtractionChunkDTO[]
   candidates: ExtractionCandidateDTO[]
   conflicts: ExtractionConflictDTO[]

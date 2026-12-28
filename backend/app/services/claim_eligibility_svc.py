@@ -115,6 +115,8 @@ async def evaluate_claim_eligibility(
     part_sku: str | None = None,
     part_ref: str | None = None,
     audience_key: str | None = None,
+    entry=None,
+    lang: str | None = None,
     raise_on_ineligible: bool = False,
 ) -> dict[str, Any]:
     """Evaluate claim eligibility uniformly for both V1.0 snapshots and legacy published configs."""
@@ -174,6 +176,27 @@ async def evaluate_claim_eligibility(
         if validity.whole_product_blocked:
             return _deny(409, "policy_approval_revoked", "关键核准或原件许可已失效，暂不受理新补件申请")
 
+        from app.services.official_state_svc import resolve_trusted_channel_and_slice, parse_audience_key
+        if not audience_key and len(snap.public_bundle or {}) != 1:
+            return _deny(409, "unknown_scope", "请先从原入口核对适用范围")
+        dims = parse_audience_key(audience_key) if audience_key else {}
+        try:
+            locked = resolve_trusted_channel_and_slice(
+                pm=model, merchant=merchant, entry=entry, snap=snap, validity=validity,
+                entry_code=entry.token_key if entry else None, requested_lang=lang or dims.get("lang"),
+                requested_variant=dims.get("variant"), requested_pack=dims.get("pack"),
+                requested_spec=dims.get("spec"), requested_audience_key=audience_key,
+            )
+        except HTTPException:
+            return _deny(409, "unknown_scope", "入口或适用范围不匹配，请从原指南重新确认")
+        channel = locked["locked_channel"]
+        selected = locked.get("audience_key")
+        if not selected or not locked.get("scope_matched") or (audience_key and selected != audience_key):
+            return _deny(409, "unknown_scope", "当前入口没有明确可用的补件范围")
+        audience_key = selected
+        validity = validity.for_audience(selected)
+        if validity.whole_product_blocked:
+            return _deny(409, "policy_approval_revoked", "补件依据已改变，请向店铺核实")
         stmt = select(ReleaseMember).where(
             ReleaseMember.merchant_id == merchant.id,
             ReleaseMember.product_id == model.id,
@@ -268,6 +291,15 @@ async def evaluate_claim_eligibility(
 
         # Verify claim_rule multi-duty approvals (A15: BOTH warehouse AND after_sales!) + dependency approvals
         matched_rule: ItemRevision | None = None
+        if not part_ref or not claim_rules:
+            return _deny(400, "part_not_mapped", "缺少已核实的配件映射，请联系原店铺")
+        claim_rules = [cr for cr in claim_rules if (cr.payload or {}).get("part_ref") == part_ref
+                       and str((cr.payload or {}).get("bundle_ref") or "").strip()]
+        if len(claim_rules) != 1 or len([s for s in services if (s.payload or {}).get("claim_enabled") is True]) != 1:
+            return _deny(409, "ambiguous_policy", "未匹配唯一补件映射和政策，请联系店铺")
+        if part_sku and not any((sp.payload or {}).get("sku") == part_sku and
+                                ((sp.payload or {}).get("part_ref") or sp.item_id) == part_ref for sp in spares_revs):
+            return _deny(400, "unknown_sku", "发货编码与实物映射不符")
         if claim_rules:
             for cr in claim_rules:
                 pl = cr.payload or {}
@@ -296,6 +328,10 @@ async def evaluate_claim_eligibility(
                     .scalars()
                     .all()
                 )
+                if (cr.item_id in validity.invalid_items or enabled_service.item_id in validity.invalid_items
+                        or part_ref in validity.invalid_items
+                        or not any(r.target_id == part_ref and (r.target_id, r.target_rev) in pair_set for r in cr_refs)):
+                    return _deny(409, "dependency_withdrawn", "补件或实物依据缺失、已撤回或不属于本版")
                 for rf in cr_refs:
                     if rf.target_rev is None:
                         continue
@@ -397,13 +433,13 @@ async def evaluate_claim_eligibility(
     return {
         "eligible": True,
         "reason_code": "eligible_legacy",
-        "message": "满足当前已发布免费补件政策",
-        "cost_promise": "free",
+        "message": "配件未指定，只能提交店铺核实，费用待确认",
+        "cost_promise": "unknown",
         "channel": channel,
         "publication_id": None,
         "audience_key": audience_key,
         "part_ref": None,
         "bundle_ref": None,
         "policy_ref": "legacy_allow_free_claim",
-        "claim_mode": "free_claim",
+        "claim_mode": "policy_claim",
     }

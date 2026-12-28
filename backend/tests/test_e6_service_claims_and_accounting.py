@@ -170,10 +170,11 @@ def test_e6_a08_duplicate_sku_and_a10_unknown_sku_and_multilang_amazon():
         amz_elig = client.get("/api/h5/models/h1heat/claim-eligibility")
         assert amz_elig.status_code == 200
         assert amz_elig.json()["channel"] == "AMAZON_PURE_SUPPORT"
+        assert amz_elig.json()["cost_promise"] == "unknown"
         if amz_elig.json()["eligible"]:
             r_de = client.post(
                 "/api/h5/claims?lang=de",
-                json={"model_id": "h1heat", "part_name": "Clamp", "photo_url": photo_url, "consent": True},
+                json={"model_id": "h1heat", "part_sku":"SP-CLAMP-02", "part_name": "Clamp", "photo_url": photo_url, "consent": True},
             )
             assert r_de.status_code == 201
             body = r_de.json()
@@ -438,6 +439,13 @@ def test_e6_a15_multi_duty_claim_rule_withdraw_and_event_dedup():
 
         # Submit one valid claim while eligible -> freezes T05 publication/policy/consent snapshot!
         photo = _upload_clear_photo(client)
+        for wrong in ("other", None):
+            assert not client.get("/api/h5/models/ro600/claim-eligibility",
+                                  params={"part_ref": wrong} if wrong else {}).json()["eligible"]
+        assert client.post("/api/h5/claims", json={
+            "model_id":"ro600", "part_ref":"itm_part_clip", "photo_url":photo, "consent":True,
+            "entry_code":"ro600", "audience_key":elig_ok.json()["audience_key"], "publication_id":"old",
+        }).status_code == 409
         ticket_res = client.post(
             "/api/h5/claims",
             json={
@@ -445,6 +453,7 @@ def test_e6_a15_multi_duty_claim_rule_withdraw_and_event_dedup():
                 "part_name": "蓝色卡扣",
                 "part_ref": "itm_part_clip",
                 "photo_url": photo,
+                "publication_id": pub_id, "entry_code": "ro600", "audience_key": elig_ok.json()["audience_key"],
                 "handoff_summary": "已按指导核对缺少蓝色卡扣",
                 "consent": True,
             },
@@ -527,3 +536,41 @@ def test_e6_a15_multi_duty_claim_rule_withdraw_and_event_dedup():
         assert cs_lookup.json()["publication_id"] == pub_id
         assert cs_lookup.json()["bundle_ref"] == "BND-CLIP"
         assert cs_lookup.json()["handoff_summary"] == "已按指导核对缺少蓝色卡扣"
+
+
+def test_s04_consent_duplicate_and_during_review_revocation(monkeypatch):
+    import httpx
+    from app.api import h5_routes
+    with TestClient(app) as client:
+        url = "/api/h5/claims"
+        photo = _upload_clear_photo(client)
+        body = {"model_id":"ro600", "part_name":"卡扣", "part_sku":"SP-CLIP-06", "photo_url":photo,
+                "request_key":"test_s04_one_application"}
+        assert client.post(url,json=body).status_code == 422
+        body["consent"] = True
+
+        async def together():
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test") as http:
+                return await asyncio.gather(http.post(url,json=body),http.post(url,json=body))
+        results = asyncio.run(together())
+        assert sorted(r.status_code for r in results)==[201,409], [r.text for r in results]
+        ticket = next(r.json() for r in results if r.status_code==201)
+        assert client.post(url,json={**body,"request_key":"different_request_key"}).status_code==409
+        other = _upload_clear_photo(client)
+        assert client.post(url,json={**body,"photo_url":other}).status_code==409
+        assert client.get(url+"/"+ticket["code"],headers={"X-AK-Claim":ticket["id"]}).json()["id"] == ticket["id"]
+
+        async def revoke(*args,**kwargs):
+            async with AsyncSessionLocal() as db:
+                model = await db.get(ProductModel,"ro600")
+                cfg = copy.deepcopy(model.config_json)
+                for sp in cfg["spares"]:
+                    sp["allow_free_claim"] = False
+                model.config_json = cfg
+                await db.commit()
+            return {"approved":True}
+        monkeypatch.setattr(h5_routes,"audit_claim_photo",revoke)
+        assert client.post(url,json={**body,"photo_url":other,"request_key":"test_other_application"}).status_code in (400,409)
+        owner = _login(client, "purespring_boss")
+        rows = client.get("/api/merchant/claims",headers=owner).json()
+        assert [row["code"] for row in rows]==[ticket["code"]]

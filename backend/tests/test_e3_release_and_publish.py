@@ -396,6 +396,15 @@ def test_e3_full_publish_concurrency_suspend_revoke_and_restore():
         assert pub_a.status_code == 200, pub_a.text
         pub1 = pub_a.json()["publication"]
         assert pub1["release_no"] == 1
+        impact = "/api/v1/merchant/products/ro600/impact"
+        def current(**params):
+            return client.get(impact, headers=owner, params=params).json()["published_members"]
+        rows = current(item_id="itm_task_daily", rev=1)
+        assert rows and all(x["event_id"] == pub1["event_id"] and x["available"] for x in rows)
+        assert not current(item_id="itm_task_daily", rev=2)
+        assert current(binding_id=refs["binding_id"], grant_rev=1)
+        assert not current(binding_id=refs["binding_id"], grant_rev=2)
+        assert client.get(impact, headers=other, params={"item_id":"itm_task_daily"}).status_code == 404
 
         # Competing candidate B from stale base -> 409 (A06)
         pub_b = client.post(
@@ -475,6 +484,7 @@ def test_e3_full_publish_concurrency_suspend_revoke_and_restore():
         )
         assert sus.status_code == 200
         assert sus.json()["publication"]["action"] == "suspend"
+        assert current(item_id="itm_task_daily") == []
         assert sus.json()["publication"]["release_no"] is None
         assert client.get("/api/h5/models/ro600/published").status_code == 423
 

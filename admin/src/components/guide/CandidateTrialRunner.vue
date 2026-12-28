@@ -1,6 +1,7 @@
 <template>
   <div v-if="isGuide" class="studio" style="display: flex; flex-direction: column; gap: 12px; min-height: auto">
     <GuideTrial :product-id="productId" :snapshot-id="snapshotId" :manifest-digest="manifestDigest" :trial-case="trialCase"
+      @working="emit('working',$event)"
       @cancel="emit('cancel')" @recorded="result => emit('recorded', result)" />
   </div>
   <div v-else-if="isLookup" class="studio" style="display: flex; flex-direction: column; gap: 12px; min-height: auto">
@@ -156,6 +157,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  working: [value: boolean]
   cancel: []
   recorded: [result: string]
 }>()

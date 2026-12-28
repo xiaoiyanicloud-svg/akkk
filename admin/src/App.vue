@@ -4,7 +4,8 @@
       <router-view v-if="route.meta.public" />
 
       <div
-        v-else
+        v-else-if="auth.isAuthenticated"
+        :key="[auth.merchant?.id, auth.user?.id, auth.user?.role].join('/')"
         class="h-dvh w-full flex overflow-hidden bg-[var(--ak-surface-canvas)] text-[#111827]"
       >
         <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
@@ -173,10 +174,10 @@ import {
   X,
 } from 'lucide-vue-next'
 import { NConfigProvider, NMessageProvider, type GlobalThemeOverrides } from 'naive-ui'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TeamSettingsModal from './components/TeamSettingsModal.vue'
-import { useAuthStore } from './stores/useAuthStore'
+import { STORAGE_KEY, useAuthStore } from './stores/useAuthStore'
 
 const showTeamModal = ref(false)
 const showMobileAccountSheet = ref(false)
@@ -218,8 +219,19 @@ watch(
   },
 )
 
+function accountChanged(event:StorageEvent){
+  if(event.storageArea!==localStorage||event.key!==STORAGE_KEY&&event.key!==null)return
+  let current
+  try{current=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null')}catch{current=null}
+  if(current?.token===auth.token&&current?.user?.id===auth.user?.id&&current?.user?.role===auth.user?.role
+    &&current?.merchant?.id===auth.merchant?.id)return
+  // 另一标签页进入了新的账号，立即卸载旧界面。不要清除新账号的持久化会话。
+  auth.dropSession()
+  void nextTick(()=>window.location.replace('/login'))
+}
 onMounted(() => {
   if (typeof window === 'undefined') return
+  window.addEventListener('storage', accountChanged)
   window.addEventListener('keydown', onAppKeydown)
   if (!window.matchMedia) return
   mobileMediaQuery = window.matchMedia('(max-width: 599px)')
@@ -230,6 +242,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', onAppKeydown)
+    window.removeEventListener('storage', accountChanged)
   }
   mobileMediaQuery?.removeEventListener('change', handleMobileMediaChange)
 })

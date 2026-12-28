@@ -1,6 +1,6 @@
 # AKKK 生产部署指南（阿里云 ECS + Cloudflare + PostgreSQL 16）
 
-本指南对应 **5 张核心表架构**（`merchants`、`merchant_users`、`product_models`、`telemetry_events`、`claim_tickets`）与 **302 印刷短码域物理隔离**规范。
+当前版本有 18 张业务表。Compose 模板不加载演示企业。对外部署、真实数据迁移和付费模型另需授权。[独立测试环境](acceptance/README.md)已验证本地 PostgreSQL、Nginx、双进程和异库恢复。本文的生产配置及外部网络尚未实测，使用前看[商用前检查与恢复边界](../docs/commercial-readiness.md)。
 
 ---
 
@@ -34,7 +34,7 @@ VITE_H5_BASE_URL=https://app.example.com npm run build
 ## 三、启动 PostgreSQL 16 + FastAPI 后端
 
 1. 配置关键环境变量（建议在 `deploy/.env` 中写入）：
-   - `PG_PASSWORD`：强随机 PostgreSQL 密码
+   - `PG_PASSWORD` 使用随机且适合数据库连接 URL 的密码，例如足够长的随机十六进制值。Compose 缺少它、`APP_SECRET` 或 `SUPERADMIN_PASS` 时拒绝解析。
    - `APP_SECRET`：32 位以上 JWT / HMAC 签名密钥
    - `PUBLIC_BASE_URL=https://app.example.com`
    - `ADMIN_BASE_URL=https://admin.example.com`
@@ -42,11 +42,11 @@ VITE_H5_BASE_URL=https://app.example.com npm run build
    - `CORS_ORIGINS=https://app.example.com,https://admin.example.com`
    - `SUPERADMIN_USER` / `SUPERADMIN_PASS`：`/sys-admin` 运维台口令
    - `DASHSCOPE_API_KEY` / `GEMINI_API_KEY`（选填）：**上线前务必在阿里云百炼 / Google AI 控制台设置日消费上限告警，系统内置 20 次/小时/IP 软限流兜底。**
-2. 启动容器并初始化种子数据：
+2. 经授权后启动容器并核对空库：
 ```bash
 cd deploy
 docker compose up -d --build
-# 首次空库会自动通过 postgres_schema.sql + FastAPI lifespan 初始化 5 表与默认样板
+# 初始化 18 张业务表。请确认空库没有演示商家，校验正式域名和新密钥
 ```
 3. 部署 Nginx：复制 [nginx.conf](nginx.conf) 至 `/etc/nginx/conf.d/akkk.conf`，放开 HTTPS 证书行后执行 `nginx -t && systemctl reload nginx`。
 
@@ -55,18 +55,14 @@ docker compose up -d --build
 ## 四、上线健康检查与运维命令
 
 ```bash
-# 1. API 与模型配置可用性检查
-curl -fsS https://app.example.com/api/h5/models | head -c 300
+# 仅检查健康路径。入口与媒体按本次授权的样本逐一核对。
+curl -fsS https://qr.example.com/healthz
 
-# 2. 贴纸 302 物理隔离短链校验（应返回 302 且 Location 指向 app.example.com/s/ro600）
-curl -I https://qr.example.com/g/ro600?batch=RO-2026-CLIP
-
-# 3. 商家后台媒体反代校验（确保 admin 下买家实拍凭证与步骤图不裂图）
-curl -I https://admin.example.com/cdn/ro_s1_diagram.webp
-
+# 回到仓库根目录执行。数据库备份不能代替同一停写窗口的私有目录备份。
+cd ..
 # 4. 每日数据库备份（可配合 crontab）与 72h 隐私图片手工清理
 bash deploy/backup_pg.sh
-docker compose exec -T api python - <<'PY'
+docker compose -f deploy/docker-compose.yml exec -T api python - <<'PY'
 import asyncio
 from app.core.database import AsyncSessionLocal
 from app.services.maintenance_svc import purge_expired_unbound_uploads

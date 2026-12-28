@@ -74,6 +74,7 @@ export const trialLookupEvent = (id: string, snapshot: string, session: string,
 
 export function trialLabel(tc: RequiredTrialDTO): string {
   switch (String(tc.path_kind)) {
+    case 'guide_success':
     case 'guide_read': return '查看并核对 · ' + tc.task_title
     case 'guide_handoff': return '未解决，交给店铺 · ' + tc.task_title
     case 'guide_question': return '试问 · ' + ((tc as {question?:string}).question || tc.task_title)

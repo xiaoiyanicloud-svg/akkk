@@ -10,13 +10,15 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Path as PathParam, Query, Request, Response, UploadFile
 from pydantic import BaseModel, Field
+import hmac
+from app.services import sample_scan
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.merchant_routes import merchant_login, require_merchant_auth
 from app.core.database import get_db
 from app.core.soft_limiter import get_client_ip
-from app.models.db_models import Merchant, MerchantUser, ProductModel, ReleaseCheck
+from app.models.db_models import Merchant, MerchantUser, ProductModel
 from app.schemas.api_schemas import (
     AiGenerateFaultRequest,
     AiGenerateFaultResponse,
@@ -127,11 +129,15 @@ class StickerDesignRequest(BaseModel):
     tagline: str | None = Field(default=None, max_length=120)
 
 
-class SampleStickerRequest(StickerDesignRequest):
+class SampleDesign(StickerDesignRequest):
     batch_code: str = Field(..., min_length=1, max_length=64)
-    request_key: str = Field(..., min_length=1, max_length=128)
     publication_id: str = Field(..., min_length=1, max_length=64)
-    result: Literal["pass", "fail"]
+
+
+class SampleStickerRequest(SampleDesign):
+    request_key: str = Field(..., min_length=1, max_length=128)
+    result: Literal["pass", "fail", "start"]
+    receipt: str = Field(default="", max_length=10, pattern=r"^[A-Fa-f0-9]*$")
 
 
 class BulkStickerRequest(StickerDesignRequest):
@@ -141,7 +147,7 @@ class BulkStickerRequest(StickerDesignRequest):
 
 async def _current_sticker_state(db, merchant: Merchant, product_id: str, design: StickerDesignRequest):
     state = await resolve_official_product_state(db, model_id_or_code=product_id, entry_code=design.entry_code)
-    if (not state.model or state.model.merchant_id != merchant.id or not state.entry
+    if (not state.model or state.model.id != product_id or state.model.merchant_id != merchant.id or not state.entry
             or state.entry.token_key != normalize_token(design.entry_code)):
         raise HTTPException(status_code=404, detail="找不到本企业该机型的贴纸入口")
     if (
@@ -168,6 +174,22 @@ def _sticker_design(state, req: StickerDesignRequest, batch: str) -> tuple[str, 
     return svg, f"sticker:{fingerprint[:40]}"
 
 
+@router.post("/merchant/products/{product_id}/stickers/status")
+async def current_sample_status(
+    product_id: str, req: SampleDesign,
+    auth: tuple[MerchantUser, Merchant] = Depends(require_owner_auth), db: AsyncSession = Depends(get_db),
+):
+    state = await _current_sticker_state(db, auth[1], product_id, req)
+    _, case = _sticker_design(state, req, req.batch_code)
+    history = await sample_scan.records(db, state, req.batch_code)
+    report = sample_scan.status(history)
+    same_design = report["case"] == case and report["lang"] == req.lang
+    return {"status": report["status"] if same_design else "missing",
+            "review": report["review"], "reason": report["reason"],
+            "same_design": same_design, "size": report["size"], "lang": report["lang"],
+            "publication_id": req.publication_id, "batch_code": req.batch_code}
+
+
 @router.post("/merchant/products/{product_id}/stickers/sample-check")
 async def record_current_sample_sticker(
     product_id: str,
@@ -176,14 +198,31 @@ async def record_current_sample_sticker(
     db: AsyncSession = Depends(get_db),
 ) -> dict:
     user, merchant = auth
+    # 串行化同款的开始、退回与核准，旧回执不能跨次复用。
+    await sample_scan.lock_product(db, product_id, merchant.id)
     state = await _current_sticker_state(db, merchant, product_id, req)
     _, case = _sticker_design(state, req, req.batch_code)
+    history = await sample_scan.records(db, state, req.batch_code)
+    report = sample_scan.status(history)
+    previous = next((x for x in history if x.request_key == req.request_key.strip()), None)
+    if previous and (previous != history[0] or previous.executor_kind != "sample_sticker" or previous.actor_id != user.id):
+        raise HTTPException(409, "该验样请求已被后续记录取代，请刷新核对")
+    if req.result == "pass":
+        pending = next((x for x in history if x.check_id == previous.observed.get("pending")), None) if previous else (history[0] if history else None)
+        if (not pending or pending.case_key != case or not req.receipt
+                or pending.observed.get("lang") != req.lang
+                or pending.observed.get("review_ref") != report["review_ref"]
+                or not hmac.compare_digest(req.receipt.upper(), sample_scan.receipt(pending))):
+            raise HTTPException(409, "请重新开始验样，用手机扫本版、本批次样贴并输入有效复核码")
     return await release_svc.record_release_check(
         db, merchant_id=merchant.id, product_id=product_id, snapshot_id=state.snapshot.snapshot_id,
         actor_id=user.id, request_key=req.request_key, manifest_digest=state.snapshot.manifest_digest,
-        audience_key="*", case_key=case, executor_kind="sample_sticker", result=req.result,
+        audience_key="*", case_key=case, executor_kind="sample_sticker", verified_design=True,
+        result="blocked" if req.result == "start" else req.result,
         observed={"publication_id": state.publication.event_id, "entry_code": state.entry.token_key,
-                  "batch_code": req.batch_code, "basis": "merchant_physical_scan_report"},
+                  "batch_code": req.batch_code, "basis": "entry_scan_v2",
+                  "size": req.size, "lang": req.lang, "review_ref": report["review_ref"],
+                  "pending": pending.check_id if req.result == "pass" else None},
     )
 
 
@@ -195,21 +234,18 @@ async def download_current_sticker_batch(
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     _, merchant = auth
+    await sample_scan.lock_product(db, product_id, merchant.id)
     state = await _current_sticker_state(db, merchant, product_id, req)
     batch_codes = list(dict.fromkeys(req.batch_codes))
     designs = {batch: _sticker_design(state, req, batch) for batch in batch_codes}
-    checks = (
-        await db.execute(select(ReleaseCheck).where(
-            ReleaseCheck.merchant_id == merchant.id, ReleaseCheck.product_id == product_id,
-            ReleaseCheck.snapshot_id == state.snapshot.snapshot_id, ReleaseCheck.executor_kind == "sample_sticker",
-            ReleaseCheck.case_key.in_([case for _, case in designs.values()]),
-        ).order_by(ReleaseCheck.checked_at.desc(), ReleaseCheck.check_id.desc()))
-    ).scalars().all()
-    latest = {}
-    for check in checks:
-        if (check.observed or {}).get("publication_id") == req.publication_id:
-            latest.setdefault(check.case_key, check.result)
-    pending = [batch for batch, (_, case) in designs.items() if latest.get(case) != "pass"]
+    pending = []
+    for batch, (_, case) in designs.items():
+        history = await sample_scan.records(db, state, batch)
+        report = sample_scan.status(history)
+        if report["review"] in ("flagged", "ready"):
+            raise HTTPException(409, f"批次 {batch} 尚有样贴异常，请先由厂家重新验样并完成平台复核")
+        if report["case"] != case or report["lang"] != req.lang or not report["printable"]:
+            pending.append(batch)
     if pending:
         raise HTTPException(status_code=409, detail=f"请先试扫当前版样贴并确认通过：{'、'.join(pending)}")
     archive = BytesIO()

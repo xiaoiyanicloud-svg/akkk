@@ -257,6 +257,7 @@ def default_deploy_config(merchant: Merchant) -> dict[str, Any]:
     triggers = dict(raw.get("webhook_triggers") or {})
     compliance_opts = dict(raw.get("compliance_options") or {})
     return {
+        **({"channel_ceiling": "AMAZON_PURE_SUPPORT"} if raw.get("channel_ceiling") == "AMAZON_PURE_SUPPORT" else {}),
         "webhook_platform": raw.get("webhook_platform") if raw.get("webhook_platform") in ("wecom", "feishu") else "wecom",
         "webhook_triggers": {
             "claim_created": bool(triggers.get("claim_created", True)),
@@ -415,12 +416,19 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
     }
 
 
+def check_channel_ceiling(merchant: Merchant, channel: str) -> None:
+    if (merchant.deploy_config_json or {}).get("channel_ceiling") == "AMAZON_PURE_SUPPORT" and channel != "AMAZON_PURE_SUPPORT":
+        raise HTTPException(403, "本企业只获准站内支持，不能改为直销渠道")
+
+
 async def create_product_and_channel(
     db: AsyncSession,
     *,
     merchant: Merchant,
     req: ProductCreateRequest,
+    flush_only: bool = False,
 ) -> dict[str, Any]:
+    check_channel_ceiling(merchant, req.channel_compliance_profile)
     short_code = re.sub(r"[^a-z0-9_-]", "", req.short_code.strip().lower())
     if not short_code:
         raise HTTPException(status_code=400, detail="短码只能包含小写字母、数字、下划线或短横线")
@@ -523,7 +531,10 @@ async def create_product_and_channel(
             compliance=req.channel_compliance_profile,
             is_published=False,
         )
-        await db.commit()
+        if flush_only:
+            await db.flush()
+        else:
+            await db.commit()
     except IntegrityError:
         await db.rollback()
         raise HTTPException(status_code=409, detail="本企业机型编码或短码已被占用，请刷新后重试") from None
@@ -763,6 +774,7 @@ async def update_channel_config(
     if not pm:
         raise HTTPException(status_code=404, detail="Channel not found")
 
+    check_channel_ceiling(merchant, req.channel_compliance_profile)
     if req.channel_compliance_profile == "AMAZON_PURE_SUPPORT":
         title_map = req.sticker_config_json.get("title", {})
         for v in title_map.values():
@@ -1210,6 +1222,7 @@ async def update_merchant_compliance(
     merchant: Merchant,
     req: MerchantComplianceUpdateRequest,
 ) -> dict[str, Any]:
+    check_channel_ceiling(merchant, req.mode)
     is_cross_border = req.mode == "AMAZON_PURE_SUPPORT"
     merchant.cross_border_mode = is_cross_border
 

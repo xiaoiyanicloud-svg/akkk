@@ -43,6 +43,7 @@ def _pdf_with_text_and_blank() -> bytes:
 def test_p1_live_provider_runs_for_text_pdf_and_image_with_honest_coverage(monkeypatch):
     monkeypatch.setattr(settings, "dashscope_api_key", "fixture-only")
     monkeypatch.setattr(settings, "dashscope_base_url", "https://example.invalid/v1")
+    monkeypatch.setattr(settings, "extraction_prices", {"fixture-text-version":(100,300)})
     async_client = httpx.AsyncClient
     requests = []
 
@@ -84,6 +85,10 @@ def test_p1_live_provider_runs_for_text_pdf_and_image_with_honest_coverage(monke
             result = r.json()
             assert result["resolved_model"] == ("fixture-vision-version" if unit == "image" else "fixture-text-version")
             assert result["usage"]["input_tokens"] == 31
+            if unit == "image":
+                assert result["usage"]["cost_fen"] is None and result["usage"]["cost_status"] == "unknown"
+            else:
+                assert result["usage"]["cost_fen"] == 0.0052 and result["usage"]["cost_status"] == "estimated"
             assert result["coverage"]["unit"] == unit
             facts = [c for c in result["candidates"] if c["field_code"] == "F004"]
             assert len(facts) == 1
@@ -181,11 +186,31 @@ def test_p1_fit_gate_and_batch_requires_current_matching_sample():
         params = {**sticker, "batch_codes": [batch]}
         assert client.get(f"/api/v1/sticker/{pid}.svg?batch={batch}").status_code == 200
         assert client.post(bulk, headers=owner, json=params).status_code == 409
+        from urllib.parse import urlparse, parse_qs
+        status = merchant + "/stickers/status"
+        design = {**sticker, "batch_code": batch}
+        def state():
+            return client.post(status, headers=owner, json=design).json()["status"]
+        assert state() == "missing"
+        code = ""
         for ix, result in enumerate(("pass", "fail", "pass")):
+            if result == "pass":
+                invalid = {**design, "request_key": f"no_scan_{ix}", "result": "pass", "receipt": code}
+                assert client.post(check, headers=owner, json=invalid).status_code == 409
+                start = {**design, "request_key": f"sample_start_{ix}", "result": "start"}
+                assert client.post(check, headers=owner, json=start).status_code == 200
+                assert state() == "waiting"
+                assert client.post(bulk, headers=owner, json=params).status_code == 409
+                wrong = client.get(f"/g/{pid}?batch=other&sample_receipt=123", follow_redirects=False)
+                assert "sample_receipt" not in wrong.headers["location"]
+                scan = client.get(f"/g/{pid}?batch={batch}", follow_redirects=False)
+                code = parse_qs(urlparse(scan.headers["location"]).query)["sample_receipt"][0]
+                assert client.post(check, headers=owner, json={**invalid, "receipt": code, "size": "60x40"}).status_code == 409
             record = client.post(check, headers=owner, json={
-                **sticker, "batch_code": batch, "request_key": f"sticker_sample_{ix}", "result": result,
+                **design, "request_key": f"sticker_sample_{ix}", "result": result, "receipt": code,
             })
             assert record.status_code == 200, record.text
+            assert state() == result
             r = client.post(bulk, headers=owner, json=params)
             assert r.status_code == (200 if result == "pass" else 409), r.text[:250]
             if result == "pass":
@@ -220,6 +245,7 @@ def test_p1_provider_failure_has_no_rule_fallback(monkeypatch):
         result = response.json()
         assert len(calls) == 1
         assert result["state"] == "failed"
+        assert result["usage"]["cost_status"] == "unknown" and result["usage"]["cost_fen"] is None
         assert result["resolved_model"] is None
         assert result["coverage"]["covered_units"] == 0
         assert result["candidates"] == []
@@ -249,3 +275,11 @@ def test_p1_public_model_names_can_repeat_but_entries_stay_owned():
             "brand_name_i18n": {"zh": "独立商家"},
         })
         assert cannot_reuse.status_code == 409
+
+
+def test_extraction_unpriced_attempt_never_hidden(monkeypatch):
+    monkeypatch.setattr(settings,"extraction_prices",{"v":(100,300)})
+    for tokens in (None, -1, True, "3"):
+        assert extraction_svc._receipt_cost("v",dict(input_tokens=tokens,output_tokens=7)) is None
+    assert extraction_svc._usage_view(dict(requests=2, priced_requests=1,microfen=5200), True)["cost_fen"] is None
+    assert extraction_svc._usage_view(dict(requests=1, cost_fen=0), True)["cost_fen"] is None

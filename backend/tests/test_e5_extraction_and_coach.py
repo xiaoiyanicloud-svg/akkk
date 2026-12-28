@@ -435,6 +435,20 @@ def test_e5_revoke_budget_late_attempt_live_llm_off_and_adopt():
         )
         assert adopt.status_code == 200, adopt.text
         assert adopt.json()["adopted_count"] == 1
+        rerun = client.post("/api/v1/merchant/extractions", headers=owner, json={
+            "binding_id": ok_meta["binding_id"], "mode": "offline_rule", "run_id": "run_again",
+            "chunk_size": 1000, "overlap": 100, "process_first_chunk": True,
+        })
+        assert rerun.status_code == 200
+        repeat = client.post("/api/v1/merchant/extractions/run_again/continue", headers=owner,
+                             json={"max_chunks": 5, "max_requests": 10}).json()
+        step = next(c for c in repeat["candidates"] if c["item_kind"] == "step")
+        def use_again(cid, product):
+            return client.post("/api/v1/merchant/extractions/run_again/adopt", headers=owner,
+                               json={"product_id": product, "request_key": "again_adopt", "candidate_ids": [cid]})
+        assert use_again(reset_cand["candidate_id"], "ro600").status_code == 422
+        assert use_again(step["candidate_id"], "h1heat").status_code in (403, 404, 409, 422)
+        assert use_again(step["candidate_id"], "ro600").status_code == 409
 
         work = client.get("/api/v1/merchant/products/ro600/work", headers=owner).json()
         item = work["items"][0]

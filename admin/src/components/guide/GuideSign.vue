@@ -22,6 +22,7 @@
     <div v-if="blocked" class="lbox"><p class="warn">内容、授权或在线版本已变更，旧试走不能用于签发。</p>
       <button class="cmd" @click="emit('back')">回到私稿重新核对</button></div>
     <CandidateTrialRunner v-else-if="running" :key="running.case_key"
+      @working="trialBusy=$event"
       :product-id="id" :model-code="draft.model_code" :snapshot-id="snapshotId" :manifest-digest="preview.snapshot.manifest_digest"
       :trial-case="running" :slice-data="preview.slices[running.audience_key]!"
       @recorded="load()" @cancel="running=undefined"/>
@@ -63,7 +64,7 @@
   <button v-if="error&&!receipt&&!receiptKey" class="plain" @click="emit('back')">返回初稿</button>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
 import type { CandidatePreviewResponse, PublicationDTO, RequiredTrialDTO } from '../../types'
 import { ApiError, apiPreviewCandidate, apiPublishCandidate, apiGetWorkspace, apiListPublications } from '../../utils/api'
@@ -72,12 +73,15 @@ import { guideSections, sectionKeys, readableError, type Draft, type Section } f
 import LingMark from './LingMark.vue'
 import CandidateTrialRunner from './CandidateTrialRunner.vue'
 const props=defineProps<{draft:Draft,snapshotId:string,receiptKey:string}>()
-const emit=defineEmits<{stage:[i:number],pending:[key:string],signed:[p:PublicationDTO],close:[],top:[],back:[],probe:[]}>()
+const emit=defineEmits<{working:[value:boolean],stage:[i:number],pending:[key:string],signed:[p:PublicationDTO],close:[],top:[],back:[],probe:[]}>()
 const id=props.draft.product_id
 const preview=ref<CandidatePreviewResponse>()
 const running=ref<RequiredTrialDTO>()
 const error=ref('')
 const busy=ref(false)
+const trialBusy=ref(false)
+watch(()=>trialBusy.value||busy.value,v=>emit('working',v),{flush:'sync'})
+onBeforeUnmount(()=>emit('working',false))
 const signing=ref(false)
 const name=ref('')
 const reference=ref('')
@@ -119,8 +123,7 @@ async function finish(e:PublicationDTO){
   emit('signed',e)
   const p=(await apiGetWorkspace()).products.find(p=>p.id===id)
   current.value=p?.state_event_id===e.event_id&&p?.official_status==='v1_published'
-  const code=p?.channels[0]?.short_code
-  if(code)url.value=(import.meta.env.VITE_H5_BASE_URL||'http://localhost:5173').replace(/\/+$/,'')+'/g/'+encodeURIComponent(code)
+  url.value=p?.channels[0]?.entry_url || ''
 }
 function recover(){
   return act(async()=>{
