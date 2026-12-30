@@ -1,8 +1,8 @@
 <template>
   <div class="materials">
-    <GuideWizard v-if="wizard" :mode="wizard" :product="wizard==='new'?undefined:product||undefined" @close="endWizard"/>
+    <GuideWizard v-if="wizard" :mode="wizard" :can-trial="canTrial" :target-id="targetId" :product="wizard==='new'?undefined:product||undefined" @close="endWizard"/>
     <ProductDesk v-else-if="product && guide" v-show="!category" ref="desk" :product="product" :products="products"
-      @wizard="mode=>wizard=mode"
+      @wizard="(mode,id)=>{targetId=id;wizard=mode}"
       :preview-url="previewUrl" :counts="counts" :legacy="product.official_status === 'legacy_published' || editorDirty" :editor-dirty="editorDirty"
       @create="emit('create')" @product="id => emit('product',id)" @files="navigate"
       @inbox="showInbox = true" @archive="key => { archiveCategory = key; showArchive = true }"
@@ -130,6 +130,7 @@
           <BookOpen :size="30" />
           <h1>从已有产品资料开始</h1>
           <p>上传说明书、图片或清单，按原文核对机型和第一版指南。</p>
+          <p v-if="!canTrial">当前可保存私稿、登记核准。新版指南的试用与签发尚未开放。</p>
           <div class="flex flex-wrap gap-2 justify-center">
             <button class="action" @click="showInbox = true"><Inbox :size="15" />标准收件箱</button>
             <button class="action" @click="emit('create')">手动建档</button>
@@ -141,7 +142,8 @@
     <SourceInboxDrawer :key="'inbox-'+product?.id" v-if="showInbox" :products="products" :active-product-id="product?.id || null" @close="showInbox = false; refresh(); desk?.load()" />
     <KnowledgeArchiveDrawer v-if="showArchive && product" :product-id="product.id" :product-code="product.model_code" :initial-scene="(category || archiveCategory) === 'installation' ? 'install' : (category || archiveCategory) === 'troubleshooting' ? 'fault' : 'operation'" @close="showArchive = false" />
     <ReleaseCenterDrawer v-if="showRelease && product" :product-id="product.id" :product-code="product.model_code" @close="showRelease = false" @changed="emit('refresh')" />
-    <ExtractionCoachDrawer :key="product?.id" v-if="showCoach" :products="products" :product-id="product?.id || null" :product-code="product?.model_code" @close="showCoach = false" />
+    <ExtractionCoachDrawer :key="product?.id" v-if="showCoach" :products="products" :product-id="product?.id || null" :product-code="product?.model_code" @close="showCoach = false"
+      @inbox="showCoach = false; showInbox = true" @archive="showCoach = false; showArchive = true" />
   </div>
 </template>
 
@@ -168,6 +170,7 @@ const ReleaseCenterDrawer=defineAsyncComponent(()=>import('./ReleaseCenterDrawer
 const SourceInboxDrawer=defineAsyncComponent(()=>import('./SourceInboxDrawer.vue'))
 
 const props = defineProps<{
+  canTrial?: boolean
   products: WorkspaceProduct[]
   product: WorkspaceProduct | null
   guide: WorkspaceGuide | null
@@ -187,8 +190,10 @@ const emit = defineEmits<{
   reloadProduct:[id:string]
 }>()
 const wizard=ref<WizardMode>()
+const targetId=ref<string>()
 function endWizard(id?:string){
   wizard.value=undefined
+  targetId.value=undefined
   if(id&&id!==props.product?.id)emit('reloadProduct',id)
   else emit('refresh')
 }

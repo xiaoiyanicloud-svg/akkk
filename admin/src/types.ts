@@ -229,7 +229,7 @@ export interface ProductEntryDTO {
   entry_id: string
   product_id: string
   token_key: string
-  kind: 'primary' | 'legacy_alias'
+  kind: 'primary' | 'legacy_alias' | 'channel_entry'
   channel_limit: ChannelComplianceProfile | null
   legacy_batch_map: Record<string, string>
   status: 'reserved' | 'active' | 'retired'
@@ -531,6 +531,7 @@ export interface PublicationDTO {
 
 export interface WorkspaceGuide {
   id: string
+  review_digest?: string
   batch_code: string
   published_batch_code?: string
   version_no: number
@@ -545,6 +546,9 @@ export interface WorkspaceGuide {
 }
 
 export interface WorkspaceProduct {
+  legacy_template_issue?: string
+  live_contact?: Record<string,string>
+  contact_version?: string
   id: string
   model_code: string
   read_mode?: 'legacy' | 'v1'
@@ -573,6 +577,15 @@ export interface BackupMetadata {
   size_bytes: number
   models_count: number
   assets_count: number
+  inventory?: Array<{
+    product_id: string
+    availability: 'published' | 'legacy' | 'unavailable'
+    event_id: string | null
+    release_no: number | null
+    slices: Array<{ channel: string; lang: string; variant: string; pack: string; spec: string;
+      count: number; requires_online_media: boolean; requires_online_lookup: boolean }>
+    batches: Array<{ code: string; version: number; steps: number; faults: number }>
+  }>
 }
 
 export interface MerchantDeployConfig {
@@ -640,7 +653,8 @@ export interface AiGenerateFaultResponse {
   source: 'live_llm' | 'rule_fallback'
   fault_id: string
   error_code: string
-  led_anim_type: 'red_solid' | 'red_fast_blink_3' | 'red_green_alt'
+  notice: string
+  led_anim_type: '' | 'red_solid' | 'red_fast_blink_3' | 'red_green_alt'
   led_status_desc: string
   symptom_title: Record<string, string>
   symptom_desc: Record<string, string>
@@ -664,11 +678,13 @@ export interface RecommendedSparePart {
 }
 
 export interface AiRecommendPartsResponse {
+  reference_only: true
   source: 'live_llm' | 'rule_fallback'
   items: RecommendedSparePart[]
 }
 
 export interface WorkspaceResponse {
+  guide_release_enabled?: boolean
   tenant: {
     id: string
     name: string

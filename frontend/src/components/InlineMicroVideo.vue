@@ -42,7 +42,7 @@
     </div>
 
     <!-- Unobstructed 16:10 Visual Stage -->
-    <div class="relative w-full aspect-[16/10] bg-[#111827] cursor-pointer group" @click="$emit('zoom')">
+    <div v-if="step.poster_url || (step.video_url && !forcePosterFallback)" class="relative w-full aspect-[16/10] bg-[#111827] cursor-pointer group" @click="step.poster_url && $emit('zoom')">
       <video
         v-if="step.video_url && !forcePosterFallback"
         :key="`${step.step_id}:${step.video_url}`"
@@ -91,6 +91,7 @@
 
       <!-- Discreet Bottom-Right Zoom Pill -->
       <div
+        v-if="step.poster_url"
         class="pointer-events-none absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-[8px] bg-[#111827]/75 border border-white/15 text-[10px] font-medium text-white backdrop-blur-sm"
       >
         <ZoomIn class="w-3 h-3 text-slate-200" />

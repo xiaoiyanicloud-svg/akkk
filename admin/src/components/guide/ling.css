@@ -49,6 +49,10 @@
   .studio .lbox .inline-ops { gap:7px; }
   .studio .lbox .inline-ops button { font-size:12px; }
 }
+@media (max-width:899px) {
+  .studio .lpanel { grid-template-columns:minmax(0,1fr); }
+  .studio .lpanel > .lbox.sticky-preview { position:static; }
+}
 @container guideDesk (max-width:559px) {
   .studio .lpanel { grid-template-columns:minmax(0,1fr); }
   .studio .lpanel > .lbox.sticky-preview { position:static; }

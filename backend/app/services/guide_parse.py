@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import unicodedata
 
 from app.services.ai_assist_svc import is_hazard
+from app.services import guide_measurements
 from app.services.extraction_svc import (
     INJECTION_RE, MODEL_SKIP_WORDS, WARRANTY_FREE_RE, _digest, _is_customer_feedback_binding,
 )
@@ -21,8 +22,8 @@ _SECTIONS = {
     "配件安装": ("install", "action"), "专业安装": ("install", "professional"),
     "日常保养": ("use", "action"), "专业维护": ("use", "professional"),
 }
-_MODEL_LABELS = {"型号", "产品型号", "完整型号", "机型", "model"}
-_INFO = re.compile(r"^(产品名称|产品|品名|品牌名称|品牌|完整型号|产品型号|型号|机型|model)\s*[:：]\s*(.*)$", re.I)
+_MODEL_LABELS = {"型号", "产品型号", "完整型号", "机型", "model", "modell"}
+_INFO = re.compile(r"^(产品名称|产品|品名|品牌名称|品牌|完整型号|产品型号|型号|机型|modell?)\s*[:：]\s*(.*)$", re.I)
 _CODE = re.compile(r"[A-Za-z0-9]+(?:[-_.][A-Za-z0-9]+)*")
 _CELLS = re.compile(r"[｜|\t]")
 _GAP = re.compile(r"缺页|页面缺失|无法识别|无法读取|待补充|待核实|待确认|无依据|未提供|不详|仅供参考")
@@ -105,6 +106,108 @@ def _code(value: str) -> bool:
             and bool(_CODE.fullmatch(value)) and any(c.isalpha() for c in value))
 
 
+_NUMBERED = re.compile(r"^(?:第[一二三四五六七八九十百\d]+[章节]|[一二三四五六七八九十百\d]+[、.．])\s*([^\n：:。|｜\t]{2,70})$")
+_COVER_END = re.compile(r"(?:使用说明书?|产品说明书|使用手册|操作手册|用户手册)\s*$")
+_ACCESSORY = re.compile(r"滤芯|耗材|部件|配件|零件|盒标|适配|包装代号|外盒")
+_RESULT_LINE = re.compile(r"^(.{2,460}?[。！])\s*(?:核对结果|正常结果|预期结果)[：:]\s*(.{2,240})$")
+
+
+def cover_code(text: str) -> str | None:
+    """只认标题里唯一、独立书写的完整机型。空串表示有封面、范围未明，必须中断沿用。"""
+    suffix = _COVER_END.search(text)
+    if not suffix or _CELLS.search(text) or _INFO.match(text):
+        return None
+    prefix = text[:suffix.start()].strip()
+    candidates = [tok for tok in _CODE.findall(prefix) if any(c.isdigit() for c in tok)]
+    if not candidates:
+        return None
+    if (len(candidates) != 1 or not _safe_text(text) or not _code(candidates[0])
+            or _ACCESSORY.search(prefix) or re.search(r"[、/，,；;或与和及]|系列|通用|兼容", prefix)):
+        return ""
+    code = candidates[0]
+    return code if prefix.split()[-1] == code and _CODE.findall(prefix) == [code] else ""
+
+
+# L07 当前仅能写入整机默认范围。遇到包装、硬件或替换装分界后，不再把下文默认为整机通用。
+_VARIANT_HEADING = re.compile(
+    r"^(?:适用)?(?:包装(?:版本|编号|代号|型号|规格)?|套餐|硬件(?:版本|型号)?|款式|配置版本|装箱方案|"
+    r"pack(?:age)?|hardware|variant)\s*(?:[：:｜|\t]|[A-Za-z0-9][\w.-]{0,24}(?:\s|版|$))"
+    r"|^(?:[A-Za-z0-9]+(?:型|款|版)?(?:包装|套餐)|(?:替换|替换件|替换滤芯|维修|赠品|单售)(?:装|包|套装|清单|包装|随箱|配件))"
+    r"(?:$|\s|[:：|｜（(])", re.I)
+_OTHER_BOX = re.compile(r"(?:随|仅限|只在|仅在|随附于)(?:单独购买的|另购的)?(?:替换|更换用|维修|单售|补发)|"
+                        r"(?:替换装|替换件|维修包|补发包|单独购买|另购|不随(?:箱|主机)|另行提供|选配包)")
+_SEPARATE_BOX = "存在单独的包装、硬件或替换件范围，不能按整机通用。请分开核实，补交明确适用本款的原文。"
+
+
+def packaging_limits(file):
+    """按原件行标记受限范围，自动、手工、修订与核准共用。新机型号行本身不能解除上方的套餐限制。"""
+    restricted = set()
+    scoped = False
+    in_box = False
+    for row in file["lines"]:
+        text = row["text"].strip().strip("【】[] #")
+        heading = _VARIANT_HEADING.match(text)
+        if heading:
+            scoped = True
+        if text.rstrip("：:") in _SECTIONS:
+            in_box = text.rstrip("：:") in ("开箱清单", "随箱清单")
+        if scoped or ((in_box or "随箱清单" in text or "开箱清单" in text) and _OTHER_BOX.search(text)):
+            restricted.add(row["line"])
+    return restricted
+
+
+def identity_before(file, number):
+    """按文件和行向前定位。型号对照表、模糊封面和多机型声明均切断继承。"""
+    active = None
+    for row in file["lines"]:
+        if row["line"] >= number:
+            break
+        text = row["text"]
+        header = _INFO.match(text)
+        if header and header[1].lower() in _MODEL_LABELS:
+            value = header[2].strip()
+            active = (value, row["line"]) if _code(value) and _safe_text(text) else None
+        elif _CELLS.split(text)[0].strip().lower() in _MODEL_LABELS:
+            active = None
+        elif (cover := cover_code(text)) is not None:
+            active = (cover, row["line"]) if cover else None
+    return active
+
+
+def codes_to_check(text, code):
+    # 数字、单位及标题中的原款编号不当作另一个机型；部件代码也绝不据此确认适配。
+    return sorted({token for token in _CODE.findall(text) if token != code
+                   and token[0].isalpha() and any(ch.isdigit() for ch in token)})
+
+
+def numbered_sections(file):
+    """只收标题紧邻的单段，不把含条件的后续段落截断成完整操作。"""
+    lines, result = file["lines"], {}
+    for i, row in enumerate(lines[:-1]):
+        heading = _NUMBERED.fullmatch(row["text"])
+        if not heading or not _safe_text(row["text"]):
+            continue
+        title = heading[1].strip()
+        body = lines[i + 1]
+        if (body.get("page") != row.get("page") or body["line"] != row["line"] + 1
+                or not approved_line(body["text"]) or _CELLS.search(body["text"])
+                or cover_code(body["text"]) is not None or _NUMBERED.fullmatch(body["text"])
+                or title in _SECTIONS or _PROFESSIONAL.search(body["text"])):
+            continue
+        after = lines[i + 2] if i + 2 < len(lines) else None
+        if after and not (_NUMBERED.fullmatch(after["text"]) or _INFO.match(after["text"])):
+            continue
+        text = body["text"]
+        cells = ["产品说明书", title, text]
+        # 无结果时仅作原文阅读；有明确结果且标题明确栏目才拆成可核对的操作。
+        match = _RESULT_LINE.fullmatch(text)
+        if match and re.match(r"^(?:安装|使用|操作|故障排查)", title):
+            section = "安装教程" if title.startswith("安装") else "故障排查" if title.startswith("故障排查") else "使用教程"
+            cells = [section, title, match[1], match[2]]
+        result[body["line"]] = (row["line"], cells)
+    return result
+
+
 def section_index(file):
     """一次索引原件的栏目正文。换页、换款、表格和未知栏目均终止当前栏目。"""
     section = page = None
@@ -131,11 +234,28 @@ def section_index(file):
                 section = None
             else:
                 result[row["line"]] = [section, pair[1].strip(), pair[2].strip()]
+    result.update({n: cells for n, (_, cells) in numbered_sections(file).items()})
     return result
 
 
 def section_row(file, number, text):
     return section_index(file).get(number) or [s.strip() for s in _CELLS.split(text)]
+
+
+def _checklist_entries(text):
+    """预装组件括号里的物品保留在同一行。括号不完整时不拆成独立散件。"""
+    pairs = {"（": "）", "(": ")", "【": "】", "[": "]"}
+    stack, parts, start = [], [], 0
+    for i, ch in enumerate(text):
+        if ch in pairs:
+            stack.append(pairs[ch])
+        elif ch in pairs.values():
+            if not stack or stack.pop() != ch:
+                return [text]
+        elif ch == "、" and not stack:
+            parts.append(text[start:i].strip())
+            start = i + 1
+    return [text] if stack else [*parts, text[start:].strip()]
 
 
 def _target(code: str, binding_id: str, line: int, cells: list[str]) -> dict:
@@ -148,7 +268,7 @@ def _target(code: str, binding_id: str, line: int, cells: list[str]) -> dict:
         kind = "professional"
     steps = [{"title": title, "instruction": instruction, "expected_result": result}]
     if kind == "checklist":
-        entries = [v.strip() for v in instruction.split("、")]
+        entries = _checklist_entries(instruction)
         if 1 <= len(entries) <= 20 and all(0 < len(v) <= 90 for v in entries):
             steps = []
             for entry in entries:
@@ -171,9 +291,9 @@ def _target(code: str, binding_id: str, line: int, cells: list[str]) -> dict:
 
 
 def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> dict:
-    """只接受标注文本。型号上下文不跨文件，图片、对照行和文件名不补全任何技术事实。"""
+    """按原文位置整理，型号上下文不跨文件，图片、对照行和文件名不补全任何技术事实。"""
     out = {"models": [], "selected": None, "targets": [], "conflicts": [], "applicability": [],
-           "notices": [], "source": "local_rule" if consent else "manual"}
+           "notices": [], "pending_codes": [], "comparisons": [], "source": "local_rule" if consent else "manual"}
     if not consent:
         return out
 
@@ -181,6 +301,9 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
     identities: dict[str, dict[str, set[str]]] = {}
     rows: list[tuple[str, str, int, str, list[str]]] = []
     declarations = {}
+    pending_codes = []
+    measurements = []
+    origins = {}
 
     def identify(code: str, fields: dict[str, str]) -> None:
         facts = identities.setdefault(code, {"name": set(), "brand": set()})
@@ -191,7 +314,7 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
     for file in sorted(files, key=lambda f: f["binding_id"]):
         name, bid = file["name"], file["binding_id"]
         if file["status"] != "read" or not file.get("lines"):
-            reason = "图片未提取技术事实" if file["status"] == "image" else "未读到可定位的文字，请补传原文"
+            reason = "图片未提取技术事实" if file["status"] == "image" else file.get("reason") or "未读到可定位的文字，请补传原文"
             notices[f"{name} · {reason}"] = None
             continue
         # 本函数只有文件名。调用方还须按实际来源角色排除客服、评价等非厂家资料。
@@ -206,6 +329,9 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
         in_table = False
         line_counts = Counter(row["line"] for row in file["lines"])
         sections = section_index(file)
+        restricted = packaging_limits(file)
+        if restricted:
+            notices[f"{name} · 第 {min(restricted)} 行起 · {_SEPARATE_BOX}"] = None
         for row in sorted(file["lines"], key=lambda r: r["line"]):
             line, text = row["line"], row["text"].strip()
             location = f"{name} · 第 {line} 行"
@@ -217,6 +343,15 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
                 continue
             metadata = _INFO.match(text)
             cells = [s.strip() for s in _CELLS.split(text)]
+            cover = cover_code(text)
+            if cover is not None:
+                scope, fields, in_table = cover or None, {}, False
+                if cover:
+                    identify(cover, {})
+                    origins.setdefault(cover, dict(binding_id=bid, line=line))
+                else:
+                    notices[f"{location} · 封面型号不唯一，请补充明确的机型行。"] = None
+                continue
             if not _safe_text(text):
                 notices[f"{location} · 该行缺失、受限或不适合作为技术依据，请核对原件。"] = None
                 if metadata or cells[0].lower() in _MODEL_LABELS:
@@ -231,6 +366,7 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
                     for code in codes:
                         if _code(code):
                             identify(code, fields)
+                            origins.setdefault(code, dict(binding_id=bid, line=line))
                     if not scope:
                         notices[f"{location} · 型号范围不唯一或不完整，请逐款补充依据。"] = None
                     fields = {}
@@ -243,6 +379,11 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
                 continue
             if in_table and len(cells) > 1 and _code(cells[0]):
                 identify(cells[0], {})
+                continue
+            if line in restricted:
+                continue
+            if scope and (unverified := codes_to_check(text, scope)):
+                pending_codes.append((scope, bid, line, name, unverified, bool(_ACCESSORY.search(text))))
                 continue
             # 只认整栏明确声明。配件、清单的局部说明不能代替整栏判断。
             if cells[0] == "适用性":
@@ -257,7 +398,14 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
                     and text.strip("【】[] #：:") in _SECTIONS):
                 continue
             cells = sections.get(line, cells)
+            allowed = file.get("allowed_categories")
+            if scope and (allowed is None or "manual" in allowed) and (measure := guide_measurements.observe(cells)):
+                origin = dict(binding_id=bid, source=name, line=line, label=cells[1], value=cells[2])
+                measurements.append((scope, origin, *measure))
             if cells[0] not in _SECTIONS:
+                continue
+            if allowed is not None and _SECTIONS[cells[0]][0] not in allowed:
+                notices[f"{name} · 存在用途不符的条目，请核对原件用途。"] = None
                 continue
             if (not scope or not approved_line("｜".join(cells)) or len(cells[1]) > 90
                     or any(len(part) > 500 for part in cells[2:])):
@@ -269,6 +417,8 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
 
     for code, fields in sorted(identities.items()):
         model = {"code": code}
+        if code in origins:
+            model["origin"] = origins[code]
         for key, values in fields.items():
             model[key] = next(iter(values)) if len(values) == 1 else ""
             if len(values) > 1:
@@ -286,20 +436,31 @@ def parse_files(files: list[dict], *, model_code: str | None, consent: bool) -> 
             dict(binding_id=bid, category=category, status=status, line=line, source=name)
             for (code, bid, category, status), (line, name) in declarations.items() if code == selected
         ]
+        for scope, bid, line, name, tokens, part in pending_codes:
+            if scope == selected:
+                out["pending_codes"].append(dict(binding_id=bid, line=line, source=name, codes=tokens,
+                                                 reason="accessory" if part else "unknown"))
+        out["comparisons"], disputed = guide_measurements.compare(measurements, selected)
         variants: dict[str, dict[tuple[str, ...], str]] = defaultdict(dict)
         for scope, bid, line, location, cells in rows:
             if scope != selected:
                 continue
             body = "｜".join(cells[1:])
             codes = _CODE.findall(body)
-            if any(c != selected and (c in identities or c.startswith((selected + "-", selected + "_", selected + ".")))
+            if codes_to_check(body, selected) or any(c != selected and (c in identities or c.startswith((selected + "-", selected + "_", selected + ".")))
                    for c in codes):
                 notices[f"{location} · 正文还涉及其他型号，未作为本款依据。"] = None
                 continue
             target = _target(selected, bid, line, cells)
+            measure = guide_measurements.observe(cells)
+            if measure and measure[0] in disputed:
+                continue
             choices = variants[target["title"]]
             signature = (target["category"], target["kind"], target["scope"], *cells[2:],
                          str(guidance_from_line("｜".join(cells))))
+            if measure and measure[1] and measure[2]:
+                number, unit = measure[1]
+                signature = ("manual", "reference", "product", str(number.normalize()), unit)
             if signature in choices:
                 continue
             choices[signature] = f"{location} · {'｜'.join(cells)}"

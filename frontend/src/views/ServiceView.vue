@@ -51,9 +51,9 @@
             <div class="flex items-center gap-2.5 min-w-0">
               <RefreshCw class="w-4 h-4 text-[#2563EB] shrink-0" />
               <div class="min-w-0">
-                <div class="text-[13px] font-semibold text-[#111827] truncate">{{ t('service.careGuideTitle') }}</div>
+                <div class="text-[13px] font-semibold text-[#111827] truncate">{{ store.lang === 'zh' ? '使用与保养' : store.lang === 'de' ? 'Bedienung und Pflege' : 'Use and care' }}</div>
                 <div class="text-[11px] text-[#6B7280] truncate mt-0.5">
-                  {{ t('landing.metaInfo', { count: opsCount, mins: opsMins }) }}
+                  {{ stepSummary(opsSteps, store.lang) }}
                 </div>
               </div>
             </div>
@@ -128,6 +128,10 @@
       </section>
 
       <!-- Section D: Contact Official Support -->
+      <section class="ak-grouped-list p-4">
+        <h3 class="text-sm font-semibold m-0">{{ serviceButton(store.lang) }}</h3>
+        <p class="text-sm leading-relaxed text-[#4B5563] mt-1 mb-0">{{ contactSeller(store.lang) }}</p>
+      </section>
       <section v-if="contactValue" class="space-y-1.5">
         <h3 class="px-1 text-[12px] font-semibold text-[#6B7280] m-0">
           {{ store.product.emergency_contact.label || t('service.contactTitle') }}
@@ -184,7 +188,7 @@
                 {{
                   selectedSpare.allow_free_claim === true
                     ? (store.lang === 'zh' ? '核实补件' : store.lang === 'de' ? 'Teil prüfen' : 'Part review')
-                    : (store.lang === 'zh' ? '原厂周期耗材' : store.lang === 'de' ? 'Original-Verbrauchsteil' : 'OEM Consumable')
+                    : (store.lang === 'zh' ? '配件信息' : store.lang === 'de' ? 'Teileinfo' : 'Part information')
                 }}
               </span>
             </div>
@@ -305,6 +309,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BatchSelectModal from '../components/BatchSelectModal.vue'
 import GuidedCameraModal from '../components/GuidedCameraModal.vue'
 import LegalFooter from '../components/LegalFooter.vue'
+import { contactSeller, serviceButton, stepSummary } from '@shared/task-runner/legacyPresentation'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { H5ClaimTicket, SparePartItem } from '../types/guide'
 import { copyTextSync } from '../utils/syncCopy'
@@ -344,31 +349,14 @@ const modelDisplayLine = computed(() => {
 
 const opsSteps = computed(() => store.stepsForScene('daily_operation'))
 const opsCount = computed(() => opsSteps.value.length)
-const opsMins = computed(() => {
-  const sum = opsSteps.value.reduce((acc, s) => acc + (Number(s.estimated_mins) || 0), 0)
-  return sum > 0 ? sum : Math.max(2, opsCount.value)
-})
-
 const renderedCommitments = computed(() => {
   const custom = store.product?.service_commitments
   if (!custom || !custom.length) {
     return []
   }
-  const hasFreeSpare = (store.product?.spares || []).some((sp) => sp.allow_free_claim === true)
-  return custom.map((c, idx) => {
-    const title = store.tText(c.title)
-    const desc = store.tText(c.desc)
-    if (idx === 0 && (!store.showNoReturnNotice || !hasFreeSpare)) {
-      return {
-        title: store.lang === 'zh' ? '原厂配件技术核验' : store.lang === 'de' ? 'Original-Ersatzteilprüfung' : 'OEM Parts Verification',
-        desc:
-          store.lang === 'zh'
-            ? '请联系官方客服协助核实配件规格与处理方案。'
-            : 'Contact official support to confirm exact part fitment and options.',
-      }
-    }
-    return { title, desc }
-  })
+  // 后端按每条承诺和渠道校验，顺序不代表其是否涉及补件。
+  return custom.map(c => ({title: store.tText(c.title), desc: store.tText(c.desc)}))
+    .filter(c => c.title || c.desc)
 })
 
 const contactValue = computed(() => {
@@ -387,15 +375,12 @@ function spareSpecText(sp: SparePartItem): string {
     if (txt) return txt
   }
   return store.lang === 'zh'
-    ? '原厂配套标准件，建议核对机身铭牌型号与 SKU 后使用。'
-    : 'Genuine OEM part. Match SKU with your unit model label before installing.'
+    ? '本款未提供详细规格，请凭机身型号与配件编号向店铺核实。'
+    : 'No specifications provided. Check the model and part number with the seller.'
 }
 
 function contextQuery(extra?: Record<string, string>) {
-  const q: Record<string, string> = { ...(extra || {}) }
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  return q
+  return store.guideQuery(route.query, extra)
 }
 
 function openCareSteps() {

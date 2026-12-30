@@ -1,6 +1,6 @@
 <template>
   <div class="lbox">
-    <div class="row between"><h2>逐项核准</h2><small>待登记 {{ reviews.length }} 项 · 可试用 {{ publishable.length }} 项</small></div>
+    <div class="row between"><h2>逐项核准</h2><small>待登记 {{ reviews.length }} 项 · {{ draft.can_trial?'可试用 '+publishable.length+' 项':'暂未开放试用' }}</small></div>
     <small>{{ draft.model_code }} · {{ draft.channel==='AMAZON_PURE_SUPPORT'?'亚马逊站内':'直销' }} · 中文</small>
     <div v-if="restricted" class="warn" role="status">
       {{ restricted }} 项缺少有效依据，不能编辑、核准或试用。请查收件箱的原件和图片授权，再补充有效资料。
@@ -15,7 +15,9 @@
       </button>
       <template v-if="entry.valid&&expanded.has(entry.item_id)">
         <div class="col">
-          <small>{{ draft.model_code }} · {{ entry.scope==='accessory'?'配件':'本款' }} · {{ entry.source }} 第 {{ entry.line }} 行</small>
+          <small>{{ draft.model_code }} · {{ entry.scope==='accessory'?'配件':'本款' }} · {{ entry.source }} 第 {{ entry.line }} 行{{ entry.origin==='manual'?' · 人工录入或修订':entry.origin==='ai_adopted'?' · 由整理建议采用':'' }}</small>
+          <small v-for="r in entry.context" :key="r.line">{{ r.label }} · 第 {{ r.line }} 行　{{ r.text }}</small>
+          <small v-if="entry.checked_pages?.length">建稿时已人工对照第 {{ entry.checked_pages.join('、') }} 页图文。核准前请复核关键顺序。</small>
           <p class="ldetail">{{ entry.excerpt }}</p>
           <p class="ldetail active">{{ entry.steps.map(s=>s.instruction).join('\n') }}</p>
           <p v-if="entry.related_stale" class="warn">后续指南已变化，请编辑本项，重新选择或取消关联。</p>

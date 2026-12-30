@@ -90,6 +90,7 @@ _GENERIC_NGRAMS = {
     "手册", "官方", "厂家", "资料", "店铺", "客服", "联系", "核实", "确认", "检查", "试试", "已经",
     "如果", "或者", "以及", "时候", "地方", "方法", "步骤", "结果", "原因", "情况", "注意", "进行",
     "能够", "不会", "还有", "其他", "所有", "部分", "直接", "重新", "继续", "正常", "目前", "暂时",
+    "机身", "本机", "包装", "设备", "机器", "这里", "怎样", "是否", "能用",
 }
 
 LING_SYSTEM_PROMPT = """你是实体硬件产品的官方专属精灵「小灵」。
@@ -223,9 +224,8 @@ def _allowed_targets(bundle: dict[str, Any]) -> tuple[list[dict[str, Any]], dict
 
 def _product_capabilities(bundle: dict[str, Any]) -> dict[str, Any]:
     directory = bundle.get("directory") or {}
-    all_targets = list(directory.get("targets") or [])
-    if not all_targets:
-        all_targets = public_targets(bundle)
+    # 仅能描述已允许助手引用的项目，不能通过清单和栏目概述绕过可见性。
+    all_targets, _ = _allowed_targets(bundle)
     categories = [
         cat for cat in ("install", "use", "manual", "fault")
         if any(t.get("category") == cat for t in all_targets)
@@ -263,12 +263,14 @@ def _product_capabilities(bundle: dict[str, Any]) -> dict[str, Any]:
             "merchant_name": str(raw_sc.get("merchant_name") or ""),
         }
     else:
+        from app.services.support_contact import safe_contact
         support_contact = {
-            k: str(v).strip()
-            for k, v in raw_sc.items()
-            if k in ("channel", "merchant_name", "support_channel", "label", "phone", "email", "wechat", "service_hours", "note")
-            and v
+            k: str(v).strip() for k, v in raw_sc.items()
+            if k in ("channel", "merchant_name", "support_channel") and v
         }
+        support_contact.update(safe_contact(raw_sc, "STANDARD_DIRECT"))
+        if re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{4,31}", str(raw_sc.get("wechat") or "")):
+            support_contact["wechat"] = raw_sc["wechat"]
     return {
         "categories": categories,
         "all_targets": all_targets,
@@ -443,7 +445,7 @@ def _route_channels_and_content(
             result="answer",
             reason="channel_service",
             intent="unknown",
-            answer="；".join(lines) + "。",
+            answer="；".join(lines).rstrip("。") + "。",
             actions=[LingAction(type="open_service", label="打开官方服务页")],
         )
 
@@ -555,7 +557,12 @@ def _route_channels_and_content(
         return chapter_route("fault", "fault", "fault_card")
 
     # 6. 基于已核准公开内容的多字段关键词精准召回（仅当唯一最高分命中时才返回，杜绝猜测）
-    q_terms = _extract_query_terms(raw)
+    # 精确参数查询可以只含一个两字词，且必须在原文找到该参数。
+    param = re.fullmatch(
+        r"(?:请问)?(?:产品的?)?((?:额定|输入|输出)?(?:电压|电流|功率|频率)|色温|尺寸|净重|容量|型号|流量|重量|转速)"
+        r"(?:范围)?(?:是)?(?:多少|几|什么|多大)?[?？。]*", raw,
+    )
+    q_terms = {param[1]} if param else _extract_query_terms(raw)
     if not q_terms or not allowed:
         return None
 
@@ -570,24 +577,17 @@ def _route_channels_and_content(
         ).lower()
         score = 0
         hits = 0
+        strong = False
         for term in q_terms:
-            hit_here = False
-            if term in title_txt:
-                score += 6 + len(term)
-                hit_here = True
-            if alias_txt and term in alias_txt:
-                score += 5 + len(term)
-                hit_here = True
-            if sum_txt and term in sum_txt:
-                score += 3 + len(term)
-                hit_here = True
-            if step_txt and term in step_txt:
-                score += 2 + len(term)
-                hit_here = True
-            if hit_here:
+            # 同一个词在标题、摘要和步骤中重复，仍然只是一条线索。
+            weight = max(6 if term in title_txt else 0, 5 if term in alias_txt else 0,
+                         3 if term in sum_txt else 0, 2 if term in step_txt else 0)
+            if weight:
                 hits += 1
-        # 至少命中 2 个有效词，或单个明确专业/参数词（score >= 5，即出现在标题/别名/摘要/英文参数中）
-        if hits >= 2 or (hits == 1 and score >= 5):
+                score += weight + len(term)
+                strong |= len(term) >= 3 or bool(re.search(r"[a-z0-9]", term)) or weight >= 5
+        # 单独的通用部件名不能回答一个另含未知用途或材料的长问题。
+        if hits >= 2 or (hits == 1 and (param or (strong and (len(q_terms) == 1 or score >= 9)))):
             scored.append((score, hits, t))
 
     if not scored:
@@ -926,14 +926,8 @@ def verify_and_moderate_llm_output(
     ), "ok_answer"
 
 
-async def answer_public_with_llm(
-    bundle: dict[str, Any],
-    req: H5AiAssistRequest,
-    *,
-    client_key: str = "global",
-    transport_override: TransportFn | None = None,
-) -> H5AiAssistResponse:
-    """Unified XiaoLing 4-stage entrypoint: rules -> channels/content -> optional LLM + RM -> fallback."""
+def answer_local(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistResponse:
+    """试走、运营抽查、客服与正式入口共用的确定性判定，不向模型发送任何内容。"""
     base = answer_public(bundle, req)
     if base.status == "HAZARD_ABORT" or req.mode == "manual":
         return base
@@ -957,6 +951,20 @@ async def answer_public_with_llm(
     if routed is not None:
         return routed
 
+    return base
+
+
+async def answer_public_with_llm(
+    bundle: dict[str, Any],
+    req: H5AiAssistRequest,
+    *,
+    client_key: str = "global",
+    transport_override: TransportFn | None = None,
+) -> H5AiAssistResponse:
+    base = answer_local(bundle, req)
+    if (base.result != "handoff" or base.reason != "no_match" or req.mode == "manual"
+            or base.status == "HAZARD_ABORT" or has_prompt_injection(req.question)):
+        return base
     provider_cfg = resolve_active_llm_provider()
     if transport_override is None and not provider_cfg.get("configured"):
         return base

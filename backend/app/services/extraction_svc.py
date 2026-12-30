@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from bisect import bisect_right
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 import hashlib
@@ -158,16 +159,17 @@ def _range_within_permitted(planned: dict[str, int], permitted: Any, unit: str) 
     if not permitted:
         return True
     if not isinstance(permitted, list):
-        return True
+        return False
     unit_ranges = [
         p for p in permitted
         if isinstance(p, dict)
         and (p.get("unit") or unit) == unit
-        and isinstance(p.get("start"), int)
-        and isinstance(p.get("end"), int)
+        and type(p.get("start")) is int
+        and type(p.get("end")) is int
+        and 0 <= p["start"] < p["end"]
     ]
-    if not unit_ranges:
-        return True
+    if not unit_ranges or len(unit_ranges) != len(permitted):
+        return False
     ps, pe = planned.get("start", 0), planned.get("end", 0)
     return any(p["start"] <= ps and pe <= p["end"] for p in unit_ranges)
 
@@ -184,24 +186,6 @@ async def _get_latest_binding(
             .where(SourceBinding.merchant_id == merchant_id, SourceBinding.binding_id == binding_id)
             .order_by(SourceBinding.grant_rev.desc())
             .limit(1)
-        )
-    ).scalar_one_or_none()
-
-
-async def _get_exact_binding(
-    db: AsyncSession,
-    *,
-    merchant_id: str,
-    binding_id: str,
-    grant_rev: int,
-) -> SourceBinding | None:
-    return (
-        await db.execute(
-            select(SourceBinding).where(
-                SourceBinding.merchant_id == merchant_id,
-                SourceBinding.binding_id == binding_id,
-                SourceBinding.grant_rev == grant_rev,
-            )
         )
     ).scalar_one_or_none()
 
@@ -240,13 +224,17 @@ async def _check_binding_and_source(
 
     target = latest
     if grant_rev is not None and int(latest.grant_rev) != int(grant_rev):
-        exact = await _get_exact_binding(db, merchant_id=merchant_id, binding_id=binding_id, grant_rev=grant_rev)
-        if exact is None:
-            if raise_on_error:
-                raise HTTPException(status_code=409, detail="原件授权版本不存在或已失效")
-            return latest, None, "binding_rev_missing"
-        # Use latest permissions for revocation/restriction tightening check!
-        target = latest
+        if raise_on_error:
+            raise HTTPException(status_code=409, detail="原件许可已变化，请按当前授权重新整理")
+        return latest, None, "binding_rev_changed"
+    if "internal_read" not in (target.rights or []):
+        if raise_on_error:
+            raise HTTPException(403, "原件没有内部读取许可")
+        return target, None, "read_denied"
+    if target.valid_from and _ensure_aware(target.valid_from) > _now():
+        if raise_on_error:
+            raise HTTPException(409, "原件授权尚未生效")
+        return target, None, "binding_not_started"
 
     if target.redaction_state == "pending":
         if raise_on_error:
@@ -282,7 +270,7 @@ async def _check_binding_and_source(
             )
         )
     ).scalar_one_or_none()
-    if sv is None or sv.ingest_state != "ready":
+    if sv is None or sv.ingest_state != "ready" or sv.blocked_at is not None:
         if raise_on_error:
             raise HTTPException(status_code=409, detail="原件版本已被隔离或不可用")
         return target, sv, "source_quarantined"
@@ -296,6 +284,14 @@ async def _check_binding_and_source(
     return target, sv, None
 
 
+async def _restricted_run(db: AsyncSession, first: ExtractionChunk) -> bool:
+    """列表、详情和同键回执均按原轮次的许可和模式核实，失效后不返回候选。"""
+    _, _, error = await _check_binding_and_source(
+        db, merchant_id=first.merchant_id, binding_id=first.binding_id, grant_rev=int(first.grant_rev),
+        mode=first.mode, run_id=first.run_id, raise_on_error=False)
+    return error is not None
+
+
 def _is_customer_feedback_binding(binding: SourceBinding, sv: SourceVersion) -> bool:
     """Detect sources that may only contribute question aliases (F095), never product facts."""
     tags = {str(t).strip().lower() for t in (binding.purpose_tags or [])}
@@ -307,10 +303,35 @@ def _is_customer_feedback_binding(binding: SourceBinding, sv: SourceVersion) -> 
     return any(k in name_l for k in ("客服记录", "买家原话", "差评记录", "cs_note", "customer_quote"))
 
 
+class PageLimitReached(HTTPException):
+    def __init__(self, total: int):
+        self.total = total
+        super().__init__(422, f"本件共 {total} 页，超过 200 页，请按章节分件后再整理。")
+
+
 def _read_source_text_and_extent(
     sv: SourceVersion, raw_bytes: bytes,
+    *, word_offsets: dict[int, str] | None = None,
 ) -> tuple[str | list[str] | None, dict[str, Any], str]:
     ext = Path(sv.original_name or "").suffix.lower()
+    if ext == ".docx":
+        from app.services.guide_documents import DocumentIssue, MAX_CHARS, MAX_LINE, MAX_LINES, word_lines
+        try:
+            rows, positions = word_lines(raw_bytes)
+        except DocumentIssue as exc:
+            raise HTTPException(422, str(exc)) from exc
+        text = "\n".join(rows)
+        if not text.strip() or "\ufffd" in text or any(line and line.splitlines() != [line] for line in rows):
+            raise HTTPException(422, "无法确认 Word 正文和换行，请核对后补交纯文本。")
+        if len(text) > MAX_CHARS or len(rows) > MAX_LINES or any(len(line.strip()) > MAX_LINE for line in rows):
+            raise HTTPException(422, "Word 正文、行数或单行过长，请按章节拆分后再整理。")
+        # 计量仍以归一后的字符为准。段落映射只在处理时使用，不随每个区间重复入库。
+        if word_offsets is not None:
+            offset = 0
+            for number, line in enumerate(rows, 1):
+                word_offsets[offset] = positions[number]
+                offset += len(line) + 1
+        return text, {"total": len(text), "unit": "char", "known": True, "parser": "word_body"}, "char"
     if ext == ".txt" or sv.mime.startswith("text/"):
         text = raw_bytes.decode("utf-8", errors="replace")
         return text, {"total": len(text), "unit": "char", "known": True}, "char"
@@ -323,19 +344,36 @@ def _read_source_text_and_extent(
         if total is None:
             return None, {"total": None, "unit": "page", "known": False}, "page"
         if total > 200:
-            raise HTTPException(status_code=422, detail="请将超过 200 页的说明书按章节分件后再整理")
+            raise PageLimitReached(total)
         pages = []
-        for page in pdf.pages:
+        visual_pages = set()
+
+        def note_artwork(operator, *_):
+            # 只定位绘图指令，不渲染或识别图中事实。文字层与原图的阅读顺序可能不同。
+            if operator in (b"Do", b"INLINE IMAGE", b"sh", b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"):
+                visual_pages.add(page_no)
+
+        for page_no, page in enumerate(pdf.pages, 1):
             try:
-                pages.append(page.extract_text() or "")
+                text = page.extract_text(visitor_operand_before=note_artwork) or ""
+                # 纯矢量图可能没有字体或资源字典，此时解析器会直接返回，不触发回调。
+                if not text.strip() and page_no not in visual_pages:
+                    contents = page.get_contents()
+                    if contents is not None:
+                        for _, operator in contents.operations:
+                            note_artwork(operator)
+                            if page_no in visual_pages:
+                                break
+                pages.append(text)
             except Exception:
                 pages.append("")
-        return pages, {"total": total, "unit": "page", "known": True, "parser": "pdf_text_layer"}, "page"
+        return pages, {"total": total, "unit": "page", "known": True, "parser": "pdf_text_layer",
+                       "visual_pages": sorted(visual_pages)}, "page"
     if ext in source_inbox_svc.IMAGE_FORMATS or sv.mime.startswith("image/"):
         return None, {"total": 1, "unit": "image", "known": True, "parser": "image_pending_vision"}, "image"
     if ext in source_inbox_svc.VIDEO_EXTENSIONS or sv.mime.startswith("video/"):
         return None, {"total": None, "unit": "ms", "known": False, "parser": "video_manual_frame_only"}, "ms"
-    return None, {"total": None, "unit": "page", "known": False, "parser": "docx_pending_parser"}, "page"
+    return None, {"total": None, "unit": "page", "known": False, "parser": "manual_only"}, "page"
 
 
 def _receipt_cost(version, usage):
@@ -726,7 +764,7 @@ def _aggregate_run(chunks: list[ExtractionChunk], *, revoked_restricted: bool = 
         for key in ("microfen", "priced_requests"):
             total_usage[key] = total_usage.get(key,0) + int(u.get(key) or 0)
 
-        if ch.attempt > 0 and isinstance(ch.planned_range, dict):
+        if ch.mode != "offline_rule" and ch.attempt > 0 and isinstance(ch.planned_range, dict):
             sent_ranges.append(ch.planned_range)
 
         if ch.state in ("succeeded", "partial"):
@@ -743,6 +781,7 @@ def _aggregate_run(chunks: list[ExtractionChunk], *, revoked_restricted: bool = 
     coach = (first.input_manifest or {}).get("coach") or {}
     chosen = coach.get("model_code") if not revoked_restricted else None
     model_codes = {code for c in all_candidates if c.get("field_code") == "F004" for code in _candidate_model_codes(c)}
+    single_model = next(iter(model_codes)) if len(model_codes) == 1 else None
     scope_pending = len(model_codes) > 1 and not chosen
     if chosen or scope_pending:
         scoped: list[dict[str, Any]] = []
@@ -884,7 +923,7 @@ def _aggregate_run(chunks: list[ExtractionChunk], *, revoked_restricted: bool = 
         "rejections": all_rejections,
         "next_question": next_question,
         "coach": None if revoked_restricted else {
-            "model_code": chosen,
+            "model_code": chosen or single_model,
             "product_id": coach.get("product_id"),
             "model_uncertain": bool(coach.get("model_uncertain")),
             "scope_pending": scope_pending,
@@ -938,12 +977,12 @@ def _compute_next_question(
             queue.append((2, {
                 "question_key": qkey,
                 "priority": "identity_and_model",
-                "prompt": f"资料中出现多个型号（{'、'.join(distinct_models[:4])}），本次先建哪一个？",
+                "prompt": f"资料中出现 {len(distinct_models)} 个型号，本次先核对哪一个？",
                 "excerpt": model_cands[0].get("excerpt"),
                 "locator": model_cands[0].get("locator"),
                 "options": [
                     {"key": f"pick:{m}", "label": m, "consequence": "仅归属所选型号，其余保留在原件证据中"}
-                    for m in distinct_models[:3]
+                    for m in distinct_models
                 ] + [{"key": "uncertain", "label": "还不确定 / 请技术核铭牌", "consequence": "暂不归属，不默认选第一款"}],
             }))
 
@@ -1090,7 +1129,7 @@ async def create_extraction_run(
     if existing:
         if existing[0].request_digest != req_digest:
             raise HTTPException(status_code=409, detail="同一 run_id 携带了不同提取参数")
-        return _aggregate_run(existing)
+        return _aggregate_run(existing, revoked_restricted=await _restricted_run(db, existing[0]))
 
     # Check authorization (T08 latest grant_rev & T07 ready)
     binding, sv, _ = await _check_binding_and_source(
@@ -1215,7 +1254,7 @@ async def create_extraction_run(
             extractor_fn=extractor_fn,
         )
 
-    return _aggregate_run(rows)
+    return _aggregate_run(rows, revoked_restricted=await _restricted_run(db, rows[0]))
 
 
 async def list_extraction_runs(
@@ -1235,8 +1274,7 @@ async def list_extraction_runs(
     out: list[dict[str, Any]] = []
     for rid, chs in grouped.items():
         first = sorted(chs, key=lambda c: c.chunk_key)[0]
-        latest_bnd = await _get_latest_binding(db, merchant_id=merchant_id, binding_id=first.binding_id)
-        revoked = latest_bnd is None or latest_bnd.decision == "revoke"
+        revoked = await _restricted_run(db, first)
         agg = _aggregate_run(chs, revoked_restricted=revoked)
         out.append({
             "run_id": rid,
@@ -1280,8 +1318,7 @@ async def get_extraction_run(
         raise HTTPException(status_code=404, detail="找不到该提取轮次或无权访问")
 
     first = sorted(chunks, key=lambda c: c.chunk_key)[0]
-    latest_bnd = await _get_latest_binding(db, merchant_id=merchant_id, binding_id=first.binding_id)
-    revoked = latest_bnd is None or latest_bnd.decision == "revoke"
+    revoked = await _restricted_run(db, first)
     return _aggregate_run(chunks, revoked_restricted=revoked)
 
 
@@ -1386,7 +1423,7 @@ async def continue_extraction_run(
                 ch.error_code = auth_err
                 ch.updated_at = now
         await db.commit()
-        return _aggregate_run(chunks, revoked_restricted=(auth_err == "binding_revoked"))
+        return _aggregate_run(chunks, revoked_restricted=True)
 
     assert binding is not None and sv is not None
 
@@ -1394,7 +1431,10 @@ async def continue_extraction_run(
     sv_verified, raw_bytes = await source_inbox_svc.read_private_source_bytes(
         db, merchant_id=merchant_id, source_version_id=sv.source_version_id
     )
-    text_body, _extent, _unit = await asyncio.to_thread(_read_source_text_and_extent, sv_verified, raw_bytes)
+    word_offsets: dict[int, str] = {}
+    text_body, _extent, _unit = await asyncio.to_thread(
+        _read_source_text_and_extent, sv_verified, raw_bytes, word_offsets=word_offsets)
+    starts = list(word_offsets)
     is_cs_only = bool(manifest.get("is_cs_only")) or _is_customer_feedback_binding(binding, sv_verified)
 
     now = _now()
@@ -1451,7 +1491,7 @@ async def continue_extraction_run(
             ch.lease_until = None
             ch.updated_at = _now()
             await db.commit()
-            return _aggregate_run(chunks, revoked_restricted=(err_before == "binding_revoked"))
+            return _aggregate_run(chunks, revoked_restricted=True)
 
         # Execute chunk extraction (outside DB write lock)
         pr = ch.planned_range or {"start": 0, "end": 0}
@@ -1531,6 +1571,16 @@ async def continue_extraction_run(
                     result_obj["conflicts"] = [
                         conflict for conflict in result_obj["conflicts"] if set(conflict["candidate_ids"]) <= kept
                     ]
+                if starts and ch.origin_unit == "char":
+                    entries = [*result_obj["candidates"], *result_obj["rejections"]]
+                    entries.extend(v for c in result_obj["conflicts"] for v in c["values"])
+                    for entry in entries:
+                        loc = entry.get("locator") or {}
+                        if loc.get("type") == "text" and "start" in loc:
+                            start = loc["start"]
+                            position = word_offsets[starts[bisect_right(starts, start) - 1]]
+                            entry["locator"] = {"type": "text", "paragraph":
+                                f"{position} · 正文字符 [{start}, {loc['end']})"}
                 if ch.origin_unit == "page":
                     for entry in [*result_obj["candidates"], *result_obj["rejections"]]:
                         entry["locator"] = {"type": "pdf", "page": ps + 1}
@@ -1584,8 +1634,7 @@ async def continue_extraction_run(
         .scalars()
         .all()
     )
-    latest_bnd = await _get_latest_binding(db, merchant_id=merchant_id, binding_id=first.binding_id)
-    revoked = latest_bnd is None or latest_bnd.decision == "revoke"
+    revoked = await _restricted_run(db, first)
     return _aggregate_run(refreshed, revoked_restricted=revoked)
 
 
@@ -1728,7 +1777,7 @@ async def adopt_extraction_candidates(
         merchant_id=merchant_id,
         binding_id=first.binding_id,
         grant_rev=int(first.grant_rev),
-        mode="offline_rule",
+        mode=first.mode,
         run_id=run_id,
         raise_on_error=True,
     )
@@ -1743,9 +1792,12 @@ async def adopt_extraction_candidates(
         raise HTTPException(409, "本轮型号尚未确定或归属已变，请切回对应机型核对")
     if len(set(candidate_ids)) != len(candidate_ids):
         raise HTTPException(422, "同一候选只能采用一次")
-    if coach.get("model_code"):
+    model = coach.get("model_code")
+    if not binding.product_id and not model:
+        raise HTTPException(422, "原件还未归属本款，且没有可核对的型号。请先在收件箱关联本款后重新整理。")
+    if model:
         target = await db.get(ProductModel, product_id)
-        if target is None or target.merchant_id != merchant_id or target.code.lower() != coach["model_code"].lower():
+        if target is None or target.merchant_id != merchant_id or target.code.lower() != model.lower():
             raise HTTPException(status_code=422, detail="采用目标必须是本轮所选型号")
     cand_map = {c["candidate_id"]: c for c in view["candidates"] if c.get("candidate_id")}
 
@@ -1753,7 +1805,7 @@ async def adopt_extraction_candidates(
         candidate = cand_map.get(cid)
         if not candidate or not candidate.get("adoptable", True):
             raise HTTPException(status_code=422, detail=f"候选 {cid} 不在当前可采用范围内")
-    if coach.get("model_code") and not binding.product_id:
+    if model and not binding.product_id:
         target_binding = await source_inbox_svc.create_or_update_binding(
             db, merchant_id=merchant_id, grantor_account=actor_id,
             source_id=binding.source_id, version_no=int(binding.version_no),
@@ -1763,7 +1815,7 @@ async def adopt_extraction_candidates(
             rights=["internal_read"], allowed_channels=binding.allowed_channels,
             allowed_locales=binding.allowed_locales, permitted_ranges=binding.permitted_ranges,
             valid_from=binding.valid_from, valid_until=binding.valid_until,
-            reason="负责人采用已辨识的型号候选，关联只读厂家依据",
+            reason="负责人采用已辨识的型号候选，关联只读厂家依据", defer_commit=True,
         )
         binding = await _get_latest_binding(
             db, merchant_id=merchant_id, binding_id=target_binding["binding"]["binding_id"]

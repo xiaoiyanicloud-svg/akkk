@@ -36,7 +36,7 @@
             ? 'border-[#111827] bg-white text-[#111827]'
             : 'border-black/[0.06] bg-white/70 text-[#6B7280] hover:text-[#111827]'
         "
-        @click="store.selectedSpec = sp.key"
+        @click="store.selectSpec(sp.key)"
       >
         {{ store.tText(sp.label) }}
       </button>
@@ -45,7 +45,7 @@
     <!-- 2. Single Clean White Step Card -->
     <article class="ak-grouped-list p-4 space-y-4">
       <!-- Top Visual Stage (12px radius, click to fullscreen zoom) -->
-      <div class="rounded-[12px] overflow-hidden border border-black/[0.06]">
+      <div v-if="currentStep.video_url || currentStep.poster_url" class="rounded-[12px] overflow-hidden border border-black/[0.06]">
         <InlineMicroVideo :step="currentStep" @zoom="openDiagramZoom" />
       </div>
 
@@ -206,7 +206,7 @@
           {{
             completionConfirmed
               ? (store.lang === 'zh'
-                  ? '已确认完成！机器可安心投入使用'
+                  ? '你已确认本次操作完成'
                   : store.lang === 'de'
                     ? 'Abschluss bestätigt!'
                     : 'Completion Confirmed!')
@@ -222,10 +222,10 @@
         {{
           completionConfirmed
             ? (store.lang === 'zh'
-                ? '请保留机身上的防水二维码标贴，日后换滤芯、保养复位或查故障随时扫码即达。'
+                ? '再次扫码即可查看当前指南，遇到问题请先停止操作并联系店铺。'
                 : store.lang === 'de'
-                  ? 'Bitte lassen Sie den QR-Aufkleber am Gerät für spätere Wartung und Ersatzteile.'
-                  : 'Keep the waterproof QR label on your unit for future filter care and 1-tap support.')
+                  ? 'Bei Problemen bitte stoppen und den Händler kontaktieren.'
+                  : 'Scan again for the current guide. If there is a problem, stop and contact your seller.')
             : (store.lang === 'zh'
                 ? '仅浏览步骤不会自动计入完成，请在核对无异常后点击确认。'
                 : store.lang === 'de'
@@ -237,7 +237,8 @@
         <button
           v-if="!completionConfirmed"
           type="button"
-          class="px-3.5 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-bold cursor-pointer"
+          class="px-3.5 min-h-14 rounded-[10px] bg-[#111827] text-white text-xs font-bold cursor-pointer"
+          :disabled="savingResult"
           @click="confirmCompletionResult"
         >
           {{ store.lang === 'zh' ? '确认已完成' : store.lang === 'de' ? 'Abschluss bestätigen' : 'Confirm Result' }}
@@ -253,6 +254,7 @@
         <button
           type="button"
           class="px-3.5 py-2 rounded-[10px] bg-white border border-[#EAECF0] text-[#111827] text-xs font-semibold cursor-pointer"
+          v-if="store.activeBatch?.content.fault_cards.length"
           @click="pushSub('/faults')"
         >
           {{ store.lang === 'zh' ? '遇到异常去排查' : store.lang === 'de' ? 'Fehlerhilfe' : 'Troubleshoot' }}
@@ -266,7 +268,7 @@
         <button
           v-if="stepIdx > 0"
           type="button"
-          class="h-12 px-4 rounded-[12px] border border-black/[0.08] bg-white hover:bg-[#F5F6F8] text-[#111827] font-semibold text-xs shrink-0 transition cursor-pointer"
+          class="min-h-14 px-4 rounded-[12px] border border-black/[0.08] bg-white hover:bg-[#F5F6F8] text-[#111827] font-semibold text-xs shrink-0 transition cursor-pointer"
           @click="goPrev"
         >
           {{ t('step.prev') }}
@@ -274,7 +276,7 @@
 
         <button
           type="button"
-          class="h-12 flex-1 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm active:scale-[0.99] transition flex items-center justify-center cursor-pointer"
+          class="min-h-14 flex-1 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm active:scale-[0.99] transition flex items-center justify-center cursor-pointer"
           @click="goNext"
         >
           <span>{{ primaryActionLabel }}</span>
@@ -349,23 +351,23 @@
                 :class="
                   idx === stepIdx
                     ? 'bg-[#111827] text-white'
-                    : isStepDone(st.step_id, idx)
+                    : isStepDone(st.step_id)
                       ? 'bg-blue-50 text-[#2563EB]'
                       : 'bg-[#F5F6F8] text-[#6B7280]'
                 "
               >
-                <Check v-if="isStepDone(st.step_id, idx) && idx !== stepIdx" class="w-3.5 h-3.5 stroke-[2.5]" />
+                <Check v-if="isStepDone(st.step_id) && idx !== stepIdx" class="w-3.5 h-3.5 stroke-[2.5]" />
                 <span v-else>{{ idx + 1 }}</span>
               </span>
               <div class="min-w-0">
                 <div class="text-[13px] font-semibold text-[#111827] truncate">
                   {{ formatRawTitle(st.title) }}
                 </div>
-                <div class="text-[11px] text-[#6B7280] tabular-nums">
+                <div v-if="Number.isInteger(st.estimated_mins) && Number(st.estimated_mins) > 0" class="text-[11px] text-[#6B7280] tabular-nums">
                   {{
                     store.lang === 'zh'
-                      ? `预计 ${st.estimated_mins || 1} 分钟`
-                      : `~${st.estimated_mins || 1} min`
+                      ? `预计 ${st.estimated_mins} 分钟`
+                      : `~${st.estimated_mins} min`
                   }}
                 </div>
               </div>
@@ -397,7 +399,10 @@
               <CheckCircle2 class="w-5 h-5" />
             </div>
             <div>
-              <h3 class="text-[16px] font-bold text-[#111827] m-0">
+              <h3 v-if="completionConfirmed" class="text-[16px] font-bold text-[#111827] m-0">
+                {{ store.lang === 'zh' ? '已收到你的确认' : store.lang === 'de' ? 'Bestätigt' : 'Confirmed' }}
+              </h3>
+              <h3 v-else class="text-[16px] font-bold text-[#111827] m-0">
                 {{
                   scene === 'daily_operation'
                     ? (store.lang === 'zh'
@@ -412,7 +417,7 @@
                           : 'Reached last step — please confirm result')
                 }}
               </h3>
-              <p class="text-xs text-[#6B7280] mt-0.5 mb-0">
+              <p v-if="!completionConfirmed" class="text-xs text-[#6B7280] mt-0.5 mb-0">
                 {{
                   scene === 'daily_operation'
                     ? (store.lang === 'zh'
@@ -421,7 +426,7 @@
                           ? 'Lesen allein bestätigt keine Wartung. Bitte Ergebnis prüfen.'
                           : 'Viewing steps does not confirm completion. Verify the actual result.')
                     : (store.lang === 'zh'
-                        ? '看完步骤不自动计入安装成功，请在确认无异常后点击确认'
+                        ? '请按步骤核对实际结果。仍有问题时，先停止操作并联系店铺。'
                         : store.lang === 'de'
                           ? 'Bitte bestätigen Sie erst, wenn alles ordnungsgemäß funktioniert.'
                           : 'Confirm below only after verifying normal operation.')
@@ -442,7 +447,8 @@
         <button
           v-if="!completionConfirmed"
           type="button"
-          class="w-full h-12 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition"
+          class="w-full min-h-14 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition"
+          :disabled="savingResult"
           @click="confirmCompletionResult"
         >
           <CheckCircle2 class="w-4 h-4 text-[#38BDF8]" />
@@ -460,42 +466,29 @@
         <button
           v-else
           type="button"
-          class="w-full h-12 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition"
+          class="w-full min-h-14 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition"
           @click="openCareEntry"
         >
           <BookmarkCheck class="w-4 h-4 text-[#38BDF8]" />
           <span>
             {{
-              scene === 'daily_operation'
-                ? (store.lang === 'zh'
-                    ? '进入服务保障与原厂耗材'
-                    : store.lang === 'de'
-                      ? 'Service & Original-Verbrauchsteile öffnen'
-                      : 'Open Care & OEM Parts')
-                : hasDailyCareSteps
-                  ? (store.lang === 'zh'
-                      ? '查看/收藏后续换芯与日常保养'
-                      : store.lang === 'de'
-                        ? 'Filterwechsel & Wartung öffnen'
-                        : 'Open Future Filter Care & Reset')
-                  : (store.lang === 'zh'
-                      ? '进入服务保障与原厂耗材'
-                      : store.lang === 'de'
-                        ? 'Service & Original-Verbrauchsteile öffnen'
-                        : 'Open Care & Official Parts')
+              hasDailyCareSteps && scene !== 'daily_operation'
+                ? (store.lang === 'zh' ? '查看日常操作与保养' : store.lang === 'de' ? 'Bedienung und Pflege' : 'View use and care')
+                : (store.lang === 'zh' ? '查看服务与联系方式' : store.lang === 'de' ? 'Service und Kontakt' : 'Service and contact')
             }}
           </span>
         </button>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid gap-2" :class="{ 'grid-cols-2': store.activeBatch?.content.fault_cards.length }">
           <button
+            v-if="store.activeBatch?.content.fault_cards.length"
             type="button"
-            class="h-11 rounded-[12px] border border-[#EAECF0] bg-[#F5F6F8] text-[#111827] font-semibold text-xs flex items-center justify-center cursor-pointer"
+            class="min-h-14 rounded-[12px] border border-[#EAECF0] bg-[#F5F6F8] text-[#111827] font-semibold text-xs flex items-center justify-center cursor-pointer"
             @click="goFromCompletion('/faults')"
           >
             {{
               store.lang === 'zh'
-                ? '通水/通电有异样？一键排障'
+                ? '查看故障排查'
                 : store.lang === 'de'
                   ? 'Problem? Fehlerhilfe'
                   : 'Issue? Troubleshoot'
@@ -527,7 +520,7 @@
       <p class="text-xs text-[#6B7280] m-0">
         {{
           store.lang === 'zh'
-            ? '可返回指南主页选择安装、故障自查或查看服务保障。'
+            ? '请核对产品和规格，或回到原订单联系购买店铺。'
             : store.lang === 'de'
               ? 'Kehren Sie zur Startseite zurück, um Einrichtung oder Hilfe zu öffnen.'
               : 'Return to Guide Home to browse setup, troubleshooting, or support.'
@@ -547,6 +540,8 @@
 <script setup lang="ts">
 import { AlertTriangle, BookmarkCheck, Camera, Check, CheckCircle2, ChevronRight, HelpCircle, ListOrdered, MessageSquare, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { showToast } from 'vant'
+import { useLegacyOutcome } from '../utils/useLegacyOutcome'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import CompareVerdictCard from '../components/CompareVerdictCard.vue'
@@ -579,6 +574,7 @@ const inspectResult = ref<StepPhotoCheckResult | null>(null)
 const completionBannerEl = ref<HTMLElement | null>(null)
 
 const scene = computed<SceneMode>(() => (route.params.scene as SceneMode) || 'unboxing_install')
+const { saving: savingResult, record } = useLegacyOutcome(() => scene.value)
 const steps = computed(() => store.stepsForScene(scene.value))
 const currentStep = computed(() => {
   if (!steps.value.length) return undefined
@@ -606,6 +602,11 @@ const primaryActionLabel = computed(() => {
     if (store.lang === 'zh') return isLast ? '完成保养' : '已完成，下一步'
     if (store.lang === 'de') return isLast ? 'Pflege abschließen' : 'Weiter'
     return isLast ? 'Finish Care' : 'Next Step'
+  }
+  if (scene.value === 'fault_diagnosis') {
+    if (store.lang === 'zh') return isLast ? '核对排查结果' : '已核对，下一步'
+    if (store.lang === 'de') return isLast ? 'Ergebnis prüfen' : 'Weiter'
+    return isLast ? 'Check outcome' : 'Next step'
   }
   return isLast ? t('step.finish') : t('step.next')
 })
@@ -646,10 +647,7 @@ function openRefZoom(url: string) {
 }
 
 function contextQuery(extra?: Record<string, string>) {
-  const q: Record<string, string> = { ...(extra || {}) }
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  return q
+  return store.guideQuery(route.query, extra)
 }
 
 function pushSub(subPath: string, extra?: Record<string, string>) {
@@ -663,18 +661,14 @@ function pushSub(subPath: string, extra?: Record<string, string>) {
 function syncQueryStep() {
   const targetId = route.query.step as string | undefined
   if (targetId && store.activeBatch) {
-    const rawStep = store.activeBatch.content.steps.find(
-      (s) => s.step_id === targetId && s.scene === scene.value,
-    )
-    if (
-      rawStep &&
-      rawStep.apply_specs.length &&
-      (!store.selectedSpec || !rawStep.apply_specs.includes(store.selectedSpec))
-    ) {
-      store.selectedSpec = rawStep.apply_specs[0]
-    }
+    // 链接只能定位当前已选规格，不能替买家更换规格。
     const found = steps.value.findIndex((s) => s.step_id === targetId)
     stepIdx.value = found >= 0 ? found : 0
+    if (found < 0) {
+      showToast(store.lang === 'zh' ? '当前规格找不到该步，请先核对款式。' : store.lang === 'de'
+        ? 'Schritt nicht verfügbar. Bitte die Variante prüfen.' : 'Step unavailable. Please check the variant.')
+      pushSub('')
+    }
   } else {
     stepIdx.value = 0
   }
@@ -690,21 +684,9 @@ function syncQueryStep() {
 }
 
 watch(
-  [scene, () => store.activeGuideId, () => store.product?.product_id, () => route.query.step],
+  [scene, () => store.selectedSpec, () => store.activeGuideId, () => store.product?.product_id, () => route.query.step],
   () => syncQueryStep(),
   { immediate: true },
-)
-
-watch(
-  () => store.selectedSpec,
-  () => {
-    if (stepIdx.value >= steps.value.length) {
-      stepIdx.value = Math.max(0, steps.value.length - 1)
-    }
-    inspectResult.value = null
-    completedAll.value = false
-    completionConfirmed.value = false
-  },
 )
 
 watch(
@@ -722,7 +704,7 @@ watch(
   [currentStep, stepIdx, () => store.lang],
   () => {
     if (!currentStep.value) return
-    if (scene.value === 'unboxing_install') {
+    if (scene.value === 'unboxing_install' && route.query.preview !== '1' && route.query.demo !== '1') {
       store.saveStepProgress(currentStep.value.step_id, stepIdx.value + 1)
     }
     preloadNextStep(steps.value, stepIdx.value, store.lang)
@@ -747,8 +729,8 @@ onBeforeUnmount(() => {
   store.subpageRightText = ''
 })
 
-function isStepDone(sid: string, idx: number): boolean {
-  return completedStepIds.value.includes(sid) || idx < stepIdx.value
+function isStepDone(sid: string): boolean {
+  return completedStepIds.value.includes(sid)
 }
 
 function markCurrentStepDone() {
@@ -777,13 +759,21 @@ function goPrev() {
 }
 
 async function goNext() {
+  if (!currentStep.value || savingResult.value) return
   markCurrentStepDone()
   if (stepIdx.value < steps.value.length - 1) {
     stepIdx.value++
     inspectResult.value = null
     window.scrollTo({ top: 0, behavior: 'smooth' })
   } else {
-    // Viewing the last step must NOT emit INSTALL_DONE / FAULT_SOLVED; wait for explicit user confirmation.
+    const pending = steps.value.findIndex(step => !isStepDone(step.step_id))
+    if (pending >= 0) {
+      jumpToStep(pending)
+      showToast(store.lang === 'zh' ? '还有步骤未核对，已回到第一项。' : store.lang === 'de'
+        ? 'Bitte die offenen Schritte prüfen.' : 'Please check the remaining steps.')
+      return
+    }
+    // 看到末步不等于完成，必须核对后明确确认。
     completedAll.value = true
     showCompletionSheet.value = true
     await nextTick()
@@ -791,15 +781,12 @@ async function goNext() {
   }
 }
 
-function confirmCompletionResult() {
-  if (!completionConfirmed.value) {
-    completionConfirmed.value = true
-    if (scene.value === 'unboxing_install') {
-      trackH5Event(store.product?.product_id, 'INSTALL_DONE')
-    } else if (scene.value === 'fault_diagnosis') {
-      trackH5Event(store.product?.product_id, 'FAULT_SOLVED', currentStep.value?.linked_fault_id)
-    }
-  }
+async function confirmCompletionResult() {
+  if (!completedAll.value || completionConfirmed.value || savingResult.value || !currentStep.value) return
+  const result = scene.value === 'unboxing_install' ? await record('INSTALL_DONE')
+    : scene.value === 'fault_diagnosis' ? await record('FAULT_SOLVED', currentStep.value.linked_fault_id)
+      : true
+  if (result && completedAll.value) completionConfirmed.value = true
 }
 
 async function onConfirmInspectPass() {

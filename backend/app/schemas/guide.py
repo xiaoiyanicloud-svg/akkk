@@ -92,19 +92,8 @@ class SparePartItem(BaseModel):
     reorder_url: str | None = None
     image_url: str | None = None
     spec_desc: dict[str, str] = Field(default_factory=dict)
-    allow_free_claim: bool = True
-
-
-class GuideCreateUpdateRequest(BaseModel):
-    product_id: str
-    batch_code: str
-    batch_label_i18n: dict[str, str]
-    batch_thumb_url: str | None = None
-    content: GuideContentSchema
-
-
-class GuideAuthorizeRequest(BaseModel):
-    confirmed_by: str = Field(..., min_length=1, max_length=64)
+    # 省略和 AI 导入均不构成售后政策，须由负责人明确开启。
+    allow_free_claim: bool = Field(default=False, strict=True)
 
 
 class ChannelConfigUpdateRequest(BaseModel):
@@ -151,6 +140,24 @@ class ProductUpdateRequest(BaseModel):
     service_commitments: list[ServiceCommitmentItem] | None = None
     safety_notice_preset: Literal["water", "mech", "general", "custom"] | None = None
     safety_notice_custom: dict[str, str] | None = None
+
+
+class GuideCreateUpdateRequest(BaseModel):
+    product_id: str
+    batch_code: str = Field(..., min_length=1, max_length=128)
+    batch_label_i18n: dict[str, str]
+    batch_thumb_url: str | None = None
+    content: GuideContentSchema
+    # 工作台合并保存资料与服务信息，旧客户端单独存稿仍可用。
+    commercials: ProductUpdateRequest | None = None
+    expected_review: str | None = Field(default=None, min_length=64, max_length=64)
+
+
+class GuideAuthorizeRequest(BaseModel):
+    confirmed_by: str = Field(..., min_length=1, max_length=64)
+    product_id: str | None = Field(default=None, min_length=1, max_length=64)
+    expected_review: str | None = Field(default=None, min_length=64, max_length=64)
+    agreed: bool = Field(default=False, strict=True)
 
 
 class AiManualParseRequest(BaseModel):

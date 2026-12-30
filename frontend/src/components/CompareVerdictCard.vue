@@ -86,7 +86,7 @@
     <div
       v-if="physicalTipText"
       class="p-3 rounded-[12px] border border-[#EAECF0] space-y-2.5 transition"
-      :class="verifiedDry ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#FFFBF5] border-l-[3px] border-l-[#D97706]'"
+      :class="timerEnded ? 'bg-emerald-50/70 border-emerald-200' : 'bg-[#FFFBF5] border-l-[3px] border-l-[#D97706]'"
     >
       <p class="text-xs text-[#374151] font-medium leading-relaxed m-0">
         {{ physicalTipText }}
@@ -97,10 +97,10 @@
           <span>
             {{
               store.lang === 'zh'
-                ? '通水/通油防漏观察倒计时中...'
+                ? '请按上方说明观察…'
                 : store.lang === 'de'
-                  ? 'Dichtheitsprüfung läuft...'
-                  : 'Observing joint dryness...'
+                  ? 'Beobachtung läuft…'
+                  : 'Observation in progress…'
             }}
           </span>
           <span class="font-mono font-bold">{{ countdownSeconds }}s</span>
@@ -113,15 +113,15 @@
         </div>
       </div>
 
-      <div v-else-if="verifiedDry" class="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+      <div v-else-if="timerEnded" class="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
         <CheckCircle class="w-4 h-4 shrink-0" />
         <span>
           {{
             store.lang === 'zh'
-              ? '10 秒防漏观察已完成 · 接口干爽稳固'
+              ? '10 秒已到，请亲自核对结果。不确定时先停止操作并联系店铺。'
               : store.lang === 'de'
-                ? '10s Dichtheitsprüfung abgeschlossen'
-                : '10s dry check completed · Joint verified'
+                ? '10 Sekunden vorbei. Ergebnis bitte selbst prüfen.'
+                : '10 seconds elapsed. Please check the result yourself.'
           }}
         </span>
       </div>
@@ -130,16 +130,16 @@
         v-else
         type="button"
         class="w-full h-9 rounded-[9px] bg-white border border-amber-300 text-[#92400E] hover:bg-amber-50 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition"
-        @click="startLeakCountdown"
+        @click="startObservation"
       >
         <Timer class="w-3.5 h-3.5" />
         <span>
           {{
             store.lang === 'zh'
-              ? '开始 10 秒防漏观察倒计时'
+              ? '开始 10 秒辅助计时'
               : store.lang === 'de'
-                ? '10-Sekunden-Dichtheitsprüfung starten'
-                : 'Start 10s Leak Observation Timer'
+                ? '10-Sekunden-Timer starten'
+                : 'Start 10-second timer'
           }}
         </span>
       </button>
@@ -168,15 +168,15 @@
         <span>
           {{
             store.lang === 'zh'
-              ? '确认已装到位，继续下一步'
+              ? '我已核对实际结果，继续'
               : store.lang === 'de'
-                ? 'Sitz bestätigt · Weiter'
-                : 'Confirmed Seated · Next Step'
+                ? 'Ergebnis geprüft · Weiter'
+                : 'I checked the result · Continue'
           }}
         </span>
       </button>
 
-      <label class="flex gap-2 items-start text-xs leading-5">
+      <label v-if="canSubmit" class="flex gap-2 items-start text-xs leading-5">
         <input type="checkbox" :disabled="issuing" v-model="sharePhoto" />
         {{ store.lang==='zh'?'同意将本步照片及故障说明交给购买店铺核实，费用和补发待确认。':store.lang==='de'?'Foto und Hinweise zur Prüfung an den Verkäufer senden.':'Share this photo and issue with the seller for review.' }}
       </label>
@@ -205,6 +205,7 @@
 
         <button
           type="button"
+          v-if="canSubmit"
           :disabled="issuing || !sharePhoto"
           class="h-11 rounded-[12px] font-semibold text-xs flex items-center justify-center gap-1 transition disabled:opacity-50 cursor-pointer px-2"
           :class="
@@ -227,6 +228,10 @@
           </span>
           <ArrowRight class="w-3.5 h-3.5 shrink-0" />
         </button>
+        <button v-else type="button" class="min-h-14 rounded-xl border border-[#EAECF0] text-xs font-semibold"
+          @click="router.push({ name: 'service', params: { shortCode: route.params.shortCode }, query: store.guideQuery(route.query) })">
+          {{ serviceButton(store.lang) }}
+        </button>
       </div>
     </div>
   </div>
@@ -236,6 +241,7 @@
 import { AlertTriangle, ArrowRight, Camera, CheckCircle, Eye, ShieldAlert, Timer, ZoomIn } from 'lucide-vue-next'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { serviceButton } from '@shared/task-runner/legacyPresentation'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { PhotoCheckConfig, StepPhotoCheckResult } from '../types/guide'
 import { apiClaimEligibility, pendingClaim, apiCreateH5Claim } from '../utils/api'
@@ -255,11 +261,13 @@ const route = useRoute()
 const router = useRouter()
 const issuing = ref(false)
 const sharePhoto = ref(false)
+const canSubmit = computed(() => route.query.preview !== '1' && store.product?.spares.some(sp =>
+  sp.allow_free_claim === true && sp.sku?.trim() && (!props.result.matched_spare_sku || sp.sku === props.result.matched_spare_sku)))
 const issueErr = ref('')
 
 const countdownSeconds = ref(0)
 const countdownActive = ref(false)
-const verifiedDry = ref(false)
+const timerEnded = ref(false)
 let timerId: number | null = null
 
 const diffHighlightText = computed(() => {
@@ -283,13 +291,13 @@ const verdictStyle = computed(() => {
     case 'PASS':
       return {
         icon: CheckCircle,
-        title: l === 'zh' ? 'AI 视觉质检通过 · 接口已到位' : l === 'de' ? 'KI-Prüfung bestanden' : 'AI Visual Check: PASS',
+        title: l === 'zh' ? '照片与示例相符，请以实物核对为准' : l === 'de' ? 'Foto ähnlich. Bitte selbst prüfen.' : 'Photo appears to match. Please verify.',
         badgeClass: 'bg-emerald-50 text-emerald-700',
       }
     case 'FAIL_RETRY':
       return {
         icon: AlertTriangle,
-        title: l === 'zh' ? '疑似未插到位 · 建议调整重拍' : l === 'de' ? 'Sitz korrigieren · Neu aufnehmen' : 'Needs Re-Seat · Retake',
+        title: l === 'zh' ? '与示例可能不符，请先核对或重拍' : l === 'de' ? 'Bitte prüfen oder erneut aufnehmen' : 'Check the item or retake',
         badgeClass: 'bg-amber-50 text-[#B45309]',
       }
     case 'PART_DEFECT':
@@ -320,9 +328,9 @@ function clearCountdown() {
   }
 }
 
-function startLeakCountdown() {
+function startObservation() {
   clearCountdown()
-  verifiedDry.value = false
+  timerEnded.value = false
   countdownActive.value = true
   countdownSeconds.value = 10
   timerId = window.setInterval(() => {
@@ -330,7 +338,7 @@ function startLeakCountdown() {
       clearCountdown()
       countdownSeconds.value = 0
       countdownActive.value = false
-      verifiedDry.value = true
+      timerEnded.value = true
     } else {
       countdownSeconds.value--
     }
@@ -344,7 +352,7 @@ watch(
     sharePhoto.value = false
     countdownActive.value = false
     countdownSeconds.value = 0
-    verifiedDry.value = false
+    timerEnded.value = false
   },
 )
 
@@ -353,7 +361,7 @@ onBeforeUnmount(() => {
 })
 
 async function issueClaim() {
-  if (!store.product || issuing.value || !sharePhoto.value) return
+  if (!store.product || !canSubmit.value || issuing.value || !sharePhoto.value) return
   const product = store.product
   const original = props.result.photo_url
   issuing.value = true
@@ -364,11 +372,11 @@ async function issueClaim() {
     const partName =
       (matchedSp ? store.tText(matchedSp.name_i18n) : '') ||
       props.result.spare_name ||
-      (store.lang === 'zh' ? '接口异常配件' : 'Connector / Seal Part')
+      (store.lang === 'zh' ? '待核实配件' : 'Part for review')
 
     const ctx = {model_id:product.product_id,part_sku:sku,entry_code:typeof route.query.entry==='string'?route.query.entry:String(route.params.shortCode||product.product_id)}
     if (store.currentClaim || pendingClaim(ctx.model_id)) {
-      await router.push({name:'parts',params:{shortCode:product.short_code},query:route.query})
+      await router.push({name:'parts',params:{shortCode:product.short_code},query:store.guideQuery(route.query)})
       return
     }
     await apiClaimEligibility(ctx,store.lang)
@@ -385,9 +393,7 @@ async function issueClaim() {
     )
     if (store.product !== product) return
     store.setCurrentClaim(claim)
-    const q: Record<string, string> = { code: claim.code }
-    if (route.query.demo === '1') q.demo = '1'
-    if (route.query.preview === '1') q.preview = '1'
+    const q = store.guideQuery(route.query, { code: claim.code })
     router.push({ path: `/s/${store.product.short_code}/voucher`, query: q })
   } catch (err: unknown) {
     issueErr.value = pendingClaim(product.product_id)

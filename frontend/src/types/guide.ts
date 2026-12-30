@@ -80,6 +80,7 @@ export interface GuideContentSchema {
 
 export interface BatchSummary {
   guide_id: string
+  result_ref?: string
   batch_code: string
   batch_label_i18n: Record<string, string>
   batch_thumb_url: string
@@ -176,7 +177,8 @@ export interface H5CatalogItem {
   name_i18n: Record<string, string>
   brand_name_i18n: Record<string, string>
   currency: string
-  unit_save_cost: number
+  read_mode?: 'legacy' | 'v1'
+  release_no?: number | null
   cross_border_mode: boolean
   compliance_profile: ChannelComplianceProfile
 }

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import copy
 from datetime import datetime, timezone
 import hashlib
 import hmac
@@ -19,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.notify_webhook import send_webhook_notification
-from app.core.config import UPLOAD_DIR, settings
+from app.core.config import UPLOAD_DIR, has_loopback_origins, settings
 from app.core.database import get_db
 from app.core.security import generate_short_code, sign_claim_hmac
 from app.core.soft_limiter import get_client_ip, soft_limiter
@@ -36,14 +35,15 @@ from app.schemas.api_schemas import (
     LangCode,
 )
 from app.services.ai_assist_svc import (
-    _resolve_local_image_path,
     answer_with_model_config,
     audit_claim_photo,
     inspect_step_photo,
     is_hazard,
 )
 from app.services.claim_eligibility_svc import evaluate_claim_eligibility
+from app.services.legacy_public import _effective_compliance, _sanitize_cross_border_config, verify_legacy_result
 from app.services.ling_svc import answer_public, attach_support_proofs
+from app.services.claim_photo import grant_photo, require_upload
 from app.services.ling_llm_svc import answer_public_with_llm, get_ai_runtime_status
 from app.services.merchant_svc import (
     effective_model_compliance,
@@ -66,7 +66,6 @@ pillow_heif.register_heif_opener()
 
 router = APIRouter()
 
-ALLOWED_IMAGE_PREFIXES = ("/uploads/", "/cdn/")
 _SHORT_ENTRY_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
 
@@ -137,106 +136,6 @@ def _resolve_lang(
             return cand  # type: ignore[return-value]
 
     return "en" if cross_border_mode else "zh"
-
-
-def _effective_compliance(config: dict[str, Any], merchant: Merchant) -> str:
-    explicit = config.get("channel_compliance_profile")
-    if explicit in ("AMAZON_PURE_SUPPORT", "STANDARD_DIRECT"):
-        return str(explicit)
-    return "AMAZON_PURE_SUPPORT" if merchant.cross_border_mode else "STANDARD_DIRECT"
-
-
-def _is_batch_published(batch: dict[str, Any]) -> bool:
-    return batch.get("is_active") is True and bool(str(batch.get("content_confirmed_at") or "").strip())
-
-
-def _sanitize_cross_border_config(
-    config: dict[str, Any],
-    merchant: Merchant,
-    *,
-    preview: bool = False,
-) -> dict[str, Any]:
-    out = copy.deepcopy(config)
-    compliance = _effective_compliance(out, merchant)
-    out["channel_compliance_profile"] = compliance
-
-    deploy_cfg = merchant.deploy_config_json or {}
-    comp_opts = out.get("compliance_options") or deploy_cfg.get("compliance_options") or {}
-    hide_links = bool(comp_opts.get("hide_external_links", compliance == "AMAZON_PURE_SUPPORT"))
-    force_multilang = bool(comp_opts.get("force_multilang", compliance == "AMAZON_PURE_SUPPORT"))
-    show_no_return = bool(comp_opts.get("show_no_return_notice", True))
-    out["compliance_options"] = {
-        "hide_external_links": hide_links,
-        "force_multilang": force_multilang,
-        "show_no_return_notice": show_no_return,
-    }
-
-    if preview and isinstance(out.get("draft_commercials"), dict):
-        dc = out["draft_commercials"]
-        for key in ("spares", "emergency_contact", "service_commitments", "safety_notice_preset", "safety_notice_custom"):
-            if key in dc and dc[key] is not None:
-                out[key] = copy.deepcopy(dc[key])
-    out.pop("draft_commercials", None)
-    if not preview:
-        out.pop("unit_return_loss", None)
-        out.pop("loss_confirmed_by", None)
-        out.pop("content_confirmed_at", None)
-        for part in out.get("spares") or []:
-            if isinstance(part, dict):
-                part.pop("part_cost", None)
-                part.pop("spare_part_cost", None)
-
-    raw_batches = out.get("batches", [])
-    cleaned_batches: list[dict[str, Any]] = []
-    for batch in raw_batches:
-        if not preview and not _is_batch_published(batch):
-            continue
-        if preview:
-            if isinstance(batch.get("draft_meta"), dict):
-                dm = batch["draft_meta"]
-                if dm.get("batch_code"):
-                    batch["batch_code"] = dm["batch_code"]
-                if dm.get("batch_label_i18n"):
-                    batch["batch_label_i18n"] = dm["batch_label_i18n"]
-                if "batch_thumb_url" in dm and dm["batch_thumb_url"] is not None:
-                    batch["batch_thumb_url"] = dm["batch_thumb_url"]
-            if batch.get("draft_content"):
-                batch["content"] = batch["draft_content"]
-        batch.pop("draft_content", None)
-        batch.pop("draft_meta", None)
-        batch.pop("draft_version_no", None)
-        content = batch.get("content") or {}
-        if force_multilang:
-            langs = list(content.get("supported_langs") or ["zh", "en"])
-            for lc in ("zh", "en", "de"):
-                if lc not in langs:
-                    langs.append(lc)
-            content["supported_langs"] = langs
-            batch["content"] = content
-        if compliance == "AMAZON_PURE_SUPPORT" or hide_links:
-            for step in content.get("steps", []):
-                step["consumable_reorder"] = None
-        cleaned_batches.append(batch)
-    out["batches"] = cleaned_batches
-
-    has_eligible_free_spare = any(
-        isinstance(sp, dict) and sp.get("allow_free_claim") is True
-        for sp in (out.get("spares") or [])
-    )
-
-    if compliance == "AMAZON_PURE_SUPPORT" or hide_links:
-        for sp in out.get("spares", []):
-            sp["reorder_url"] = None
-        if isinstance(out.get("emergency_contact"), dict):
-            out["emergency_contact"].pop("wechat", None)
-            if compliance == "AMAZON_PURE_SUPPORT" and out["emergency_contact"].get("email"):
-                out["emergency_contact"].pop("phone", None)
-
-    if isinstance(out.get("emergency_contact"), dict):
-        # Never fabricate a default free-replacement promise when policy or explicit notice is absent.
-        if not show_no_return or not has_eligible_free_spare:
-            out["emergency_contact"].pop("no_return_notice", None)
-    return out
 
 
 def _narrow_config_to_batch(
@@ -405,12 +304,21 @@ async def short_entry_redirect(
     return RedirectResponse(url=target, status_code=302, headers={"Cache-Control": "no-store"})
 
 
+def _demo_catalog_enabled() -> bool:
+    """仅在本机的样板环境提供样板目录。普通企业通过本款永久入口提供支持。"""
+    return settings.load_demo_data and settings.ops_environment != "field" and has_loopback_origins()
+
+
 @router.get("/api/h5/models")
-async def list_h5_models(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+async def list_h5_models(response: Response, db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    response.headers["Cache-Control"] = "no-store"
+    if not _demo_catalog_enabled():
+        return {"items": []}
     rows = (
         await db.execute(
             select(ProductModel, Merchant)
             .join(Merchant, ProductModel.merchant_id == Merchant.id)
+            .where(Merchant.id.in_(("merchant_purespring", "merchant_nordheat")))
             .order_by(ProductModel.id.asc())
         )
     ).all()
@@ -916,7 +824,21 @@ async def create_h5_event(
         # Legacy model should never accept fabricated V1 publication_id
         raise HTTPException(status_code=409, detail="旧版机型不接受无效的 publication_id")
 
+    elif req.event_type in ("INSTALL_DONE", "FAULT_SOLVED"):
+        aud_key = verify_legacy_result(model.config_json or {}, state.merchant, req)
+
     client_ev_id = (req.client_event_id or "").strip() or None
+    basis = "verified_common_scope" if pub_id and task_ref and not aud_key else (req.result_basis or "").strip() or None
+    fault_id = (req.fault_id or "").strip() or None
+
+    def replay(existing: TelemetryEvent) -> dict[str, Any]:
+        # 同键换设备、任务或结果不能读走原回执，也不能让新提交误判为成功。
+        if (existing.event_type, existing.fault_id, existing.device_fp_hash, existing.publication_id,
+                existing.audience_key, existing.task_ref, existing.result_basis) != (
+                req.event_type, fault_id, device_fp, pub_id, aud_key, task_ref, basis):
+            raise HTTPException(409, "同一回执标识已用于不同操作，请重新核对")
+        return _event_receipt(existing, deduplicated=True)
+
     # 回滚会使 ORM 对象过期。提前绑定租户和产品，避免冲突重试触发隐式异步查询。
     receipt_query = None
     if client_ev_id is not None:
@@ -927,18 +849,18 @@ async def create_h5_event(
         )
         dup = await db.scalar(receipt_query)
         if dup is not None:
-            return _event_receipt(dup, deduplicated=True)
+            return replay(dup)
 
     ev = TelemetryEvent(
         merchant_id=model.merchant_id,
         model_id=model.id,
         event_type=req.event_type,
-        fault_id=req.fault_id.strip() if req.fault_id else None,
+        fault_id=fault_id,
         device_fp_hash=device_fp,
         publication_id=pub_id,
         audience_key=aud_key,
-        task_ref=(req.task_ref or "").strip() or None,
-        result_basis=("verified_common_scope" if pub_id and task_ref and not aud_key else (req.result_basis or "").strip() or None),
+        task_ref=task_ref,
+        result_basis=basis,
         client_event_id=client_ev_id,
     )
     db.add(ev)
@@ -949,7 +871,7 @@ async def create_h5_event(
         if receipt_query is not None:
             dup = await db.scalar(receipt_query)
             if dup is not None:
-                return _event_receipt(dup, deduplicated=True)
+                return replay(dup)
         raise
     await db.refresh(ev)
     return _event_receipt(ev, deduplicated=False)
@@ -976,6 +898,7 @@ def _event_receipt(ev: TelemetryEvent, *, deduplicated: bool) -> dict[str, Any]:
 @router.post("/api/h5/upload")
 async def upload_h5_photo(
     request: Request,
+    response: Response,
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
     if not soft_limiter.allow_upload(get_client_ip(request)):
@@ -1023,6 +946,8 @@ async def upload_h5_photo(
     filename = f"claim_{uuid.uuid4().hex[:16]}.jpg"
     (UPLOAD_DIR / filename).write_bytes(jpeg_bytes)
     url = f"/uploads/{filename}"
+    response.headers["Cache-Control"] = "private, no-store"
+    grant_photo(response, request, url, uploaded=True)
     return {
         "photo_url": url,
         "url": url,
@@ -1043,8 +968,7 @@ async def create_h5_claim(
     if not soft_limiter.allow_claim(get_client_ip(request)):
         raise HTTPException(status_code=429, detail="提交过于频繁，请稍后再试")
     photo_url = (req.photo_url or "").strip()
-    if not photo_url or not photo_url.startswith(ALLOWED_IMAGE_PREFIXES) or _resolve_local_image_path(photo_url) is None:
-        raise HTTPException(status_code=400, detail="photo_url 不能为空，必须先上传本站有效的现场实拍照片")
+    require_upload(request, photo_url)
 
     async def validate():
         state = await resolve_official_product_state(
@@ -1184,6 +1108,7 @@ async def create_h5_claim(
 @router.get("/api/h5/claims/{code}", response_model=H5ClaimResponse | dict[str, str])
 async def get_h5_claim(
     code: str,
+    request: Request,
     response: Response,
     lang: LangCode | None = Query(default=None),
     receipt: str | None = Header(default=None, alias="X-AK-Claim"),
@@ -1209,6 +1134,7 @@ async def get_h5_claim(
     merchant = await db.get(Merchant, ticket.merchant_id)
     if not model or not merchant or model.merchant_id != merchant.id:
         return progress
+    grant_photo(response, request, ticket.photo_url)
     is_amazon = effective_model_compliance(model.config_json or {}, merchant) == "AMAZON_PURE_SUPPORT"
     effective_lang: LangCode = lang or ("en" if is_amazon else "zh")
     return _build_claim_response(ticket, model, merchant, lang=effective_lang)
@@ -1362,8 +1288,7 @@ async def h5_step_inspect(
     db: AsyncSession = Depends(get_db),
 ) -> H5StepInspectResponse:
     photo_url = (req.photo_url or "").strip()
-    if not photo_url or not photo_url.startswith(ALLOWED_IMAGE_PREFIXES) or _resolve_local_image_path(photo_url) is None:
-        raise HTTPException(status_code=400, detail="photo_url 不能为空，必须先上传本站有效的现场实拍照片")
+    require_upload(request, photo_url)
 
     state = await resolve_official_product_state(
         db, model_id_or_code=req.model_id, entry_code=(req.entry_code or "").strip() or None

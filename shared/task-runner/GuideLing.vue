@@ -118,7 +118,7 @@
           @ask="submitFollowUp($event)" @photo="photoStart"/>
         <button v-if="context && !mismatch && !denied" class="ling-main" @click="emit('close')">回到「{{ context }}」</button>
         <button v-if="!context && reply?.result === 'answer' && !reply.expected_marking" class="ling-main" @click="emit('close')">返回刚才的页面</button>
-        <button v-if="nextTarget && reply?.result === 'answer'" class="ling-alt" @click="emit('target',nextTarget.item_id)">查看{{ nextTarget.title }}</button>
+        <button v-if="nextTarget && reply?.result === 'answer'" class="ling-alt" @click="emit('target',nextTarget.item_id)">{{ viewTitle(nextTarget.title) }}</button>
         <button v-if="mismatch || reply?.result === 'handoff'" class="ling-main" @click="handoff">整理给客服</button>
         <button v-if="panel || stage === 'blur' || denied && hasPanels" class="ling-link" @click="resetSelection">
           {{ reply?.expected_marking ? '改选面板，清除旧结论' : stage === 'candidate' || stage === 'blur' ? '手动认款' : '面板选错了，重新认款' }}
@@ -138,6 +138,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import GuideInput from './GuideInput.vue'
+import { viewTitle } from './taskRunnerModel'
 import GuideMark from './GuideMark.vue'
 import GuideIcon from './GuideIcon.vue'
 import PackageMark from './PackageMark.vue'
@@ -195,8 +196,11 @@ const panel = computed(() => panels.value.find(p => p.variant === (variant.value
 const responseTarget = computed(() => props.snapshot.directory?.targets.find(t => t.item_id === reply.value?.task_ref))
 const nextTarget = computed(() => {
   const t = responseTarget.value
-  if (reply.value?.reason === 'try_once' && t?.related_id) return props.snapshot.directory?.targets.find(n => n.item_id === t.related_id)
-  return t === props.target ? undefined : t
+  const candidate = reply.value?.reason === 'try_once' && t?.related_id
+    ? props.snapshot.directory?.targets.find(n => n.item_id === t.related_id) : t
+  if (!candidate || candidate.item_id === props.target?.item_id
+    || actionButtons.value.some(a => a.type === 'open_target' && a.target_id === candidate.item_id)) return
+  return candidate
 })
 const deviceUrl = computed(() => props.snapshot.directory?.device_url || props.snapshot.lookup?.device_url)
 const stepUrl = computed(() => responseTarget.value?.item_id === props.target?.item_id ? props.step?.photo_url || props.target?.photo_url : responseTarget.value?.photo_url)

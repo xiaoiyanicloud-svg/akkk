@@ -12,8 +12,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import BACKUPS_DIR, GENERATED_CDN_DIR, UPLOAD_DIR
-from app.models.db_models import Merchant, ProductModel, Publication, ReleaseSnapshot
+from app.core.config import BACKUPS_DIR, GENERATED_CDN_DIR
+from app.models.db_models import Merchant, ProductModel
+from app.services.offline_content import offline_model
 from app.services.sticker_svc import render_model_sticker_svg
 
 
@@ -23,7 +24,7 @@ def _collect_and_rewrite_assets(
     *,
     merchant_id: str,
 ) -> Any:
-    """Recursively find safe local /cdn/ and /uploads/ URLs, map to ./assets/<name>, and enforce tenant & root bounds."""
+    """只打包公共演示目录或本企业目录内、允许离线浏览的媒体。"""
     if isinstance(value, dict):
         return {k: _collect_and_rewrite_assets(v, asset_files, merchant_id=merchant_id) for k, v in value.items()}
     if isinstance(value, list):
@@ -33,47 +34,46 @@ def _collect_and_rewrite_assets(
         if raw.startswith("/cdn/"):
             rel = raw.removeprefix("/cdn/").lstrip("/\\")
             if not rel or ".." in Path(rel).parts:
-                return value
+                return ""
             cdn_root = GENERATED_CDN_DIR.resolve()
             disk_path = (cdn_root / rel).resolve()
-            if not disk_path.is_relative_to(cdn_root) or not disk_path.is_file():
-                return value
+            if (not disk_path.is_relative_to(cdn_root) or not disk_path.is_file()
+                    or disk_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".mp4", ".webm", ".mov"}):
+                return ""
             rel_posix = disk_path.relative_to(cdn_root).as_posix()
             # Enforce merchant directory isolation: shared root demo assets (*.webp) or own merchant/<id>/...
             if "/" in rel_posix and not rel_posix.startswith(f"merchant/{merchant_id}/"):
-                return value
+                return ""
             safe_name = f"cdn_{rel_posix.replace('/', '_')}"
             arc_name = f"assets/{safe_name}"
             asset_files[arc_name] = disk_path
             return f"./{arc_name}"
         elif raw.startswith("/uploads/"):
-            rel = raw.removeprefix("/uploads/").lstrip("/\\")
-            # Only direct child filenames inside UPLOAD_DIR are allowed; no path traversal
-            if not rel or rel != Path(rel).name or ".." in rel or "/" in rel or "\\" in rel:
-                return value
-            upload_root = UPLOAD_DIR.resolve()
-            disk_path = (upload_root / rel).resolve()
-            if not disk_path.is_relative_to(upload_root) or not disk_path.is_file():
-                return value
-            safe_name = f"up_{rel}"
-            arc_name = f"assets/{safe_name}"
-            asset_files[arc_name] = disk_path
-            return f"./{arc_name}"
+            # 买家举证和客服附件不属于公开的商家指南。
+            return ""
     return value
 
 
 def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any]) -> str:
-    safe_json = json.dumps(data_payload, ensure_ascii=False).replace("</", "<\\/")
+    safe_json = (json.dumps(data_payload, ensure_ascii=False).replace("<", "\\u003c")
+                 .replace(">", "\\u003e").replace("&", "\\u0026").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029"))
     title = escape(f"{merchant_name} · 离线售后说明书与排障手册")
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; script-src-attr 'none'; style-src 'unsafe-inline'; img-src 'self' file:; connect-src 'none'; base-uri 'none'; form-action 'none'" />
   <title>{title}</title>
   <style>
     * {{ box-sizing: border-box; }}
     body {{ margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #F5F6F8; color: #111827; line-height: 1.55; }}
+    body, select {{ overflow-wrap:anywhere; }}
+    .bar > *, .controls, select {{ min-width:0; max-width:100%; }}
+    .guide {{ break-inside:avoid; }}
+    .guide strong {{ display:block; margin:4px 0; }}
+    .guide p {{ margin:6px 0; }}
+    .result {{ border-left:3px solid #2563eb; background:#F5F6F8; padding:8px 12px; }}
     .wrap {{ max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }}
     .bar {{ background: #fff; border: 1px solid #EAECF0; border-radius: 14px; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }}
     .brand {{ font-size: 16px; font-weight: 700; }}
@@ -91,7 +91,7 @@ def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any])
     table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
     th, td {{ text-align: left; padding: 8px 10px; border-bottom: 1px solid #EAECF0; }}
     th {{ color: #6B7280; font-weight: 600; font-size: 12px; }}
-    .stickers {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }}
+    .stickers {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px; }}
     .stickers img {{ width: 100%; border: 1px solid #EAECF0; border-radius: 10px; background: #fff; padding: 8px; }}
   </style>
 </head>
@@ -103,11 +103,12 @@ def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any])
         <div class="meta" id="meta-line"></div>
       </div>
       <div class="controls">
-        <select id="model-select"></select>
-        <select id="batch-select"></select>
+        <select aria-label="选择机型" id="model-select"></select>
+        <select aria-label="选择适用范围或旧版批次" id="batch-select"></select>
       </div>
     </div>
-    <div id="content"></div>
+    <div class="card">本机参考副本 · 内容固定在导出时点。后续停发、换版、撤权无法收回旧文件，请及时替换。实际操作前，请联网扫描机身码核对当前版本、机型和安全条件。</div>
+    <div id="content" aria-live="polite"></div>
   </div>
   <script>
     window.__AKKK_OFFLINE_DATA__ = {safe_json};
@@ -117,7 +118,7 @@ def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any])
       var batchSel = document.getElementById('batch-select');
       var contentEl = document.getElementById('content');
       var metaEl = document.getElementById('meta-line');
-      metaEl.textContent = '导出时间：' + data.exported_at + ' · 共 ' + data.models.length + ' 款机型（完全离线可用）';
+      metaEl.textContent = '导出于 ' + data.exported_at + ' · ' + data.models.length + ' 款机型';
 
       function t(obj) {{
         if (!obj) return '';
@@ -140,13 +141,79 @@ def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any])
       function populateBatches(mIdx) {{
         var m = data.models[mIdx];
         batchSel.innerHTML = '';
-        (m.batches || []).forEach(function(b, bi) {{
+        var versions = m.published_v1 && m.published_v1.slices;
+        var choices = versions ? Object.keys(versions) : (m.batches || []);
+        batchSel.hidden = !choices.length;
+        choices.forEach(function(b, bi) {{
           var opt = document.createElement('option');
           opt.value = bi;
-          opt.textContent = b.batch_code + ' · ' + t(b.batch_label_i18n);
+          opt.textContent = versions ? scopeName(versions[b]) : b.batch_code + ' · ' + t(b.batch_label_i18n);
           batchSel.appendChild(opt);
         }});
         render(mIdx, 0);
+      }}
+
+      function scopeName(s) {{
+        var channel = s.channel === 'AMAZON_PURE_SUPPORT' ? '亚马逊站内' : '直销';
+        var dims = [['款式',s.variant],['包装',s.pack],['规格',s.spec]]
+          .filter(function(r) {{ return r[1] && r[1] !== 'default'; }})
+          .map(function(r) {{ return r[0]+' '+r[1]; }});
+        return [channel, s.lang, dims.join(' · ') || '整机通用'].join(' · ');
+      }}
+      function contact(c, channel) {{
+        var note = channel === 'AMAZON_PURE_SUPPORT' ? '请通过亚马逊原订单消息联系店铺。' :
+          [c.phone,c.email,c.service_hours,c.note].filter(Boolean).join(' · ') || '请通过原购买平台联系店铺。';
+        return '<div class="card"><strong>需要人工核对</strong><p>' + esc(note) + '</p>补件、费用、适配与售后资格须联网核实。</div>';
+      }}
+      function official(m, index) {{
+        var v = m.published_v1, key = Object.keys(v.slices)[index], s = v.slices[key];
+        if (!s) return '<div class="card">该范围没有可提供的正式内容。</div>';
+        var names = {{manual:'产品说明书',install:'安装指南',use:'日常操作与保养',fault:'故障排查'}};
+        var targets = (s.directory && s.directory.targets || []).slice();
+        var html = '<div class="card"><h2 class="h2">'+esc(m.model_code)+' · 第 '+esc(v.release_no)+' 版</h2>'
+          +esc(scopeName(s))+'<p class="meta">发布回执 '+esc(v.event_id)+'</p>';
+        if (s.requires_online_media) html += '<p class="tip">整机图与步骤配图需要联网核实权限。无法确认图中位置时请停止操作。</p>';
+        if (s.requires_online_lookup) html += '<p>适配查询需要联网确认具体面板和完整标识。</p>';
+        html += '</div>';
+        var cautions=Object.values(s.items||{{}}).filter(function(it) {{ return it.item_kind==='safety'; }});
+        (s.tasks||[]).forEach(function(task) {{
+          var pl=task.payload||{{}};
+          var steps=(pl.step_ids||[]).map(function(id) {{
+            var it=s.items[id]; return it && it.item_kind==='step' ? it.payload : null;
+          }}).filter(Boolean);
+          var restricted=cautions.length || (pl.safety_ids||[]).length || pl.required_safety_ack ||
+            pl.maintenance_mode==='professional' || (pl.prerequisites||[]).length ||
+            steps.some(function(st) {{ return st.mandatory_visual || st.photo_check || (st.safety_ids||[]).length; }});
+          if (restricted || !steps.length || steps.length !== pl.step_ids.length) {{
+            html += '<article class="card"><h2 class="h2">'+esc(t(pl.title))+'</h2><p class="tip">本项需核实安全要求、图片或适用条件。请联网查看完整任务，暂勿操作。</p></article>';
+          }} else targets.push({{
+            title:t(pl.title), summary:t(pl.summary), steps:steps, rev:task.rev, source:'公开任务'
+          }});
+        }});
+        targets.forEach(function(g) {{
+          html += '<article class="card guide"><div class="meta">'+esc(names[g.category]||'正式任务')+' · 第 '+esc(g.rev)+' 稿 · '+esc(g.source)+'</div>';
+          html += '<h2 class="h2">'+esc(t(g.title))+'</h2>';
+          if(g.kind==='professional') html += '<strong>仅由专业人员处理，请联系店铺核实。</strong>';
+          if(g.prerequisite) html += '<p class="tip">'+esc(g.prerequisite)+'</p>';
+          var guidance=g.guidance||{{}};
+          if(guidance.preparation) html += '<p>准备物品　'+esc(guidance.preparation.join('、'))+'</p>';
+          if(guidance.stop_condition) html += '<p class="tip">遇到以下情况请停止　'+esc(guidance.stop_condition)+'</p>';
+          if(g.summary && !(g.steps||[]).length) html += '<p>'+esc(t(g.summary))+'</p>';
+          (g.steps||[]).forEach(function(st,i) {{
+            var line=t(st.instruction), name=t(st.title);
+            html += '<div class="step"><strong>'+ (i+1) +'. '+esc(name && name!==t(g.title)?name:line)+'</strong>';
+            if(line && name && name!==line && name!==t(g.title)) html += '<p>'+esc(line)+'</p>';
+            if(st.pitfall_tip || st.tip) html += '<p class="tip">'+esc(t(st.pitfall_tip||st.tip))+'</p>';
+            if(st.location) html += '<p>位置　'+esc(st.location)+'</p>';
+            if(st.expected_result) html += '<p class="result">核对结果　'+esc(t(st.expected_result))+'</p>';
+            if(st.help_question && st.help_text) html += '<p>'+esc(st.help_question)+'　'+esc(st.help_text)+'</p>';
+            html += '</div>';
+          }});
+          if(g.failure) html += '<p>'+esc(g.failure)+'</p>';
+          html += '</article>';
+        }});
+        if(!targets.length) html += '<div class="card">本范围没有完整的可离线查阅步骤，请联网核实。</div>';
+        return html + contact(s.contact||{{}},s.channel);
       }}
 
       function render(mIdx, bIdx) {{
@@ -154,13 +221,32 @@ def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any])
         var b = (m.batches || [])[bIdx] || {{}};
         var c = b.content || {{}};
         var html = '';
-
+        if (m.published_v1) {{
+          html += official(m, bIdx);
+        }} else if (m.availability === 'legacy' && b.batch_code) {{
+        html += '<div class="card">已确认旧版 · '+esc(b.batch_code)+' · 第 '+esc(b.version_no)+' 版</div>';
+        if ((c.unboxing_items||[]).length) {{
+          html += '<div class="card"><h2 class="h2">开箱清单</h2>';
+          c.unboxing_items.forEach(function(it) {{
+            html += '<div class="step">'+esc(t(it.name));
+            if (typeof it.thumb_url==='string' && it.thumb_url.startsWith('./assets/')) html += '<img class="step-img" src="'+esc(it.thumb_url)+'" alt="" />';
+            html += '</div>';
+          }});
+          html += '</div>';
+        }}
         html += '<div class="card"><h2 class="h2">安装与保养步骤 (' + (c.steps || []).length + ')</h2>';
         (c.steps || []).forEach(function(st, idx) {{
           html += '<div class="step">';
           html += '<div class="step-title">' + (idx + 1) + '. ' + esc(t(st.title)) + '</div>';
+          if ((st.apply_specs || []).length) {{
+            var specs=st.apply_specs.map(function(key) {{
+              var opt=(c.spec_options||[]).find(function(o) {{ return o.key===key; }});
+              return opt ? t(opt.label) : key;
+            }});
+            html += '<p class="tip">仅适用于 '+esc(specs.join('、'))+'。无法确认规格请勿操作。</p>';
+          }}
           html += '<div>' + esc(t(st.instruction)) + '</div>';
-          if (st.poster_url) html += '<img class="step-img" src="' + esc(st.poster_url) + '" alt="" />';
+          if (typeof st.poster_url==='string' && st.poster_url.startsWith('./assets/')) html += '<img class="step-img" src="' + esc(st.poster_url) + '" alt="" />';
           if (t(st.pitfall_tip)) html += '<div class="tip"><strong>避坑提醒：</strong>' + esc(t(st.pitfall_tip)) + '</div>';
           if ((st.quick_faqs || []).length) {{
             html += '<div style="margin-top:8px;font-size:12px;color:#374151;">';
@@ -189,14 +275,18 @@ def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any])
         html += '</div>';
 
         html += '<div class="card"><h2 class="h2">配件清单 (' + (m.spares || []).length + ')</h2>';
-        html += '<table><thead><tr><th>SKU</th><th>配件名称</th><th>成本</th></tr></thead><tbody>';
+        html += '<table><thead><tr><th>SKU</th><th>配件名称</th></tr></thead><tbody>';
         (m.spares || []).forEach(function(sp) {{
-          html += '<tr><td><code>' + esc(sp.sku) + '</code></td><td>' + esc(t(sp.name_i18n)) + '</td><td>' + esc(sp.part_cost) + '</td></tr>';
+          html += '<tr><td><code>' + esc(sp.sku) + '</code></td><td>' + esc(t(sp.name_i18n)) + '</td></tr>';
         }});
         html += '</tbody></table></div>';
 
+        html += contact(m.emergency_contact||{{}},m.channel_compliance_profile);
+        }} else {{
+          html += '<div class="card">导出时没有可用的正式版，可能未发布、已停发或授权受限。请联系店铺核实。</div>';
+        }}
         if (m.stickers) {{
-          html += '<div class="card"><h2 class="h2">印刷贴纸源文件</h2><div class="stickers">';
+          html += '<div class="card"><h2 class="h2">样贴版式参考</h2><p>仅供核对外观。批量印刷前请回工作台逐批完成实扫和复核。</p><div class="stickers">';
           html += '<div><div class="meta" style="margin-bottom:6px;">50×30mm</div><img src="' + esc(m.stickers.svg_50x30) + '" /></div>';
           html += '<div><div class="meta" style="margin-bottom:6px;">60×40mm</div><img src="' + esc(m.stickers.svg_60x40) + '" /></div>';
           html += '</div></div>';
@@ -207,6 +297,7 @@ def _build_offline_viewer_html(merchant_name: str, data_payload: dict[str, Any])
       modelSel.addEventListener('change', function() {{ populateBatches(Number(modelSel.value)); }});
       batchSel.addEventListener('change', function() {{ render(Number(modelSel.value), Number(batchSel.value)); }});
       if (data.models.length) populateBatches(0);
+      else contentEl.textContent='还没有可供导出的机型。';
     }})();
   </script>
 </body>
@@ -233,119 +324,18 @@ async def build_offline_backup_zip(
     sticker_svgs: dict[str, str] = {}
 
     for pm in models:
-        cfg = copy.deepcopy(pm.config_json or {})
-        short_code = str(cfg.get("short_code") or pm.id)
-
-        rewritten_batches: list[dict[str, Any]] = []
-        for batch in cfg.get("batches", []):
-            content = batch.get("content") or {}
-            rewritten_batches.append(
-                {
-                    "guide_id": batch.get("guide_id"),
-                    "batch_code": batch.get("batch_code") or "STD",
-                    "version_no": int(batch.get("version_no", 1)),
-                    "batch_label_i18n": batch.get("batch_label_i18n") or {},
-                    "batch_thumb_url": _collect_and_rewrite_assets(
-                        batch.get("batch_thumb_url"), asset_files, merchant_id=merchant.id
-                    ),
-                    "content": _collect_and_rewrite_assets(
-                        content, asset_files, merchant_id=merchant.id
-                    ),
-                }
-            )
-
-        for size in ("50x30", "60x40"):
-            svg_rel = f"stickers/sticker-{short_code}-{size}.svg"
-            sticker_svgs[svg_rel] = render_model_sticker_svg(pm, merchant, size_preset=size)
-
-        exported_batches_v1: dict[str, Any] | None = None
-        if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
-            from app.services.official_state_svc import (
-                VALID_CHANNELS,
-                evaluate_snapshot_live_validity,
-                parse_audience_key,
-                sanitize_public_item,
-            )
-
-            pub_row = (
-                await db.execute(
-                    select(Publication).where(
-                        Publication.merchant_id == merchant.id,
-                        Publication.product_id == pm.id,
-                        Publication.event_id == pm.state_event_id,
-                    )
-                )
-            ).scalar_one_or_none() if pm.state_event_id else None
-            if pub_row is not None and pub_row.action == "publish" and pub_row.snapshot_id:
-                snap_row = (
-                    await db.execute(
-                        select(ReleaseSnapshot).where(
-                            ReleaseSnapshot.merchant_id == merchant.id,
-                            ReleaseSnapshot.product_id == pm.id,
-                            ReleaseSnapshot.snapshot_id == pub_row.snapshot_id,
-                        )
-                    )
-                ).scalar_one_or_none()
-                if snap_row is not None:
-                    validity = await evaluate_snapshot_live_validity(
-                        db, merchant=merchant, pm=pm, snap=snap_row, require_all_members_valid=False
-                    )
-                    if not validity.whole_product_blocked:
-                        clean_slices: dict[str, Any] = {}
-                        for aud, sl in sorted((snap_row.public_bundle or {}).items()):
-                            if not isinstance(sl, dict):
-                                continue
-                            local = validity.for_audience(aud)
-                            if local.whole_product_blocked:
-                                continue
-                            parsed = parse_audience_key(aud)
-                            eff_ch = parsed["channel"] if parsed["channel"] in VALID_CHANNELS else "STANDARD_DIRECT"
-                            raw_items = sl.get("items") or {}
-                            c_items: dict[str, Any] = {}
-                            c_tasks: list[dict[str, Any]] = []
-                            for iid, raw_it in raw_items.items():
-                                if not isinstance(raw_it, dict) or iid not in local.valid_item_ids:
-                                    continue
-                                ik = str(raw_it.get("item_kind") or "")
-                                c_pl = sanitize_public_item(
-                                    ik,
-                                    raw_it.get("payload") or {},
-                                    model_id=pm.id,
-                                    channel=eff_ch,
-                                    item_id=iid,
-                                    authorized_media_ids=local.authorized_media_ids,
-                                )
-                                if ik == "media" and not c_pl:
-                                    continue
-                                clean_it = {"item_id": iid, "item_kind": ik, "rev": int(raw_it.get("rev") or 1), "payload": c_pl}
-                                c_items[iid] = clean_it
-                                if ik == "task":
-                                    c_tasks.append(clean_it)
-                            clean_slices[aud] = {"channel": eff_ch, "tasks": c_tasks, "items": c_items}
-                        exported_batches_v1 = {
-                            "event_id": pub_row.event_id,
-                            "release_no": int(pub_row.release_no) if pub_row.release_no is not None else None,
-                            "slices": clean_slices,
-                        }
-
-        exported_models.append(
-            {
-                "id": pm.id,
-                "short_code": short_code,
-                "model_code": pm.code,
-                "product_name": cfg.get("product_name") or {"zh": pm.code},
-                "unit_return_loss": float(cfg.get("unit_return_loss", merchant.unit_save_cost)),
-                "channel_compliance_profile": cfg.get("channel_compliance_profile", "STANDARD_DIRECT"),
-                "spares": cfg.get("spares") or [],
-                "emergency_contact": cfg.get("emergency_contact") or {},
-                "batches": rewritten_batches,
-                "published_v1": exported_batches_v1,
-                "stickers": {
-                    "svg_50x30": f"./stickers/sticker-{short_code}-50x30.svg",
-                    "svg_60x40": f"./stickers/sticker-{short_code}-60x40.svg",
-                },
-            }
-        )
+        row = await offline_model(db, merchant, pm)
+        if row["batches"]:
+            row["batches"] = _collect_and_rewrite_assets(row["batches"], asset_files, merchant_id=merchant.id)
+        short_code = row["short_code"]
+        if short_code:
+            row["stickers"] = {}
+            for size in ("50x30", "60x40"):
+                svg_rel = f"stickers/sticker-{short_code}-{size}.svg"
+                sticker_svgs[svg_rel] = render_model_sticker_svg(
+                    pm, merchant, size_preset=size, entry_code=short_code, channel=row["channel_compliance_profile"])
+                row["stickers"]["svg_" + size] = "./" + svg_rel
+        exported_models.append(row)
 
     data_payload: dict[str, Any] = {
         "exported_at": now_iso,
@@ -377,6 +367,20 @@ async def build_offline_backup_zip(
         "size_bytes": len(raw_zip),
         "models_count": len(models),
         "assets_count": len(asset_files),
+        "inventory": [{
+            "product_id": row["id"], "availability": row["availability"],
+            "event_id": (row["published_v1"] or {}).get("event_id"),
+            "release_no": (row["published_v1"] or {}).get("release_no"),
+            "slices": [{"channel": s["channel"], "lang": s["lang"], "variant": s["variant"],
+                        "pack": s["pack"], "spec": s["spec"],
+                        "count": len(s["directory"].get("targets") or []) + len(s["tasks"]),
+                        "requires_online_media": s["requires_online_media"],
+                        "requires_online_lookup": s["requires_online_lookup"]}
+                       for s in (row["published_v1"] or {}).get("slices", {}).values()],
+            "batches": [{"code": b["batch_code"], "version": b["version_no"],
+                         "steps": len(b["content"].get("steps") or []),
+                         "faults": len(b["content"].get("fault_cards") or [])} for b in row["batches"]],
+        } for row in exported_models],
     }
 
     deploy_cfg = copy.deepcopy(merchant.deploy_config_json or {})

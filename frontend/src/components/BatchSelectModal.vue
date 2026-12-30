@@ -14,19 +14,19 @@
           <h3 class="text-[15px] font-bold text-[#111827] m-0">
             {{
               store.lang === 'zh'
-                ? '切换接口款式（多批次对照）'
+                ? '核对产品批次'
                 : store.lang === 'de'
-                  ? 'Anschluss-Version wählen'
-                  : 'Switch Connector Version'
+                  ? 'Version wählen'
+                  : 'Choose your version'
             }}
           </h3>
           <p class="text-xs text-[#6B7280] mt-0.5 mb-0 leading-relaxed">
             {{
               store.lang === 'zh'
-                ? '不同生产批次接头外观不同，点击缩略图可看高清特写，选定一致款即可切换对应步骤'
+                ? '请对照实物和包装标识选择批次，无法判断时联系购买店铺。'
                 : store.lang === 'de'
                   ? 'Bild zum Vergrößern antippen und passende Ausführung wählen'
-                  : 'Tap thumbnail to zoom in, then select your matching connector'
+                  : 'Match the code on the item or package. If unsure, ask the seller.'
             }}
           </p>
         </div>
@@ -57,6 +57,7 @@
         >
           <!-- Enlarged Thumbnail + Click to Open HD Close-Up -->
           <div
+            v-if="b.batch_thumb_url"
             class="relative w-26 h-18 rounded-[10px] border border-black/[0.08] shrink-0 overflow-hidden bg-[#F8F9FA]"
             @click.stop="previewBatch = b"
           >
@@ -152,7 +153,7 @@
           {{
             previewBatch.guide_id === store.activeGuideId
               ? (store.lang === 'zh' ? '当前已选用此款式' : store.lang === 'de' ? 'Aktuell ausgewählt' : 'Currently Selected')
-              : (store.lang === 'zh' ? '确认使用此接口款式' : store.lang === 'de' ? 'Diese Version wählen' : 'Use This Connector Version')
+              : (store.lang === 'zh' ? '确认使用此批次' : store.lang === 'de' ? 'Diese Version wählen' : 'Use this version')
           }}
         </span>
       </button>
@@ -163,6 +164,7 @@
 <script setup lang="ts">
 import { Check, X, ZoomIn } from 'lucide-vue-next'
 import { ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { BatchSummary } from '../types/guide'
 import HardwarePartVisual from './HardwarePartVisual.vue'
@@ -170,11 +172,14 @@ import HardwarePartVisual from './HardwarePartVisual.vue'
 defineProps<{ show: boolean }>()
 const emit = defineEmits<{ (e: 'update:show', v: boolean): void }>()
 
+const route = useRoute()
+const router = useRouter()
 const store = useGuideStore()
 const previewBatch = ref<BatchSummary | null>(null)
 
 function choose(guideId: string) {
   store.selectBatch(guideId)
+  router.replace({ path: route.path, query: store.guideQuery(route.query) })
   emit('update:show', false)
 }
 

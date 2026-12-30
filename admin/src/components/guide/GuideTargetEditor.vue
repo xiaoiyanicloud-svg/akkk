@@ -15,16 +15,20 @@
       <template v-if="!evidence">
         <label class="field">依据
           <select v-model="form.binding_id" :disabled="locked" @change="form.line=file?.lines[0]?.line||1">
-            <option v-for="f in files" :key="f.binding_id" :value="f.binding_id">{{ f.name }}</option>
+            <option v-for="f in files.filter(f=>f.status==='read')" :key="f.binding_id" :value="f.binding_id">{{ f.name }}</option>
           </select>
         </label>
         <label v-if="!file?.lines.length" class="field">原件行号<input type="number" min="1" v-model.number="form.line"/></label>
         <div v-else class="lreading" ref="reading">
           <button type="button" v-for="l in file.lines" :key="l.line" :disabled="locked" :class="{active:l.line===form.line}" @click="form.line=l.line">
-            <small>{{ l.page?'第 '+l.page+' 页 · ':'' }}第 {{ l.line }} 行</small><br/>{{ l.text }}</button>
+            <small>{{ l.position||(l.page?'第 '+l.page+' 页 · ':'')+'第 '+l.line+' 行' }}</small><br/>{{ l.text }}</button>
         </div>
       </template>
-      <p v-else class="ldetail">{{ evidence.excerpt||'原件受限，请返回检查授权。' }}</p>
+      <template v-else>
+        <button type="button" class="plain" :disabled="busy||!!latest" @click="emit('replace')">更换本项依据</button>
+        <small v-for="r in evidence.context" :key="r.line">{{ r.label }} · 第 {{ r.line }} 行　{{ r.text }}</small>
+        <p class="ldetail">{{ evidence.excerpt||'原件受限，请返回检查授权。' }}</p>
+      </template>
     </article>
     <form class="lbox" @submit.prevent="save()">
       <div class="row between"><h2>买家视角</h2><small>私有预览 · 未发布</small></div>
@@ -138,7 +142,7 @@ import LingMark from './LingMark.vue'
 import GuideTargetView from '@shared/task-runner/GuideTargetView.vue'
 import type { GuideTarget } from '@shared/task-runner/taskRunnerModel'
 const props=defineProps<{original:DraftTarget,targets:DraftTarget[],files:SourceFile[],images:Packet[],busy:boolean,canAdopt:boolean,latest?:RecordTarget,urls:Record<string,string>}>()
-const emit=defineEmits<{save:[target:DraftTarget],adopt:[target:DraftTarget],cancel:[],latest:[],preview:[id:string],uploadImage:[file:File,slot:'photo'|'wrong',done:(bindingId:string)=>void]}>()
+const emit=defineEmits<{save:[target:DraftTarget],adopt:[target:DraftTarget],cancel:[],latest:[],replace:[],preview:[id:string],uploadImage:[file:File,slot:'photo'|'wrong',done:(bindingId?:string)=>void]}>()
 const stepImgInput=ref<HTMLInputElement>()
 const wrongImgInput=ref<HTMLInputElement>()
 const allowUploadDisplay=ref(false)
@@ -149,9 +153,12 @@ function onUpload(e:Event,slot:'photo'|'wrong'){
   input.value=''
   if(!file||!allowUploadDisplay.value)return
   uploadNote.value='正在上传并授权展示…'
-  emit('uploadImage',file,slot,(bindingId:string)=>{
+  const index=idx.value
+  emit('uploadImage',file,slot,(bindingId?:string)=>{
+    if(!bindingId){uploadNote.value='图片未采用，编辑中的正文已保留。请核对上方提示。';return}
+    allowUploadDisplay.value=false
     if(slot==='photo'){clearPoints();form.value.photo_id=bindingId}
-    else{form.value.wrong_id=bindingId;form.value.wrong_step=idx.value}
+    else{form.value.wrong_id=bindingId;form.value.wrong_step=index}
     form.value.visibility=[]
     emit('preview',bindingId)
     uploadNote.value='已上传并选用，请重新核对用途。'
@@ -234,6 +241,7 @@ function save(single=false){
     validation.value='手工整理请选择完整正文行，标题须来自该行。带栏目的表格请返回原件整理。'
     return
   }
+  if(!locked.value&&text.length>500){validation.value='这一行超过 500 字符，请保留上下文分段后重新交资料。';return}
   if([target.prerequisite,...target.aliases,step.value?.location].some(v=>v&&!text.includes(v))){
     validation.value='适用条件、常用说法和位置说明须能在本行原文中逐字核对。'
     return

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+from urllib.parse import urlsplit
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -67,6 +69,19 @@ class Settings(BaseSettings):
 
     superadmin_user: str = "admin"
     superadmin_pass: str = "akkk_super_2026"
+
+
+def has_loopback_origins() -> bool:
+    """仅检查三个已配置地址。具体能力仍需各自的环境与权限校验。"""
+    try:
+        for address in (settings.public_base_url, settings.admin_base_url, settings.entry_short_base_url):
+            url = urlsplit(address)
+            if (url.scheme not in ("http", "https") or url.hostname not in ("127.0.0.1", "localhost", "::1")
+                    or url.username is not None or url.password is not None or url.port == 0):
+                return False
+    except ValueError:
+        return False
+    return True
 
 
 settings = Settings()

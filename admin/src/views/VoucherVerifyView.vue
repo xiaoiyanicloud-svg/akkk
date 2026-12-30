@@ -82,7 +82,8 @@
           <div v-if="expanded" class="flow">
             <div class="row">
               <button ref="photoButton" class="photo" aria-label="放大买家实拍图" @click="openLightbox">
-                <img :src="activeClaim.photo_url" alt="买家实拍凭证" />
+                <img v-if="claimPhoto" :src="claimPhoto" alt="买家实拍凭证" />
+                <span v-else>{{ photoFailed ? '重新加载实拍图' : '读取中…' }}</span>
               </button>
               <div class="fill">
                 <b>{{ activeClaim.product_name }}</b>
@@ -296,7 +297,7 @@ import { useAuthStore } from '../stores/useAuthStore'
 import type { ClaimsFilterStatus, MerchantClaimDTO, MerchantClaimsSummaryResponse, MerchantModelOption } from '../types'
 import {
   ApiError, apiExportClaimsCsv, apiGetClaimsSummary, apiListClaims, apiListMerchantModels,
-  apiLookupClaim, apiPatchClaimOutcome, apiUpdateClaimRemark, apiVerifyClaim,
+  apiLoadClaimPhoto, apiLookupClaim, apiPatchClaimOutcome, apiUpdateClaimRemark, apiVerifyClaim,
 } from '../utils/api'
 
 const auth = useAuthStore()
@@ -606,9 +607,37 @@ let panOrigin = { x: 0, y: 0 }
 
 const photoButton = ref<HTMLButtonElement>()
 const closePhotoButton = ref<HTMLButtonElement>()
+const claimPhoto = ref('')
+const photoFailed = ref(false)
+const photoAttempt = ref(0)
+watch([() => activeClaim.value?.id, () => activeClaim.value?.photo_url, expanded, () => auth.token, photoAttempt],
+  ([id, url, open, token], _, onCleanup) => {
+    claimPhoto.value = ''
+    previewPhotoUrl.value = ''
+    photoFailed.value = false
+    if (!id || !url || !open || !token) return
+    const controller = new AbortController()
+    let objectUrl = ''
+    onCleanup(() => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    })
+    void apiLoadClaimPhoto(url, controller.signal).then(blob => {
+      if (controller.signal.aborted || id !== activeClaim.value?.id || token !== auth.token) return
+      objectUrl = URL.createObjectURL(blob)
+      claimPhoto.value = objectUrl
+    }).catch(() => {
+      if (!controller.signal.aborted) photoFailed.value = true
+    })
+  })
+
 function openLightbox() {
-  if (!activeClaim.value?.photo_url) return
-  previewPhotoUrl.value = activeClaim.value.photo_url
+  if (photoFailed.value) {
+    photoAttempt.value++
+    return
+  }
+  if (!claimPhoto.value) return
+  previewPhotoUrl.value = claimPhoto.value
   resetLightboxView()
   nextTick(() => closePhotoButton.value?.focus())
 }

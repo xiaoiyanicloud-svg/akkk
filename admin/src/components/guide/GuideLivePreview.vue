@@ -63,7 +63,7 @@
               <div class="w-10 h-10 rounded-[10px] bg-[#F8F9FA] border border-black/[0.06] overflow-hidden shrink-0 flex items-center justify-center">
                 <img
                   v-if="activeGuide?.batch_thumb_url"
-                  :src="activeGuide.batch_thumb_url"
+                  v-owner-media="activeGuide.batch_thumb_url"
                   alt=""
                   class="w-full h-full object-cover"
                 />
@@ -79,19 +79,20 @@
               </div>
             </section>
 
-            <!-- Sole Deep Black Primary CTA -->
-            <div class="px-3">
+            <div v-if="unboxingItems.length || installSteps.length || content.spec_options?.length" class="px-3">
               <button
                 type="button"
                 class="w-full text-left rounded-[12px] bg-[#111827] text-white px-3.5 py-3 flex items-center justify-between gap-2 cursor-pointer"
-                @click="guideSubView = 'unboxing'"
+                @click="showInstallPreview"
               >
                 <div class="min-w-0 flex-1">
-                  <div class="text-[10px] text-white/65 font-mono">
-                    {{ installSteps.length }} {{ editLang === 'zh' ? '步' : 'steps' }} · {{ installMins }} min
+                  <div v-if="installSteps.length" class="text-[10px] text-white/65 font-mono">
+                    {{ stepSummary(installSteps, editLang) }}
                   </div>
                   <div class="mt-0.5 text-[12.5px] font-bold text-white leading-snug">
-                    {{ editLang === 'zh' ? '新机开箱安装引导' : 'Guided Unboxing & Setup' }}
+                    {{ unboxingItems.length || content.spec_options?.length
+                      ? (editLang === 'zh' ? '核对开箱与款式' : 'Check contents and variant')
+                      : (editLang === 'zh' ? '查看安装步骤' : 'View installation steps') }}
                   </div>
                 </div>
                 <span class="w-6 h-6 rounded-full bg-white/15 flex items-center justify-center shrink-0">
@@ -100,14 +101,18 @@
               </button>
             </div>
 
-            <!-- Grouped Fault List (Apple Support Inset Card, Light LED + Monospace Code) -->
-            <div class="px-3 space-y-1.5">
+            <div v-if="careSteps.length" class="px-3">
+              <button type="button" class="w-full rounded-xl bg-white p-3 text-left text-[11px]" @click="openScene('daily_operation')">
+                {{ editLang === 'zh' ? '日常操作与保养' : 'Operation and care' }} · {{ stepSummary(careSteps, editLang) }}
+              </button>
+            </div>
+            <div v-if="content.fault_cards?.length" class="px-3 space-y-1.5">
               <div class="px-1 text-[10px] font-semibold text-[#6B7280]">
-                {{ editLang === 'zh' ? '常见报错与闪灯排查' : 'Quick Error Lookup' }}
+                {{ editLang === 'zh' ? '故障排查' : 'Quick Error Lookup' }}
               </div>
               <div class="h-8 px-3 rounded-full bg-white border border-black/[0.07] flex items-center gap-1.5 text-[10px] text-[#9CA3AF]">
                 <Search class="w-3 h-3" />
-                <span>{{ editLang === 'zh' ? '搜索红灯/报错码/漏水...' : 'Search LED / error code...' }}</span>
+                <span>{{ editLang === 'zh' ? '搜索现象或错误码' : 'Search symptoms or codes' }}</span>
               </div>
               <div class="rounded-[12px] bg-white border border-black/[0.06] overflow-hidden divide-y divide-[#F1F3F5]">
                 <button
@@ -136,17 +141,17 @@
 
           <!-- 1B. Unboxing Checklist View -->
           <div v-else-if="guideSubView === 'unboxing'" class="p-3 space-y-2.5">
-            <div class="rounded-[12px] bg-white border border-black/[0.06] p-3 space-y-2">
+            <div v-if="content.spec_options?.length" class="flex flex-wrap gap-1.5">
+              <span v-for="spec in content.spec_options" :key="spec.key" class="p-2 bg-white rounded-lg text-[11px]">{{ displayI18n(spec.label, editLang, spec.key) }}</span>
+            </div>
+            <div v-if="unboxingItems.length" class="rounded-[12px] bg-white border border-black/[0.06] p-3 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-[11.5px] font-bold text-[#111827]">
                   {{ editLang === 'zh' ? '开箱配件点检' : 'Unboxing Checklist' }}
                 </span>
                 <span class="text-[10px] font-mono text-[#2563EB] font-semibold">
-                  0/{{ unboxingItems.length }}
+                  {{ unboxingItems.length }} {{ editLang === 'zh' ? '项' : 'items' }}
                 </span>
-              </div>
-              <div class="h-1 rounded-full bg-[#F1F3F5] overflow-hidden">
-                <div class="h-full w-1/3 bg-[#2563EB] rounded-full" />
               </div>
             </div>
 
@@ -157,7 +162,7 @@
                 class="px-3 py-2 flex items-center gap-2.5"
               >
                 <div class="w-8 h-8 rounded-lg bg-[#F8F9FA] border border-black/[0.05] overflow-hidden shrink-0 flex items-center justify-center">
-                  <img v-if="item.thumb_url" :src="item.thumb_url" alt="" class="w-full h-full object-cover" />
+                  <img v-if="item.thumb_url" v-owner-media="item.thumb_url" alt="" class="w-full h-full object-cover" />
                   <PackageCheck v-else class="w-3.5 h-3.5 text-[#9CA3AF]" />
                 </div>
                 <div class="min-w-0 flex-1">
@@ -165,7 +170,7 @@
                     {{ displayI18n(item.name, editLang, '配件') }}
                   </div>
                   <div v-if="item.spare_sku" class="text-[9.5px] text-[#2563EB] font-mono truncate">
-                    可直补 · {{ item.spare_sku }}
+                    编号 · {{ item.spare_sku }}
                   </div>
                 </div>
                 <span class="w-4 h-4 rounded-full border border-[#D1D5DB] shrink-0" />
@@ -178,9 +183,10 @@
             <button
               type="button"
               class="w-full h-9 rounded-[10px] bg-[#111827] text-white text-[11px] font-semibold cursor-pointer"
-              @click="guideSubView = 'step'"
+              v-if="installSteps.length"
+              @click="openScene('unboxing_install')"
             >
-              点检齐全，开始第 1 步（{{ installSteps.length }} 步）
+              查看安装步骤（{{ installSteps.length }} 步）
             </button>
           </div>
 
@@ -189,30 +195,24 @@
             <div v-if="previewStep" class="space-y-2">
               <div class="flex items-center justify-between text-[10px] font-semibold text-[#6B7280] tabular-nums">
                 <span>
-                  {{
-                    previewStep.scene === 'daily_operation'
-                      ? editLang === 'zh'
-                        ? '日常保养'
-                        : 'Periodic Care'
-                      : editLang === 'zh'
-                        ? '新机安装'
-                        : 'Setup'
-                  }} · {{ previewStepIndex + 1 }}/{{ steps.length }}
+                  {{ previewStep.scene === 'daily_operation' ? (editLang === 'zh' ? '日常操作与保养' : 'Operation and care')
+                    : previewStep.scene === 'fault_diagnosis' ? (editLang === 'zh' ? '故障排查' : 'Troubleshoot')
+                    : (editLang === 'zh' ? '新机安装' : 'Setup') }} · {{ scenePosition }}/{{ sceneSteps.length }}
                 </span>
                 <span v-if="previewStep.estimated_mins">≈ {{ previewStep.estimated_mins }} min</span>
               </div>
               <div class="h-[2px] w-full rounded-full bg-[#EAECF0] overflow-hidden">
                 <div
                   class="h-full bg-[#111827]"
-                  :style="{ width: `${Math.round(((previewStepIndex + 1) / Math.max(1, steps.length)) * 100)}%` }"
+                  :style="{ width: `${Math.round((scenePosition / Math.max(1, sceneSteps.length)) * 100)}%` }"
                 />
               </div>
 
               <div class="bg-white border border-black/[0.06] rounded-[12px] p-2.5 space-y-2.5">
-                <div class="relative w-full h-30 rounded-lg overflow-hidden border border-[#EAECF0] bg-[#111827]">
+                <div v-if="previewStep.video_url || previewStep.poster_url" class="relative w-full h-30 rounded-lg overflow-hidden border border-[#EAECF0] bg-[#111827]">
                   <video
                     v-if="previewStep.video_url"
-                    :src="previewStep.video_url"
+                    v-owner-media="previewStep.video_url"
                     autoplay
                     muted
                     loop
@@ -221,13 +221,10 @@
                   />
                   <img
                     v-else-if="previewStep.poster_url"
-                    :src="previewStep.poster_url"
+                    v-owner-media="previewStep.poster_url"
                     alt=""
                     class="w-full h-full object-contain"
                   />
-                  <div v-else class="w-full h-full flex items-center justify-center text-[10px] text-slate-400">
-                    暂无图纸或短片
-                  </div>
 
                   <!-- Numbered Hotspots (No Dark Box Blocking) -->
                   <div
@@ -301,7 +298,7 @@
                 <div class="rounded-lg overflow-hidden border border-[#A7F3D0] bg-[#ECFDF5]/40">
                   <img
                     v-if="previewStep.photo_check.pass_ref_img_url"
-                    :src="previewStep.photo_check.pass_ref_img_url"
+                    v-owner-media="previewStep.photo_check.pass_ref_img_url"
                     alt=""
                     class="w-full h-16 object-cover bg-[#111827]"
                   />
@@ -310,7 +307,7 @@
                 <div class="rounded-lg overflow-hidden border border-[#FECACA] bg-[#FEF2F2]/40">
                   <img
                     v-if="previewStep.photo_check.fail_ref_img_url"
-                    :src="previewStep.photo_check.fail_ref_img_url"
+                    v-owner-media="previewStep.photo_check.fail_ref_img_url"
                     alt=""
                     class="w-full h-16 object-cover bg-[#111827]"
                   />
@@ -340,14 +337,14 @@
                   确认已装到位，继续下一步
                 </div>
                 <div class="h-7 rounded-lg border border-[#EAECF0] text-[10px] text-[#2563EB] font-medium flex items-center justify-center">
-                  零件破损 · 领 4 位补件口令
+                  {{ freeClaimSpares.length ? '零件破损 · 核实补件条件' : '联系购买店铺' }}
                 </div>
               </div>
             </div>
             <div v-else class="bg-white border border-black/[0.06] rounded-[12px] p-5 text-center space-y-2">
               <div class="text-[11px] font-semibold text-[#111827]">本步骤暂未开启「拍照核验接口」</div>
               <div class="text-[10px] text-[#6B7280]">
-                可在中栏「进阶设置」中勾选开启正误标样比对与 10 秒防漏确认条。
+                可在「进阶设置」中配置正误示例和核对说明。
               </div>
             </div>
           </div>
@@ -425,8 +422,8 @@
             <p class="text-[10px] text-[#6B7280] leading-relaxed m-0">
               {{
                 editLang === 'zh'
-                  ? '已同步当前机型步骤、故障树与配件库，支持确定性卡片直达与高危词熔断。'
-                  : 'Loaded with current steps, fault cards, and spares for instant deterministic routing.'
+                  ? '可以输入问题，也可以从本批次已有的标题开始。'
+                  : 'Ask a question or select a title in this guide.'
               }}
             </p>
             <div class="flex flex-wrap gap-1.5">
@@ -448,54 +445,15 @@
           </div>
         </div>
 
-        <!-- TAB 3: PARTS CLAIM (Boarding-Pass Voucher Preview) -->
-        <div v-else-if="activeTab === 'parts'" class="p-2.5 space-y-2.5">
-          <!-- Mini Boarding-Pass Ticket Preview -->
-          <div class="bg-white border border-black/[0.06] rounded-[14px] overflow-hidden">
-            <div class="px-3 py-2 flex items-center justify-between text-[10px]">
-              <span class="font-semibold text-[#111827] inline-flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
-                电子补件凭证 · 待核销
-              </span>
-              <span class="text-[#2563EB] font-medium">凭证详情 &gt;</span>
-            </div>
-            <div class="px-3 py-2.5 border-t border-dashed border-[#E5E7EB]">
-              <div class="text-[9.5px] text-[#6B7280]">4 位核销口令（示例）</div>
-              <div class="text-[22px] font-mono font-black tracking-[0.2em] text-[#111827]">
-                A309
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white border border-black/[0.06] rounded-[12px] p-3 space-y-2">
-            <div class="text-[10.5px] font-semibold text-[#6B7280]">
-              {{ editLang === 'zh' ? '点选免费直补小件：' : 'Select free part:' }}
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <span
-                v-for="sp in freeClaimSpares"
-                :key="sp.sku"
-                class="px-2 py-1 rounded-lg border text-[10px] font-medium"
-                :class="
-                  highlightedSpareSku === sp.sku
-                    ? 'bg-[#111827] text-white border-[#111827]'
-                    : 'bg-[#F5F6F8] text-[#111827] border-[#EAECF0]'
-                "
-              >
-                {{ displayI18n(sp.name_i18n, editLang, sp.sku) }}
-              </span>
-            </div>
-            <div
-              v-if="selectedSpare && selectedSpare.allow_free_claim === false"
-              class="px-2 py-1.5 rounded-lg bg-[#FFFBEB] border border-[#FDE68A] text-[10px] text-[#92400E]"
-            >
-              当前配件「{{ displayI18n(selectedSpare.name_i18n, editLang, selectedSpare.sku) }}」已关闭免费补件，仅在服务页展示。
-            </div>
-            <div class="w-full h-8.5 rounded-[10px] bg-[#2563EB] text-white text-[11px] font-bold flex items-center justify-center gap-1.5">
-              <Camera class="w-3.5 h-3.5" />
-              <span>{{ editLang === 'zh' ? '拍照申请免费补件' : 'Snap Photo to Claim Part' }}</span>
-            </div>
-          </div>
+        <!-- 只有明确开通且有编号的配件才预览申请入口。 -->
+        <div v-else-if="activeTab === 'parts'" class="p-2.5 space-y-2.5 text-[11px]">
+          <section v-if="freeClaimSpares.length" class="rounded-xl border border-[#EAECF0] bg-white p-3 space-y-2">
+            <strong>{{ editLang === 'zh' ? '以下配件可提交店铺核实，费用以核实结果为准。' : 'Ask the seller to check availability and costs.' }}</strong>
+            <p v-for="sp in freeClaimSpares" :key="sp.sku">
+              {{ displayI18n(sp.name_i18n, editLang, sp.sku) }} · {{ sp.sku }}
+            </p>
+          </section>
+          <p class="rounded-xl bg-white p-3">{{ contactSeller(editLang) }}</p>
         </div>
 
         <!-- TAB 4: SERVICE (Edge-to-Edge Header + Apple Support Inset Groups) -->
@@ -507,24 +465,20 @@
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <span class="text-[12px] font-bold text-[#111827] truncate">{{ brandName }}</span>
-                <span class="text-[9.5px] font-medium text-[#2563EB] shrink-0">官方保障</span>
+                <span class="text-[9.5px] font-medium text-[#2563EB] shrink-0">服务</span>
               </div>
               <div class="text-[10px] text-[#6B7280] truncate">{{ serviceModelLine }}</div>
             </div>
           </section>
 
           <div class="px-3 space-y-2.5">
-            <div class="bg-white border border-black/[0.06] rounded-[12px] p-2.5 flex items-center justify-between">
+            <div v-if="careSteps.length" class="bg-white border border-black/[0.06] rounded-[12px] p-2.5 flex items-center justify-between">
               <div>
                 <div class="text-[11px] font-bold text-[#111827]">
-                  {{ editLang === 'zh' ? '周期保养与耗材复位' : 'Periodic Care & Reset' }}
+                  {{ editLang === 'zh' ? '日常操作与保养' : 'Operation and care' }}
                 </div>
                 <div class="text-[9.5px] text-[#6B7280] font-mono">
-                  {{
-                    editLang === 'zh'
-                      ? `${careSteps.length} 步 · 约 ${careMins} 分钟`
-                      : `${careSteps.length} steps · ~${careMins} min`
-                  }}
+                  {{ stepSummary(careSteps, editLang) }}
                 </div>
               </div>
               <ChevronRight class="w-3.5 h-3.5 text-[#9CA3AF]" />
@@ -539,7 +493,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                   <img
                     v-if="sp.image_url"
-                    :src="sp.image_url"
+                    v-owner-media="sp.image_url"
                     alt=""
                     class="w-7 h-7 rounded-md object-cover border border-[#EAECF0] shrink-0"
                   />
@@ -556,7 +510,7 @@
               </div>
             </div>
 
-            <div class="bg-white border border-black/[0.06] rounded-[12px] p-2.5 space-y-2">
+            <div v-if="commercialForm.service_commitments.length" class="bg-white border border-black/[0.06] rounded-[12px] p-2.5 space-y-2">
               <div class="text-[11px] font-bold text-[#111827]">
                 {{ editLang === 'zh' ? '服务保障' : 'Service Commitments' }}
               </div>
@@ -578,7 +532,7 @@
             </div>
 
             <div
-              v-if="commercialForm.emergency_contact.phone || commercialForm.emergency_contact.email"
+              v-if="!crossBorderMode && (commercialForm.emergency_contact.phone || commercialForm.emergency_contact.email)"
               class="bg-white border border-black/[0.06] rounded-[12px] p-2.5 flex items-center justify-between gap-2"
             >
               <div class="min-w-0">
@@ -601,13 +555,8 @@
               </span>
             </div>
 
-            <div class="px-1 text-[9px] text-[#9CA3AF] leading-relaxed text-center">
-              {{
-                editLang === 'zh'
-                  ? `本指南技术规范由【${brandName}】官方核准提供 · ${previewNoticeText}`
-                  : `Technical guide verified by ${brandName} · ${previewNoticeText}`
-              }}
-            </div>
+            <p class="text-[11px]">{{ contactSeller(editLang) }}</p>
+            <div class="px-1 text-[10px] text-[#6B7280] leading-relaxed text-center">{{ previewNoticeText }}</div>
           </div>
         </div>
       </div>
@@ -656,10 +605,10 @@
 </template>
 
 <script setup lang="ts">
+import { vOwnerMedia } from './ownerMedia'
 import {
   AlertTriangle,
   ArrowRight,
-  Camera,
   ChevronRight,
   Globe,
   PackageCheck,
@@ -669,6 +618,7 @@ import {
   Wrench,
 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
+import { guidePrompts, stepSummary, contactSeller, safetyNotice } from '@shared/task-runner/legacyPresentation'
 import type { WorkspaceGuide, WorkspaceProduct } from '../../types'
 import {
   displayI18n,
@@ -697,6 +647,17 @@ defineEmits<{
 const activeTab = ref<PreviewTab>('guide')
 const guideSubView = ref<GuidePreviewSubView>('step')
 const clickedFaultIdx = ref<number | null>(null)
+const clickedStep = ref<string | null>(null)
+
+function openScene(scene: string) {
+  clickedStep.value = steps.value.find(step => step.scene === scene)?.step_id || null
+  guideSubView.value = 'step'
+}
+
+function showInstallPreview() {
+  if (unboxingItems.value.length || props.content?.spec_options?.length) guideSubView.value = 'unboxing'
+  else openScene('unboxing_install')
+}
 
 const guideSubViewPills = computed<Array<{ value: GuidePreviewSubView; label: string }>>(() =>
   props.editLang === 'en'
@@ -720,6 +681,7 @@ watch(
   () => [props.selection.kind, 'index' in props.selection ? props.selection.index : -1],
   ([kind]) => {
     clickedFaultIdx.value = null
+    clickedStep.value = null
     if (kind === 'step') {
       activeTab.value = 'guide'
       guideSubView.value = 'step'
@@ -769,18 +731,12 @@ const serviceModelLine = computed(() => {
 
 const unboxingItems = computed<any[]>(() => props.content?.unboxing_items || [])
 const steps = computed<any[]>(() => props.content?.steps || [])
-const installSteps = computed(() => steps.value.filter((s) => s.scene !== 'daily_operation'))
-const installMins = computed(() => {
-  const sum = installSteps.value.reduce((acc, s) => acc + (Number(s.estimated_mins) || 0), 0)
-  return sum > 0 ? sum : Math.max(3, installSteps.value.length)
-})
+const installSteps = computed(() => steps.value.filter((s) => s.scene === 'unboxing_install'))
 const careSteps = computed(() => steps.value.filter((s) => s.scene === 'daily_operation'))
-const careMins = computed(() => {
-  const sum = careSteps.value.reduce((acc, s) => acc + (Number(s.estimated_mins) || 0), 0)
-  return sum > 0 ? sum : Math.max(2, careSteps.value.length)
-})
 
 const previewStepIndex = computed(() => {
+  const clicked = steps.value.findIndex(step => step.step_id === clickedStep.value)
+  if (clicked >= 0) return clicked
   if (props.selection.kind === 'step' && steps.value[props.selection.index]) {
     return props.selection.index
   }
@@ -788,6 +744,8 @@ const previewStepIndex = computed(() => {
 })
 const previewStep = computed(() => steps.value[previewStepIndex.value] || null)
 
+const sceneSteps = computed(() => steps.value.filter(s => s.scene === previewStep.value?.scene))
+const scenePosition = computed(() => sceneSteps.value.indexOf(previewStep.value) + 1)
 const cleanedPitfall = computed(() => {
   const raw = displayI18n(previewStep.value?.pitfall_tip, props.editLang)
   return raw.replace(/^[⚠️⚠❗!\s]+/u, '').trim()
@@ -812,54 +770,18 @@ const linkedFixSteps = computed(() => {
     .filter(Boolean)
 })
 
-const selectedSpare = computed(() => {
-  if (props.selection.kind === 'spare') {
-    return props.commercialForm.spares?.[props.selection.index] || null
-  }
-  return null
-})
-const highlightedSpareSku = computed(() => selectedSpare.value?.sku || '')
 const freeClaimSpares = computed(() =>
-  (props.commercialForm.spares || []).filter((sp) => sp.allow_free_claim !== false),
+  (props.commercialForm.spares || []).filter((sp) => sp.allow_free_claim === true && sp.sku?.trim()),
 )
-
-const aiQuickChips = computed(() => {
-  const firstFault = props.content?.fault_cards?.[0]?.error_code
-  if (props.editLang === 'en') {
-    return [firstFault ? `What does ${firstFault} mean?` : 'How to install?', 'How to reset indicator?']
-  }
-  return [firstFault ? `${firstFault} 报错怎么处理？` : '哪个口接进水？', '换完配件红灯怎么消？', '配件坏了怎么免费补发？']
-})
-
-const PRESET_TEXTS: Record<'zh' | 'en', Record<'water' | 'mech' | 'general', string>> = {
-  zh: {
-    water: '拆装水路接口与更换滤芯前请务必先断电、关紧进水角阀，防止带压喷水或漏电风险。',
-    mech: '拆装油路/管线前请务必先断电停机待机身冷却，严禁私自拆解锂电池或改装强电电路。',
-    general: '拆装设备接口或日常保养前请务必先断开电源与相关阀门，遇强电异常请立即停机。',
-  },
-  en: {
-    water: 'Always turn off power and shut the inlet valve before removing water tubes or cartridges.',
-    mech: 'Always disconnect power and let the unit cool down before servicing lines; never disassemble battery packs.',
-    general: 'Disconnect power and valves before servicing connectors or performing periodic maintenance.',
-  },
-}
-
-const previewNoticeText = computed(() => {
-  const langKey = props.editLang === 'en' ? 'en' : 'zh'
-  if (props.commercialForm.safety_notice_preset === 'custom') {
-    return (
-      displayI18n(props.commercialForm.safety_notice_custom, props.editLang) ||
-      (langKey === 'en'
-        ? 'Follow official safety guidelines and disconnect power first.'
-        : '请按官方规范操作，拆装前务必断电。')
-    )
-  }
-  return PRESET_TEXTS[langKey][props.commercialForm.safety_notice_preset] || PRESET_TEXTS[langKey].general
-})
+const aiQuickChips = computed(() => guidePrompts(
+  (props.content?.fault_cards || []).map((card: any) => displayI18n(card.symptom_title, props.editLang)),
+  [...installSteps.value, ...careSteps.value].map(step => displayI18n(step.title, props.editLang)),
+))
+const previewNoticeText = computed(() => safetyNotice(props.commercialForm, props.editLang))
 
 function ledDotClass(animType: string): string {
   if (animType === 'red_fast_blink_3') return 'ak-led-fast-3'
   if (animType === 'red_green_alt') return 'ak-led-alt'
-  return 'ak-led-solid'
+  return animType === 'red_solid' ? 'ak-led-solid' : 'hidden'
 }
 </script>

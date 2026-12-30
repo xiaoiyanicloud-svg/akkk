@@ -13,6 +13,7 @@ from sqlalchemy import delete, select
 from app.core.database import AsyncSessionLocal, init_db_tables
 from app.core.soft_limiter import soft_limiter
 from app.main import app
+from tests.legacy_sample import authorization, save_sample_content
 from app.models.db_models import (
     ClaimTicket,
     EvidenceLink,
@@ -161,11 +162,16 @@ def test_e1_t06_permanent_entries_lifecycle_and_retired_410():
         }
         assert new_entries["ro900"]["status"] == "reserved"
 
+        # 空稿的授权请求不得激活永久入口。
+        assert client.post(f"/api/v1/merchant/guides/{gid}/authorize", headers=owner,
+                           json={"confirmed_by": "王总"}).status_code == 422
+        assert client.get("/api/h5/models/ro900").status_code == 403
+        save_sample_content(client, owner, "ro900", gid)
         # Authorizing guide activates T06 entry
         auth_res = client.post(
             f"/api/v1/merchant/guides/{gid}/authorize",
             headers=owner,
-            json={"confirmed_by": "王总"},
+            json=authorization(client, owner, gid, "王总"),
         )
         assert auth_res.status_code == 200, auth_res.text
         active_entries = {

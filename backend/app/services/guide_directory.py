@@ -4,12 +4,11 @@ from __future__ import annotations
 from collections import defaultdict
 from hashlib import sha256
 import json
+import re
 
 from fastapi import HTTPException
 
-from urllib.parse import urlsplit
-
-from app.core.config import settings
+from app.core.config import has_loopback_origins, settings
 
 PROTOCOL_VERSION = 1
 
@@ -21,15 +20,7 @@ def release_enabled() -> bool:
             or len(settings.app_secret.strip()) < 32
             or settings.app_secret == type(settings).model_fields["app_secret"].default):
         return False
-    try:
-        for value in (settings.public_base_url, settings.admin_base_url, settings.entry_short_base_url):
-            url = urlsplit(value)
-            if (url.scheme not in ("http", "https") or url.hostname not in ("127.0.0.1", "localhost", "::1")
-                    or url.username is not None or url.password is not None or url.port == 0):
-                return False
-    except ValueError:
-        return False
-    return True
+    return has_loopback_origins()
 
 
 def require(ok, message="指南证据、修订或依赖不完整，请重新核对"):
@@ -60,6 +51,12 @@ def _locator(ev, line):
         page = pos.get("page")
         require(type(page) is int and page > 0 and pos.get("note") == f"全件第 {line} 行")
         return f"厂家资料 · 第 {page} 页 · 全件第 {line} 行"
+    if pos.get("type") == "text" and "paragraph" in pos:
+        prefix = f"全件第 {line} 行 · "
+        value = pos["paragraph"]
+        require(isinstance(value, str) and value.startswith(prefix) and re.fullmatch(
+            r"正文第 [1-9]\d{0,5} (?:段 · 段内|表 · 表内)第 [1-9]\d{0,5} 行", value[len(prefix):]))
+        return "厂家资料 · " + value[len(prefix):]
     require(pos.get("type") == "text" and type(pos.get("start")) is int
             and pos["start"] >= 0 and pos.get("end") == pos["start"] + len(ev.excerpt))
     return f"厂家资料 · 第 {line} 行"
@@ -69,7 +66,7 @@ def freeze_guides(aud, members, items, revs, refs, evidence):
     """只接受 L07 根与同轮、同切片、同根的精确依赖。禁止新旧对象互挂。"""
     if not any("gi1" in (revs[iid, m["rev"]].field_state or {}) for iid, m in members.items()):
         return []
-    from app.services.guide_objects import EXIT, KINDS, SCENES, allows_link
+    from app.services.guide_objects import EXIT, KINDS, SCENES, allows_link, context_note
     from app.services.guide_parse import _safe_text, guidance_from_line
     from app.services.ling_svc import has_private_text
     from app.services.official_state_svc import AMAZON_FORBIDDEN_WORDS
@@ -131,6 +128,11 @@ def freeze_guides(aud, members, items, revs, refs, evidence):
         docs = [ev for ev in evidence.get((root, ir.rev), []) if ev.source_role == "manufacturer_doc"]
         require(len(docs) == 1)
         source = _locator(docs[0], row.get("line"))
+        context = meta(ir).get("context")
+        if context is not None:
+            require(len(context) in (1, 2) and docs[0].scope_note == context_note(context)
+                    and all(isinstance(r["line"], int) and 0 < r["line"] < row["line"] for r in context),
+                    "型号或标题的依据不完整")
         # 老稿不增加新语义。新版只公开有同版证据且可对客展示的条件或准备事项。
         guidance = meta(ir).get("guidance")
         if guidance:

@@ -25,6 +25,9 @@
           <button v-if="current" class="plain" @click="ask=true">暂停分发</button>
         </div>
       </div>
+      <ProductEntryPanel v-if="!ask" :key="JSON.stringify([id, current?.event_id, studio.channel, verified])" @verify="verifyCurrent"
+        :product-id="id" :model="product.model_code" :channel="studio.channel"
+        :event-id="current?.action === 'publish' ? current.event_id : undefined" />
     </article>
     <div v-if="available && !available.service && current?.action==='publish'" class="note row between">
       适配查询已发布。专业服务仍需单独发布。<button class="plain" @click="emit('navigate','receipt')">补齐售后依据</button>
@@ -86,11 +89,16 @@
         <div class="listrow"><BookOpen :size="17" /><span class="fill"><b>面板图解</b><small>未认款时不提供对应耗材结论。</small></span><span class="status">共同依据</span></div>
         <div v-for="r in deferred" :key="r.item_id" class="listrow"><span class="fill"><b>{{ r.variant }}款工作稿</b></span><span class="status">本次不发</span></div>
       </article>
-      <div v-if="!authorized" class="warn row between">面板或整机图缺少展示许可，暂不能开始试走。<button class="plain" @click="emit('navigate','source')">查看图片许可</button></div>
+      <div v-if="retainLocked" class="warn stack" role="status">
+        <b>暂不能合并试走</b>
+        本款已发布新版指南，新增适配查询需保留并复核原指南。当前环境未开放新版试走，已登记的回执仍在私稿中，买家继续使用原版。
+        <button class="plain" @click="emit('navigate','receipt')">回到本款回执</button>
+      </div>
+      <div v-else-if="!authorized" class="warn row between">面板或整机图缺少展示许可，暂不能开始试走。<button class="plain" @click="emit('navigate','source')">查看图片许可</button></div>
       <div v-else class="note row between"><span class="fill">不会覆盖其他私稿。试走期间依据有变化，须重新准备。</span>
         <button class="cmd main" :disabled="busy || !!error" @click="freeze">冻结内容并试走</button>
       </div>
-      <div class="row"><button v-if="resume && authorized" class="plain" :disabled="busy" @click="resumeTrial(resume)">继续上次冻结的试走</button>
+      <div class="row"><button v-if="resume && authorized && !retainLocked" class="plain" :disabled="busy" @click="resumeTrial(resume)">继续上次冻结的试走</button>
         <button class="plain" @click="emit('legacy')">其他任务发布</button></div>
     </template>
     <template v-else-if="blocked">
@@ -143,8 +151,9 @@ import { lookupKey, publicationReceipt, trialLabel, chooseScope, type LookupRow,
 import LookupTrial from './LookupTrial.vue'
 import CandidateTrialRunner from './CandidateTrialRunner.vue'
 import GuideProgress from './GuideProgress.vue'
+import ProductEntryPanel from './ProductEntryPanel.vue'
 
-const props = defineProps<{product:WorkspaceProduct,studio:Studio,draft?:LookupRow,history:boolean,edition:string,channelName:string,previewUrl?:string}>()
+const props = defineProps<{product:WorkspaceProduct,studio:Studio,draft?:LookupRow,history:boolean,edition:string,channelName:string,previewUrl?:string,retainLocked:boolean}>()
 const emit = defineEmits<{navigate:[section:DeskSection], changed:[], scoped:[row:LookupRow], finished:[], legacy:[], top:[]}>()
 const id = props.product.id
 const busy = ref(false)
@@ -162,6 +171,15 @@ const reason = ref('')
 const events = ref<PublicationDTO[]>([])
 const receipt = ref<PublicationDTO>()
 const stateId = ref(props.studio.state_event_id)
+const verified = ref(0)
+function verifyCurrent() {
+  return act(async () => {
+    await load()
+    if (receipt.value?.event_id !== stateId.value) receipt.value = undefined
+    verified.value++
+    emit('changed')
+  })
+}
 const current = computed(()=>events.value.find(e=>e.event_id === stateId.value))
 const available = computed(()=>props.studio.online.find(r=>r.item_id===props.draft?.item_id))
 const includeService = ref(Boolean(props.draft?.service || props.draft?.deferred_service))
@@ -205,6 +223,7 @@ async function show(s:ReleaseSnapshotDTO){
 }
 function resumeTrial(s:ReleaseSnapshotDTO){ return act(()=>show(s)) }
 function freeze(){
+  if(props.retainLocked)return
   return act(async()=>{
     let row = props.draft!
     if (Boolean(row.service)!==includeService.value) {

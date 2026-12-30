@@ -35,7 +35,7 @@
       </div>
       <div v-if="!diagram && !finding" class="ling-heading">
         <h1>{{ title }}</h1>
-        <p v-if="detail">{{ detail }}</p>
+        <p v-if="detail && detail!==title">{{ detail }}</p>
       </div>
       <div v-if="url" class="ling-figure">
         <div v-if="image(url)" :class="{ 'diagram-art': diagram }">
@@ -53,16 +53,17 @@
       </div>
       <template v-if="finding">
         <div class="ling-heading"><h1>{{ finding.location || finding.title }}</h1><p>{{ finding.instruction }}</p></div>
-        <button class="ling-main" :disabled="blocked" @click="found">找到了，回到清单</button>
+        <p v-if="preassembled(finding)" class="ling-box">请在已装好的组件上核对，不用拆下或另找散件。</p>
+        <button class="ling-main" :disabled="blocked" @click="found">{{ preassembled(finding) ? '已核对，回到清单' : '找到了，回到清单' }}</button>
         <button class="ling-alt" @click="support('未找到「' + finding.title + '」，请帮我核实。')">仍未找到，请店铺核实</button>
       </template>
       <template v-else-if="checklist">
         <div v-for="(entry,index) in entries" :key="entry.item_id" class="ling-list check-line">
           <button :ref="el => rows[index] = el as HTMLButtonElement" class="ling-row" :aria-pressed="checked.includes(entry.item_id)" :disabled="blocked" @click="toggle(entry.item_id)">
             <i><GuideIcon v-if="checked.includes(entry.item_id)" name="check" :size="16"/></i>
-            <span><b>{{ entry.title }}</b><small>{{ entry.instruction }}</small></span>
+            <span><b>{{ entry.title }}</b><small v-if="entry.instruction!==entry.title">{{ entry.instruction }}</small></span>
           </button>
-          <button class="ling-link" :disabled="busy" @click="locate(entry)">{{ entry.location || entry.photo_url ? '在哪儿？' : '没找到' }}</button>
+          <button class="ling-link" :disabled="busy" @click="locate(entry)">{{ preassembled(entry) ? '核对预装' : entry.location || entry.photo_url ? '在哪儿？' : '没找到' }}</button>
         </div>
         <button class="ling-main" :disabled="blocked || !complete" @click="emit('next-step')">
           {{ complete ? '已核齐，继续' : '核对' + entries.length + '项后继续' }}
@@ -74,7 +75,7 @@
           <div class="ling-flex"><h2>{{ padded(stepIndex + 1) }}　{{ step.title }}</h2><small class="ling-end">{{ step.location || target.source }}</small></div>
           <p>{{ step.instruction }}</p>
           <button v-if="image(url)" class="ling-link" :disabled="busy" @click="show(url, step.title)">放大对照图 <GuideIcon name="next" :size="16"/></button>
-          <button v-if="related && !trial" class="ling-link" :disabled="blocked" @click="emit('select-target', related.item_id)">查看{{ related.title }} <GuideIcon name="next" :size="16"/></button>
+          <button v-if="related && !trial" class="ling-link" :disabled="blocked" @click="emit('select-target', related.item_id)">{{ viewTitle(related.title) }} <GuideIcon name="next" :size="16"/></button>
         </div>
         <div class="ling-list">
           <button v-for="(part,i) in target.steps" :key="part.item_id" class="ling-row" :disabled="busy || trial && i !== stepIndex" @click="select(i)">
@@ -86,7 +87,7 @@
       <template v-else-if="diagnosis && !trial">
         <div class="ling-list">
           <button class="ling-row" @click="outcome('still_failing')"><i><GuideIcon name="support"/></i><span>按说明试过，仍未解决<small>不再重复操作，联系店铺</small></span><GuideIcon name="next"/></button>
-          <button class="ling-row" :disabled="blocked" @click="untried"><i><GuideIcon name="task"/></i><span>还没试过{{ related ? '，查看' + related.title : '，查看说明' }}</span><GuideIcon name="next"/></button>
+          <button class="ling-row" :disabled="blocked" @click="untried"><i><GuideIcon name="task"/></i><span>还没试过{{ related ? '，' + viewTitle(related.title) : '，查看说明' }}</span><GuideIcon name="next"/></button>
           <button class="ling-row" @click="outcome('uncertain')"><i><GuideIcon name="help"/></i><span>说不准，先问店铺</span><GuideIcon name="next"/></button>
         </div>
       </template>
@@ -139,6 +140,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import type { GuideOutcome, GuidePhase, GuideStep, GuideTarget, SharedTaskSnapshot } from './taskRunnerModel'
 import GuideIcon from './GuideIcon.vue'
+import { preassembled, viewTitle } from './taskRunnerModel'
 import { usePanelPictures } from './usePanelPictures'
 
 const props = defineProps<{

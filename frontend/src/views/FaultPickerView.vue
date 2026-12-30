@@ -5,7 +5,12 @@
     :class="activeFault ? 'pb-[calc(140px+env(safe-area-inset-bottom))]' : 'pb-8'"
   >
     <!-- MODE A: All Faults List View (Matches LandingView Apple Support Grouped List) -->
-    <template v-if="!activeFault">
+    <section v-if="!store.activeBatch.content.fault_cards.length" class="ak-grouped-list p-4 space-y-3">
+      <h2 class="text-base font-semibold m-0">{{ store.lang === 'zh' ? '本款暂无排障说明' : store.lang === 'de' ? 'Keine Hinweise für diese Variante' : 'No troubleshooting guide for this version' }}</h2>
+      <p class="text-sm text-[#4B5563]">{{ contactSeller(store.lang) }}</p>
+      <button type="button" class="w-full min-h-14 rounded-xl text-white bg-[#111827]" @click="goToService">{{ serviceButton(store.lang) }}</button>
+    </section>
+    <template v-else-if="!activeFault">
       <!-- Standalone Pill Search Box on Canvas -->
       <div class="relative">
         <Search class="w-4 h-4 text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -27,7 +32,7 @@
       </div>
 
       <!-- LED Blink Pattern Quick-Filter Capsules -->
-      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+      <div v-if="ledFilterOptions.length > 1" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         <button
           v-for="pill in ledFilterOptions"
           :key="pill.key"
@@ -87,10 +92,10 @@
         <div class="text-xs text-[#6B7280]">
           {{
             store.lang === 'zh'
-              ? '未匹配到该灯效或报错码，可重置筛选或拍照申请补件核实'
+              ? '未找到符合条件的说明，请重置筛选或联系店铺'
               : store.lang === 'de'
-                ? 'Kein passender Fehlercode — Filter zurücksetzen oder Foto für Teileprüfung senden'
-                : 'No matching LED or code — reset filter or snap a photo for a part review'
+                ? 'Kein Treffer. Filter zurücksetzen oder den Händler fragen.'
+                : 'No match. Reset filters or contact the seller.'
           }}
         </div>
         <div class="flex items-center justify-center gap-2">
@@ -107,19 +112,22 @@
             class="px-4 py-2 rounded-[10px] bg-[#111827] text-white text-xs font-semibold cursor-pointer"
             @click="openGeneralEvidenceCamera"
           >
-            {{ store.lang === 'zh' ? '拍照申请补件核实' : store.lang === 'de' ? 'Teileprüfung per Foto' : 'Request Part Review' }}
+            {{ canClaim ? (store.lang === 'zh' ? '核实补件' : store.lang === 'de' ? 'Teileprüfung' : 'Check parts') : serviceButton(store.lang) }}
           </button>
         </div>
       </div>
 
-      <!-- Quiet Secondary Row for Unlisted Symptom / Missing Part -->
-      <section class="ak-grouped-list px-3.5 py-3 flex items-center justify-between gap-3">
+      <section v-if="!canClaim" class="ak-grouped-list p-4 space-y-3">
+        <p class="text-sm m-0">{{ contactSeller(store.lang) }}</p>
+        <button type="button" class="min-h-11 text-[#2563EB]" @click="goToService">{{ serviceButton(store.lang) }}</button>
+      </section>
+      <section v-else class="ak-grouped-list px-3.5 py-3 flex items-center justify-between gap-3">
         <div class="min-w-0">
           <div class="text-[13px] font-semibold text-[#111827]">
             {{ store.lang === 'zh' ? '未找到对应症状 / 开箱少小件' : store.lang === 'de' ? 'Sonstiges Problem / Fehlteil' : 'Unlisted Issue / Missing Part' }}
           </div>
           <div class="text-[11px] text-[#6B7280] mt-0.5 truncate">
-            {{ store.lang === 'zh' ? '拍照上传现场情况，生成 4 位补件核实口令' : store.lang === 'de' ? 'Foto hochladen für 4-stelligen Code' : 'Upload a photo for a 4-char support code' }}
+            {{ store.lang === 'zh' ? '先核对申请资格和具体配件' : store.lang === 'de' ? 'Zuerst die Berechtigung prüfen' : 'Check eligibility first' }}
           </div>
         </div>
         <button
@@ -137,13 +145,13 @@
     <template v-else>
       <!-- 1. Clean Fault Summary Header -->
       <section class="ak-grouped-list p-4 space-y-2">
-        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[#F3F4F6]">
+        <div v-if="activeFault.error_code || ledPatternLabel(activeFault.led_anim_type)" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[#F3F4F6]">
           <span class="w-2 h-2 rounded-full shrink-0" :class="ledClass(activeFault.led_anim_type)" />
           <span class="text-[11px] font-mono font-semibold text-[#374151] leading-none">
             {{ activeFault.error_code }}
           </span>
           <span class="text-[10.5px] text-[#6B7280] leading-none">
-            · {{ ledPatternLabel(activeFault.led_anim_type) }}
+            {{ activeFault.error_code && ledPatternLabel(activeFault.led_anim_type) ? '· ' : '' }}{{ ledPatternLabel(activeFault.led_anim_type) }}
           </span>
         </div>
         <h2 class="text-[16px] font-bold tracking-[-0.015em] text-[#111827] leading-snug m-0">
@@ -251,15 +259,16 @@
         <div class="w-full max-w-[430px] bg-white/92 backdrop-blur-md border-t border-black/[0.06] px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] space-y-2 pointer-events-auto">
           <button
             type="button"
-            class="w-full h-12 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm active:scale-[0.99] transition cursor-pointer"
+            class="w-full min-h-14 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm active:scale-[0.99] transition cursor-pointer disabled:opacity-50"
+            :disabled="savingResult || (totalPrechecks > 0 && !allPrechecksDone)"
             @click="markSelfResolved"
           >
             {{
               store.lang === 'zh'
-                ? '已解决，机器正常'
+                ? '我已确认问题解决'
                 : store.lang === 'de'
-                  ? 'Gelöst · Gerät läuft normal'
-                  : 'Resolved · Unit Works Normally'
+                  ? 'Problem ist behoben'
+                  : 'I confirm the issue is resolved'
             }}
           </button>
 
@@ -268,13 +277,9 @@
             class="w-full h-11 rounded-[12px] border border-black/[0.08] bg-white hover:bg-[#F5F6F8] text-[#111827] font-semibold text-xs transition cursor-pointer"
             @click="openFaultSpareModal"
           >
-            {{
-              store.lang === 'zh'
-                ? '仍未解决 / 申请补件核实'
-                : store.lang === 'de'
-                  ? 'Noch ungelöst · Teileprüfung'
-                  : 'Still Unresolved · Request Part Review'
-            }}
+            {{ canClaim && resolveEligibleSpareSku(activeFault.fallback_spare_sku)
+              ? (store.lang === 'zh' ? '仍未解决，核实补件' : store.lang === 'de' ? 'Teile prüfen' : 'Check parts')
+              : serviceButton(store.lang) }}
           </button>
         </div>
       </div>
@@ -299,9 +304,10 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import GuidedCameraModal from '../components/GuidedCameraModal.vue'
+import { serviceButton, contactSeller } from '@shared/task-runner/legacyPresentation'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { GuideStep, H5ClaimTicket } from '../types/guide'
-import { trackH5Event } from '../utils/telemetryQueue'
+import { useLegacyOutcome } from '../utils/useLegacyOutcome'
 
 type LedFilterKey = 'all' | 'red_solid' | 'red_fast_blink_3' | 'red_green_alt'
 
@@ -310,6 +316,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useGuideStore()
 
+const { saving: savingResult, record } = useLegacyOutcome(() => String(route.query.fault || ''))
 const searchQuery = ref('')
 const selectedLedFilter = ref<LedFilterKey>('all')
 const checkedPrechecks = reactive<Record<number, boolean>>({})
@@ -319,7 +326,8 @@ const voucherError = ref('')
 
 const ledFilterOptions = computed<{ key: LedFilterKey; label: string; dotClass: string }[]>(() => {
   const l = store.lang
-  return [
+  const available = new Set(store.activeBatch?.content.fault_cards.map(x => x.led_anim_type) || [])
+  const options: { key: LedFilterKey; label: string; dotClass: string }[] = [
     { key: 'all', label: l === 'zh' ? '全部' : l === 'de' ? 'Alle' : 'All', dotClass: '' },
     {
       key: 'red_solid',
@@ -337,7 +345,13 @@ const ledFilterOptions = computed<{ key: LedFilterKey; label: string; dotClass: 
       dotClass: 'led-red-green-alt',
     },
   ]
+  return options.filter(o => o.key === 'all' || available.has(o.key))
 })
+
+const canClaim = computed(() => store.product?.spares.some(s => s.allow_free_claim === true && s.sku.trim()))
+function goToService() {
+  if (store.product) router.push({ path: `/s/${store.product.short_code}/service`, query: contextQuery() })
+}
 
 const activeFault = computed(() => {
   const qFault = route.query.fault as string | undefined
@@ -346,7 +360,7 @@ const activeFault = computed(() => {
 })
 
 watch(
-  () => route.query.fault,
+  [() => route.query.fault, () => store.activeGuideId, () => store.selectedSpec],
   () => {
     voucherError.value = ''
     Object.keys(checkedPrechecks).forEach((k) => delete checkedPrechecks[Number(k)])
@@ -383,7 +397,7 @@ const linkedFixSteps = computed<GuideStep[]>(() => {
   for (const sid of refs) {
     if (!sid || seen.has(sid)) continue
     const found = allSteps.find((s) => s.step_id === sid)
-    if (found) {
+    if (found && store.stepsForScene(found.scene).some(s => s.step_id === sid)) {
       seen.add(sid)
       out.push(found)
     }
@@ -406,24 +420,13 @@ const allPrechecksDone = computed(
 
 const precheckDoneSummary = computed(() => {
   const n = totalPrechecks.value
-  if (store.lang === 'zh') {
-    return linkedFixSteps.value.length
-      ? `已完成 ${n}/${n} 项基础核对，请按下方图解处理或直接申请补件核实`
-      : `已完成 ${n}/${n} 项基础核对，如仍未恢复请点下方「仍未解决 / 申请补件核实」`
-  }
-  if (store.lang === 'de') {
-    return linkedFixSteps.value.length
-      ? `${n}/${n} Prüfpunkte bestätigt — bitte Anleitung unten folgen oder Teileprüfung anfordern`
-      : `${n}/${n} Prüfpunkte bestätigt — falls ungelöst, unten Teileprüfung anfordern`
-  }
-  return linkedFixSteps.value.length
-    ? `Completed ${n}/${n} checks — follow visual steps below or request a part review`
-    : `Completed ${n}/${n} checks — tap below to request a part review if unresolved`
+  if (store.lang === 'zh') return `已核对 ${n} 项。请确认原来的问题是否已经解决，不确定时联系店铺。`
+  return store.lang === 'de' ? 'Ist das ursprüngliche Problem behoben? Bei Unsicherheit den Händler fragen.' : 'Has the original issue been resolved? Contact the seller if you are unsure.'
 })
 
 const activeFaultContext = computed(() => {
   if (!activeFault.value) return null
-  return `${activeFault.value.error_code} · ${store.tText(activeFault.value.symptom_title)}`
+  return [activeFault.value.error_code, store.tText(activeFault.value.symptom_title)].filter(Boolean).join(' · ')
 })
 
 function resetFaultFilters() {
@@ -432,10 +435,7 @@ function resetFaultFilters() {
 }
 
 function contextQuery(extra?: Record<string, string>) {
-  const q: Record<string, string> = { ...(extra || {}) }
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  return q
+  return store.guideQuery(route.query, extra)
 }
 
 function linkedStepTitle(step: GuideStep): string {
@@ -452,6 +452,7 @@ function ledPatternLabel(animType: string): string {
   if (animType === 'red_green_alt') {
     return l === 'zh' ? '红绿交替' : l === 'de' ? 'Rot-Grün' : 'Red-Green'
   }
+  if (animType !== 'red_solid') return ''
   return l === 'zh' ? '红灯常亮' : l === 'de' ? 'Rot Dauerlicht' : 'Solid Red'
 }
 
@@ -470,21 +471,24 @@ function resolveEligibleSpareSku(sku?: string | null): string | null {
 
 function openFaultSpareModal() {
   if (!activeFault.value) return
+  if (!canClaim.value || !resolveEligibleSpareSku(activeFault.value.fallback_spare_sku)) return goToService()
   cameraSpareSku.value = resolveEligibleSpareSku(activeFault.value.fallback_spare_sku)
   showCamera.value = true
 }
 
 function openGeneralEvidenceCamera() {
+  if (!canClaim.value) return goToService()
   cameraSpareSku.value = resolveEligibleSpareSku(activeFault.value?.fallback_spare_sku)
   showCamera.value = true
 }
 
-function markSelfResolved() {
-  trackH5Event(store.product?.product_id, 'FAULT_SOLVED', activeFault.value?.fault_id)
+async function markSelfResolved() {
+  if (!activeFault.value || (totalPrechecks.value > 0 && !allPrechecksDone.value)) return
+  if (!await record('FAULT_SOLVED', activeFault.value.fault_id)) return
   showToast({
     message:
       store.lang === 'zh'
-        ? '已记录设备恢复正常'
+        ? '你已确认原问题解决'
         : store.lang === 'de'
           ? 'Als gelöst markiert'
           : 'Marked as resolved',
@@ -507,7 +511,7 @@ function markSelfResolved() {
 function ledClass(animType: string) {
   if (animType === 'red_fast_blink_3') return 'led-red-fast-3'
   if (animType === 'red_green_alt') return 'led-red-green-alt'
-  return 'led-red-solid'
+  return animType === 'red_solid' ? 'led-red-solid' : 'hidden'
 }
 
 function jumpFixStep(stepId: string) {

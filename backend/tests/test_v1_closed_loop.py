@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy import delete
 
 from app.core.config import GENERATED_CDN_DIR, UPLOAD_DIR
+from tests.legacy_sample import authorization, save_sample_content
 from app.core.database import AsyncSessionLocal, engine, init_db_tables
 from app.core.security import SAFE_CODE_ALPHABET
 from app.core.soft_limiter import soft_limiter
@@ -796,7 +797,7 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
         auth_res = client.post(
             f"/api/v1/merchant/guides/{kf_guide['id']}/authorize",
             headers=owner_headers,
-            json={"confirmed_by": "张总"},
+            json=authorization(client, owner_headers, kf_guide['id'], "张总"),
         )
         assert auth_res.status_code == 200
         assert auth_res.json()["content_confirmed_by"] == "张总"
@@ -843,6 +844,21 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
         )
         assert bad_amz.status_code == 400
 
+        # 纸贴无法随某个配件资格的到期而失效，不能无条件承诺减免。
+        for copy in ("少件免 费直补", "Free spare parts", "Kostenloser Ersatz", "寄件包邮", "免退整机"):
+            assert client.get("/api/v1/sticker/ro600.svg", params={"tagline": copy}).status_code == 422
+            assert client.put("/api/v1/merchant/channels/ro600", headers=owner_headers, json={
+                "channel_compliance_profile": "STANDARD_DIRECT",
+                "sticker_config_json": {"title": {"zh": copy}},
+            }).status_code == 400
+        for config in ({"title": {"de": "https://example.com"}}, {"anti_mix_tag": "扫码加微信"}):
+            assert client.put("/api/v1/merchant/channels/ro600", headers=owner_headers, json={
+                "channel_compliance_profile": "AMAZON_PURE_SUPPORT", "sticker_config_json": config,
+            }).status_code == 400
+        assert client.put("/api/v1/merchant/channels/ro600", headers=owner_headers, json={
+            "channel_compliance_profile": "STANDARD_DIRECT", "sticker_config_json": {"title": "缺少语种"},
+        }).status_code == 422
+
         ok_amz = client.put(
             "/api/v1/merchant/channels/ro600",
             headers=owner_headers,
@@ -855,6 +871,9 @@ def test_restored_v1_authoring_compliance_sticker_webhook_and_backup():
             },
         )
         assert ok_amz.status_code == 200
+        for key, value in (("tagline", "微信咨询"), ("tagline", "www.example.com"), ("batch", "微信")):
+            assert client.get("/api/v1/sticker/ro600.svg", params={key: value}).status_code == 422
+        assert client.get("/api/h5/models/ro600/sticker.svg", params={"batch": "微信"}).status_code == 422
 
         ro_amz = client.get("/api/h5/models/ro600").json()
         assert ro_amz["cross_border_mode"] is True
@@ -1119,12 +1138,11 @@ def test_ai_engine_1_manual_parse_and_cli_integration():
         steps = data["content"]["steps"]
         install_steps = [s for s in steps if s["scene"] == "unboxing_install"]
         ops_steps = [s for s in steps if s["scene"] == "daily_operation"]
-        assert 3 <= len(install_steps) <= 4
-        assert len(ops_steps) >= 1
-        assert 1 <= len(data["content"]["fault_cards"]) <= 5
-        assert len(data["spares"]) >= 1
-        assert all(s["title"].get("zh") and s["title"].get("en") for s in steps)
-        assert "spec_desc" in data["spares"][0] and "allow_free_claim" in data["spares"][0]
+        assert len(install_steps) == 3 and len(ops_steps) == 1
+        assert not data["content"]["fault_cards"] and not data["spares"]
+        assert all(set(s["title"]) == {"zh"} and s["instruction"]["zh"] for s in steps)
+        assert not any(s["poster_url"] or s["photo_check"] for s in steps)
+        assert "AIR-01" not in str(data["content"])
 
         # Also verifies contact extraction (phone & email) from raw manual text
         res_contact = client.post(
@@ -1202,7 +1220,7 @@ def test_service_tab_full_closed_loop_persistence_and_h5_sync():
         assert client.post(
             f"/api/v1/merchant/guides/{ro_gid}/authorize",
             headers=owner_headers,
-            json={"confirmed_by": "王总"},
+            json=authorization(client, owner_headers, ro_gid, "王总"),
         ).status_code == 200
 
         h5 = client.get("/api/h5/models/ro600").json()
@@ -1220,7 +1238,7 @@ def test_service_tab_full_closed_loop_persistence_and_h5_sync():
         assert cfg["spares"][1]["allow_free_claim"] is False
         assert cfg["spares"][1]["spec_desc"]["zh"] == "建议每24个月更换"
 
-        # Under AMAZON_PURE_SUPPORT, domestic phone is stripped when email is present
+        # 站内渠道原订单沟通，旧版也不得暴露电话、邮箱或其他站外联系方式。
         client.put(
             "/api/v1/merchant/channels/ro600",
             headers=owner_headers,
@@ -1229,7 +1247,7 @@ def test_service_tab_full_closed_loop_persistence_and_h5_sync():
         h5_amz = client.get("/api/h5/models/ro600").json()["config"]
         assert all({"part_cost", "spare_part_cost"}.isdisjoint(sp) for sp in h5_amz["spares"])
         assert "phone" not in h5_amz["emergency_contact"]
-        assert h5_amz["emergency_contact"]["email"] == "care@purespring.example.com"
+        assert h5_amz["emergency_contact"] == {}
 
 
 def test_ai_engine_2_colloquial_triage_cards_and_zero_hallucination():
@@ -1533,12 +1551,12 @@ def test_honest_ledger_multi_model_cost_deduction_and_7day_clawback():
         # Verify merchant default unit_save_cost is NOT overwritten by ro800's 500.0
         assert client.get("/api/merchant/dashboard", headers=owner_headers).json()["unit_save_cost"] == 300.0
         assert client.get("/api/merchant/dashboard?model_id=ro800", headers=owner_headers).json()["unit_save_cost"] == 500.0
-        # Authorize ro800 guide for completeness
-        client.post(
+        save_sample_content(client, owner_headers, "ro800", ro800_prod["guides"][0]["id"])
+        assert client.post(
             f"/api/v1/merchant/guides/{ro800_prod['guides'][0]['id']}/authorize",
             headers=owner_headers,
-            json={"confirmed_by": "王总"},
-        )
+            json=authorization(client, owner_headers, ro800_prod['guides'][0]['id'], "王总"),
+        ).status_code == 200
 
         img_bytes = _make_image_bytes("JPEG")
         up1 = client.post("/api/h5/upload", files={"file": ("c1.jpg", img_bytes, "image/jpeg")}).json()
@@ -2098,11 +2116,12 @@ def test_merchant_video_upload_and_safe_delete_protection():
             )
             assert r_create.status_code == 200
             batch1_id = r_create.json()["guide_id"]
+            save_sample_content(client, owner_headers, "del99", batch1_id)
 
             r_auth1 = client.post(
                 f"/api/v1/merchant/guides/{batch1_id}/authorize",
                 headers=owner_headers,
-                json={"confirmed_by": "张总"},
+                json=authorization(client, owner_headers, batch1_id, "张总"),
             )
             assert r_auth1.status_code == 200
 
@@ -2719,12 +2738,13 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
         t_ws = client.get("/api/v1/merchant/workspace", headers=ps_headers).json()
         t_obj = next(p for p in t_ws["products"] if p["id"] == t_pid)
         t_gid = t_obj["guides"][0]["id"]
+        save_sample_content(client, ps_headers, t_pid, t_gid)
         # Authorize single batch first, then confirm disabling or deleting last active authorized batch is blocked
         assert (
             client.post(
                 f"/api/v1/merchant/guides/{t_gid}/authorize",
                 headers=ps_headers,
-                json={"confirmed_by": "测试审核"},
+                json=authorization(client, ps_headers, t_gid, "测试审核"),
             ).status_code
             == 200
         )
@@ -2769,7 +2789,7 @@ def test_security_accounting_and_audit_regressions(tmp_path: Path, monkeypatch):
             client.post(
                 f"/api/v1/merchant/guides/{t_gid}/authorize",
                 headers=ps_headers,
-                json={"confirmed_by": "测试审核"},
+                json=authorization(client, ps_headers, t_gid, "测试审核"),
             ).status_code
             == 200
         )

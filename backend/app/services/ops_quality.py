@@ -10,7 +10,8 @@ from sqlalchemy import select
 
 from app.models.db_models import ProductEntry, ProductModel
 from app.schemas.api_schemas import H5AiAssistRequest
-from app.services.ling_svc import answer_public, attach_support_proofs
+from app.services.ling_svc import attach_support_proofs
+from app.services.ling_llm_svc import answer_local
 from app.services.official_state_svc import parse_audience_key, resolve_official_product_state
 from app.services.release_svc import read_public_published_bundle
 
@@ -169,7 +170,7 @@ async def _compare(db, merchant, view, probe, public_case, expected, reason, tar
     )
     if bundle["event_id"] != probe.event_id or bundle.get("audience_key") != view["audience_key"]:
         raise HTTPException(409, "范围已变化")
-    buyer = answer_public(bundle, H5AiAssistRequest(model_id=pid, **fields))
+    buyer = answer_local(bundle, H5AiAssistRequest(model_id=pid, **fields))
     passed = buyer.result == expected and buyer.reason == reason and buyer.event_id == probe.event_id
     if expected == "answer":
         passed &= bool(buyer.citation and buyer.citation.text)

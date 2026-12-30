@@ -210,11 +210,18 @@ def traffic():
         results=list(pool.map(submit,range(40)))
     counts=Counter(r.status_code for r in results)
     assert counts=={200:30,429:10}, counts
-    url=next(r for r in results if r.status_code==200).json()["url"]
-    for c in (admin,app):
-        r=code(c.get(url),200)
-        assert r.headers.get_list("access-control-allow-origin")==["*"]
-    print("PASS 40 parallel uploads, 30 accepted, 10 throttled, forged headers ignored, single CORS header")
+    upload=next(r for r in results if r.status_code==200)
+    assert all(v in upload.headers["set-cookie"].lower() for v in ("httponly","secure","samesite=strict"))
+    url=upload.json()["url"]
+    # 仅原浏览器持有短期凭据，未提交前商家域和另一买家窗口均不可查看。
+    with client("app") as another:
+        for c in (admin,another):
+            denied=code(c.get(url),404)
+            assert "no-store" in denied.headers["cache-control"]
+    r=code(app.get(url),200)
+    assert r.headers.get_list("access-control-allow-origin")==["*"]
+    assert "no-store" in r.headers["cache-control"] and r.headers["content-type"]=="image/jpeg"
+    print("PASS 40 parallel uploads, 30 accepted, 10 throttled, forged headers ignored, uploader 200, admin/other 404, no-store, single CORS header")
 def restarted():
     code(ops.get("/internal/api/queue",headers={"Cookie":"ak_ops_id="+state["old_cookie"]}),200)
     assert app.post("/api/h5/upload",files={"file":("test.png",picture("圆环"),"image/png")}).status_code==429

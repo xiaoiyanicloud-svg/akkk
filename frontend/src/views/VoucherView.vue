@@ -526,10 +526,8 @@ function onClaimImgLoad(e: Event) {
 }
 
 function goHome() {
-  const q: Record<string, string> = {}
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  router.push({ path: `/s/${store.product?.short_code || 'ro600'}`, query: q })
+  if (!store.product) return
+  router.push({ path: `/s/${store.product.short_code}`, query: store.guideQuery(route.query) })
 }
 
 // Strictly synchronous click handler (zero pre-await) for iOS Safari / WeChat compatibility

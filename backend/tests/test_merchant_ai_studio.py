@@ -108,8 +108,8 @@ def test_ai_studio_parse_manual_multimodal_and_full_config_alignment():
             headers=owner_headers,
             json={
                 "product_id": "ro600",
-                "model_code": "RO-800G",
-                "product_name": "RO-800G 厨下无桶净水器",
+                "model_code": "RO-600G",
+                "product_name": "RO-600G 厨下无桶净水器",
                 "template_type": "water_v1",
                 "region_profile": "cn",
                 "manual_text": (
@@ -138,22 +138,21 @@ def test_ai_studio_parse_manual_multimodal_and_full_config_alignment():
         steps = data["content"]["steps"]
         install_steps = [s for s in steps if s["scene"] == "unboxing_install"]
         ops_steps = [s for s in steps if s["scene"] == "daily_operation"]
-        assert 3 <= len(install_steps) <= 4
-        assert 1 <= len(ops_steps) <= 2
-        assert any(s.get("photo_check") and s["photo_check"]["enabled"] for s in install_steps)
-        assert all(s.get("estimated_mins") and s["estimated_mins"] >= 1 for s in steps)
-
+        assert len(install_steps) == 3 and len(ops_steps) == 1
+        # 没有依据的示例图、耗时、评价推断的诊断和模板配件只能在演示工具里生成。
+        assert all(not s["poster_url"] and not s.get("photo_check") and not s.get("estimated_mins") for s in steps)
+        assert [s["instruction"]["zh"] for s in steps] == [
+            "关闭冷水角阀，三通球阀缠12圈生料带顺时针拧紧。",
+            "白色PE水管垂直插到底18mm并卡入蓝色防漏卡扣。",
+            "通水冲洗3分钟排尽空气。",
+            "半年更换PPC复合滤芯后通电长按复位键3秒清零红灯。",
+        ]
         faults = data["content"]["fault_cards"]
-        assert 1 <= len(faults) <= 5
-        assert all(len(f["prechecks"]) >= 2 for f in faults)
-        fault_ids = {f["fault_id"] for f in faults}
-        for s in install_steps:
-            if s.get("linked_fault_id"):
-                assert s["linked_fault_id"] in fault_ids
-
+        assert not faults and not data["spares"] and not data["content"]["unboxing_items"]
+        assert "AIR-01" not in str(data["content"])
         assert data["emergency_contact"]["phone"] == "400-800-8899"
         assert data["emergency_contact"]["email"] == "care@ro800.example.com"
-        assert data["safety_notice_preset"] == "water"
+        assert data["safety_notice_preset"] == "general"
         # E0 honesty: AI must NOT fabricate service/free-claim commitments absent from manual text
         assert data["service_commitments"] == []
         assert all(sp["allow_free_claim"] is False for sp in data["spares"])
@@ -161,7 +160,7 @@ def test_ai_studio_parse_manual_multimodal_and_full_config_alignment():
         assert data["stats"]["daily_operation_steps"] == len(ops_steps)
         assert data["stats"]["fault_cards"] == len(faults)
         assert data["stats"]["spares"] == len(data["spares"])
-        assert data["stats"]["images_processed"] == 1
+        assert data["stats"]["images_processed"] == 0 and data["coverage"]["images_received"] == 1
         assert "1 张" in data["summary"]
 
         # 2. Image-only request in offline mode must NOT fabricate steps or spares (B02)
@@ -179,8 +178,8 @@ def test_ai_studio_parse_manual_multimodal_and_full_config_alignment():
         assert res_img_only.status_code == 200
         d_img = res_img_only.json()
         _assert_no_placeholders(d_img)
-        assert d_img["safety_notice_preset"] == "mech"
-        assert d_img["stats"]["images_processed"] == 1
+        assert d_img["safety_notice_preset"] == "general"
+        assert d_img["stats"]["images_processed"] == 0 and d_img["coverage"]["images_received"] == 1
         assert d_img["content"]["steps"] == []
         assert d_img["spares"] == []
         assert d_img["warnings"]
@@ -284,7 +283,7 @@ def test_ai_studio_generate_fault_grounding_and_zero_hallucination(monkeypatch: 
             headers=owner_headers,
             json={
                 "product_id": "ro600",
-                "symptom": "白色PE进水管接口漏水，红灯快闪3下",
+                "symptom": "故障码 LEAK-01，白色PE进水管卡扣标识，红灯快闪3下",
                 "template_type": "water_v1",
                 "existing_steps": existing_steps,
                 "existing_parts": existing_parts,
@@ -300,6 +299,25 @@ def test_ai_studio_generate_fault_grounding_and_zero_hallucination(monkeypatch: 
         assert d1["fallback_spare_sku"] == "SP-CLIP-06"
         assert len(d1["prechecks"]) >= 2
         _assert_no_placeholders(d1)
+
+        # 此前输入漏水就猜出 LEAK-01 和重插操作。风险反馈必须返回停手指引。
+        def suggest(symptom, **extra):
+            res = client.post("/api/v1/merchant/ai/generate-fault", headers=owner_headers,
+                              json={"symptom": symptom, **extra})
+            assert res.status_code == 200
+            return res.json()
+
+        stop = suggest("白色PE进水管接口漏水，红灯快闪3下", existing_steps=existing_steps, existing_parts=existing_parts)
+        assert "停止操作" in stop["notice"]
+        assert not any(stop[x] for x in ("error_code", "led_anim_type", "prechecks", "fix_steps_ref", "fallback_spare_sku"))
+        for symptom in ("底座标识偏左", "面板闪烁", "型号 AU-7", "不是红灯常亮", "没有红灯快闪三下",
+                        "故障码 E03 或故障码 F14", "红灯常亮还是红绿交替", "灯色未知"):
+            unknown = suggest(symptom)
+            assert unknown["notice"]
+            assert not any(unknown[x] for x in ("error_code", "led_anim_type", "symptom_desc", "prechecks"))
+        assert suggest("故障码：E08")["error_code"] == "E08"
+        assert suggest("红灯常亮")["led_anim_type"] == "red_solid"
+        assert suggest("红绿灯交替")["led_anim_type"] == "red_green_alt"
 
         # 2. Empty existing_steps / existing_parts -> strictly returns null (no invented IDs)
         r2 = client.post(
@@ -353,6 +371,8 @@ def test_ai_studio_generate_fault_grounding_and_zero_hallucination(monkeypatch: 
         assert d3["matched_part_sku"] is None
         assert d3["fix_steps_ref"] == []
         assert d3["fallback_spare_sku"] is None
+        assert d3["error_code"] == "" and d3["led_anim_type"] == "red_solid"
+        assert d3["prechecks"] == [] and d3["symptom_desc"] == {}
 
 
 def test_ai_studio_recommend_parts_dedup_and_free_claim_policy():
@@ -381,10 +401,9 @@ def test_ai_studio_recommend_parts_dedup_and_free_claim_policy():
             assert item["estimated_cost"] > 0
             assert item["cycle_note"]
             assert item["reason"]
-            if "RO" in item["name"] or "膜" in item["name"]:
-                assert item["allow_free_claim"] is False
-            else:
-                assert item["allow_free_claim"] is True
+            assert item["allow_free_claim"] is False
+            assert item["image_url"] == ""
+        assert res.json()["reference_only"] is True
 
         # Mech template test
         res_mech = client.post(
@@ -404,7 +423,7 @@ def test_ai_studio_recommend_parts_dedup_and_free_claim_policy():
 
 def test_ai_studio_auth_and_tenant_isolation_across_all_4_endpoints():
     endpoints_and_payloads = [
-        ("/api/v1/merchant/ai/parse-manual", {"product_id": "h1heat", "model_code": "H1", "manual_text": "1. 接油管"}),
+        ("/api/v1/merchant/ai/parse-manual", {"product_id": "h1heat", "model_code": "H1-5KW", "manual_text": "1. 接油管"}),
         (
             "/api/v1/merchant/ai/polish-content",
             {

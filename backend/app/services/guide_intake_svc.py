@@ -14,7 +14,7 @@ from app.models.db_models import ItemRevision, Merchant, ProductModel, ReviewDec
 from app.schemas.guide import ProductCreateRequest
 from app.services import knowledge_studio_svc as studio, merchant_svc, official_state_svc as official
 from app.services import guide_parse as parse, guide_directory
-from app.services.guide_objects import allows_link, group, make_operations, object_id, validate_value
+from app.services.guide_objects import allows_link, context_of, context_note, group, make_operations, object_id, validate_value
 from app.services.guide_sources import Sources, require, scope, PREFIX, TAG
 
 
@@ -82,7 +82,11 @@ class GuideIntake:
             sources[pin["binding_id"]] = src
         require(len({s.version.digest for s in sources.values()}) == len(sources), "同一内容请只选择一份")
         files = [s.file for s in sources.values()]
-        parsed = parse.parse_files(files, model_code=code, consent=body["consent"])
+        # 先用各自的授权用途筛选再去重，不能让用途受限的同值行覆盖可采用来源。
+        inputs = [{**s.file, "allowed_categories": {category for category, tag in TAG.items()
+                                                    if not s.grant.purpose_tags or tag in s.grant.purpose_tags}}
+                  for s in sources.values()]
+        parsed = parse.parse_files(inputs, model_code=code, consent=body["consent"])
         require(len(parsed["models"]) <= 80, "型号过多，请按产品拆分")
         for identity in parsed["models"]:
             existing = await self.model(identity["code"])
@@ -114,7 +118,8 @@ class GuideIntake:
                                for t in selected if t["title"] == item["title"]]
         # 文件列表仅来自实际回读。摘要绑定身份、用途、权限版本、所选型号和候选语义。
         proof = [PREFIX, self.m.id, self.actor.id, scope(channel), body["consent"],
-                 [s.pin for s in sources.values()], parsed["selected"], parsed["targets"], parsed["applicability"]]
+                 [s.pin for s in sources.values()], parsed["selected"], parsed["targets"], parsed["applicability"], parsed["comparisons"],
+                 {s.grant.binding_id: s.file["visual_pages"] for s in sources.values() if s.file.get("visual_pages")}]
         token = hmac.digest(settings.app_secret.encode(), studio._canonical_json(proof).encode(), "sha256").hex()
         hints = {t["key"]: hint for t in selected
                  if (hint := parse.guidance_from_line(sources[t["binding_id"]].line(t["line"])[0]))}
@@ -133,24 +138,24 @@ class GuideIntake:
         channel = self.channel(pm)
         require(meta["scope"] == scope(channel) and meta["links"], "产品范围已变化", 409)
         slots = _link_slots(meta)
-        device_source = None
+        images = {}
         for idx, link in enumerate(meta["links"]):
             slot = slots[idx] if idx < len(slots) else ""
             version = await self.sources.verify_link(
                 link, pm.id, channel, meta["target"]["category"],
                 allow_manual_fallback=(slot == "device"),
             )
-            if link["display"] and link["parent"]["binding_id"] == meta.get("device"):
-                device_source = version
-        return device_source
+            if link["display"]:
+                images[link["parent"]["binding_id"]] = version
+        return images
 
     async def draft(self, pid):
         pm = await studio._require_owned_product(self.db, self.m.id, pid)
+        from app.services.release_svc import pending_guide_trial, read_public_published_bundle
         channel = self.channel(pm)
         archive = await self.archive(pm)
         online = set()
         if pm.state_event_id:
-            from app.services.release_svc import read_public_published_bundle
             try:
                 # 向导只维护整机通用范围。多款适配并存时，必须完整指定这个切片，
                 # 再按产品、当前版本、目标及修订逐项核对，不能把选款页误判为都未上线。
@@ -165,11 +170,16 @@ class GuideIntake:
                     raise
         rows = []
         annotations = {}
+        uncertain = {}
+        flag_counts = {}
+        image_sources = {}
         devices = set()
         for row in sorted((r for r in archive if _root(r)), key=lambda r: r["item_id"]):
             meta = _meta(row)
             try:
-                device_source = await self.verify_root(pm, row)
+                checked_images = await self.verify_root(pm, row)
+                image_sources.update(checked_images)
+                device_source = checked_images.get(meta.get("device"))
             except HTTPException as exc:
                 if exc.status_code not in (403, 404, 409, 422):
                     raise
@@ -183,6 +193,11 @@ class GuideIntake:
                 continue
             for a in meta.get("applicability", []):
                 annotations[(a["binding_id"], a["line"])] = a
+            if meta.get("pending_codes"):
+                bid = meta["target"]["binding_id"]
+                flag_counts[bid] = max(flag_counts.get(bid, 0), meta.get("pending_codes_total", len(meta["pending_codes"])))
+            for flag in meta.get("pending_codes", []):
+                uncertain[flag["binding_id"], flag["line"]] = flag
             members = group(archive, row)
             duties = sorted({d for it in members for d in it["approval"]["required_duties"]})
             proof = next(e for e in row["evidence"] if e["source_role"] == "manufacturer_doc")
@@ -190,7 +205,9 @@ class GuideIntake:
                          "approved": all(_reviewed(it) for it in members), "valid": True,
                          "online": (row["item_id"], row["head_rev"]) in online, "required_duties": duties, "receipts": meta["receipts"],
                          "titles": meta.get("titles", [meta["target"]["title"]]),
-                         "source": meta["source"], "excerpt": proof["excerpt"],
+                         "origin": row["revision"]["origin"],
+                         "checked_pages": meta.get("layout_check", {}).get("pages", []),
+                         "source": meta["source"], "excerpt": proof["excerpt"], "context": meta.get("context", []),
                          **({"guidance": meta["guidance"]} if meta.get("guidance") else {})})
             if device_source:
                 devices.add((meta["device"], device_source))
@@ -201,12 +218,16 @@ class GuideIntake:
             if t.get("related"):
                 t["related_stale"] = revisions.get(t["related"]) != t["related_rev"]
         cfg = pm.config_json or {}
+        from app.services.support_contact import contact_info
         return {"product_id": pm.id, "model_code": pm.code, "state_event_id": pm.state_event_id,
-                "can_trial": guide_directory.release_enabled(),
+                **contact_info(cfg, channel),
+                "can_trial": guide_directory.release_enabled(), "has_published_guide": bool(online),
+                "pending_trial": await pending_guide_trial(self.db, self.m, pm, self.actor.id) if rows else None,
                 "revision": int(pm.draft_revision), "channel": channel, "audience_keys": [scope(channel)],
                 "name": (cfg.get("product_name") or {}).get("zh", ""),
                 "brand": (cfg.get("brand_name") or {}).get("zh", ""),
-                "targets": rows, "applicability": list(annotations.values()),
+                "image_sources": image_sources, "pending_codes_total": sum(flag_counts.values()),
+                "targets": rows, "applicability": list(annotations.values()), "pending_codes": list(uncertain.values()),
                 **({"device_id": device, "device_source_id": version} if device else {})}
 
     async def replay(self, op, pid, key, digest):
@@ -237,8 +258,14 @@ class GuideIntake:
         self.body = body
         digest = studio._digest([op, pid, self.actor.id, body])
         key = PREFIX + studio._digest([self.m.id, self.actor.id, op, body["request_key"]])
-        self.sources.locking = True
         try:
+            if op == "adopt" and not await self.db.scalar(select(ItemRevision.id).where(
+                    ItemRevision.merchant_id == self.m.id, ItemRevision.request_key == key).limit(1)):
+                # 先定位原文，避免整本 PDF / Word 解析占用店铺写锁。锁内再次核对原件和授权。
+                product = await self.model(body["model_code"])
+                for pin in body["bindings"]:
+                    await self.sources.load(pin, product.id if product else None, self.channel(product))
+            self.sources.locking = True
             # 先串行化同店新品的请求键检查。SQLite 以无值变化的 UPDATE 取写锁。
             lock = await self.db.execute(update(Merchant).where(Merchant.id == self.m.id)
                                          .values(policy_epoch=Merchant.policy_epoch))
@@ -340,6 +367,18 @@ class GuideIntake:
                         require(identity[field] == body[field], "产品身份与原文不一致")
             proposals = {(t["binding_id"], t["line"]): t for t in packet["targets"]}
             rows = body["targets"]
+            # 只要求本次实际采用的原件。按服务端重读得到的页号逐件核对，空白页仍由 read_lines 拒绝。
+            needed = {bid: source.file["visual_pages"] for bid, source in materials.items()
+                      if source.file.get("visual_pages") and any(t["binding_id"] == bid for t in rows)}
+            require((body.get("layout_checks") or {}) == needed, "请逐份对照原图，核实标注页的步骤顺序和适用范围后再采用")
+        replacements = body.get("replacements") or {}
+        if replacements:
+            require(pm and not edit and set(replacements) <= {t["key"] for t in rows},
+                    "请在同一已有产品中逐项指定新依据", 409)
+            require(len({r["item_id"] for r in replacements.values()}) == len(replacements),
+                    "每个已有目标只能替换一次", 409)
+        manual_keys = set(body.get("manual_keys") or [])
+        require(manual_keys <= {t["key"] for t in rows}, "手动标记不属于本次目标")
         require(len({t["key"] for t in rows}) == len(rows), "目标键重复")
         require(len({(t["binding_id"], t["line"]) for t in rows}) == len(rows), "同一行请只采用一次")
         require(len({t["title"] for t in rows}) == len(rows), "同名冲突请先核对并只保留一项")
@@ -349,11 +388,44 @@ class GuideIntake:
             candidate = proposals.get((t["binding_id"], t["line"]))
             if candidate:
                 require(t["key"] == candidate["key"], "候选键与原文位置不一致", 409)
-            validate_value(t, src, code, candidate, manual=manual)
+            if t["key"] in manual_keys and not manual:
+                require(not candidate and t["kind"] == "reference" and t["category"] == "manual"
+                        and len(parse.section_row(src.file, t["line"], src.line(t["line"])[0])) == 1,
+                        "手动补充仅允许独立原文查阅，有候选的行请从候选核对")
+            validate_value(t, src, code, candidate, manual=manual or t["key"] in manual_keys)
             if not edit:
-                require(not any(_meta(r)["target"]["title"] == t["title"] or
-                                _meta(r)["target"]["key"] == t["key"] for r in existing.values()),
-                        "已存在同名或同源目标，请从原目标编辑，避免重复建档", 409)
+                mapping = replacements.get(t["key"])
+                replace_id = mapping["item_id"] if mapping else None
+                if mapping:
+                    original = existing.get(replace_id)
+                    require(original and original["head_rev"] == mapping["expected_rev"],
+                            "旧目标已更新或不属于本款，请重新核对差异", 409)
+                    previous_meta = _meta(original)
+                    before = previous_meta["target"]
+                    require(previous_meta["scope"] == scope(channel) and
+                            all(before[k] == t[k] for k in ("kind", "category", "scope")),
+                            "替换必须属于相同栏目、类型、渠道及适用范围", 409)
+                    # 受限旧稿不能拿来复制图片、授权、原文或回执。仅明确选择修复时复用对象编号。
+                    if mapping.get("replace_restricted"):
+                        try:
+                            await self.verify_root(pm, original)
+                        except HTTPException as exc:
+                            if exc.status_code not in (403, 404, 409, 422):
+                                raise
+                        else:
+                            raise HTTPException(409, "原依据已可用，请先核对前后差异")
+                        require(not t["visibility"] and not t.get("related") and not t.get("photo_id")
+                                and not t.get("wrong_id") and not device,
+                                "受限项须先以独立纯文字私稿补证，再核对图片、关联与用途", 409)
+                    else:
+                        await self.verify_root(pm, original)
+                for saved in existing.values():
+                    if saved["item_id"] == replace_id:
+                        continue
+                    prior = _meta(saved)["target"]
+                    require(prior["title"] != t["title"] and saved["item_id"] != t["key"] and
+                            (prior["binding_id"], prior["line"]) != (t["binding_id"], t["line"]),
+                            "本款已有同名或同源目标，请选择替换原稿或暂缓本项", 409)
             else:
                 require(not any(r["item_id"] != root["item_id"] and
                                 _meta(r)["target"]["title"] == t["title"] for r in existing.values()),
@@ -369,38 +441,58 @@ class GuideIntake:
         ops = []
         self.changed = set()
         # 草稿只存服务端对象和确切修订。一次采用的行可以任意排序，不信任客户端对象编号。
-        new_ids = {t["key"]: root["item_id"] if edit else object_id(
-            pm.id, "root", materials[t["binding_id"]].version.source_version_id, t["line"]) for t in rows}
+        new_ids = {}
+        for t in rows:
+            generated = object_id(pm.id, "root", materials[t["binding_id"]].version.source_version_id, t["line"])
+            replace = replacements.get(t["key"])
+            iid = root["item_id"] if edit else replace["item_id"] if replace else generated
+            require(edit or generated not in old or (replace and generated == iid),
+                    "原件位置已有对应的对象，请重新核对", 409)
+            new_ids[t["key"]] = iid
+        require(len(set(new_ids.values())) == len(new_ids), "同一对象不能在本轮写入两次", 409)
         batch = {t["key"]: t for t in rows}
         for t in rows:
             iid = new_ids[t["key"]]
-            require(edit or iid not in old, "该原文位置已有目标，请从原目标编辑", 409)
+            require(edit or t["key"] in replacements or iid not in old, "该原文位置已有目标，请从原目标编辑", 409)
             if related := t.get("related"):
                 if related in batch:
-                    target, destination, revision = batch[related], new_ids[related], 1
+                    target, destination = batch[related], new_ids[related]
+                    revision = old.get(destination, {}).get("head_rev", 0) + 1
                 else:
                     saved = existing.get(related)
-                    require(saved, "请选择同一款产品下的后续指南", 409)
+                    require(saved and related not in new_ids.values(), "请选择同一款产品下本次确切修订的后续指南", 409)
                     await self.verify_root(pm, saved)
                     target, destination, revision = _meta(saved)["target"], saved["item_id"], saved["head_rev"]
                 require(iid != destination and allows_link(t, target), "后续指南与本项的用途或范围不匹配")
                 t = {**t, "related": destination, "related_rev": revision}
             self.changed.add(iid)
             # 采用后 UI 使用服务端稳定键；客户端临时 key 不作为对象 id。
+            hand_entered = manual or t["key"] in manual_keys
             t = {**t, "key": iid}
             changes = await make_operations(
                 self.sources, pm, channel, t, materials, old, digest,
-                root_id=iid, device=device, manual=manual)
+                root_id=iid, device=device, manual=hand_entered)
             # 只随本次采用的同源正文保存，私稿读取时重验父授权。不得写入发布 payload。
             declarations = previous.get("applicability", []) if edit else packet["applicability"]
             attached = [a for a in declarations if a["binding_id"] == t["binding_id"]]
+            state = next(op for op in changes if op["item_id"] == iid)["field_state"]["gi1"]
             if attached:
-                target_op = next(op for op in changes if op["item_id"] == iid)
-                target_op["field_state"]["gi1"]["applicability"] = attached
+                state["applicability"] = attached
+            if edit and previous.get("layout_check"):
+                state["layout_check"] = previous["layout_check"]
+            elif not edit and t["binding_id"] in needed:
+                state["layout_check"] = {"pages": needed[t["binding_id"]], "actor_id": self.actor.id}
+            # 待核代号只随已选、同一原件的私稿保存。禁止写入买家正文、对客答复或适配结论。
+            flags = previous.get("pending_codes", []) if edit else packet.get("pending_codes", [])
+            flags = [f for f in flags if f["binding_id"] == t["binding_id"]]
+            if flags:
+                state["pending_codes"] = flags[:40]
+                state["pending_codes_total"] = previous.get("pending_codes_total", len(flags)) if edit else len(flags)
             ops.extend(changes)
         await studio.apply_product_changes(
             self.db, merchant_id=self.m.id, product_id=pm.id, actor_id=self.actor.id,
-            request_key=key, operations=ops, reason="向导单项修订" if edit else "采用已核对的原件行",
+            request_key=key, operations=ops, reason="向导单项修订" if edit else
+            "更换已指定目标的依据" if replacements else "采用已核对的原件行",
             guide_internal=True)
         return pm
 
@@ -444,14 +536,18 @@ class GuideIntake:
                 require(related in sl["items"] and sl["items"][related]["rev"] == restored["related_rev"],
                         "关联目标的历史修订不完整，未回稿", 409)
                 restored["related_rev"] += 1
-            prepared.append((iid, restored, data, meta.get("device")))
+            # 保留同一原件的私有核对记录，不继承核准和用途。
+            notes = {k: meta[k] for k in ("layout_check", "applicability", "pending_codes", "pending_codes_total") if k in meta}
+            prepared.append((iid, restored, data, meta.get("device"), notes))
         ops = []
-        for iid, row, sources, device in prepared:
+        for iid, row, sources, device, notes in prepared:
             self.changed.add(iid)
             batch = await make_operations(self.sources, pm, channel, row, sources, archive, digest,
                                           root_id=iid, device=device, manual=True)
             for op in batch:
                 op["origin"] = "restoration"
+                if op["item_id"] == iid:
+                    op["field_state"]["gi1"].update(notes)
             ops.extend(batch)
         await studio.apply_product_changes(
             self.db, merchant_id=self.m.id, product_id=pm.id, actor_id=self.actor.id,
@@ -491,6 +587,11 @@ class GuideIntake:
             text, locator = source.line(target["line"])
             require(any(e["source_role"] == "manufacturer_doc" and e["excerpt"] == text
                         and e["locator"] == locator for e in root["evidence"]), "证据已改变，请重建目标", 409)
+            if meta.get("context"):
+                context = context_of(source, pm.code, target["line"])
+                require(meta["context"] == context and any(e["source_role"] == "manufacturer_doc"
+                        and e["scope_note"] == context_note(context) for e in root["evidence"]),
+                        "型号或标题的原文已变，请重新核对", 409)
             members = group(rows, root)
             required = sorted({d for r in members for d in r["approval"]["required_duties"]})
             require(sorted(c["duties"]) == required, "职责与精确依赖不符", 403)

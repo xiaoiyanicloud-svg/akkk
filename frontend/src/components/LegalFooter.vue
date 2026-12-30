@@ -5,10 +5,10 @@
       <span>
         {{
           store.lang === 'zh'
-            ? '官方认证自助安装与配件直补通道'
+            ? '产品指南与售后支持'
             : store.lang === 'de'
-              ? 'Autorisierter Hersteller-Service & Ersatzteilhilfe'
-              : 'Authorized Brand Setup & Direct Parts Support'
+              ? 'Produktanleitung und Kundendienst'
+              : 'Product guide and support'
         }}
       </span>
     </div>
@@ -25,56 +25,10 @@
 <script setup lang="ts">
 import { ShieldCheck } from 'lucide-vue-next'
 import { computed } from 'vue'
+import { safetyNotice } from '@shared/task-runner/legacyPresentation'
 import { useGuideStore } from '../stores/useGuideStore'
 
 const store = useGuideStore()
 
-const effectivePreset = computed<'water' | 'mech' | 'general' | 'custom'>(() => {
-  const preset = store.product?.safety_notice_preset
-  const custom = store.tText(store.product?.safety_notice_custom)
-  if (preset === 'custom' && custom) return 'custom'
-  if (preset === 'water' || preset === 'mech' || preset === 'general') return preset
-
-  const tpl = (store.product?.template_type || '').toLowerCase()
-  if (tpl.startsWith('water')) return 'water'
-  if (tpl.startsWith('mech')) return 'mech'
-
-  const hint = [
-    store.product?.short_code || '',
-    store.product?.model_code || '',
-    store.tText(store.product?.product_name),
-  ].join(' ')
-  if (/(净水|净饮|滤芯|厨下|ro[-_\s]?\d|water|purifier|filter|咖啡|coffee|饮水)/i.test(hint)) {
-    return 'water'
-  }
-  if (/(柴暖|驻车加热|柴油|油泵|heater|diesel|mech|mower|锂电|割草)/i.test(hint)) {
-    return 'mech'
-  }
-  return 'general'
-})
-
-const legalLine = computed(() => {
-  const brand = store.tText(store.product?.brand_name) || (store.lang === 'zh' ? '品牌官方' : 'Official Brand')
-  const preset = effectivePreset.value
-  const custom = store.tText(store.product?.safety_notice_custom)
-
-  if (store.lang === 'zh') {
-    let body = '拆装设备接口或日常保养前请务必先断开电源与相关阀门，遇强电异常请立即停机。'
-    if (preset === 'custom' && custom) {
-      body = custom
-    } else if (preset === 'water') {
-      body = '拆装水路接口与更换滤芯前请务必先断电、关紧进水角阀，防止带压喷水或漏电风险。'
-    } else if (preset === 'mech') {
-      body = '拆装油路/管线前请务必先断电停机待机身冷却，严禁私自拆解锂电池或改装强电电路。'
-    }
-    return `本指南技术规范由【${brand}】官方核准提供 · ${body}`
-  }
-  if (store.lang === 'de') {
-    return `Offizielle technische Anleitung von ${brand}. Vor Arbeiten an Anschlüssen Strom und Ventile trennen.`
-  }
-  if (preset === 'mech') {
-    return `Official technical guide authorized by ${brand}. Disconnect power and allow unit to cool before servicing lines; never open battery packs.`
-  }
-  return `Official technical guide authorized by ${brand}. Always disconnect power and shut valves before servicing joints.`
-})
+const legalLine = computed(() => safetyNotice(store.product, store.lang))
 </script>

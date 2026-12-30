@@ -4,9 +4,9 @@
 
 **先读[业务设计与项目框架 1.0](product-blueprint-v1.md)。** 首店交付一款产品，先让买家独立办成一件事，失败时让客服接着处理。商家按任务维护，厂家按事实核准，系统按机型整版发布。先选择有存量咨询的净水机型，验证换芯适配、结果检查与人工接手。
 
-**当前工程基线**　E0–E7 已有本地实现，现有模型定义 18 张业务表。第三轮 P0 整改后仍需独立复验，P1 首店复核尚未结束。完整状态以 [AGENTS.md](../AGENTS.md)、[进度日志](progress-log.md) 与现有代码为准。V1.0 裁决业务边界。
+**当前工程基线**　E0–E7 已有本地实现，现有模型定义 18 张业务表。2026-12-29 商家发布链路已完成本地分项整改，见[闭环开发方案](merchant-zero-to-release-plan-20261229.md)、[空店至发布实测](../output/merchant-closure-20261229/README.md)和[功能对照表](../output/merchant-closure-20261229/functional-matrix.md)。真实首店和生产签发仍未放行。完整状态以 [AGENTS.md](../AGENTS.md)、[进度日志](progress-log.md) 与现有代码为准。V1.0 裁决业务边界。
 
-**首批 MVP 范围**　[任务队列与新窗口提示词](platform-development-queue.md)和[L 交付单](platform-ling-delivery.md)是最新设计与实施入口。商家先交资料，由小灵结构化整理成品，厂家核准、试用、签发。买家按适用内容进入指南，小灵在步骤内协助，客服接续同一正式依据。G/Q 完成本地自测，仍待用户检查。L01–L10 未实施。原 [Q 交付单](platform-first-delivery.md)、[改款走查](platform-interaction-revision.md)、[平台设计](platform-mvp-design.md)、[三端业务流程](mvp-three-roles-review.md)供回归和背景参考。
+**首批 MVP 范围**　[任务队列与新窗口提示词](platform-development-queue.md)和[L 交付单](platform-ling-delivery.md)是最新设计与实施入口。商家先交资料，由小灵结构化整理成品，厂家核准、试用、签发。买家按适用内容进入指南，小灵在步骤内协助，客服接续同一正式依据。G/Q、L、V/S 与 R01–R06 已有本地验收记录，仍待现场和独立检查。原 [Q 交付单](platform-first-delivery.md)、[改款走查](platform-interaction-revision.md)、[平台设计](platform-mvp-design.md)、[三端业务流程](mvp-three-roles-review.md)供回归和背景参考。
 
 | 要判断的事 | 依据 |
 | --- | --- |

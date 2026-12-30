@@ -91,7 +91,7 @@
                       v-if="editLang === 'en'"
                       type="button"
                       :disabled="aiBusy === 'step_translate'"
-                      @click="translateCurrentStepEn"
+                      @click="translateFields('step')"
                       class="h-7 px-2 rounded-md border border-[#BFDBFE] bg-[#EFF6FF]/60 hover:bg-[#EFF6FF] disabled:opacity-50 text-[#2563EB] text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer"
                     >
                       <Loader2 v-if="aiBusy === 'step_translate'" class="w-3 h-3 animate-spin" />
@@ -220,20 +220,20 @@
                   :edit-lang="editLang"
                   :uploading="uploadingSlot === 'poster'"
                   @upload-poster="onUploadStepPoster"
-                  @clear-poster="currentStep.poster_url = ''"
+                  @clear-poster="replacePoster(currentStep, '')"
                   @update:hotspots="currentStep.hotspots = $event"
                 />
                 <!-- Micro-Video Compact Section -->
                 <div class="pt-3 border-t border-[#F2F3F5] space-y-2">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="text-[12.5px] font-semibold text-[#1D2129]">10 秒微视频 · 选填</span>
+                    <span class="text-[12.5px] font-semibold text-[#1D2129]">微视频 · 最大 15 MiB</span>
                     <label
                       class="h-7 px-2.5 rounded-[6px] bg-[#111827] hover:bg-[#1F2937] text-white text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer transition shrink-0"
                       :class="{ 'opacity-60 pointer-events-none': uploadingVideo }"
                     >
                       <Loader2 v-if="uploadingVideo" class="w-3 h-3 animate-spin" />
                       <Upload v-else class="w-3 h-3" />
-                      <span>{{ uploadingVideo ? '上传中...' : '上传 MP4' }}</span>
+                      <span>{{ uploadingVideo ? '上传中...' : '上传短片' }}</span>
                       <input
                         type="file"
                         accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"
@@ -256,7 +256,7 @@
                     class="relative aspect-video w-full rounded-[8px] overflow-hidden border border-[#E5E6EB] bg-black"
                   >
                     <video
-                      :src="currentStep.video_url"
+                      v-owner-media="currentStep.video_url"
                       controls
                       muted
                       loop
@@ -350,7 +350,7 @@
                         >
                           <img
                             v-if="currentStep.photo_check.pass_ref_img_url"
-                            :src="currentStep.photo_check.pass_ref_img_url"
+                            v-owner-media="currentStep.photo_check.pass_ref_img_url"
                             alt="正确标样"
                             class="w-full h-full object-cover"
                           />
@@ -388,7 +388,7 @@
                         >
                           <img
                             v-if="currentStep.photo_check.fail_ref_img_url"
-                            :src="currentStep.photo_check.fail_ref_img_url"
+                            v-owner-media="currentStep.photo_check.fail_ref_img_url"
                             alt="错误标样"
                             class="w-full h-full object-cover"
                           />
@@ -602,24 +602,24 @@
                     <button
                       type="button"
                       :disabled="aiBusy === 'fault_generate'"
-                      @click="autoCompleteCurrentFault"
+                      @click="reviewFaultSuggestions"
                       class="h-7 px-2 rounded-md border border-[#BFDBFE] bg-[#EFF6FF]/60 hover:bg-[#EFF6FF] disabled:opacity-50 text-[#2563EB] text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer"
                     >
                       <Loader2 v-if="aiBusy === 'fault_generate'" class="w-3 h-3 animate-spin" />
                       <Sparkles v-else class="w-3 h-3" />
-                      <span>{{ aiBusy === 'fault_generate' ? '生成中...' : 'AI 自动补全排查树' }}</span>
+                      <span>{{ aiBusy === 'fault_generate' ? '生成中...' : '核对排查建议' }}</span>
                     </button>
 
                     <button
                       v-if="editLang === 'en'"
                       type="button"
                       :disabled="aiBusy === 'fault_translate'"
-                      @click="translateCurrentFaultEn"
+                      @click="translateFields('fault')"
                       class="h-7 px-2 rounded-md border border-[#BFDBFE] bg-[#EFF6FF]/60 hover:bg-[#EFF6FF] disabled:opacity-50 text-[#2563EB] text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer"
                     >
                       <Loader2 v-if="aiBusy === 'fault_translate'" class="w-3 h-3 animate-spin" />
                       <Sparkles v-else class="w-3 h-3" />
-                      <span>AI 一键译为英文</span>
+                      <span>预览英文翻译</span>
                     </button>
                   </div>
                 </div>
@@ -849,7 +849,7 @@
               >
                 <Loader2 v-if="aiBusy === 'parts_recommend'" class="w-3.5 h-3.5 animate-spin" />
                 <Sparkles v-else class="w-3.5 h-3.5" />
-                <span>AI 推荐行业易损件</span>
+                <span>行业配件参考</span>
               </button>
             </div>
           </div>
@@ -868,7 +868,7 @@
               >
                 <Loader2 v-if="aiBusy === 'parts_recommend'" class="w-3 h-3 animate-spin" />
                 <Sparkles v-else class="w-3 h-3" />
-                <span>{{ aiBusy === 'parts_recommend' ? '检索推荐中...' : 'AI 推荐行业易损件' }}</span>
+                <span>{{ aiBusy === 'parts_recommend' ? '检索推荐中...' : '行业配件参考' }}</span>
               </button>
             </div>
 
@@ -879,11 +879,11 @@
                   <label
                     class="w-[76px] h-[76px] rounded-[10px] border border-[#E5E6EB] bg-[#F7F8FA] overflow-hidden flex flex-col items-center justify-center cursor-pointer hover:border-[#2563EB] transition group relative"
                     :class="{ 'opacity-60 pointer-events-none': uploadingSlot === 'spare' }"
-                    title="点击上传配件实拍图（≤2MB）"
+                    title="点击上传配件实拍图（≤10 MiB）"
                   >
                     <img
                       v-if="currentSpare.image_url"
-                      :src="currentSpare.image_url"
+                      v-owner-media="currentSpare.image_url"
                       alt=""
                       class="w-full h-full object-cover"
                     />
@@ -928,21 +928,21 @@
                     <div class="min-w-0">
                       <div class="text-[13px] font-medium text-[#1D2129]">允许申请免费补件</div>
                       <div class="text-[11px] text-[#86909C] mt-0.5">
-                        {{ currentSpare.allow_free_claim !== false ? '已开启 · 买家可拍照免退整机直补' : '已关闭 · 仅作为耗材展示' }}
+                        {{ currentSpare.allow_free_claim === true ? '已开启 · 仅在有明确售后政策时允许申请' : '已关闭 · 核对本款政策后才可开启' }}
                       </div>
                     </div>
                     <button
                       type="button"
                       role="switch"
                       aria-label="允许申请免费补件"
-                      :aria-checked="currentSpare.allow_free_claim !== false"
+                      :aria-checked="currentSpare.allow_free_claim === true"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
-                      :class="currentSpare.allow_free_claim !== false ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
-                      @click="currentSpare.allow_free_claim = currentSpare.allow_free_claim === false"
+                      :class="currentSpare.allow_free_claim === true ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
+                      @click="currentSpare.allow_free_claim = currentSpare.allow_free_claim !== true"
                     >
                       <span
                         class="w-[18px] h-[18px] bg-white rounded-full shadow-xs transition-transform"
-                        :class="currentSpare.allow_free_claim !== false ? 'translate-x-[18px]' : 'translate-x-0'"
+                        :class="currentSpare.allow_free_claim === true ? 'translate-x-[18px]' : 'translate-x-0'"
                       />
                     </button>
                   </div>
@@ -1101,30 +1101,32 @@
           <div class="bg-white rounded-[12px] border border-[#ECEEF2] p-3.5 min-[600px]:p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-semibold text-[#1D2129]">
-                服务保障（3 条核心承诺 · {{ langLabel }}）
+                服务保障（选填 · {{ langLabel }}）
               </span>
               <div class="flex items-center gap-2">
                 <button
                   v-if="editLang === 'en'"
                   type="button"
                   :disabled="aiBusy === 'service_translate'"
-                  @click="translateServiceGuaranteesEn"
+                  @click="translateFields('service_guarantees')"
                   class="h-7 px-2 rounded-md border border-[#BFDBFE] bg-[#EFF6FF]/60 hover:bg-[#EFF6FF] disabled:opacity-50 text-[#2563EB] text-[11px] font-medium inline-flex items-center gap-1 transition cursor-pointer"
                 >
                   <Loader2 v-if="aiBusy === 'service_translate'" class="w-3 h-3 animate-spin" />
                   <Sparkles v-else class="w-3 h-3" />
-                  <span>AI 一键译为英文</span>
+                  <span>预览英文翻译</span>
                 </button>
                 <button
                   type="button"
-                  @click="resetDefaultCommitments"
+                  v-if="commercialForm.service_commitments.length<3"
+                  @click="commercialForm.service_commitments.push({ title:{zh:'',en:''}, desc:{zh:'',en:''} })"
                   class="text-xs font-medium text-[#2563EB] hover:underline cursor-pointer"
                 >
-                  恢复品类默认模板
+                  添加服务说明
                 </button>
               </div>
             </div>
 
+            <p class="text-xs text-[#6B7280]">只填写本款已有依据的政策。留空时买家端不显示服务承诺。</p>
             <div class="divide-y divide-[#F2F3F5]">
               <div
                 v-for="(item, idx) in commercialForm.service_commitments"
@@ -1136,7 +1138,7 @@
                     :value="readI18n(item.title, editLang)"
                     @input="writeI18n(item, 'title', editLang, ($event.target as HTMLInputElement).value)"
                     type="text"
-                    :placeholder="`承诺 ${idx + 1} 标题`"
+                    :placeholder="`服务说明 ${idx + 1} 标题`"
                     class="w-full h-9 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-[13px] font-semibold text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                   />
                 </div>
@@ -1145,9 +1147,10 @@
                     :value="readI18n(item.desc, editLang)"
                     @input="writeI18n(item, 'desc', editLang, ($event.target as HTMLTextAreaElement).value)"
                     rows="2"
-                    :placeholder="`承诺 ${idx + 1} 描述`"
+                    :placeholder="`服务说明 ${idx + 1} 描述`"
                     class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
                   />
+                  <button type="button" class="text-xs text-[#6B7280]" @click="commercialForm.service_commitments.splice(idx,1)">移除此条</button>
                 </div>
               </div>
             </div>
@@ -1200,7 +1203,7 @@
                 class="w-full text-[14px] leading-[1.5] py-2 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white focus:border-[#111827] text-[#1D2129] placeholder:text-[#86909C] focus:outline-none resize-none transition"
               />
               <div class="px-3 py-2 rounded-[8px] bg-[#F7F8FA] border border-[#ECEEF2] text-[11px] text-[#4E5969] leading-relaxed">
-                预览效果：本指南技术规范由【{{ brandName }}】官方核准提供 · {{ previewNoticeText }}
+                草稿预览 · {{ previewNoticeText }}
               </div>
             </div>
           </div>
@@ -1235,10 +1238,10 @@
                   <label
                     class="w-9 h-9 rounded-[8px] overflow-hidden border border-[#E5E6EB] bg-[#F7F8FA] shrink-0 cursor-pointer flex items-center justify-center"
                     :class="{ 'opacity-60 pointer-events-none': uploadingSlot === `unboxing_${uIdx}` }"
-                    title="点击替换图片（≤2MB）"
+                    title="点击替换图片（≤10 MiB）"
                   >
                     <Loader2 v-if="uploadingSlot === `unboxing_${uIdx}`" class="w-3.5 h-3.5 animate-spin text-[#2563EB]" />
-                    <img v-else-if="item.thumb_url" :src="item.thumb_url" alt="" class="w-full h-full object-cover" />
+                    <img v-else-if="item.thumb_url" v-owner-media="item.thumb_url" alt="" class="w-full h-full object-cover" />
                     <Upload v-else class="w-3.5 h-3.5 text-[#86909C]" />
                     <input type="file" accept="image/*" class="hidden" :disabled="uploadingSlot === `unboxing_${uIdx}`" @change="onUploadUnboxingThumb($event, Number(uIdx))" />
                   </label>
@@ -1299,111 +1302,20 @@
       </option>
     </datalist>
 
-    <!-- Recommended Wearable Parts Modal -->
-    <div
-      v-if="showRecommendModal"
-      class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
-      @click.self="showRecommendModal = false"
-    >
-      <div class="w-full max-w-lg max-h-[85vh] bg-white rounded-xl border border-[#EAECF0] flex flex-col overflow-hidden">
-        <div class="px-4 py-3 border-b border-[#EAECF0] flex items-center justify-between gap-2 shrink-0">
-          <div class="flex items-center gap-2 min-w-0">
-            <Sparkles class="w-4 h-4 text-[#2563EB] shrink-0" />
-            <div class="min-w-0">
-              <h3 class="text-sm font-bold text-[#111827] m-0 truncate">AI 行业易损件与防退货备件推荐</h3>
-              <p class="text-[11px] text-[#6B7280] m-0 truncate">
-                已自动排除当前已录入配件 · 来源：{{ recommendSource === 'live_llm' ? '大模型' : '本地行业规则引擎' }}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            @click="showRecommendModal = false"
-            class="w-7 h-7 rounded-lg text-[#6B7280] hover:text-[#111827] hover:bg-[#F5F6F8] flex items-center justify-center cursor-pointer"
-          >
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="p-4 overflow-y-auto ak-scroll space-y-2.5 flex-1">
-          <div v-if="!recommendedItems.length" class="py-8 text-center text-xs text-[#6B7280]">
-            当前行业高频易损件已基本配置齐全，无新增建议项。
-          </div>
-
-          <label
-            v-for="item in recommendedItems"
-            :key="item.suggested_sku"
-            class="p-3 rounded-lg border transition flex items-start gap-2.5 cursor-pointer"
-            :class="
-              selectedRecommendSkus.includes(item.suggested_sku)
-                ? 'border-[#2563EB] bg-[#EFF6FF]/40'
-                : 'border-[#EAECF0] bg-white hover:bg-[#FAFBFD]'
-            "
-          >
-            <input
-              v-model="selectedRecommendSkus"
-              type="checkbox"
-              :value="item.suggested_sku"
-              class="sr-only"
-            />
-            <span
-              class="mt-0.5 w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 transition-colors"
-              :class="selectedRecommendSkus.includes(item.suggested_sku) ? 'bg-[#111827] border-[#111827] text-white' : 'bg-white border-[#D1D5DB] text-transparent'"
-            >
-              <Check class="w-3 h-3" :stroke-width="2.5" />
-            </span>
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex flex-wrap items-center justify-between gap-1.5">
-                <span class="text-xs font-bold text-[#111827]">{{ item.name }}</span>
-                <div class="flex items-center gap-1.5">
-                  <span class="ak-num text-[10px] text-[#6B7280] bg-[#F5F6F8] px-1.5 py-0.5 rounded border border-[#EAECF0]">
-                    {{ item.suggested_sku }}
-                  </span>
-                  <span class="ak-num text-[10px] text-[#6B7280]">
-                    {{ currencySymbol }}{{ item.estimated_cost }}
-                  </span>
-                  <span
-                    class="px-1.5 py-0.5 rounded text-[10px] font-medium"
-                    :class="item.allow_free_claim ? 'bg-[#EFF6FF] text-[#2563EB]' : 'bg-[#F3F4F6] text-[#6B7280]'"
-                  >
-                    {{ item.allow_free_claim ? '建议免费补件' : '周期耗材' }}
-                  </span>
-                </div>
-              </div>
-              <div class="text-[11px] text-[#374151]">{{ item.cycle_note }}</div>
-              <div class="text-[11px] text-[#6B7280]">推荐理由：{{ item.reason }}</div>
-            </div>
-          </label>
-        </div>
-
-        <div class="px-4 py-3 border-t border-[#EAECF0] bg-[#FAFBFD] flex items-center justify-between gap-2 shrink-0">
-          <span class="text-[11px] text-[#6B7280]">
-            已选 {{ selectedRecommendSkus.length }} 项
-          </span>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              @click="showRecommendModal = false"
-              class="h-8 px-3 rounded-lg border border-[#EAECF0] bg-white text-xs font-medium text-[#6B7280] hover:text-[#111827] cursor-pointer"
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              :disabled="!selectedRecommendSkus.length"
-              @click="confirmAddRecommendedParts"
-              class="h-8 px-3.5 rounded-lg bg-[#111827] hover:bg-[#1F2937] disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
-            >
-              批量加入配件库
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <SuggestionReview
+      v-if="proposal"
+      :title="proposal.title" :origin="proposal.origin" :notice="proposal.notice"
+      :rows="proposal.rows" :parts="proposal.parts" :currency="currency"
+      :existing-skus="commercialForm.spares.map(s => s.sku || '')"
+      @dismiss="proposal = null"
+      @accept="acceptProposal"
+    />
   </section>
 </template>
 
 <script setup lang="ts">
+import { vOwnerMedia } from './ownerMedia'
+import type { EditorUpload } from './useEditorUpload'
 import {
   AlertTriangle,
   ArrowDown,
@@ -1420,15 +1332,14 @@ import {
   X,
 } from 'lucide-vue-next'
 import { useMessage } from 'naive-ui'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
-import type { RecommendedSparePart } from '../../types'
+import { computed, nextTick, onUnmounted, ref, shallowRef, watch } from 'vue'
+import SuggestionReview from './SuggestionReview.vue'
 import {
   apiAiGenerateFault,
   apiAiPolishContent,
   apiAiRecommendParts,
-  apiUploadMedia,
-  apiUploadVideo,
 } from '../../utils/api'
+import { safetyNotice } from '@shared/task-runner/legacyPresentation'
 import StepHotspotEditor from './StepHotspotEditor.vue'
 import {
   readI18n,
@@ -1440,10 +1351,9 @@ import {
   type OutlineSelection,
 } from './types'
 
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024
-const MAX_VIDEO_BYTES = 15 * 1024 * 1024
 
 const props = defineProps<{
+  media: EditorUpload
   productId?: string
   modelName?: string
   content: Record<string, any>
@@ -1474,8 +1384,8 @@ const safetyOpen = ref(false)
 const photoCheckDetailsRef = ref<HTMLDetailsElement | null>(null)
 const editorScrollRef = ref<HTMLElement | null>(null)
 
-const uploadingSlot = ref('')
-const uploadingVideo = ref(false)
+const uploadingSlot = computed(() => props.media.slot)
+const uploadingVideo = computed(() => uploadingSlot.value === 'video')
 const pulsingSection = ref<'' | AuditPulseEvent['target']>('')
 const photoCheckCardRef = ref<HTMLElement | null>(null)
 const faultLinksBoxRef = ref<HTMLElement | null>(null)
@@ -1494,15 +1404,52 @@ type PolishCopy = Record<typeof polishFields[number]['key'], string>
 const polishPreview = ref<{ before: PolishCopy; after: PolishCopy } | null>(null)
 const stepUndoSnapshot = ref<PolishCopy | null>(null)
 
-const showRecommendModal = ref(false)
-const recommendedItems = ref<RecommendedSparePart[]>([])
-const selectedRecommendSkus = ref<string[]>([])
-const recommendSource = ref<'live_llm' | 'rule_fallback'>('rule_fallback')
+type EditRow = { label: string; before?: string; after?: string; context?: string; apply?: () => void }
+type Proposal = { title: string; origin: string; notice?: string; rows: EditRow[]; parts?: boolean; current: () => boolean }
+const proposal = shallowRef<Proposal | null>(null)
+
+// 异步响应在原对象被改写、切换机型或批次之后不得被采用。
+function captureEditor() {
+  const content = props.content
+  const snapshot = () => JSON.stringify([props.productId, props.selection, props.editLang, props.content, props.commercialForm])
+  const before = snapshot()
+  return () => props.content === content && before === snapshot()
+}
+
+function present(value: Proposal) {
+  if (!value.current()) {
+    message.warning('内容已更改，未写入建议。请按当前稿重新获取。')
+    return
+  }
+  proposal.value = value
+}
+
+function acceptProposal(items: Array<{ index: number; name: string; sku: string; cost: number }>) {
+  const pending = proposal.value
+  proposal.value = null
+  if (!pending?.current()) {
+    message.warning('内容已更改，未写入建议。请按当前稿重新获取。')
+    return
+  }
+  if (pending.parts) {
+    for (const part of items) {
+      props.commercialForm.spares.push({
+        sku: part.sku, name_i18n: { zh: part.name, en: '' }, part_cost: part.cost,
+        reorder_url: null, image_url: '', spec_desc: { zh: '', en: '' }, allow_free_claim: false,
+      })
+    }
+    emit('select-spare', props.commercialForm.spares.length - 1)
+  } else {
+    items.forEach(({ index }) => pending.rows[index].apply?.())
+  }
+  message.success(`已更新 ${items.length} 项，请核对后保存草稿`)
+}
 
 watch(
   () => [props.selection.kind, 'index' in props.selection ? props.selection.index : -1],
   () => {
     advancedOpen.value = false
+    proposal.value = null
     stepUndoSnapshot.value = null
     polishPreview.value = null
     editorScrollRef.value?.scrollTo({ top: 0 })
@@ -1542,18 +1489,7 @@ watch(
   },
 )
 
-const currencySymbol = computed(() => (props.currency === 'USD' ? '$' : '¥'))
-
-function onGlobalModalKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && showRecommendModal.value) {
-    showRecommendModal.value = false
-  }
-}
-
-onMounted(() => window.addEventListener('keydown', onGlobalModalKeydown))
-
 onUnmounted(() => {
-  window.removeEventListener('keydown', onGlobalModalKeydown)
   if (pulseTimer) clearTimeout(pulseTimer)
 })
 
@@ -1614,7 +1550,7 @@ const linkedFaultLabel = computed(() => {
 
 const ledAnimLabel = computed(() => {
   const val = currentFault.value?.led_anim_type
-  return ledOptions.find((o) => o.value === val)?.label || '红灯常亮'
+  return ledOptions.find((o) => o.value === val)?.label || '未指定灯态'
 })
 
 const specKeys = computed<string[]>(() => (props.content.spec_options || []).map((spec: { key: string }) => spec.key))
@@ -1646,8 +1582,8 @@ const stepAdvancedSummary = computed(() => {
 const faultAdvancedSummary = computed(() => {
   const fc = currentFault.value
   if (!fc) return ''
-  const led = ledOptions.find((o) => o.value === fc.led_anim_type)?.label || '红灯常亮'
-  const parts: string[] = [fc.error_code || 'ERR', led]
+  const led = ledOptions.find((o) => o.value === fc.led_anim_type)?.label || '未指定灯态'
+  const parts: string[] = [fc.error_code, led].filter(Boolean)
   const stepRefs: string[] = fc.fix_steps_ref || []
   if (stepRefs.length === 1) {
     const idx = (props.content?.steps || []).findIndex((s: any) => s.step_id === stepRefs[0])
@@ -1678,6 +1614,7 @@ const safetyPresetSummary = computed(() => {
 })
 
 const ledOptions = [
+  { label: '未指定灯态', value: '' },
   { label: '红灯常亮', value: 'red_solid' },
   { label: '红灯快闪 3 下', value: 'red_fast_blink_3' },
   { label: '红绿交替闪烁', value: 'red_green_alt' },
@@ -1686,7 +1623,7 @@ const ledOptions = [
 function ledDotClass(animType: string): string {
   if (animType === 'red_fast_blink_3') return 'ak-led-fast-3'
   if (animType === 'red_green_alt') return 'ak-led-alt'
-  return 'ak-led-solid'
+  return animType === 'red_solid' ? 'ak-led-solid' : 'hidden'
 }
 
 function sourceHint(src: 'live_llm' | 'rule_fallback'): string {
@@ -1760,37 +1697,46 @@ function undoStepSimplify() {
   stepUndoSnapshot.value = null
 }
 
-async function translateCurrentStepEn() {
-  const targetStep = currentStep.value
-  if (!targetStep || aiBusy.value) return
-  aiBusy.value = 'step_translate'
+async function translateFields(kind: 'step' | 'fault' | 'service_guarantees') {
+  if (aiBusy.value) return
+  const target = kind === 'step' ? currentStep.value : kind === 'fault' ? currentFault.value : props.commercialForm
+  if (!target) return
+  const current = captureEditor()
+  const fields = kind === 'step' ? ['title', 'instruction', 'pitfall_tip', 'quick_faqs']
+    : kind === 'fault' ? ['symptom_title', 'symptom_desc', 'prechecks'] : ['service_commitments']
+  const payload = Object.fromEntries(fields.map(key => [key, target[key]]))
+  aiBusy.value = kind === 'step' ? 'step_translate' : kind === 'fault' ? 'fault_translate' : 'service_translate'
   try {
-    const payload: Record<string, any> = {
-      title: targetStep.title || { zh: '', en: '' },
-      instruction: targetStep.instruction || { zh: '', en: '' },
-      pitfall_tip: targetStep.pitfall_tip || { zh: '', en: '' },
-      quick_faqs: targetStep.quick_faqs || [],
-    }
     const res = await apiAiPolishContent({
       product_id: props.productId || undefined,
-      mode: 'translate_en',
-      target_type: 'step',
-      template_type: normalizedTemplate.value,
-      payload,
+      mode: 'translate_en', target_type: kind, template_type: normalizedTemplate.value, payload,
     })
-    if (res.result.title?.en) writeI18n(targetStep, 'title', 'en', String(res.result.title.en))
-    if (res.result.instruction?.en) writeI18n(targetStep, 'instruction', 'en', String(res.result.instruction.en))
-    if (res.result.pitfall_tip?.en) writeI18n(targetStep, 'pitfall_tip', 'en', String(res.result.pitfall_tip.en))
-    if (Array.isArray(res.result.quick_faqs) && Array.isArray(targetStep.quick_faqs)) {
-      res.result.quick_faqs.forEach((fq: any, idx: number) => {
-        const target = targetStep.quick_faqs[idx]
-        if (target && fq) {
-          if (fq.q?.en) writeI18n(target, 'q', 'en', String(fq.q.en))
-          if (fq.a?.en) writeI18n(target, 'a', 'en', String(fq.a.en))
-        }
+    const rows: EditRow[] = []
+    function offer(item: Record<string, any>, suggestion: any, key: string, label: string) {
+      const after = readI18n(suggestion?.[key], 'en').trim()
+      const context = readI18n(item[key], 'zh').trim()
+      const before = readI18n(item[key], 'en')
+      if (!context || !after || before === after || context === after) return
+      rows.push({ label, context, before, after, apply: () => writeI18n(item, key, 'en', after) })
+    }
+    if (kind === 'step') {
+      polishFields.forEach(({ key, label }) => offer(target, res.result, key, label))
+      target.quick_faqs?.forEach((item: any, i: number) => {
+        offer(item, res.result.quick_faqs?.[i], 'q', `提问 ${i+1}`)
+        offer(item, res.result.quick_faqs?.[i], 'a', `答复 ${i+1}`)
+      })
+    } else if (kind === 'fault') {
+      offer(target, res.result, 'symptom_title', '故障现象')
+      offer(target, res.result, 'symptom_desc', '原因说明')
+      target.prechecks?.forEach((item: any, i: number) => offer(item, res.result.prechecks?.[i], 'q', `自检 ${i+1}`))
+    } else {
+      target.service_commitments.forEach((item: any, i: number) => {
+        offer(item, res.result.service_commitments?.[i], 'title', `服务标题 ${i+1}`)
+        offer(item, res.result.service_commitments?.[i], 'desc', `服务说明 ${i+1}`)
       })
     }
-    message.success(`已完成本步海外英文翻译（${sourceHint(res.source)}）`)
+    present({ title: '核对英文译文', origin: sourceHint(res.source), current, rows,
+      notice: rows.length ? '请逐项核对数字、单位、风险与服务范围。已有译文会显示在建议上方。' : '没有可采用的新译文，请补充原文或自行填写。' })
   } catch (err: unknown) {
     message.error(err instanceof Error ? err.message : 'AI 翻译失败')
   } finally {
@@ -1798,81 +1744,48 @@ async function translateCurrentStepEn() {
   }
 }
 
-async function autoCompleteCurrentFault() {
-  const targetFault = currentFault.value
-  if (!targetFault || aiBusy.value) return
-  const symptom = readI18n(targetFault.symptom_title, 'zh') || readI18n(targetFault.symptom_title, 'en')
+async function reviewFaultSuggestions() {
+  const fault = currentFault.value
+  if (!fault || aiBusy.value) return
+  const symptom = readI18n(fault.symptom_title, 'zh') || readI18n(fault.symptom_title, 'en')
   if (!symptom.trim()) {
     message.warning('请先输入一句故障现象描述')
     return
   }
-
+  const current = captureEditor()
   aiBusy.value = 'fault_generate'
   try {
     const res = await apiAiGenerateFault({
-      product_id: props.productId || undefined,
-      symptom,
-      template_type: normalizedTemplate.value,
-      existing_steps: props.content?.steps || [],
-      existing_parts: props.commercialForm.spares || [],
+      product_id: props.productId || undefined, symptom, template_type: normalizedTemplate.value,
+      existing_steps: props.content?.steps || [], existing_parts: props.commercialForm.spares || [],
     })
-    targetFault.error_code = res.error_code
-    targetFault.led_anim_type = res.led_anim_type
-    targetFault.symptom_desc = {
-      zh: res.symptom_desc.zh || '',
-      en: res.symptom_desc.en || '',
+    const rows: EditRow[] = []
+    if (res.error_code && fault.error_code !== res.error_code) {
+      rows.push({ label: '故障码', before: fault.error_code, after: res.error_code, apply: () => { fault.error_code = res.error_code } })
     }
-    if (!readI18n(targetFault.symptom_title, 'en') && res.symptom_title?.en) {
-      writeI18n(targetFault, 'symptom_title', 'en', res.symptom_title.en)
+    if (res.led_anim_type && res.led_anim_type !== fault.led_anim_type) {
+      rows.push({ label: '指示灯', before: ledOptions.find(x => x.value === fault.led_anim_type)?.label,
+        after: res.led_status_desc, apply: () => { fault.led_anim_type = res.led_anim_type } })
     }
-    targetFault.prechecks = res.prechecks
-    if (res.matched_step_id) {
-      targetFault.fix_steps_ref = [res.matched_step_id]
+    for (const item of res.prechecks) {
+      const after = item.q.zh
+      if (!after || fault.prechecks?.some((x: any) => x.q?.zh === after)) continue
+      rows.push({ label: '追加自检项', after, apply: () => { (fault.prechecks ??= []).push(item) } })
     }
-    if (res.matched_part_sku) {
-      targetFault.fallback_spare_sku = res.matched_part_sku
+    const step = props.content?.steps?.find((s: any) => s.step_id === res.matched_step_id)
+    if (step && !fault.fix_steps_ref?.includes(step.step_id)) {
+      rows.push({ label: '追加关联步骤', after: step.title.zh || step.title.en || step.step_id,
+        apply: () => { (fault.fix_steps_ref ??= []).push(step.step_id) } })
     }
-    message.success(`已补全排查树与关联项（${sourceHint(res.source)}）`)
+    const part = props.commercialForm.spares.find(s => s.sku === res.matched_part_sku)
+    if (part && part.sku !== fault.fallback_spare_sku) {
+      rows.push({ label: '关联配件', before: fault.fallback_spare_sku, after: [part.sku, part.name_i18n?.zh].filter(Boolean).join(' · '),
+        apply: () => { fault.fallback_spare_sku = part.sku } })
+    }
+    present({ title: '核对排查建议', origin: sourceHint(res.source), current, rows,
+      notice: res.notice || (rows.length ? '仅参考当前现象与本款已录入内容。不会改写原因说明。' : '没有可追加的建议。请核对原件后手动补充。') })
   } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : 'AI 补全失败')
-  } finally {
-    aiBusy.value = ''
-  }
-}
-
-async function translateCurrentFaultEn() {
-  const targetFault = currentFault.value
-  if (!targetFault || aiBusy.value) return
-  aiBusy.value = 'fault_translate'
-  try {
-    const res = await apiAiPolishContent({
-      product_id: props.productId || undefined,
-      mode: 'translate_en',
-      target_type: 'fault',
-      template_type: normalizedTemplate.value,
-      payload: {
-        symptom_title: targetFault.symptom_title || { zh: '', en: '' },
-        symptom_desc: targetFault.symptom_desc || { zh: '', en: '' },
-        prechecks: targetFault.prechecks || [],
-      },
-    })
-    if (res.result.symptom_title?.en) {
-      writeI18n(targetFault, 'symptom_title', 'en', String(res.result.symptom_title.en))
-    }
-    if (res.result.symptom_desc?.en) {
-      writeI18n(targetFault, 'symptom_desc', 'en', String(res.result.symptom_desc.en))
-    }
-    if (Array.isArray(res.result.prechecks) && Array.isArray(targetFault.prechecks)) {
-      res.result.prechecks.forEach((pq: any, idx: number) => {
-        const target = targetFault.prechecks[idx]
-        if (target && pq?.q?.en) {
-          writeI18n(target, 'q', 'en', String(pq.q.en))
-        }
-      })
-    }
-    message.success(`已完成故障卡英文翻译（${sourceHint(res.source)}）`)
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : 'AI 翻译失败')
+    message.error(err instanceof Error ? err.message : '获取排查建议失败')
   } finally {
     aiBusy.value = ''
   }
@@ -1880,87 +1793,20 @@ async function translateCurrentFaultEn() {
 
 async function openRecommendPartsModal() {
   if (aiBusy.value) return
+  const current = captureEditor()
   aiBusy.value = 'parts_recommend'
   try {
-    const existingNames = (props.commercialForm.spares || [])
-      .map((s) => s.name_i18n?.zh || s.name_i18n?.en || s.sku)
-      .filter(Boolean)
     const res = await apiAiRecommendParts({
       product_id: props.productId || undefined,
       model_name: props.modelName || '标准硬件设备',
       template_type: normalizedTemplate.value,
-      existing_part_names: existingNames,
+      existing_part_names: props.commercialForm.spares.map(s => s.name_i18n?.zh || s.name_i18n?.en || s.sku).filter(Boolean),
     })
-    recommendedItems.value = res.items
-    recommendSource.value = res.source
-    selectedRecommendSkus.value = res.items.map((it) => it.suggested_sku)
-    showRecommendModal.value = true
+    const rows = res.items.map(item => ({ label: item.name }))
+    present({ title: '核对行业配件参考', origin: sourceHint(res.source), current, rows, parts: true,
+      notice: rows.length ? '以下为行业示例，适用性与规格尚未确认。仅加入自行填写的内容，免费补件默认关闭。' : '暂无匹配建议，请按本款清单手工添加。' })
   } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '获取易损件推荐失败')
-  } finally {
-    aiBusy.value = ''
-  }
-}
-
-function confirmAddRecommendedParts() {
-  const existingSkus = new Set((props.commercialForm.spares || []).map((s) => s.sku))
-  let added = 0
-  for (const item of recommendedItems.value) {
-    if (!selectedRecommendSkus.value.includes(item.suggested_sku)) continue
-    let sku = item.suggested_sku
-    if (existingSkus.has(sku)) {
-      sku = `${sku}-${props.commercialForm.spares.length + 1}`
-    }
-    existingSkus.add(sku)
-    props.commercialForm.spares.push({
-      sku,
-      name_i18n: {
-        zh: item.name_i18n?.zh || item.name,
-        en: item.name_i18n?.en || item.name,
-      },
-      part_cost: Number(item.estimated_cost) || 5.0,
-      reorder_url: null,
-      image_url: item.image_url || '/cdn/part_clip.webp',
-      spec_desc: {
-        zh: item.spec_desc?.zh || item.cycle_note,
-        en: item.spec_desc?.en || item.cycle_note,
-      },
-      allow_free_claim: Boolean(item.allow_free_claim),
-    })
-    added += 1
-  }
-  showRecommendModal.value = false
-  if (added > 0) {
-    emit('select-spare', props.commercialForm.spares.length - 1)
-    message.success(`已批量加入 ${added} 件推荐配件，请点击顶部「保存草稿」生效`)
-  }
-}
-
-async function translateServiceGuaranteesEn() {
-  if (aiBusy.value) return
-  aiBusy.value = 'service_translate'
-  try {
-    const res = await apiAiPolishContent({
-      product_id: props.productId || undefined,
-      mode: 'translate_en',
-      target_type: 'service_guarantees',
-      template_type: normalizedTemplate.value,
-      payload: {
-        service_commitments: props.commercialForm.service_commitments,
-      },
-    })
-    const list = res.result?.service_commitments
-    if (Array.isArray(list)) {
-      list.forEach((item: any, idx: number) => {
-        const target = props.commercialForm.service_commitments[idx]
-        if (!target || !item) return
-        if (item.title?.en) writeI18n(target, 'title', 'en', String(item.title.en))
-        if (item.desc?.en) writeI18n(target, 'desc', 'en', String(item.desc.en))
-      })
-    }
-    message.success(`已完成 3 条服务保障英译（${sourceHint(res.source)}）`)
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : 'AI 翻译失败')
+    message.error(err instanceof Error ? err.message : '获取易损件建议失败')
   } finally {
     aiBusy.value = ''
   }
@@ -2073,180 +1919,53 @@ function writeCustomSafetyNotice(lang: GuideEditLang, val: string) {
   props.commercialForm.safety_notice_custom[lang] = val
 }
 
-const PRESET_TEXTS: Record<'water' | 'mech' | 'general', string> = {
-  water: '拆装水路接口与更换滤芯前请务必先断电、关紧进水角阀，防止带压喷水或漏电风险。',
-  mech: '拆装油路/管线前请务必先断电停机待机身冷却，严禁私自拆解锂电池或改装强电电路。',
-  general: '拆装设备接口或日常保养前请务必先断开电源与相关阀门，遇强电异常请立即停机。',
-}
-
-const previewNoticeText = computed(() => {
-  if (props.commercialForm.safety_notice_preset === 'custom') {
-    return (
-      readI18n(props.commercialForm.safety_notice_custom, props.editLang) ||
-      props.commercialForm.safety_notice_custom.zh ||
-      '请按官方规范操作，拆装前务必断电。'
-    )
-  }
-  return PRESET_TEXTS[props.commercialForm.safety_notice_preset] || PRESET_TEXTS.general
-})
-
-function resetDefaultCommitments() {
-  const isMech = props.templateType === 'mech_v1'
-  props.commercialForm.service_commitments = [
-    {
-      title: { zh: '小件损坏免费直补', en: 'Free Small-Part Replacement' },
-      desc: {
-        zh: '开箱少件或运输小件破损，拍照生成口令即可免费补寄，免寄整机。',
-        en: 'Missing or damaged small parts are dispatched free with a photo code — no full return.',
-      },
-    },
-    {
-      title: { zh: '免拆整机退换指导', en: 'No-Return Troubleshooting First' },
-      desc: {
-        zh: isMech
-          ? '优先提供油路/电路自查与图文复位方案，减少不必要拆卸与退换耗时。'
-          : '优先提供水路自查与图文复位方案，减少不必要的拆装与退换耗时。',
-        en: 'Step-by-step checks and visual resets help resolve issues without repacking the unit.',
-      },
-    },
-    {
-      title: { zh: '官方质保支持', en: 'Official Warranty Support' },
-      desc: {
-        zh: '机身专属二维码通道长期有效，随时查阅安装指南与售后技术支持。',
-        en: 'Your unit QR support channel remains accessible for setup, care, and technical help.',
-      },
-    },
-  ]
-  message.success('已恢复品类默认服务保障模板，请点击顶部「保存草稿」生效')
-}
+const previewNoticeText = computed(() => safetyNotice(props.commercialForm, props.editLang))
 
 function addUnboxingItem() {
   if (!props.content.unboxing_items) props.content.unboxing_items = []
   props.content.unboxing_items.push({
     id: `ub_${Date.now()}`,
-    name: { zh: '小配件 ×1', en: 'Accessory ×1' },
-    thumb_url: props.templateType === 'mech_v1' ? '/cdn/part_clamp.webp' : '/cdn/part_clip.webp',
-    spare_sku: props.commercialForm.spares?.[0]?.sku || null,
+    name: { zh: '', en: '' },
+    thumb_url: '',
+    spare_sku: null,
   })
 }
 
-function validateImageFile(file: File): boolean {
-  if (!file.type.startsWith('image/')) {
-    message.warning('仅支持 JPG / PNG / WebP / HEIC 图片格式')
-    return false
-  }
-  if (file.size > MAX_IMAGE_BYTES) {
-    message.warning('图片大小不能超过 2MB，请压缩后重新上传')
-    return false
-  }
-  return true
+function replacePoster(step: any, url: string) {
+  if (step.poster_url === url) return
+  if (step.hotspots?.length) message.info('图纸已变更，请在新图上重新标点')
+  step.hotspots = []
+  step.poster_url = url
 }
 
-async function onUploadStepPoster(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  const targetStep = currentStep.value
-  if (!file || !targetStep) return
-  if (!validateImageFile(file)) return
-  uploadingSlot.value = 'poster'
-  try {
-    const res = await apiUploadMedia(file)
-    targetStep.poster_url = res.url
-    message.success('图纸上传成功')
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '上传失败')
-  } finally {
-    uploadingSlot.value = ''
-  }
+function onUploadStepPoster(e: Event) {
+  const step = currentStep.value
+  const before = step?.poster_url
+  if (step) return props.media.send(e, 'poster', () => currentStep.value === step && step.poster_url === before,
+    url => replacePoster(step, url))
 }
 
-async function onUploadStepVideo(e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  const targetStep = currentStep.value
-  if (!file || !targetStep) return
-  const lower = file.name.toLowerCase()
-  const okExt = lower.endsWith('.mp4') || lower.endsWith('.mov') || lower.endsWith('.webm')
-  if (!okExt) {
-    message.warning('仅支持 .mp4 / .mov / .webm 扩展名短片')
-    return
-  }
-  if (file.size > MAX_VIDEO_BYTES) {
-    message.warning('微视频体积不能超过 15MB')
-    return
-  }
-  uploadingVideo.value = true
-  try {
-    const res = await apiUploadVideo(file)
-    targetStep.video_url = res.url
-    if (res.transcoded) {
-      message.success('短片已转码适配安卓/iOS 并绑定本步')
-    } else {
-      message.warning(res.note || '当前环境未安装转码器，已直存原 MP4（请确认 H.264 编码）')
-    }
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '视频上传失败')
-  } finally {
-    uploadingVideo.value = false
-  }
+function onUploadStepVideo(e: Event) {
+  const step = currentStep.value
+  const before = step?.video_url
+  if (step) return props.media.send(e, 'video', () => currentStep.value === step && step.video_url === before,
+    url => { step.video_url = url })
 }
 
-async function onUploadRefPhoto(e: Event, kind: 'pass' | 'fail') {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  const targetPhotoCheck = currentStep.value?.photo_check
-  if (!file || !targetPhotoCheck) return
-  if (!validateImageFile(file)) return
-  uploadingSlot.value = kind
-  try {
-    const res = await apiUploadMedia(file)
-    if (kind === 'pass') targetPhotoCheck.pass_ref_img_url = res.url
-    else targetPhotoCheck.fail_ref_img_url = res.url
-    message.success(`${kind === 'pass' ? '正确' : '错误'}示例图上传成功`)
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '上传失败')
-  } finally {
-    uploadingSlot.value = ''
-  }
+function onUploadRefPhoto(e: Event, kind: 'pass' | 'fail') {
+  const check = currentStep.value?.photo_check
+  const key = kind === 'pass' ? 'pass_ref_img_url' : 'fail_ref_img_url'
+  if (check) return props.media.send(e, kind, () => currentStep.value?.photo_check === check && check.enabled,
+    url => { check[key] = url })
 }
 
-async function onUploadSpareImage(sp: any, e: Event) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file || !sp) return
-  if (!validateImageFile(file)) return
-  uploadingSlot.value = 'spare'
-  try {
-    const res = await apiUploadMedia(file)
-    sp.image_url = res.url
-    message.success('配件图片已上传')
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '图片上传失败')
-  } finally {
-    uploadingSlot.value = ''
-  }
+function onUploadSpareImage(sp: any, e: Event) {
+  return props.media.send(e, 'spare', () => currentSpare.value === sp, url => { sp.image_url = url })
 }
 
-async function onUploadUnboxingThumb(e: Event, idx: number) {
-  const input = e.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
+function onUploadUnboxingThumb(e: Event, idx: number) {
   const item = props.content.unboxing_items?.[idx]
-  if (!file || !item) return
-  if (!validateImageFile(file)) return
-  uploadingSlot.value = `unboxing_${idx}`
-  try {
-    const res = await apiUploadMedia(file)
-    item.thumb_url = res.url
-    message.success('配件图上传成功')
-  } catch (err: unknown) {
-    message.error(err instanceof Error ? err.message : '上传失败')
-  } finally {
-    uploadingSlot.value = ''
-  }
+  if (item) return props.media.send(e, `unboxing_${idx}`, () => props.content.unboxing_items?.[idx] === item,
+    url => { item.thumb_url = url })
 }
 </script>

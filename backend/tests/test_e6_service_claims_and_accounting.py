@@ -550,7 +550,9 @@ def test_s04_consent_duplicate_and_during_review_revocation(monkeypatch):
         body["consent"] = True
 
         async def together():
-            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url="http://test") as http:
+            # 两个并发点击来自同一上传浏览器，使用该次实拍的短期凭据。
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=str(client.base_url),
+                                         cookies=client.cookies) as http:
                 return await asyncio.gather(http.post(url,json=body),http.post(url,json=body))
         results = asyncio.run(together())
         assert sorted(r.status_code for r in results)==[201,409], [r.text for r in results]

@@ -12,7 +12,7 @@ export const sectionKeys = Object.keys(guideSections) as Section[]
 export const materialSections:Record<MaterialCategory, Section> = {
   operation:'use', installation:'install', manual:'manual', troubleshooting:'fault',
 }
-export type WizardMode = 'new' | 'current' | 'edit' | 'probe'
+export type WizardMode = 'new' | 'current' | 'edit' | 'probe' | 'trial'
 export type Binding = Pick<SourceBindingDTO,'binding_id'|'grant_rev'>
 export type Packet = {source:SourceVersionDTO, grant:SourceBindingDTO}
 export interface SourceFile {
@@ -20,7 +20,12 @@ export interface SourceFile {
   name:string
   status:'read'|'image'|'unread'
   reason:string
-  lines:{line:number, text:string, page?:number}[]
+  unit?:'page'|'paragraph'|'char'
+  page_count?:number
+  read_pages?:number[]
+  unread_pages?:number[]
+  visual_pages?:number[]
+  lines:{line:number, text:string, page?:number,position?:string}[]
 }
 export type Step = {
   title:string, instruction:string, expected_result:string,
@@ -62,7 +67,16 @@ export interface DraftTarget {
   wrong_step?:number
   scope:'product'|'accessory'
 }
-export interface GuideModel {code:string,name:string,brand:string,product_id?:string}
+export interface GuideModel {code:string,name:string,brand:string,product_id?:string,origin?:{binding_id:string,line:number}}
+type PendingCode={binding_id:string,line:number,source:string,codes:string[],reason:'accessory'|'unknown'}
+// 单次工作台跳转，仅留在本页内存，不跨账号、企业或机型。
+let goToSource=''
+export function requestLookup(id:string){goToSource=pendingKey(id)}
+export function takeLookup(id:string){
+  if(!goToSource||goToSource!==pendingKey(id))return false
+  goToSource=''
+  return true
+}
 type Annotation = {binding_id:string, category:Section, status:'适用'|'不适用', source:string, line:number}
 export function sectionStatus(category:Section, notes:Annotation[]=[], hasContent=false){
   const matches=notes.filter(a=>a.category===category)
@@ -76,6 +90,8 @@ export function sectionStatus(category:Section, notes:Annotation[]=[], hasConten
   return {status:'未提供',text:'暂无本栏内容，可补充资料'}
 }
 export interface Intake {
+  comparisons?:{title:string,total:number,conflict:boolean,origins:{source:string,binding_id:string,line:number,label:string,value:string}[]}[]
+  pending_codes?:PendingCode[]
   guidance?:Record<string,GuideGuidance>
   applicability?:Annotation[]
   digest:string
@@ -90,6 +106,9 @@ export interface Intake {
 export interface IntakeRequest { bindings:Binding[], consent:boolean, model_code?:string }
 export interface Receipt {binding_id:string,line:number,text:string}
 export interface RecordTarget extends DraftTarget {
+  origin?:string
+  context?:{line:number,label:string,text:string}[]
+  checked_pages?:number[]
   related_stale?:boolean
   related_rev?:number
   titles?:string[]
@@ -97,8 +116,15 @@ export interface RecordTarget extends DraftTarget {
   required_duties:string[],receipts:Receipt[],valid:boolean
 }
 export interface Draft {
+  pending_codes?:PendingCode[]
+  pending_codes_total?:number
+  pending_trial?:{snapshot_id:string,passed:number,total:number,created_at:string,expires_at:string}|null
+  image_sources?:Record<string,string>
+  live_contact?:Record<string,string>
+  contact_version?:string
   applicability?:Annotation[]
   can_trial:boolean
+  has_published_guide:boolean
   product_id:string
   model_code:string
   name:string
@@ -125,6 +151,7 @@ export type PublicAnswer = {
 export type TrialEvent = {answer?:PublicAnswer|string,progress:{can_pass:boolean}}
 export interface PendingIntake {
   sources:string[]
+  unconfirmed?:string[]
   product_id?:string
   target_id?:string
   stage:'files'|'work'|'trial'|'receipt'
@@ -135,19 +162,49 @@ export function pendingKey(id?:string){
   const auth=useAuthStore()
   return ['guide-intake',auth.merchant?.id,auth.user?.id,id||''].join(':')
 }
+const safeId=(v:unknown):v is string=>typeof v==='string'&&/^[a-z0-9_.:-]{1,128}$/i.test(v)
+const ids=(value:unknown)=>Array.isArray(value)?value.filter(safeId).slice(0,16):[]
+// 早期版本曾将首发续办写在新建入口。只允许对应机型接续，新产品不能串入已有机型。
 export function readPending(id?:string):PendingIntake|undefined {
+  const saved=pendingAt(id)
+  if(!id)return saved?.product_id ? undefined : saved
+  if(saved)return saved
+  const old=pendingAt()
+  return old?.product_id===id ? old : undefined
+}
+export function pendingAt(id?:string):PendingIntake|undefined {
   try {
-    const raw = sessionStorage.getItem(pendingKey(id))
-    const value = raw && JSON.parse(raw)
-    return value && Array.isArray(value.sources) && ['files','work','trial','receipt'].includes(value.stage) ? value : undefined
+    const name=pendingKey(id)
+    let raw=sessionStorage.getItem(name)
+    try{raw=localStorage.getItem(name)||raw}catch{ /* 禁止持久存储时仅本页续办 */ }
+    if(!raw)return
+    const value=JSON.parse(raw)
+    if(!value||!Array.isArray(value.sources)||!['files','work','trial','receipt'].includes(value.stage)
+      ||(value.expires&&Number(value.expires)<Date.now())
+      ||(id&&value.product_id&&id!==value.product_id))return
+    return {sources:ids(value.sources),unconfirmed:ids(value.unconfirmed),stage:value.stage,
+      product_id:safeId(value.product_id)?value.product_id:undefined,target_id:safeId(value.target_id)?value.target_id:undefined,
+      snapshot_id:safeId(value.snapshot_id)?value.snapshot_id:undefined,receipt_key:safeId(value.receipt_key)?value.receipt_key:undefined}
   }catch { return undefined }
 }
 export function writePending(id:string|undefined,value?:PendingIntake){
-  try {
-    if(value) sessionStorage.setItem(pendingKey(id),JSON.stringify(value))
-    else sessionStorage.removeItem(pendingKey(id))
+  const name=pendingKey(id)
+  // 只写白名单中的位置和请求键。原件、正文、草稿输入与核准人不写入浏览器。
+  const raw=value?JSON.stringify({sources:ids(value.sources),unconfirmed:ids(value.unconfirmed),
+    stage:value.stage,product_id:value.product_id,target_id:value.target_id,snapshot_id:value.snapshot_id,
+    receipt_key:value.receipt_key,expires:Date.now()+7*86400000}):undefined
+  try{
+    if(raw)localStorage.setItem(name,raw)
+    else localStorage.removeItem(name)
+    sessionStorage.removeItem(name)
     return true
-  } catch { return false }
+  }catch{
+    try{
+      if(raw)sessionStorage.setItem(name,raw)
+      else sessionStorage.removeItem(name)
+      return true
+    }catch{return false}
+  }
 }
 export function draftPayload(row:DraftTarget):DraftTarget {
   const {key,binding_id,line,category,kind,title,summary,prerequisite,aliases,failure,related,photo_id,scope}=row
@@ -184,9 +241,10 @@ function currentDraft(d:Draft):Draft{
   })
   return {...d,targets,device_id:targets.some(t=>t.valid)?d.device_id:undefined}
 }
+export type Replacement={item_id:string,expected_rev:number,replace_restricted?:boolean}
 export const adoptIntake=(body:IntakeRequest & {
   model_code:string,name:string,brand:string,digest:string,request_key:string,targets:DraftTarget[],
-  product_id?:string,expected_revision?:number,device_id?:string,
+  product_id?:string,expected_revision?:number,device_id?:string,manual_keys?:string[],replacements?:Record<string,Replacement>,layout_checks?:Record<string,number[]>,
 })=>post<Draft>(root+'/guide-intake/adopt',body).then(currentDraft)
 export const getDraft=(id:string)=>authFetch<Draft>(productPath(id)+'/guide-draft',{cache:'no-store'}).then(currentDraft)
 export const reviewDraft=(id:string,items:Review[],request_key:string)=>

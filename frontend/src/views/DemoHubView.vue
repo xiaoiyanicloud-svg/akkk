@@ -1,24 +1,14 @@
 <template>
   <div class="flex-1 flex flex-col pb-10">
-    <!-- 1. Minimalist Platform Brand Declaration Header -->
-    <section class="bg-white px-4 py-5 border-b border-black/[0.06] space-y-2">
-      <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[6px] bg-[#F5F6F8] text-[#2563EB] text-[10.5px] font-mono font-semibold">
-        <QrCode class="w-3.5 h-3.5" />
-        <span>AKKK · HARDWARE SUPPORT OS</span>
-      </div>
-      <h2 class="text-[19px] font-bold tracking-[-0.02em] text-[#111827] leading-snug m-0">
-        贴在机身上的 AI 安装与排障助手
-      </h2>
-      <p class="text-[12px] text-[#6B7280] leading-relaxed m-0">
-        1 机 1 码永久平面贴纸 · 分步安装与接缝自检 · 缺件 4 位口令直补，帮助制造品牌拦截不必要退货。
-      </p>
+    <section v-if="!loading && !loadError && !items.length" class="m-4 p-5 bg-white border border-[#EAECF0] rounded-xl">
+      <h2 class="text-base font-bold m-0">请扫描产品上的指南码</h2>
+      <p class="text-sm text-[#4B5563] mt-2 mb-0">也可从购买店铺提供的产品入口打开指南。没有找到入口时，请回到原订单联系店铺。</p>
     </section>
-
-    <div class="px-4 pt-4 space-y-5 flex-1">
+    <div v-else class="px-4 pt-4 space-y-5 flex-1">
       <!-- 2. Live Product Sample Showcase -->
       <section class="space-y-2">
         <div class="flex items-center justify-between px-1">
-          <h3 class="text-[12px] font-semibold text-[#6B7280] m-0">行业实机样板中心</h3>
+          <h3 class="text-[12px] font-semibold text-[#6B7280] m-0">本机演示样板</h3>
           <span class="text-[11px] font-mono text-[#9CA3AF] tabular-nums">{{ items.length }} 款样板</span>
         </div>
 
@@ -51,7 +41,7 @@
                     {{ item.code }}
                   </span>
                   <span class="px-2 py-0.5 rounded-[6px] bg-[#F5F6F8] text-[#6B7280] text-[10.5px] font-medium truncate">
-                    {{ inferCategoryLabel(item) }}
+                    {{ item.read_mode === 'v1' ? '正式版 #' + item.release_no : '按批次查看' }}
                   </span>
                 </div>
 
@@ -73,9 +63,6 @@
 
               <div class="flex items-center justify-between gap-2 text-[11.5px] text-[#6B7280]">
                 <span class="truncate">{{ item.merchant_name }}</span>
-                <span class="shrink-0 font-mono text-[#111827] font-semibold tabular-nums">
-                  单台止损 {{ currencySymbol(item.currency) }}{{ item.unit_save_cost }}
-                </span>
               </div>
             </div>
 
@@ -116,7 +103,7 @@
       </section>
 
       <!-- 3. Restrained Merchant Workbench Portal (Non-Prod Demo Notice) -->
-      <section class="space-y-1.5">
+      <section v-if="items.length" class="space-y-1.5">
         <div class="flex items-center justify-between px-1">
           <h3 class="text-[12px] font-semibold text-[#6B7280] m-0">商家端核销与省钱账本</h3>
           <span class="text-[10.5px] text-[#9CA3AF]">非生产演示环境</span>
@@ -132,16 +119,12 @@
             <div class="min-w-0">
               <div class="text-[13px] font-semibold text-[#111827]">打开 PC 商家工作台</div>
               <div class="text-[11px] text-[#6B7280] mt-0.5 truncate">
-                10 秒输 4 位口令核销 · 真实财务三栏净省账本 · 贴纸部署
+                使用演示店铺的负责人或客服账号登录
               </div>
             </div>
             <ExternalLink class="w-4 h-4 text-[#2563EB] shrink-0" />
           </a>
 
-          <div class="px-3.5 py-2.5 bg-[#F9FAFB]/70 text-[11px] text-[#6B7280] leading-relaxed">
-            <span class="font-medium text-[#111827]">体验账号（密码 akkk2026）：</span>
-            <span class="font-mono">purespring_boss / purespring_cs · nordheat_boss</span>
-          </div>
         </div>
       </section>
     </div>
@@ -155,7 +138,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowRight, ExternalLink, Eye, Printer, QrCode, Smartphone } from 'lucide-vue-next'
+import { ArrowRight, ExternalLink, Eye, Printer, Smartphone } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import StickerPreviewModal from '../components/StickerPreviewModal.vue'
@@ -178,20 +161,6 @@ const adminPortalUrl = computed(() => {
   }
   return '/admin'
 })
-
-function inferCategoryLabel(item: H5CatalogItem): string {
-  const txt = `${item.code} ${item.name_i18n.zh || ''} ${item.name_i18n.en || ''}`.toLowerCase()
-  if (txt.includes('ro') || txt.includes('净水') || txt.includes('purifier')) return '厨下净水'
-  if (txt.includes('heater') || txt.includes('暖风') || txt.includes('5kw')) return '驻车柴暖'
-  if (txt.includes('coffee') || txt.includes('咖啡') || txt.includes('espresso')) return '商用咖啡'
-  return '机电设备'
-}
-
-function currencySymbol(currency: string): string {
-  if (currency === 'USD') return '$'
-  if (currency === 'EUR') return '€'
-  return '¥'
-}
 
 function openSticker(item: H5CatalogItem) {
   stickerTarget.code = item.id

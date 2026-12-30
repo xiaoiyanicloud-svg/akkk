@@ -50,7 +50,8 @@
           <p v-if="loading && !work" class="muted" role="status">正在读取私有知识档案…</p>
           <div v-else-if="!loadError && !filteredItems.length" class="empty-card">
             <strong>当前分类下还没有内容</strong>
-            <small>从右上方选择要创建的内容，再点「新建」。</small>
+            <button v-if="work?.items.length" class="btn mini" type="button" @click="activeTab = 'all'">查看全部（{{ work.items.length }}）</button>
+            <small v-else>从右上方选择要创建的内容，再点「新建」。</small>
           </div>
           <div v-else-if="!loadError" class="item-list">
             <article v-for="it in filteredItems" :key="it.item_id" class="card item-row">
@@ -955,7 +956,9 @@ async function loadWork() {
   loadError.value = ''
   try {
     const data = await apiGetProductWork(props.productId)
+    const firstLoad = !work.value
     work.value = { ...data, items: data.items.filter(it => !it.revision?.payload?.lookup_kind) }
+    if (firstLoad && work.value.items.length && !filteredItems.value.length) activeTab.value = 'all'
   } catch (err) {
     loadError.value = err instanceof ApiError ? err.message : '读取知识档案失败，请重试'
   } finally {

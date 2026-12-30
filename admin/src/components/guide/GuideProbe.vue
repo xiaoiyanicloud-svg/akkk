@@ -3,7 +3,7 @@
     <div v-if="eventId" class="row">
       <select v-model="entry" aria-label="试问入口" @change="clearAnswer" :disabled="busy">
         <option disabled value="">选择正式入口</option>
-        <option v-for="e in entries" :key="e.entry_id" :value="e.token_key">{{ e.token_key }} · {{ e.channel_limit||'随产品渠道' }}</option>
+        <option v-for="e in entries" :key="e.entry_id" :value="e.token_key">{{ e.kind==='primary' ? '机身主码' : e.kind==='channel_entry' ? '客服入口' : '历史别名' }} · {{ e.token_key }} · {{ !e.channel_limit ? '随产品渠道' : e.channel_limit==='AMAZON_PURE_SUPPORT' ? '亚马逊站内' : e.channel_limit==='STANDARD_DIRECT' ? '直销' : '渠道待核' }}</option>
       </select>
       <select v-model="lang" aria-label="试问语言" @change="clearAnswer" :disabled="busy">
         <option disabled value="">选择语言</option><option value="zh">中文</option><option value="en">English</option><option value="de">Deutsch</option>

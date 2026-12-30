@@ -46,7 +46,7 @@
               ? 'bg-[#F9FAFB] text-[#111827] font-semibold'
               : 'bg-white text-[#374151] active:bg-[#F5F6F8]'
           "
-          @click="store.selectedSpec = sp.key"
+          @click="store.selectSpec(sp.key)"
         >
           <span>{{ store.tText(sp.label) }}</span>
           <div class="flex items-center gap-2 shrink-0">
@@ -69,9 +69,9 @@
     </section>
 
     <!-- 2. Visual Box Parts Checklist & 1-Tap Spare Dispatch -->
-    <section class="space-y-2">
+    <section v-if="parsedItems.length" class="space-y-2">
       <div class="flex items-center justify-between gap-2 px-1">
-        <h2 class="text-[12px] font-semibold text-[#6B7280] m-0">{{ t('unboxing.partsTitle') }}</h2>
+        <h2 class="text-[12px] font-semibold text-[#6B7280] m-0">{{ store.lang === 'zh' ? '核对随箱物品' : store.lang === 'de' ? 'Lieferumfang prüfen' : 'Check package contents' }}</h2>
         <button
           type="button"
           class="text-[11px] font-semibold px-2.5 py-1 rounded-full border transition flex items-center gap-1 cursor-pointer"
@@ -124,7 +124,7 @@
             <div class="space-y-2">
               <div
                 class="relative rounded-[10px] overflow-hidden border border-black/[0.06] h-22 group"
-                @click.stop="openPartPreview(item)"
+                @click.stop="item.raw.thumb_url ? openPartPreview(item) : toggleItem(item.raw.id)"
               >
                 <HardwarePartVisual
                   mode="part"
@@ -142,6 +142,7 @@
                 </span>
                 <!-- Zoom Hint Pill Bottom-Right -->
                 <span
+                  v-if="item.raw.thumb_url"
                   class="absolute bottom-1.5 right-1.5 w-5 h-5 rounded-full bg-white/92 border border-black/[0.08] text-[#111827] flex items-center justify-center"
                 >
                   <ZoomIn class="w-3 h-3" />
@@ -185,6 +186,10 @@
       </div>
     </section>
 
+    <section v-else class="ak-grouped-list p-4 text-sm text-[#4B5563]">
+      {{ store.lang === 'zh' ? '本批次未提供随箱清单。如需确认物品，请联系店铺。' : store.lang === 'de' ? 'Keine Packliste für diese Variante. Bitte beim Händler nachfragen.' : 'No packing list for this version. Check with the seller if needed.' }}
+    </section>
+
     <div
       v-if="voucherError"
       class="px-3.5 py-2.5 rounded-[12px] bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B91C1C] font-medium"
@@ -197,11 +202,13 @@
       <div class="w-full max-w-[430px] bg-white/92 backdrop-blur-md border-t border-black/[0.06] px-4 pt-2.5 pb-[calc(10px+env(safe-area-inset-bottom))] pointer-events-auto">
         <button
           type="button"
-          class="w-full h-12 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition cursor-pointer"
+          class="w-full min-h-14 rounded-[12px] bg-[#111827] hover:bg-slate-800 text-white font-bold text-sm flex items-center justify-center gap-1.5 active:scale-[0.99] transition cursor-pointer"
+          :disabled="store.needsSpec"
+          :class="{ 'opacity-60': store.needsSpec }"
           @click="startSteps"
         >
-          <span>{{ t('unboxing.startBtn') }}</span>
-          <span class="text-xs font-mono text-slate-300 tabular-nums">
+          <span>{{ nextLabel }}</span>
+          <span v-if="installStepCount" class="text-xs font-mono text-slate-300 tabular-nums">
             ({{ store.lang === 'zh' ? `共 ${installStepCount} 步` : store.lang === 'de' ? `${installStepCount} Schritte` : `${installStepCount} steps` }})
           </span>
         </button>
@@ -385,10 +392,7 @@ function claimFromPreview(sku: string) {
 }
 
 function contextQuery(extra?: Record<string, string>) {
-  const q: Record<string, string> = { ...(extra || {}) }
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  return q
+  return store.guideQuery(route.query, extra)
 }
 
 function isChecked(id: string) {
@@ -428,10 +432,17 @@ function onMissingClaimCreated(claim: H5ClaimTicket) {
   })
 }
 
+const nextLabel = computed(() => {
+  if (store.needsSpec) return store.lang === 'zh' ? '请先核对上方规格' : store.lang === 'de' ? 'Bitte Variante wählen' : 'Please select your variant'
+  if (!installStepCount.value) return store.lang === 'zh' ? '返回产品指南' : store.lang === 'de' ? 'Zur Anleitung' : 'Back to guide'
+  if (allItemsChecked.value) return t('unboxing.startBtn')
+  return store.lang === 'zh' ? '查看安装步骤' : store.lang === 'de' ? 'Montageschritte ansehen' : 'View installation steps'
+})
+
 function startSteps() {
-  if (!store.product) return
+  if (!store.product || store.needsSpec) return
   router.push({
-    path: `/s/${store.product.short_code}/steps/unboxing_install`,
+    path: `/s/${store.product.short_code}` + (installStepCount.value ? '/steps/unboxing_install' : ''),
     query: contextQuery(),
   })
 }

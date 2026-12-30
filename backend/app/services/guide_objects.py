@@ -5,7 +5,6 @@ import re
 from app.services import guide_parse as parse, knowledge_studio_svc as studio
 from app.services.guide_sources import require, check_rights, scope
 
-CELL = re.compile(r"[|｜\t]")
 KINDS = {"install": {"checklist", "professional", "action"},
          "use": {"checklist", "professional", "action", "reference"},
          "manual": {"diagram", "reference", "professional"},
@@ -14,31 +13,39 @@ SCENES = {"install": "unboxing_install", "use": "daily_operation", "fault": "fau
 EXIT = "不能确认时请保留现状，联系原店铺核实。"
 
 
-def _line_model(file, number):
-    """手工标注也必须有可确认的型号上下文。没有自动选款或跨文件继承。"""
-    active = None
-    for line in file["lines"]:
-        if line["line"] >= number:
-            break
-        text = line["text"]
-        header = parse._INFO.match(text)
-        if header and header[1].lower() in parse._MODEL_LABELS:
-            active = header[2].strip() if parse._code(header[2].strip()) else None
-        elif CELL.split(text)[0].strip().lower() in parse._MODEL_LABELS:
-            active = None
-    return active
+def context_of(src, code, number):
+    """一条主证据定位正文，T13 的范围说明另固定同一原件中的型号和可选标题行。"""
+    require(number not in parse.packaging_limits(src.file), parse._SEPARATE_BOX)
+    identity = parse.identity_before(src.file, number)
+    require(identity and identity[0] == code, "证据行未指明本款完整型号，不能跨款采用")
+    pieces = [("型号", identity[1])]
+    heading = parse.numbered_sections(src.file).get(number)
+    if heading:
+        pieces.append(("标题", heading[0]))
+    context = []
+    for label, line in pieces:
+        text, locator = src.line(line)
+        context.append({"label": label, "line": line, "text": text, "locator": locator})
+    return context
+
+
+def context_note(context):
+    return "、".join(f'{r["label"]}第{r["line"]}行' for r in context) + " · " + studio._digest(context)
 
 
 def validate_value(row, src, code, proposal, *, manual):
     number = row["line"]
     text, _ = src.line(number)
     require(src.file["status"] == "read" and parse.approved_line(text), "请选择安全、可核对的原文行")
-    require(_line_model(src.file, number) == code, "证据行未指明本款完整型号，不能跨款采用")
+    context_of(src, code, number)
+    require(parse.cover_code(text) is None and not parse._NUMBERED.fullmatch(text), "封面或小节标题不能单独作为可操作正文")
     require(row["kind"] in KINDS[row["category"]], "栏目与指导类型不匹配")
     parts = parse.section_row(src.file, number, text)
-    for token in parse._CODE.findall(text):
-        if token[0].isalpha() and any(ch.isdigit() for ch in token):
-            require(token == code, "该行含其他型号或未确认的部件代码，请单独核对")
+    blocked = parse.codes_to_check(text + " " + " ".join(parts), code)
+    require(not blocked, f"第 {number} 行含待核实的代号 {'、'.join(blocked[:4])}，请另走适配核对")
+    if (manual and not proposal and number in parse.numbered_sections(src.file) and row["title"] in text
+            and row["kind"] == "reference"):
+        parts = [text]
     if len(parts) > 1:
         require(parse.approved_line("｜".join(parts)), "栏目与正文不完整，请重新核对原文")
         # 手工与自动整理均不得改写结论、数字、单位、适用范围、前提或否定。
@@ -159,7 +166,9 @@ async def make_operations(sources, pm, channel, row, materials, old, digest, *, 
     ops, links = [], []
     child = await sources.attach(src, pid, category, channel)
     links.append({"parent": src.pin, "child": child, "display": False})
+    context = context_of(src, pm.code, row["line"])
     evidence = {"source_role": "manufacturer_doc", "binding_id": child["binding_id"],
+                "scope_note": context_note(context),
                 "grant_rev": child["grant_rev"], "locator": locator, "excerpt": excerpt}
 
     def put(iid, kind, payload, ev, refs=(), copy=False):
@@ -224,7 +233,9 @@ async def make_operations(sources, pm, channel, row, materials, old, digest, *, 
     receipts = confirmations(src.file, pm.code, row, duties)
     cells = parse.section_row(src.file, row["line"], src.line(row["line"])[0])
     titles = title_choices(src, row["line"], cells[1].strip()) if len(cells) > 1 else [row["title"]]
-    root["field_state"]["gi1"].update(target=row, links=links, source=src.version.original_name, titles=titles,
+    if manual and row["title"] not in titles:
+        titles = [row["title"]]
+    root["field_state"]["gi1"].update(target=row, links=links, source=src.version.original_name, titles=titles, context=context,
                                      device=device, receipts=receipts)
     # 展示规则来自当前核对的原件行，不接收编辑器回传的规则。
     if guidance := parse.guidance_from_line(excerpt):

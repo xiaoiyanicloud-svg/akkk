@@ -213,7 +213,7 @@
           >
             <span
               class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0"
-              :class="sp.allow_free_claim !== false ? 'bg-[#2563EB]' : 'bg-[#D1D5DB]'"
+              :class="sp.allow_free_claim === true ? 'bg-[#2563EB]' : 'bg-[#D1D5DB]'"
             />
             <div class="min-w-0 flex-1">
               <div class="text-[12.5px] font-medium truncate leading-snug">
@@ -223,7 +223,7 @@
                 class="text-[11px] truncate mt-0.5"
                 :class="isSelected('spare', idx) ? 'text-white/65' : 'text-[#9CA3AF]'"
               >
-                <span class="font-mono">{{ sp.sku }}</span>{{ sp.allow_free_claim !== false ? ' · 免费补件' : '' }}
+                <span class="font-mono">{{ sp.sku }}</span>{{ sp.allow_free_claim === true ? ' · 免费补件' : '' }}
               </div>
             </div>
           </button>

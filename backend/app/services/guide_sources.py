@@ -1,7 +1,9 @@
 """L07 受权私有收件。只允许离线读原件，禁止跨商家、扩大权限或把客户反馈当事实。"""
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
+from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -9,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.db_models import SourceBinding, SourceVersion
 from app.services import extraction_svc as extraction, source_inbox_svc as inbox
 from app.services.knowledge_studio_svc import _digest
+from app.services.guide_documents import DocumentIssue, MAX_CHARS, MAX_LINE, MAX_LINES, word_lines
 
 TAG = {"install": "installation", "use": "operation", "manual": "manual", "fault": "troubleshooting"}
 PREFIX = "gi1:"
@@ -66,24 +69,44 @@ class Source:
 
 
 def read_lines(b, sv, raw):
+    """仅格式和覆盖问题在此按件降级。权限、摘要及原件损坏由调用方独立阻断。"""
     file = {"binding_id": b.binding_id, "name": sv.original_name, "status": "unread",
-            "reason": "未支持该格式，请补充带文字层的 PDF 或 UTF-8 文本", "lines": []}
+            "reason": "", "lines": [], "bytes": len(raw), "usable_lines": 0}
     locators = {}
+
+    def unread(code, reason):
+        file.update(issue=code, reason=reason, lines=[])
+        return Source(b, sv, file, {})
+
     if sv.mime.startswith("image/"):
         file.update(status="image", reason="图片只供人核对，未自动识别图中事实")
         return Source(b, sv, file, locators)
-    value, extent, unit = extraction._read_source_text_and_extent(sv, raw)
-    if value is None:
-        return Source(b, sv, file, locators)
-    if unit == "char":
-        pages = [value]
-    elif unit == "page":
-        pages = value
+    if sv.mime.startswith("video/"):
+        return unread("video", "短片已收，未自动识别画面。请粘贴核实过的文字并注明时间。")
+    positions = {}
+    if Path(sv.original_name).suffix.lower() == ".docx":
+        try:
+            rows, positions = word_lines(raw)
+        except DocumentIssue as exc:
+            return unread("word_layout", str(exc))
+        pages, unit = ["\n".join(rows)], "paragraph"
     else:
-        return Source(b, sv, file, locators)
-    require(sum(map(len, pages)) <= 160000, "请按章节拆分，当前文档未完整处理")
+        try:
+            value, extent, unit = extraction._read_source_text_and_extent(sv, raw)
+        except extraction.PageLimitReached as exc:
+            file.update(page_count=exc.total, read_pages=[])
+            return unread("page_limit", str(exc.detail))
+        if value is None or not extent.get("known") or unit not in ("char", "page"):
+            return unread("format", "无法读取完整文字，请检查加密状态或补交带文字层的 PDF、UTF-8 文本。")
+        pages = [value] if unit == "char" else value
+    file.update(unit=unit, characters=sum(map(len, pages)))
+    if unit == "page":
+        file["page_count"] = len(pages)
+        file["visual_pages"] = extent.get("visual_pages", [])
+    if file["characters"] > MAX_CHARS:
+        return unread("character_limit", f'本件共 {file["characters"]} 字符，超过 {MAX_CHARS}，请按章节拆分。')
     index = 0
-    missed = []
+    missed, too_long, read_pages = [], [], []
     for page, text in enumerate(pages, 1):
         if not text.strip() or "\ufffd" in text:
             missed.append(page)
@@ -91,27 +114,41 @@ def read_lines(b, sv, raw):
         offset = 0
         for line in text.splitlines(keepends=True):
             index += 1
+            if index > MAX_LINES:
+                return unread("line_count", f"超过 {MAX_LINES} 行，请按章节拆分后再读。")
             clean = line.strip().lstrip("\ufeff").strip()
             first = offset + (line.find(clean) if clean else 0)
             offset += len(line)
             if not clean:
                 continue
-            if len(clean) > 1800:
-                missed.append(page)
+            if len(clean) > MAX_LINE:
+                too_long.append(index)
+                if page not in missed:
+                    missed.append(page)
                 continue
             entry = {"line": index, "text": clean}
             loc = {"type": "text", "start": first, "end": first + len(clean)}
             if unit == "page":
                 entry["page"] = page
                 loc = {"type": "pdf", "page": page, "note": f"全件第 {index} 行"}
+            elif unit == "paragraph":
+                if index not in positions or rows[index - 1].strip().lstrip("\ufeff").strip() != clean:
+                    return unread("word_layout", "无法确认段落位置，请核对换行或粘贴原文。")
+                entry["position"] = positions[index]
+                loc = {"type": "text", "paragraph": f"全件第 {index} 行 · {positions[index]}"}
             locators[index] = (clean, loc)
             file["lines"].append(entry)
-    if missed:
-        file["reason"] = "含未读页或过长行，请补齐后整件再读。页码 " + str(sorted(set(missed)))
-        # 不把缺页文件中的截取片段当成完整安全条件。
-        locators.clear()
-    elif locators and extent.get("known"):
-        file.update(status="read", reason="")
+        if page not in missed:
+            read_pages.append(page)
+    if unit == "page":
+        file.update(read_pages=read_pages, unread_pages=missed)
+    if too_long:
+        file["long_lines"] = too_long[:16]
+        return unread("line_limit", f"第 {'、'.join(map(str, too_long[:8]))} 行超过 {MAX_LINE} 字符，请在句末换行后再读。整件暂不采用。")
+    if missed or not locators:
+        where = f"第 {'、'.join(map(str, missed[:12]))} 页" if missed and unit == "page" else "原件"
+        return unread("missing_text", where + "没有完整文字层。请核对并补交完整文字，整件暂不采用。")
+    file.update(status="read", usable_lines=len(locators))
     return Source(b, sv, file, locators)
 
 
@@ -120,6 +157,8 @@ class Sources:
         self.db, self.mid, self.actor = db, merchant.id, actor.id
         self.locking = False
         self.attached = {}
+        # 仅在本请求内复用排版结果。写锁内仍重验原件字节、许可和隔离状态。
+        self.parsed = {}
 
     async def load(self, ref, pid, channel, *, category=None, display=False, internal=False, content=True, allow_manual_fallback=False):
         bid = ref["binding_id"]
@@ -146,7 +185,11 @@ class Sources:
             # 只能在任何业务写入之前执行。损坏时原收件服务会独立提交隔离决定。
             _, raw = await inbox.read_private_source_bytes(
                 self.db, merchant_id=self.mid, source_version_id=sv.source_version_id)
-            s = read_lines(b, sv, raw)
+            cache_key = _digest(s.pin)
+            if cache_key not in self.parsed:
+                doc = await asyncio.to_thread(read_lines, b, sv, raw)
+                self.parsed[cache_key] = doc.file, doc.locators
+            s = Source(b, sv, *self.parsed[cache_key])
         return s
 
     async def attach(self, src, pid, category, channel, *, display=False, allow_manual_fallback=False):

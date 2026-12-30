@@ -57,10 +57,20 @@ export interface SharedTaskSnapshot {
 }
 
 export type GuideCategory = 'install' | 'use' | 'manual' | 'fault'
+export function viewTitle(title: string) {
+  return title.startsWith('查看') ? title : '查看' + title
+}
+
 export const categoryNames = {
   install: '安装教程', use: '使用教程', manual: '产品说明书', fault: '故障排查',
 } as const
 
+// 只在厂家明确记载整组已接好时改变核对提示，部分预装或不确定仍展示原文。
+export function preassembled(step: GuideStep): boolean {
+  const text = step.instruction
+  return /(?:出厂时?|整组)?已(?:预装|接好|装好|装在|固定在|连接好)/.test(text)
+    && !/是否|可能|部分|尚未|并非|未必|如果|不一定|若|按需|有的|仅限|[?？]/.test(text)
+}
 export interface GuideStep {
   support_proof?: string
   item_id: string
@@ -249,7 +259,11 @@ export function getScopeOptions(snapshot: SharedTaskSnapshot | null): SharedScop
   const list = Array.isArray(snapshot.scope_options) && snapshot.scope_options.length
     ? snapshot.scope_options
     : snapshot.variant_options || []
-  return list
+  return list.map(option => {
+    if (option.label !== 'default' || (option.value || option.variant_key) !== 'default') return option
+    // 保留提交值，避免把内部范围代号展示成买家应在实物上寻找的标记。
+    return { ...option, label: '未单独标明' + getScopeDimensionLabel(option.dimension || snapshot.scope_dimension) }
+  })
 }
 
 export function needsScopeSelection(snapshot: SharedTaskSnapshot | null): boolean {

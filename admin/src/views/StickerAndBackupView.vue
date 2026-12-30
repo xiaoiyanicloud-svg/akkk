@@ -91,7 +91,7 @@
         "
         @click="activeTab = 'backup'"
       >
-        离线逃生包
+        离线手册
       </button>
     </nav>
 
@@ -202,7 +202,7 @@
                 <button
                   v-if="enableTagline"
                   type="button"
-                  :disabled="savingTagline"
+                  :disabled="savingTagline || !!labelIssue"
                   class="text-xs font-medium transition cursor-pointer disabled:opacity-50"
                   :class="
                     isTaglineDirty
@@ -237,11 +237,14 @@
               v-model="taglineInput"
               type="text"
               maxlength="42"
-              placeholder="如：扫码看3步安装 · 少件免费直补"
+              :aria-invalid="!!labelIssue"
+              placeholder="如：扫码查看官方产品使用指南"
               class="w-full h-10 min-[600px]:h-9.5 px-3 rounded-[8px] border bg-[#F7F8FA] focus:bg-white text-[14px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
               :class="isTaglineDirty ? 'border-[#F59E0B]' : 'border-[#E5E6EB]'"
             />
 
+            <p v-if="labelIssue" role="alert" class="text-xs leading-5 text-[#9A3412]">{{ labelIssue }}</p>
+            <p v-else-if="!enableTagline" class="text-xs text-[#4B5563]">使用本机型已保存的默认短句。</p>
             <div class="flex items-center justify-between gap-3 pt-1 border-t border-[#F2F3F5]">
               <div class="min-w-0">
                 <span class="text-[12.5px] font-medium text-[#1D2129]">附带批次号</span>
@@ -351,7 +354,8 @@
               class="relative w-full max-w-[290px] min-[600px]:max-w-[390px] bg-white rounded-[8px] border border-[#D1D5DB] p-2 min-[600px]:p-3 flex items-center justify-center"
               :class="stickerSize === '60x40' ? 'aspect-[3/2]' : 'aspect-[5/3]'"
             >
-              <img
+              <div v-if="labelIssue" class="p-3 text-xs text-[#4B5563]">请先修改引导短句后再预览和印刷。</div>
+              <img v-else
                 :src="liveStickerPreviewUrl"
                 :alt="`${stickerSize} 实时热敏贴纸`"
                 class="w-full h-full object-contain transition-opacity duration-150"
@@ -439,7 +443,7 @@
               <button
                 type="button"
                 class="h-9 px-2 min-[600px]:px-3.5 rounded-[8px] bg-[#111827] hover:bg-[#1F2937] text-white text-[11.5px] min-[600px]:text-xs font-semibold inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
-                @click="downloadStickerSvg"
+                :disabled="!!labelIssue" @click="downloadStickerSvg"
               >
                 <Download class="w-3.5 h-3.5 shrink-0" />
                 <span class="hidden min-[600px]:inline">下载 SVG 样贴</span>
@@ -448,7 +452,7 @@
 
               <button
                 type="button"
-                :disabled="exportingPng"
+                :disabled="exportingPng || !!labelIssue"
                 class="h-9 px-2 min-[600px]:px-3.5 rounded-[8px] bg-white hover:bg-[#F7F8FA] border border-[#E5E6EB] disabled:opacity-50 text-[#1D2129] text-[11.5px] min-[600px]:text-xs font-medium ak-num inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
                 @click="downloadStickerPng300Dpi"
               >
@@ -460,7 +464,7 @@
               <button
                 type="button"
                 class="h-9 px-2 min-[600px]:px-3 rounded-[8px] bg-white hover:bg-[#F7F8FA] border border-[#E5E6EB] text-[#1D2129] text-[11.5px] min-[600px]:text-xs font-medium inline-flex items-center justify-center gap-1 min-[600px]:gap-1.5 transition cursor-pointer whitespace-nowrap"
-                @click="printThermalSticker"
+                :disabled="!!labelIssue" @click="printThermalSticker"
               >
                 <Printer class="w-3.5 h-3.5 text-[#86909C] shrink-0" />
                 <span class="hidden min-[600px]:inline">直接打印（热敏机）</span>
@@ -470,7 +474,8 @@
               <button
                 v-if="selectedProduct.guides.length"
                 type="button"
-                :disabled="batchDownloading || sampleSaving || !sampleCanCheck || sampleLocked"
+                :disabled="!!batchBlock"
+                aria-describedby="batch-status"
                 class="col-span-3 h-8.5 min-[600px]:h-9 px-3 rounded-[8px] bg-[#F7F8FA] hover:bg-[#F2F3F5] border border-[#ECEEF2] disabled:opacity-50 text-[#2563EB] text-[11.5px] min-[600px]:text-xs font-medium ak-num inline-flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 @click="downloadAllBatchesSvg"
               >
@@ -483,6 +488,9 @@
                   }}
                 </span>
               </button>
+              <p v-if="selectedProduct.guides.length" id="batch-status" role="status" class="col-span-3 text-xs leading-5 text-[#667085] m-0 break-words">
+                {{ batchBlock || '本版所有批次已核对，下载前将再次确认。' }}
+              </p>
           </div>
         </div>
       </div>
@@ -576,11 +584,11 @@
                 <div class="text-xs font-medium text-[#4E5969] mb-1">触发时机</div>
                 <div class="divide-y divide-[#F2F3F5] border-t border-b border-[#F2F3F5]">
                   <div class="flex items-center justify-between gap-3 py-2.5">
-                    <span class="text-xs text-[#1D2129]">买家提交免费补件核销单时推送</span>
+                    <span class="text-xs text-[#1D2129]">买家提交补件申请时推送</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-label="买家提交免费补件核销单时推送"
+                      aria-label="买家提交补件申请时推送"
                       :aria-checked="triggerClaimCreated"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                       :class="triggerClaimCreated ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -771,11 +779,11 @@
                     </button>
                   </div>
                   <div class="flex items-center justify-between gap-3 py-2.5">
-                    <span class="text-xs text-[#1D2129]">展示「凭核销码免费直补、免退整机」声明</span>
+                    <span class="text-xs text-[#1D2129]">提示买家由店铺核实补发及费用</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-label="展示凭核销码免费直补声明"
+                      aria-label="提示买家由店铺核实补发及费用"
                       :aria-checked="showNoReturnNotice"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                       :class="showNoReturnNotice ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -892,7 +900,7 @@
       <!-- Integrated 3-Column Hairline Metric Strip -->
       <div class="grid grid-cols-3 divide-x divide-[#ECEEF2] border-b border-[#ECEEF2]">
         <div class="px-3 sm:px-5 py-3 sm:py-4">
-          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">包含机型</div>
+          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">登记机型</div>
           <div class="mt-1 ak-num text-[15px] sm:text-xl font-bold text-[#1D2129]">
             {{ backupModelsCount }} 款
           </div>
@@ -911,147 +919,32 @@
         </div>
       </div>
 
-      <!-- Mobile Flat Hairline Grouped Card List (< 600px) -->
-      <div class="min-[600px]:hidden divide-y divide-[#F2F3F5] bg-white">
-        <div v-for="p in workspace.products" :key="p.id">
-          <button
-            type="button"
-            class="w-full text-left px-3.5 py-3 flex items-center justify-between gap-3 active:bg-[#F7F8FA] cursor-pointer"
-            @click="toggleExpandProduct(p.id)"
-          >
-            <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="ak-num text-[13px] font-bold text-[#1D2129] shrink-0">{{ p.model_code }}</span>
-                <span class="text-xs font-medium text-[#4E5969] truncate">{{ p.name_i18n.zh || p.name_i18n.en }}</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-[#86909C] ak-num">
-                <span>{{ p.guides.length }} 批次</span>
-                <span>{{ countSteps(p) }} 步骤</span>
-                <span>{{ countFaults(p) }} 故障</span>
-                <span>{{ p.spares.length }} 配件</span>
-              </div>
-            </div>
-            <ChevronDown v-if="isProductExpanded(p.id)" class="w-4 h-4 text-[#86909C] shrink-0" />
-            <ChevronRight v-else class="w-4 h-4 text-[#C9CDD4] shrink-0" />
-          </button>
-
-          <div
-            v-if="isProductExpanded(p.id)"
-            class="px-3.5 pb-3 pt-2 bg-[#F7F8FA] border-t border-[#ECEEF2] space-y-2"
-          >
-            <div
-              v-for="g in p.guides"
-              :key="g.id"
-              class="rounded-[8px] border border-[#ECEEF2] bg-white p-2.5 space-y-1"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="ak-num text-xs font-semibold text-[#1D2129] truncate">{{ g.batch_code }}</span>
-                  <span class="ak-num text-[11px] text-[#86909C]">v{{ g.version_no }}</span>
-                </div>
-                <span
-                  class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium shrink-0"
-                  :class="guideAuthBadgeClass(g)"
-                >
-                  {{ guideAuthStatusLabel(g) }}
-                </span>
-              </div>
-              <div v-if="g.batch_label_i18n?.zh || g.batch_label_i18n?.en" class="text-[11px] text-[#86909C] truncate">
-                {{ g.batch_label_i18n?.zh || g.batch_label_i18n?.en }}
-              </div>
-              <div class="flex items-center justify-between gap-2 text-[11px] text-[#86909C] ak-num">
-                <span>步骤 {{ g.content?.steps?.length || 0 }} · 故障 {{ g.content?.fault_cards?.length || 0 }}</span>
-                <span class="font-medium text-[#1D2129]">素材 {{ countGuideImages(g) }} 张</span>
-              </div>
-            </div>
+      <div class="divide-y divide-[#EAECF0] text-xs">
+        <p class="px-4 pt-3 pb-3 m-0 text-[#475467]">当前显示打开页面时的状态。每次导出都会重新核实入口、发布版本和授权。</p>
+        <article v-for="{ product, entry } in backupRows" :key="product.id" class="px-4 py-3 break-words [overflow-wrap:anywhere]">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <strong>{{ product.model_code }} · {{ product.name_i18n.zh || product.name_i18n.en }}</strong>
+            <span>{{ currentEdition(product) }}</span>
           </div>
-        </div>
-      </div>
-
-      <!-- Inventory Table with Click-to-Expand Batches & Diagram Assets (>= 600px, unchanged) -->
-      <div class="hidden min-[600px]:block overflow-x-auto ak-scroll">
-        <table class="w-full text-left border-collapse text-xs">
-          <thead class="bg-[#F9FAFB] text-[#6B7280] border-b border-[#E5E7EB]">
-            <tr>
-              <th class="py-2.5 px-4 font-medium whitespace-nowrap w-8" />
-              <th class="py-2.5 px-4 font-medium whitespace-nowrap">机型编号</th>
-              <th class="py-2.5 px-4 font-medium whitespace-nowrap">产品名称</th>
-              <th class="py-2.5 px-4 font-medium whitespace-nowrap">批次数</th>
-              <th class="py-2.5 px-4 font-medium whitespace-nowrap">步骤总数</th>
-              <th class="py-2.5 px-4 font-medium whitespace-nowrap">故障树</th>
-              <th class="py-2.5 px-4 font-medium whitespace-nowrap">配件清单</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-[#F3F4F6] bg-white">
-            <template v-for="p in workspace.products" :key="p.id">
-              <tr
-                class="hover:bg-[#F9FAFB] cursor-pointer transition"
-                @click="toggleExpandProduct(p.id)"
-              >
-                <td class="py-2.5 px-4 text-[#6B7280]">
-                  <ChevronDown v-if="isProductExpanded(p.id)" class="w-3.5 h-3.5" />
-                  <ChevronRight v-else class="w-3.5 h-3.5" />
-                </td>
-                <td class="py-2.5 px-4 ak-num font-semibold text-[#111827] whitespace-nowrap">
-                  {{ p.model_code }}
-                </td>
-                <td class="py-2.5 px-4 text-[#111827]">
-                  {{ p.name_i18n.zh || p.name_i18n.en }}
-                </td>
-                <td class="py-2.5 px-4 ak-num">{{ p.guides.length }}</td>
-                <td class="py-2.5 px-4 ak-num">{{ countSteps(p) }}</td>
-                <td class="py-2.5 px-4 ak-num">{{ countFaults(p) }}</td>
-                <td class="py-2.5 px-4 ak-num">{{ p.spares.length }}</td>
-              </tr>
-
-              <!-- Expanded Batch Details Row -->
-              <tr v-if="isProductExpanded(p.id)" class="bg-[#F9FAFB]/80">
-                <td colspan="7" class="px-5 py-3 border-t border-[#E5E7EB]">
-                  <div class="text-[11px] font-semibold text-[#6B7280] mb-2">
-                    {{ p.model_code }} 下属批次与授权资产明细
-                  </div>
-                  <div class="rounded-[8px] border border-[#E5E7EB] bg-white overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-[11px]">
-                      <thead class="bg-[#F9FAFB] text-[#6B7280] border-b border-[#E5E7EB]">
-                        <tr>
-                          <th class="py-2 px-3 font-medium whitespace-nowrap">批次代码 & 说明</th>
-                          <th class="py-2 px-3 font-medium whitespace-nowrap">版本</th>
-                          <th class="py-2 px-3 font-medium whitespace-nowrap">授权发布状态</th>
-                          <th class="py-2 px-3 font-medium whitespace-nowrap">步骤</th>
-                          <th class="py-2 px-3 font-medium whitespace-nowrap">故障卡</th>
-                          <th class="py-2 px-3 font-medium whitespace-nowrap">图纸/实拍素材</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-[#F3F4F6]">
-                        <tr v-for="g in p.guides" :key="g.id">
-                          <td class="py-2 px-3 text-[#111827] font-medium">
-                            <span class="ak-num font-semibold">{{ g.batch_code }}</span>
-                            <span class="text-[#6B7280] ml-1.5">{{ g.batch_label_i18n?.zh || g.batch_label_i18n?.en || '' }}</span>
-                          </td>
-                          <td class="py-2 px-3 ak-num text-[#6B7280]">v{{ g.version_no }}</td>
-                          <td class="py-2 px-3 whitespace-nowrap">
-                            <span
-                              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-medium"
-                              :class="guideAuthBadgeClass(g)"
-                            >
-                              {{ guideAuthStatusLabel(g) }}
-                            </span>
-                            <span v-if="g.content_confirmed_by" class="ml-1.5 text-[#6B7280]">
-                              ({{ g.content_confirmed_by }} · {{ formatDateTime(g.content_confirmed_at || '') }})
-                            </span>
-                          </td>
-                          <td class="py-2 px-3 ak-num">{{ g.content?.steps?.length || 0 }}</td>
-                          <td class="py-2 px-3 ak-num">{{ g.content?.fault_cards?.length || 0 }}</td>
-                          <td class="py-2 px-3 ak-num font-medium text-[#111827]">{{ countGuideImages(g) }} 张</td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </td>
-              </tr>
+          <div class="mt-2 leading-relaxed text-[#475467]">
+            <span v-if="!entry">{{ lastBackup ? '上次没有本款打包明细，请重新导出。' : '尚未导出。' }}</span>
+            <span v-else-if="entry.availability === 'unavailable'">上次导出时没有可读的正式内容，仅保留机型编号。</span>
+            <template v-else-if="entry.availability === 'published'">
+              上次导出 · 第 {{ entry.release_no }} 版 · {{ entry.slices.length }} 个范围
+              <span v-if="entry.event_id !== product.state_event_id" class="text-[#B45309]"> · 当前发布记录已变，请停用旧文件。</span>
+              <div v-for="(s, i) in entry.slices" :key="i">
+                {{ s.channel === 'AMAZON_PURE_SUPPORT' ? '亚马逊站内' : '直销' }} · {{ s.lang }}
+                · {{ [s.variant,s.pack,s.spec].filter(v => v && v !== 'default').join(' / ') || '整机通用' }}
+                · {{ s.count }} 项{{ s.requires_online_media ? ' · 图片须联网' : '' }}{{ s.requires_online_lookup ? ' · 适配须联网' : '' }}
+              </div>
             </template>
-          </tbody>
-        </table>
+            <template v-else>
+              上次导出 · 已授权旧版
+              <span v-if="product.official_status !== 'legacy_published'" class="text-[#B45309]"> · 当前发布状态已变，请停用旧文件。</span>
+              <div v-for="b in entry.batches" :key="b.code">{{ b.code }} · 第 {{ b.version }} 版 · {{ b.steps }} 个步骤 · {{ b.faults }} 个故障</div>
+            </template>
+          </div>
+        </article>
       </div>
 
       <!-- 3-Step Offline Usage Instructions Strip -->
@@ -1062,21 +955,21 @@
             <span class="ak-num font-bold text-[#1D2129]">01.</span>
             <span class="font-medium text-[#1D2129] ml-1">下载并解压离线包</span>
             <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
-              含全量 <code class="ak-num">data.json</code> 与图纸压缩存档，建议每月留档一次。
+              先核对导出时间。停发、换版或撤权后请立即停用旧副本。
             </p>
           </div>
           <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
             <span class="ak-num font-bold text-[#1D2129]">02.</span>
             <span class="font-medium text-[#1D2129] ml-1">双击 <code class="ak-num">index.html</code></span>
             <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
-              无公网环境下用浏览器本地直接打开，即可按机型/批次翻阅安装与排障图解。
+              按机型和适用范围查阅。实际操作前仍要扫码核对版本与安全要求。
             </p>
           </div>
           <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
             <span class="ak-num font-bold text-[#1D2129]">03.</span>
-            <span class="font-medium text-[#1D2129] ml-1">取用 <code class="ak-num">stickers/</code> 矢量贴纸</span>
+            <span class="font-medium text-[#1D2129] ml-1">核对样贴版式</span>
             <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
-              内含全机型印刷级 SVG 源文件，可直接交付印厂或产线热敏机补打。
+              样贴仅供核对，批量印刷请回贴纸页逐批实扫并完成复核。
             </p>
           </div>
         </div>
@@ -1088,7 +981,7 @@
             {{ backupStatusHint }}
           </p>
           <p class="text-[11px] text-[#86909C] m-0">
-            注：离线包仅含公开指南图文与售后核销数据，不含「产品指南」私有原件资料库中的原始文档。
+            不含私有原件、工作稿、买家举证或核销数据。已下载的文件无法远程收回。
           </p>
         </div>
 
@@ -1100,7 +993,7 @@
         >
           <Loader2 v-if="downloadingZip" class="w-3.5 h-3.5 animate-spin" />
           <Download v-else class="w-3.5 h-3.5" />
-          <span>{{ downloadingZip ? backupProgressText : '生成并下载最新离线逃生包 (.zip)' }}</span>
+          <span>{{ downloadingZip ? backupProgressText : '生成并下载最新离线手册 (.zip)' }}</span>
         </button>
       </div>
     </section>
@@ -1133,7 +1026,6 @@ import type {
   BackupMetadata,
   ChannelComplianceProfile,
   WebhookTestResult,
-  WorkspaceGuide,
   WorkspaceProduct,
   WorkspaceResponse,
 } from '../types'
@@ -1187,18 +1079,28 @@ const sampleLocked = computed(() => ['flagged', 'ready'].includes(sampleReview.v
 const sampleReceipt = ref('')
 const validReceipt = computed(() => sampleState.value === 'waiting' && /^[a-f0-9]{10}$/i.test(sampleReceipt.value))
 let sampleRevision = 0
-async function refreshSample() {
-  const rev = ++sampleRevision
+let sampleTimer: ReturnType<typeof setTimeout> | undefined
+function resetSample() {
+  clearTimeout(sampleTimer)
+  ++sampleRevision
   sampleConfirmed.value = false
   sampleReceipt.value = ''
-  const design = currentStickerDesign()
-  const product = selectedProduct.value
   sampleState.value = 'unavailable'
   sampleReview.value = undefined
+}
+async function refreshSample() {
+  resetSample()
+  const rev = sampleRevision
+  const design = currentStickerDesign()
+  const product = selectedProduct.value
   if (!sampleCanCheck.value || !design || !product) return
   sampleState.value = 'loading'
   try {
-    const info = await apiSampleStatus(product.id, { ...design, batch_code: selectedBatchCode.value })
+    const batches=product.guides.map(guide=>guide.batch_code)
+    const info = await apiSampleStatus(product.id, {
+      ...design, batch_code: selectedBatchCode.value,
+      batch_codes: batches.length&&batches.length<=100?batches:undefined,
+    })
     if (rev === sampleRevision) {
       sampleReview.value = info
       sampleState.value = info.status
@@ -1236,10 +1138,13 @@ const savingCompliance = ref(false)
 
 // Tab 3: Backup state
 const downloadingZip = ref(false)
-const backupProgressText = ref('正在打包离线逃生包...')
+const backupProgressText = ref('正在打包离线手册...')
 const lastBackup = ref<BackupMetadata | null>(null)
 const backupModelsCount = ref(0)
-const expandedProductIds = ref<string[]>([])
+const backupRows = computed(() => {
+  const history = new Map(lastBackup.value?.inventory?.map(entry => [entry.product_id, entry]))
+  return (workspace.value?.products || []).map(product => ({ product, entry: history.get(product.id) }))
+})
 
 const selectedProduct = computed(
   () => workspace.value?.products.find((p) => p.id === selectedProductId.value) || null,
@@ -1264,6 +1169,17 @@ const activeTaglineLang = computed<'zh' | 'en'>(() =>
 const isTaglineDirty = computed(
   () => taglineInput.value.trim() !== savedTagline.value.trim(),
 )
+
+const labelIssue = computed(() => {
+  const text = (enableTagline.value && taglineInput.value.trim() || savedTagline.value || '').normalize('NFKC')
+  const compact = text.replace(/[^\p{L}\p{N}]/gu, '')
+  if (/免费|免邮|免付|免运费|免退|无需退|零(?:元|费用)|无需付费|不收费|无偿|包邮|free(?:small|spare|part|replacement|shipping|dispatch|ofcharge|delivery|support|repair|$)|(?:replacement|dispatch|item|part)s?free|atnocost|kostenlos|gratis|kostenfrei|noreturn|ohnerück/i.test(compact))
+    return '贴纸不能承诺免费、包邮或免退，请改为引导买家查看指南或联系店铺核实。'
+  if (activeTaglineLang.value === 'en' && (AMAZON_FORBIDDEN_REGEX.test(text) || DOMESTIC_CONTACT_REGEX.test(text)
+    || /https?:|www\.|@|[\w-]+\.(?:com|net|org|de|io|cn|shop|site|me|app)\b|whatsapp|二维码|私信|加群|(?:\d[- ]*){7,}/i.test(text)))
+    return '此渠道只提供站内支持，请移除贴纸中的诱导词、站外链接和联系方式。'
+  return ''
+})
 
 const entryShortUrl = computed(() => {
   if (!selectedChannel.value) return ''
@@ -1298,7 +1214,7 @@ const backupStatusHint = computed(() => {
   if (downloadingZip.value) {
     return `${backupProgressText.value} 请勿关闭当前页面。`
   }
-  return '压缩包内含独立 index.html、data.json、assets/ 图纸与 stickers/ 源文件，解压后断网双击即可翻看。'
+  return '新版手册保留正式文字。受控图片、适配、补件和费用请联网核实。'
 })
 
 // Amazon Pre-Flight Checks across all workspace.products
@@ -1485,7 +1401,7 @@ function syncProductFields() {
   const initialTagline =
     activeTaglineLang.value === 'en'
       ? (titleMap.en || titleMap.zh || 'Setup Help / Error Fix / Replacement Parts')
-      : (titleMap.zh || titleMap.en || '扫码看3步安装 · 少件免费直补')
+      : (titleMap.zh || titleMap.en || '扫码查看官方产品使用指南')
   taglineInput.value = initialTagline
   debouncedTagline.value = initialTagline
   savedTagline.value = initialTagline
@@ -1545,7 +1461,9 @@ async function loadWorkspace() {
 }
 
 async function saveDefaultTagline() {
-  if (!selectedChannel.value || !selectedProduct.value) return
+  if (!selectedChannel.value || !selectedProduct.value || labelIssue.value) return
+  const channel = selectedChannel.value
+  const text = taglineInput.value
   savingTagline.value = true
   try {
     const langKey = activeTaglineLang.value
@@ -1567,6 +1485,10 @@ async function saveDefaultTagline() {
         title: nextTitle,
       },
     })
+    if (channel !== selectedChannel.value || text !== taglineInput.value) {
+      message.info('已保存提交时的短句，当前选择或输入已变化，请刷新后核实。')
+      return
+    }
     if (!selectedChannel.value.sticker_config_json) {
       selectedChannel.value.sticker_config_json = {}
     }
@@ -1623,14 +1545,46 @@ async function downloadStickerSvg() {
 }
 
 const sampleCanCheck = computed(() => Boolean(
-  selectedProduct.value?.official_status === 'v1_published' && selectedProduct.value.state_event_id
+  !labelIssue.value && selectedProduct.value?.official_status === 'v1_published' && selectedProduct.value.state_event_id
   && selectedChannel.value && selectedBatchCode.value && showBatchOnSticker.value,
 ))
 
+const batchBlock = computed(()=>{
+  if(labelIssue.value)return labelIssue.value
+  if(batchDownloading.value)return '正在核对本版全部批次。'
+  if(sampleSaving.value)return '正在保存样贴核验记录。'
+  if(!showBatchOnSticker.value)return '批量印刷需先显示批次号。'
+  if(!sampleCanCheck.value)return '请先正式签发本款并选择出厂批次。'
+  if((selectedProduct.value?.guides.length||0)>100)return '超过单次 100 批的印刷上限，请分批核对。'
+  if(sampleLocked.value)return sampleReview.value?.review==='ready'?'已重验，等待平台复核。':'样贴已退回，请重新验样并完成平台复核。'
+  switch(sampleState.value){
+    case 'loading':return '正在读取样贴记录。'
+    case 'unavailable':return '无法核实当前版，请刷新记录后重试。'
+    case 'waiting':return '请扫本批样贴并填写手机上显示的复核码。'
+    case 'expired':return '本次复核码已超时，请重新验样。'
+    case 'fail':return '验样未通过，请更正入口或版式后重验。'
+    case 'pass':{
+      const state=sampleReview.value
+      if(!state?.same_design||!state.printable){
+        const missing=state?.pending_batches?.join('、')
+        return missing?'还有批次需要验样或平台复核　'+missing:'请重新核对本版样贴。'
+      }
+      return ''
+    }
+    default:return '请先按当前入口、版式及语言试扫单张样贴。'
+  }
+})
 watch([selectedProductId, selectedBatchCode, stickerSize, taglineInput, enableTagline, showBatchOnSticker,
   activeTaglineLang, () => selectedChannel.value?.short_code, () => selectedProduct.value?.state_event_id,
-  () => selectedProduct.value?.official_status],
-  () => { void refreshSample() }, { flush: 'post' },
+  () => selectedProduct.value?.official_status, () => selectedProduct.value?.guides.map(g=>g.batch_code).join('|')],
+  () => {
+    // 输入一变化就使旧版式失效，停止连续编辑后再做整批预检。
+    resetSample()
+    if (sampleCanCheck.value) {
+      sampleState.value = 'loading'
+      sampleTimer = setTimeout(refreshSample, 260)
+    }
+  }, { flush: 'sync' },
 )
 
 function currentStickerDesign() {
@@ -1670,14 +1624,18 @@ async function saveSample(result: 'pass' | 'fail' | 'start') {
 async function downloadAllBatchesSvg() {
   const design = currentStickerDesign()
   const product = selectedProduct.value
-  if (!design || !product || !sampleCanCheck.value || sampleSaving.value || batchDownloading.value || sampleLocked.value) {
-    message.warning('先正式发布并试扫当前版本的样贴')
+  if (!design || !product || batchBlock.value) {
+    message.warning(batchBlock.value||'先正式发布并试扫当前版本的样贴')
     return
   }
   batchDownloading.value = true
   batchProgressText.value = '正在核对样贴…'
   try {
     const blob = await apiDownloadStickerBatch(product.id, { ...design, batch_codes: product.guides.map(guide => guide.batch_code) })
+    if(product.id!==selectedProductId.value||JSON.stringify(design)!==JSON.stringify(currentStickerDesign())||!showBatchOnSticker.value){
+      message.warning('当前入口或版式已切换，未保存旧印刷包。请重新验样。')
+      return
+    }
     triggerFileDownload(blob, `stickers-${design.entry_code}-${design.size}.zip`)
     message.success('已下载当前版批量印刷包')
   } catch (err) {
@@ -1898,50 +1856,20 @@ async function saveCompliancePolicy() {
   }
 }
 
-function toggleExpandProduct(productId: string) {
-  if (expandedProductIds.value.includes(productId)) {
-    expandedProductIds.value = expandedProductIds.value.filter((id) => id !== productId)
-  } else {
-    expandedProductIds.value = [...expandedProductIds.value, productId]
-  }
-}
-
-function isProductExpanded(productId: string): boolean {
-  return expandedProductIds.value.includes(productId)
-}
-
-function guideAuthStatusLabel(g: WorkspaceGuide): string {
-  if (!g.content_confirmed_at) return '待授权发布'
-  if (g.has_unpublished_draft) return '已发布（有草稿未推）'
-  return '已授权上线'
-}
-
-function guideAuthBadgeClass(g: WorkspaceGuide): string {
-  if (!g.content_confirmed_at) return 'bg-[#FFFBEB] text-[#B45309]'
-  if (g.has_unpublished_draft) return 'bg-[#EFF6FF] text-[#1D4ED8]'
-  return 'bg-[#ECFDF5] text-[#059669]'
-}
-
-function countGuideImages(g: WorkspaceGuide): number {
-  const urls = new Set<string>()
-  if (g.batch_thumb_url) urls.add(g.batch_thumb_url)
-  for (const ub of g.content?.unboxing_items || []) {
-    if (ub?.thumb_url) urls.add(ub.thumb_url)
-  }
-  for (const st of g.content?.steps || []) {
-    if (st?.poster_url) urls.add(st.poster_url)
-    if (st?.photo_check?.pass_ref_img_url) urls.add(st.photo_check.pass_ref_img_url)
-    if (st?.photo_check?.fail_ref_img_url) urls.add(st.photo_check.fail_ref_img_url)
-  }
-  return urls.size
+function currentEdition(p: WorkspaceProduct) {
+  if (p.official_status === 'v1_published') return '当前 · 第 ' + p.release_no + ' 版'
+  if (p.official_status === 'legacy_published') return '当前 · 已授权旧版'
+  if (p.official_status === 'v1_suspended') return '当前 · 已停发'
+  if (p.official_status === 'v1_corrupted') return '当前 · 需核实授权'
+  return '当前 · 未发布'
 }
 
 async function handleDownloadBackup() {
   downloadingZip.value = true
-  backupProgressText.value = '正在汇总全机型配置与图纸...'
+  backupProgressText.value = '正在核实正式版本和授权...'
   const stageTimer = setTimeout(() => {
     if (downloadingZip.value) {
-      backupProgressText.value = '正在生成离线逃生包 (.zip)...'
+      backupProgressText.value = '正在生成离线手册 (.zip)...'
     }
   }, 500)
   try {
@@ -1949,22 +1877,14 @@ async function handleDownloadBackup() {
     const status = await apiGetBackupStatus()
     lastBackup.value = status.last_backup
     backupModelsCount.value = status.models_count
-    message.success('离线逃生包已生成并开始下载')
+    message.success('离线手册已生成并开始下载')
   } catch (err: unknown) {
     message.error(err instanceof Error ? err.message : '打包失败')
   } finally {
     clearTimeout(stageTimer)
     downloadingZip.value = false
-    backupProgressText.value = '正在打包离线逃生包...'
+    backupProgressText.value = '正在打包离线手册...'
   }
-}
-
-function countSteps(p: WorkspaceProduct): number {
-  return p.guides.reduce((sum, g) => sum + (g.content?.steps?.length || 0), 0)
-}
-
-function countFaults(p: WorkspaceProduct): number {
-  return p.guides.reduce((sum, g) => sum + (g.content?.fault_cards?.length || 0), 0)
 }
 
 function formatProductOption(p: WorkspaceProduct): string {
@@ -1995,9 +1915,10 @@ function formatBytes(bytes: number): string {
 
 // 350ms debounce on taglineInput -> debouncedTagline
 watch(taglineInput, (val) => {
+  if(labelIssue.value) debouncedTagline.value = ''
   if (taglineDebounceTimer) clearTimeout(taglineDebounceTimer)
   taglineDebounceTimer = setTimeout(() => {
-    debouncedTagline.value = val
+    debouncedTagline.value = labelIssue.value ? '' : val
   }, 350)
 })
 
@@ -2020,6 +1941,8 @@ watch(
 onMounted(loadWorkspace)
 
 onUnmounted(() => {
+  clearTimeout(sampleTimer)
+  ++sampleRevision
   if (taglineDebounceTimer) clearTimeout(taglineDebounceTimer)
   if (shortUrlCopyTimer) clearTimeout(shortUrlCopyTimer)
   if (receiptCopyTimer) clearTimeout(receiptCopyTimer)

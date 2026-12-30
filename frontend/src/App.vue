@@ -85,7 +85,7 @@
         <div class="flex items-center gap-2">
           <Cpu class="w-4 h-4 text-amber-400" />
           <span class="text-xs font-semibold tracking-wide">
-            {{ route.name === 'magic-confirm' ? '手机 1 秒核销签单' : 'AKKK · 硬件智能售后样板站' }}
+            {{ route.name === 'magic-confirm' ? '手机 1 秒核销签单' : '一物一灵 · 产品指南' }}
           </span>
         </div>
         <router-link
@@ -141,6 +141,29 @@
             </button>
           </div>
         </div>
+
+        <section v-else-if="!isSystemRoute && !published && store.product && store.batchPending && route.name !== 'voucher'"
+          class="space-y-3 p-4">
+          <h2 class="text-base font-bold">{{ store.lang === 'zh' ? '请核对产品批次' : store.lang === 'de' ? 'Version prüfen' : 'Check your version' }}</h2>
+          <p class="text-sm text-[#4B5563]">{{ store.lang === 'zh' ? '请对照实物或包装标识。找不到一致的批次时，请先联系店铺。' : store.lang === 'de'
+            ? 'Angabe mit der Verpackung vergleichen. Bei Fragen den Händler kontaktieren.' : 'Match the code on the item or package. If unsure, ask your seller.' }}</p>
+          <button v-for="batch in store.product.batches" :key="batch.guide_id" type="button"
+            class="flex w-full items-center gap-3 min-h-14 rounded-xl border border-[#EAECF0] bg-white p-3 text-left text-sm"
+            @click="chooseBatch(batch.guide_id)">
+            <img v-if="batch.batch_thumb_url" :src="batch.batch_thumb_url" alt="" class="w-14 h-14 rounded-lg object-contain" />
+            <span class="min-w-0 break-words"><b>{{ batch.batch_code }}</b> · {{ store.tText(batch.batch_label_i18n) }}</span>
+          </button>
+          <p class="text-sm leading-relaxed text-[#4B5563]">{{ contactSeller(store.lang) }}</p>
+        </section>
+
+        <section v-else-if="!isSystemRoute && !published && store.product && store.needsSpec && route.name === 'steps'"
+          class="space-y-3 p-4">
+          <h2 class="text-base font-bold">{{ store.lang === 'zh' ? '请先核对规格' : store.lang === 'de' ? 'Variante auswählen' : 'Choose your variant' }}</h2>
+          <button v-for="spec in store.activeBatch?.content.spec_options" :key="spec.key" type="button"
+            class="w-full min-h-14 rounded-xl border border-[#EAECF0] bg-white p-3 text-left text-sm"
+            @click="store.selectSpec(spec.key)">{{ store.tText(spec.label) }}</button>
+          <p class="text-sm text-[#4B5563]">{{ contactSeller(store.lang) }}</p>
+        </section>
 
         <router-view v-else-if="!published || route.name === 'published-tasks'" :key="published ? publishedKey : undefined" />
       </main>
@@ -251,6 +274,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'v
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useGuideStore } from './stores/useGuideStore'
+import { contactSeller } from '@shared/task-runner/legacyPresentation'
 import { publishedLocation } from './router'
 import type { LangCode } from './types/guide'
 
@@ -305,7 +329,8 @@ const subpageLabel = computed(() => {
   if (rn === 'unboxing') return l === 'zh' ? '新机开箱安装' : l === 'de' ? 'Teile-Check' : 'Setup Check'
   if (rn === 'steps') {
     const sc = String(route.params.scene || '')
-    if (sc === 'daily_operation') return l === 'zh' ? '周期保养与换芯' : l === 'de' ? 'Pflege & Reset' : 'Routine Care'
+    if (sc === 'daily_operation') return l === 'zh' ? '日常操作与保养' : l === 'de' ? 'Bedienung und Pflege' : 'Use and care'
+    if (sc === 'fault_diagnosis') return l === 'zh' ? '故障排查' : l === 'de' ? 'Fehlerhilfe' : 'Troubleshoot'
     return l === 'zh' ? '新机开箱安装' : l === 'de' ? 'Aufbau' : 'Guided Setup'
   }
   if (rn === 'faults') {
@@ -347,7 +372,14 @@ function onDocClick(e: MouseEvent) {
 onMounted(() => document.addEventListener('click', onDocClick))
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
+function chooseBatch(id: string) {
+  store.selectBatch(id)
+  const query = { ...route.query, batch: store.activeBatch?.batch_code }
+  router.replace({ path: route.path, query })
+}
+
 function preservedContextQuery() {
+  if (!published.value) return store.guideQuery(route.query)
   const q: Record<string, string> = {}
   for (const key of ['entry', 'lang', 'batch', 'variant', 'pack', 'spec']) {
     const value = route.query[key]
@@ -435,7 +467,8 @@ watch(
     const batch = route.query.batch
     if (typeof batch === 'string') {
       const matched = store.product.batches.find(b => b.batch_code.toLowerCase() === batch.trim().toLowerCase())
-      if (matched && matched.guide_id !== store.activeGuideId) store.selectBatch(matched.guide_id)
+      if (!matched) store.batchPending = true
+      else if (store.batchPending || matched.guide_id !== store.activeGuideId) store.selectBatch(matched.guide_id)
     }
   },
   { immediate: true },

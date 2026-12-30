@@ -24,7 +24,7 @@
             class="mt-1.5 inline-flex items-center gap-1 text-[11.5px] font-medium text-[#2563EB] active:opacity-70 transition max-w-full"
             @click="showBatchModal = true"
           >
-            <span class="truncate">{{ t('landing.batchShortBtn') }} · {{ store.activeBatch.batch_code }}</span>
+            <span class="truncate">{{ store.lang === 'zh' ? '切换批次' : store.lang === 'de' ? 'Variante wechseln' : 'Switch version' }} · {{ store.activeBatch.batch_code }}</span>
             <ChevronDown class="w-3 h-3 shrink-0" />
           </button>
         </div>
@@ -38,43 +38,28 @@
     >
       {{
         store.product.mode === 'EXPIRED_BASIC_TEXT'
-          ? (store.lang === 'zh' ? '基础图文保障模式（核心装机与故障卡永久可读）' : 'Basic Manual Guarantee Mode')
+          ? (store.lang === 'zh' ? '当前提供基础图文指南' : 'Basic guide')
           : (store.lang === 'zh' ? '官方人工优先核验模式已就绪' : 'Priority Manual Review Mode')
       }}
     </div>
 
-    <!-- Layer 2: Sole High-Contrast Dark Primary Action Focal Card (#111827) -->
-    <div class="px-4 pt-4">
-      <button
-        type="button"
-        class="w-full text-left rounded-[14px] bg-[#111827] hover:bg-[#1a2234] active:scale-[0.985] text-white px-4 py-4 flex items-center justify-between gap-3 transition cursor-pointer"
-        @click="handleInstallCta"
-      >
+    <div v-if="installSteps.length || hasKit || hasSpecs" class="px-4 pt-4">
+      <button type="button" class="min-h-14 w-full text-left rounded-[14px] bg-[#111827] text-white px-4 py-4 flex items-center justify-between gap-3" @click="handleInstallCta">
         <div class="min-w-0 flex-1">
-          <template v-if="matchingSavedProgress">
-            <div class="text-[11px] text-white/65 font-mono truncate">
-              {{ t('landing.sceneInstallShort') }} · {{ t('landing.metaInfo', { count: installCount, mins: installMins }) }}
-            </div>
-            <div class="mt-1 text-[16px] font-bold tracking-[-0.015em] text-white leading-snug">
-              {{ t('landing.continueStep', { step: matchingSavedProgress.stepNum }) }}
-            </div>
-          </template>
-          <template v-else>
-            <div class="text-[11px] text-white/65 font-mono">
-              {{ t('landing.metaInfo', { count: installCount, mins: installMins }) }}
-            </div>
-            <div class="mt-1 text-[16px] font-bold tracking-[-0.015em] text-white leading-snug">
-              {{ t('landing.sceneInstallShort') }}
-            </div>
-            <div class="mt-0.5 text-[12px] text-white/75">
-              {{ t('landing.startInstall', { mins: installMins }) }}
-            </div>
-          </template>
+          <div v-if="installSteps.length" class="text-[12px] text-white/80 tabular-nums">
+            {{ stepSummary(installSteps, store.lang) }}
+          </div>
+          <div class="mt-1 text-[16px] font-bold">
+            {{ matchingSavedProgress ? t('landing.continueStep', { step: matchingSavedProgress.stepNum }) : entryTitle }}
+          </div>
         </div>
-
-        <span class="w-8 h-8 rounded-full bg-white/12 flex items-center justify-center shrink-0">
-          <ArrowRight class="w-4 h-4 text-white stroke-[2.25]" />
-        </span>
+        <ArrowRight class="w-5 h-5 shrink-0" />
+      </button>
+    </div>
+    <div v-if="careSteps.length" class="px-4 pt-3">
+      <button type="button" class="w-full min-h-14 text-left rounded-[14px] border border-black/10 bg-white px-4 py-3 flex items-center justify-between gap-2" @click="pushSub('/steps/daily_operation')">
+        <span class="font-semibold">{{ store.lang === 'zh' ? '使用与保养' : store.lang === 'de' ? 'Bedienung und Pflege' : 'Use and care' }}</span>
+        <span class="text-xs text-[#4B5563]">{{ stepSummary(careSteps, store.lang) }}</span>
       </button>
     </div>
 
@@ -98,7 +83,7 @@
     </div>
 
     <!-- Layer 3: Common Errors & Quick Troubleshooting (Grouped List Layer, No Outer White Card) -->
-    <section class="px-4 pt-5 pb-3 space-y-2.5 flex-1">
+    <section v-if="store.activeBatch.content.fault_cards.length" class="px-4 pt-5 pb-3 space-y-2.5 flex-1">
       <h3 class="px-1 text-[12px] font-semibold text-[#6B7280] tracking-wide m-0">
         {{ t('landing.faultQuickTitle') }}
       </h3>
@@ -161,7 +146,7 @@
         class="ak-grouped-list p-4 text-center space-y-2.5"
       >
         <div class="text-xs text-[#6B7280]">
-          {{ store.lang === 'zh' ? '未匹配到该报错码，可去 AI 助手提问或前往补件拍照' : 'No matching code — ask AI Assistant or claim a spare part' }}
+          {{ store.lang === 'zh' ? '未找到对应说明，可向助手提问或联系店铺' : 'No match. Ask the assistant or contact the seller.' }}
         </div>
         <div class="flex justify-center gap-2">
           <button
@@ -174,9 +159,9 @@
           <button
             type="button"
             class="px-3.5 py-2 rounded-[10px] bg-white border border-black/[0.08] text-[#111827] text-xs font-semibold"
-            @click="pushSub('/parts')"
+            @click="pushSub('/service')"
           >
-            {{ store.lang === 'zh' ? '去「补件」拍照' : 'Claim Part' }}
+            {{ serviceButton(store.lang) }}
           </button>
         </div>
       </div>
@@ -194,6 +179,10 @@
       </div>
     </section>
 
+    <section v-else class="m-4 p-4 bg-white rounded-xl border border-[#EAECF0]">
+      <p class="text-sm text-[#4B5563] m-0">{{ contactSeller(store.lang) }}</p>
+      <button type="button" class="mt-2 min-h-11 text-[#2563EB] font-medium" @click="pushSub('/service')">{{ serviceButton(store.lang) }}</button>
+    </section>
     <BatchSelectModal v-model:show="showBatchModal" />
   </div>
 </template>
@@ -203,6 +192,7 @@ import { ArrowRight, ChevronDown, ChevronRight, Search } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { contactSeller, serviceButton, stepSummary } from '@shared/task-runner/legacyPresentation'
 import BatchSelectModal from '../components/BatchSelectModal.vue'
 import HardwarePartVisual from '../components/HardwarePartVisual.vue'
 import { useGuideStore } from '../stores/useGuideStore'
@@ -240,16 +230,17 @@ async function probePublishedSnapshot() {
 onMounted(() => { void probePublishedSnapshot() })
 watch(() => store.product?.short_code, () => { void probePublishedSnapshot() })
 
-const installCount = computed(() => store.stepsForScene('unboxing_install').length)
-const installMins = computed(() => Math.max(3, installCount.value))
-
-const subtitleText = computed(() => {
-  const hasFreeSpare = (store.product?.spares || []).some((sp) => sp.allow_free_claim === true)
-  if (store.showNoReturnNotice && hasFreeSpare) return t('landing.heroPromiseShort')
-  if (store.lang === 'zh') return '官方分步装机与自助排障指南'
-  if (store.lang === 'de') return 'Offizielle Aufbau- & Servicehilfe'
-  return 'Official Setup & Support Guide'
+const installSteps = computed(() => store.stepsForScene('unboxing_install'))
+const careSteps = computed(() => store.stepsForScene('daily_operation'))
+const hasKit = computed(() => Boolean(store.activeBatch?.content.unboxing_items.length))
+const hasSpecs = computed(() => Boolean(store.activeBatch?.content.spec_options.length))
+const entryTitle = computed(() => {
+  if (hasSpecs.value) return store.lang === 'zh' ? '确认适用规格' : store.lang === 'de' ? 'Variante prüfen' : 'Check variant'
+  if (hasKit.value) return installSteps.value.length ? t('landing.sceneInstallShort')
+    : store.lang === 'zh' ? '核对随箱物品' : store.lang === 'de' ? 'Lieferumfang prüfen' : 'Check package contents'
+  return store.lang === 'zh' ? '查看安装步骤' : store.lang === 'de' ? 'Montageschritte ansehen' : 'View installation steps'
 })
+const subtitleText = computed(() => store.lang === 'zh' ? '官方产品指南' : store.lang === 'de' ? 'Produktanleitung' : 'Official product guide')
 
 const dynamicSearchPlaceholder = computed(() => {
   const codes = (store.activeBatch?.content.fault_cards || [])
@@ -272,10 +263,7 @@ const visibleFaults = computed(() => {
 })
 
 function contextQuery(extra?: Record<string, string>) {
-  const q: Record<string, string> = { ...(extra || {}) }
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  return q
+  return store.guideQuery(route.query, extra)
 }
 
 function pushSub(subPath: string, extra?: Record<string, string>) {
@@ -289,7 +277,7 @@ function pushSub(subPath: string, extra?: Record<string, string>) {
 function ledClass(animType: string) {
   if (animType === 'red_fast_blink_3') return 'led-red-fast-3'
   if (animType === 'red_green_alt') return 'led-red-green-alt'
-  return 'led-red-solid'
+  return animType === 'red_solid' ? 'led-red-solid' : 'hidden'
 }
 
 function openScene(target: 'unboxing' | 'faults') {
@@ -302,12 +290,16 @@ function openScene(target: 'unboxing' | 'faults') {
 }
 
 const matchingSavedProgress = computed(() =>
-  store.savedProgress && store.savedProgress.guideId === store.activeGuideId ? store.savedProgress : null,
+  store.savedProgress && store.savedProgress.guideId === store.activeGuideId &&
+    store.savedProgress.specKey === store.selectedSpec && store.savedProgress.resultRef === store.activeBatch?.result_ref &&
+    installSteps.value.some(s => s.step_id === store.savedProgress?.stepId) ? store.savedProgress : null,
 )
 
 function handleInstallCta() {
   if (matchingSavedProgress.value) {
     resumeSaved()
+  } else if (!hasKit.value && !hasSpecs.value && installSteps.value.length) {
+    pushSub('/steps/unboxing_install')
   } else {
     openScene('unboxing')
   }

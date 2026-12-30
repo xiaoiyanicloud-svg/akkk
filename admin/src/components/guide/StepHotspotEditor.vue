@@ -52,13 +52,13 @@
     >
       <img
         v-if="posterUrl"
-        :src="posterUrl"
+        v-owner-media="posterUrl"
         alt="步骤图纸"
         draggable="false"
         class="w-full h-full object-contain pointer-events-none"
       />
       <div v-else class="w-full h-full flex items-center justify-center px-4 text-center text-xs text-slate-400">
-        暂无图纸，点击右上角「更换」上传（JPG/PNG/WebP，≤2MB）
+        暂无图纸，点击右上角「更换」上传（JPG/PNG/WebP，≤10 MiB）
       </div>
 
       <!-- Numbered Hotspot Dots (1..5), Tooltip Shown Only on Hover or When Editing -->
@@ -187,7 +187,7 @@
           >
             <img
               v-if="posterUrl"
-              :src="posterUrl"
+              v-owner-media="posterUrl"
               alt="全屏图纸"
               draggable="false"
               class="w-full h-full object-contain pointer-events-none"
@@ -245,6 +245,7 @@
 </template>
 
 <script setup lang="ts">
+import { vOwnerMedia } from './ownerMedia'
 import { Crosshair, Loader2, Maximize2, Trash2, Upload } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { readI18n, type GuideEditLang } from './types'

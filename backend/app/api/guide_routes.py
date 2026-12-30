@@ -72,6 +72,12 @@ class Target(Strict):
     visibility: list[Literal["public", "assistant"]] = Field(default_factory=list, max_length=2)
 
 
+class Replacement(Strict):
+    item_id: Id
+    expected_rev: int = Field(ge=1)
+    replace_restricted: bool | None = None
+
+
 class Adopt(Inspect):
     model_code: Id
     name: Short
@@ -79,6 +85,9 @@ class Adopt(Inspect):
     digest: str = Field(min_length=64, max_length=64)
     request_key: ReqKey
     targets: list[Target] = Field(min_length=1, max_length=40)
+    manual_keys: list[ReqKey] | None = Field(default=None, max_length=40)
+    layout_checks: dict[Id, list[int]] | None = Field(default=None, max_length=16)
+    replacements: dict[ReqKey, Replacement] | None = Field(default=None, min_length=1, max_length=40)
     product_id: Id | None = None
     expected_revision: int | None = Field(default=None, ge=0)
     device_id: Id | None = None

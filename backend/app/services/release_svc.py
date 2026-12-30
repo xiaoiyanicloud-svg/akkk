@@ -44,7 +44,7 @@ from app.services.official_state_svc import (
     resolve_trusted_channel_and_slice,
     sanitize_public_item,
 )
-from app.services.source_inbox_svc import read_private_source_bytes, resolve_entry_to_model
+from app.services.source_inbox_svc import activate_reserved_entries, read_private_source_bytes, resolve_entry_to_model
 from app.services.lookup_release_svc import active_lookup, advance_lookup, freeze_lookup, lookup_trials, lookup_view
 
 from app.services import guide_directory as guides, guide_manifest
@@ -1148,36 +1148,23 @@ async def list_candidates(
         .scalars()
         .all()
     )
+    if not snaps:
+        return []
+    # 按本店本机型聚合，历史越长也无需逐个候选再查两次。
+    counts = dict((await db.execute(
+        select(ReleaseMember.snapshot_id, func.count(ReleaseMember.id))
+        .where(ReleaseMember.merchant_id == merchant_id, ReleaseMember.product_id == product_id)
+        .group_by(ReleaseMember.snapshot_id)
+    )).all())
+    grouped: dict[str, list[ReleaseCheck]] = {}
+    for check in (await db.scalars(
+        select(ReleaseCheck).where(ReleaseCheck.merchant_id == merchant_id, ReleaseCheck.product_id == product_id)
+        .order_by(ReleaseCheck.checked_at, ReleaseCheck.check_id)
+    )).all():
+        grouped.setdefault(check.snapshot_id, []).append(check)
     out: list[dict[str, Any]] = []
     for sn in snaps:
-        mc = int(
-            (
-                await db.execute(
-                    select(func.count(ReleaseMember.id)).where(
-                        ReleaseMember.merchant_id == merchant_id,
-                        ReleaseMember.product_id == product_id,
-                        ReleaseMember.snapshot_id == sn.snapshot_id,
-                    )
-                )
-            ).scalar_one()
-            or 0
-        )
-        chks = list(
-            (
-                await db.execute(
-                    select(ReleaseCheck)
-                    .where(
-                        ReleaseCheck.merchant_id == merchant_id,
-                        ReleaseCheck.product_id == product_id,
-                        ReleaseCheck.snapshot_id == sn.snapshot_id,
-                    )
-                    .order_by(ReleaseCheck.checked_at.asc())
-                )
-            )
-            .scalars()
-            .all()
-        )
-        summary = _snapshot_to_dict(sn, members_count=mc, checks=chks)
+        summary = _snapshot_to_dict(sn, members_count=counts.get(sn.snapshot_id, 0), checks=grouped.get(sn.snapshot_id))
         if guides.is_guide_snapshot(sn):
             # 历史列表不执行正文回放。真实试走内容必须重新调用受控 preview。
             summary["scope_plan"] = {"slices": list((sn.scope_plan or {}).get("slices", []))}
@@ -1233,8 +1220,45 @@ def _check_session_deadline(session, *, at=None):
         return False
 
 
+async def pending_guide_trial(db: AsyncSession, merchant: Merchant, pm: ProductModel, actor_id: str):
+    """只提示本人本版最近一次冻结。打开时仍须走完整的 preview 实时门禁。"""
+    if not guides.release_enabled():
+        return None
+    snap = await db.scalar(
+        select(ReleaseSnapshot).where(
+            ReleaseSnapshot.merchant_id == merchant.id, ReleaseSnapshot.product_id == pm.id,
+            ReleaseSnapshot.created_by == actor_id, ReleaseSnapshot.base_event_id == pm.state_event_id,
+            ReleaseSnapshot.built_at_revision == pm.draft_revision,
+            ReleaseSnapshot.policy_epoch == int(merchant.policy_epoch or 1),
+            ReleaseSnapshot.expires_at > _now(), ReleaseSnapshot.rules_version == RULES_VERSION,
+            ReleaseSnapshot.renderer_version == RENDERER_VERSION,
+        ).order_by(ReleaseSnapshot.created_at.desc(), ReleaseSnapshot.snapshot_id.desc()).limit(1)
+    )
+    if not snap or not guides.is_guide_snapshot(snap):
+        return None
+    try:
+        await _guide_current(db, pm, snap)
+        validity = await evaluate_snapshot_live_validity(
+            db, merchant=merchant, pm=pm, snap=snap, require_all_members_valid=False)
+        _guide_live(snap, validity)
+    except HTTPException as exc:
+        if exc.status_code not in (403, 404, 409, 410, 422, 423):
+            raise
+        return None
+    cases = snap.scope_plan["required_trials"]
+    checks = (await db.scalars(select(ReleaseCheck).where(
+        ReleaseCheck.merchant_id == merchant.id, ReleaseCheck.product_id == pm.id,
+        ReleaseCheck.snapshot_id == snap.snapshot_id, ReleaseCheck.executor_kind == "human_trial"
+    ))).all()
+    latest = _latest_human_trial_map(checks)
+    passed = sum(1 for c in cases if (row := latest.get((c["audience_key"], c["case_key"])))
+                 and row.result == "pass")
+    return {"snapshot_id": snap.snapshot_id, "total": len(cases), "passed": passed,
+            "created_at": _iso(snap.created_at), "expires_at": _iso(snap.expires_at)}
+
+
 async def preview_candidate(
-    db: AsyncSession, *, merchant_id: str, product_id: str, snapshot_id: str
+    db: AsyncSession, *, merchant_id: str, product_id: str, snapshot_id: str, compact: bool = False
 ) -> dict[str, Any]:
     merchant, pm = await _require_owned_product_and_merchant(db, merchant_id, product_id)
     snap = (
@@ -1249,6 +1273,7 @@ async def preview_candidate(
     if snap is None:
         raise HTTPException(status_code=404, detail="候选快照不存在或无权访问")
     await _guide_current(db, pm, snap)
+    # 向导每完成一次检查会重读清单。精简模式只取人工结果，场景视图在启动试走会话时再生成。
     chks = list(
         (
             await db.execute(
@@ -1257,6 +1282,7 @@ async def preview_candidate(
                     ReleaseCheck.merchant_id == merchant_id,
                     ReleaseCheck.product_id == product_id,
                     ReleaseCheck.snapshot_id == snapshot_id,
+                    ReleaseCheck.executor_kind == "human_trial" if compact else True,
                 )
                 .order_by(ReleaseCheck.checked_at.asc(), ReleaseCheck.check_id.asc())
             )
@@ -1348,7 +1374,7 @@ async def preview_candidate(
         }
 
     case_views: dict[str, Any] = {}
-    for rc in trials_with_status:
+    for rc in ([] if compact else trials_with_status):
         key = f"{rc['audience_key']}::{rc['case_key']}"
         try:
             case_views[key] = _build_case_trial_view(
@@ -1360,7 +1386,7 @@ async def preview_candidate(
     return {
         "preview_mode": "FROZEN_CANDIDATE_TRIAL",
         "side_effects": False,
-        "snapshot": _snapshot_to_dict(snap, checks=chks),
+        "snapshot": _snapshot_to_dict(snap, checks=[] if compact else chks),
         "trial_token": _sign_trial_token(
             merchant_id=merchant_id,
             product_id=product_id,
@@ -1372,7 +1398,7 @@ async def preview_candidate(
         "invalid_items": validity.invalid_items,
         "slices": trial_slices,
         "case_views": case_views,
-        "public_bundle": {
+        "public_bundle": {} if compact else {
             aud: {"audience_key": aud, "tasks": sl["tasks"], "items": sl["items"],
                   **({"directory": sl["directory"]} if "directory" in sl else {})}
             for aud, sl in trial_slices.items()
@@ -2421,24 +2447,7 @@ async def publish_candidate(
             await db.rollback()
             raise HTTPException(status_code=409, detail="企业发布策略在提交瞬间变更，请重新构建候选")
 
-        # Activate any reserved permanent T06 entries for this product
-        entries = list(
-            (
-                await db.execute(
-                    select(ProductEntry).where(
-                        ProductEntry.merchant_id == merchant_id,
-                        ProductEntry.product_id == product_id,
-                        ProductEntry.status == "reserved",
-                    )
-                )
-            )
-            .scalars()
-            .all()
-        )
-        for ent in entries:
-            ent.status = "active"
-            ent.activated_at = ent.activated_at or now
-
+        await activate_reserved_entries(db, merchant_id=merchant_id, product_id=product_id, now=now)
         await db.commit()
     except HTTPException:
         raise

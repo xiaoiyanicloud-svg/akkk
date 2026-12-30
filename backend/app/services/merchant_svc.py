@@ -25,7 +25,7 @@ from app.adapters.notify_webhook import send_markdown_webhook, send_webhook_noti
 from app.core.config import GENERATED_CDN_DIR, settings
 from app.core.security import hash_password
 from app.models.db_models import ClaimTicket, Merchant, MerchantUser, ProductEntry, ProductModel, ProfileItem, Publication, ReleaseSnapshot, SourceBinding, TelemetryEvent
-from app.services.source_inbox_svc import ensure_product_entries
+from app.services.source_inbox_svc import activate_reserved_entries, ensure_product_entries
 from app.schemas.guide import (
     ChannelConfigUpdateRequest,
     GuideAuthorizeRequest,
@@ -36,7 +36,10 @@ from app.schemas.guide import (
     ProductUpdateRequest,
 )
 from app.services.guide_materials import batch_directory, cleanup_deleted_batch, has_valid_video_header
-from app.services.sticker_svc import AMAZON_FORBIDDEN_WORDS
+from app.services.sticker_svc import sticker_issue
+from app.services.legacy_media import check_media
+from app.services.sample_scan import lock_product
+from app.services.legacy_draft import SHARED_FIELDS, review_digest, stage_commercials
 
 pillow_heif.register_heif_opener()
 
@@ -282,6 +285,59 @@ def effective_model_compliance(cfg: dict[str, Any], merchant: Merchant) -> str:
     return "AMAZON_PURE_SUPPORT" if merchant.cross_border_mode else "STANDARD_DIRECT"
 
 
+def _legacy_template_issue(cfg: dict) -> str:
+    """旧模板仅对明确冲突给出阻断，不猜测未知品类，也不为新版指南分配模板。"""
+    if cfg.get("template_type") != "water_v1":
+        return ""
+    names = cfg.get("product_name") or {}
+    text = " ".join(str(v) for v in names.values()) if isinstance(names, dict) else str(names)
+    if re.search(r"打印机|打印设备|打印笔|\b(?:3d[ -]?)?printer\b|\b(?:3d[ -]?)?drucker\b", text, re.I):
+        return "水饮模板不适用于打印设备。已保留草稿和原件，请按实际机型整理独立指南，不能使用水饮操作和安全提示发布。"
+    return ""
+
+
+def _check_legacy_release(cfg: dict, content: dict) -> None:
+    issue = _legacy_template_issue(cfg)
+    if issue:
+        raise HTTPException(422, issue)
+    # 新建空批次只保留短码。联络资料、空行和配件价格均不等于买家能使用的指南。
+    def langs(value):
+        return {k for k, v in value.items() if k in {"zh", "en", "de"} and isinstance(v, str) and v.strip()} if isinstance(value, dict) else set()
+
+    if any(langs(item.get("name")) for item in content.get("unboxing_items") or [] if isinstance(item, dict)):
+        return
+    if any(langs(step.get("title")) & langs(step.get("instruction"))
+           for step in content.get("steps") or [] if isinstance(step, dict)):
+        return
+    if any(langs(card.get("symptom_title")) & langs(card.get("symptom_desc"))
+           for card in content.get("fault_cards") or [] if isinstance(card, dict)):
+        return
+    raise HTTPException(422, "本批次没有可展示的指南。请先保存开箱物品、完整操作步骤或故障说明，空稿不能授权。")
+
+
+# SQL 默认只剔除半角空格，须与历史 Python str.strip() 的空白集合一致。
+_DEVICE_WHITESPACE = (
+    "\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004"
+    "\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000"
+)
+
+
+async def _workspace_scans(db: AsyncSession, merchant_id: str) -> dict[str, tuple[int, int]]:
+    """按机型聚合。具名设备去重，缺失或空白的设备号每条独计。"""
+    trim = func.btrim if db.get_bind().dialect.name == "postgresql" else func.trim
+    fp = func.nullif(trim(TelemetryEvent.device_fp_hash, _DEVICE_WHITESPACE), "")
+    rows = await db.execute(
+        select(
+            TelemetryEvent.model_id,
+            func.count(),
+            func.count(func.distinct(fp)) + (func.count() - func.count(fp)),
+        )
+        .where(TelemetryEvent.merchant_id == merchant_id, TelemetryEvent.event_type == "SCAN")
+        .group_by(TelemetryEvent.model_id)
+    )
+    return {mid: (total, unique) for mid, total, unique in rows}
+
+
 async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> dict[str, Any]:
     pm_res = await db.execute(
         select(ProductModel)
@@ -290,47 +346,19 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
     )
     models = list(pm_res.scalars().all())
 
-    ev_rows = (
-        await db.execute(
-            select(TelemetryEvent.model_id, TelemetryEvent.device_fp_hash)
-            .where(
-                TelemetryEvent.merchant_id == merchant.id,
-                TelemetryEvent.event_type == "SCAN",
-            )
-        )
-    ).all()
-    scan_by_model: dict[str, int] = {}
-    uv_sets_by_model: dict[str, set[str]] = {}
-    uv_null_by_model: dict[str, int] = {}
-    for mid, fp in ev_rows:
-        key = str(mid)
-        scan_by_model[key] = scan_by_model.get(key, 0) + 1
-        fp_clean = (fp or "").strip()
-        if fp_clean:
-            uv_sets_by_model.setdefault(key, set()).add(fp_clean)
-        else:
-            uv_null_by_model[key] = uv_null_by_model.get(key, 0) + 1
-
     products_out: list[dict[str, Any]] = []
-    from app.services.official_state_svc import resolve_official_product_state
+    from app.services.official_state_svc import resolve_workspace_states
+    from app.services.support_contact import contact_info
+    from app.services.guide_directory import release_enabled
 
+    scans = await _workspace_scans(db, merchant.id) if models else {}
+    states = await resolve_workspace_states(db, merchant=merchant, models=models)
     for pm in models:
         cfg = pm.config_json or {}
         short_code = str(cfg.get("short_code") or pm.id)
         compliance = effective_model_compliance(cfg, merchant)
-        scan_cnt = scan_by_model.get(pm.id, 0)
-        uv_cnt = len(uv_sets_by_model.get(pm.id, set())) + uv_null_by_model.get(pm.id, 0)
-        off_state = await resolve_official_product_state(db, model_id_or_code=pm.id)
-        official_status = (
-            off_state.status
-            if off_state.status in ("v1_published", "v1_suspended", "v1_corrupted", "legacy_published")
-            else "draft"
-        )
-        release_no = (
-            int(off_state.publication.release_no)
-            if (off_state.publication is not None and off_state.publication.release_no is not None)
-            else None
-        )
+        scan_cnt, uv_cnt = scans.get(pm.id, (0, 0))
+        off_state = states[pm.id]
 
         guides_out: list[dict[str, Any]] = []
         has_any_published = False
@@ -352,6 +380,7 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
                     "published_batch_code": b.get("batch_code") or "STD",
                     "version_no": int(b.get("draft_version_no") or b.get("version_no", 1)),
                     "published_version_no": int(b.get("version_no", 1)),
+                    "review_digest": review_digest(pm, merchant, cfg, b),
                     "batch_label_i18n": draft_meta.get("batch_label_i18n") or b.get("batch_label_i18n") or {"zh": b.get("batch_code", "默认批次")},
                     "batch_thumb_url": draft_meta["batch_thumb_url"] if "batch_thumb_url" in draft_meta else b.get("batch_thumb_url"),
                     "is_active": b.get("is_active") is True,
@@ -365,15 +394,17 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
         draft_comm = cfg.get("draft_commercials") if isinstance(cfg.get("draft_commercials"), dict) else {}
         products_out.append(
             {
+                **contact_info(cfg, compliance),
                 "id": pm.id,
                 "model_code": pm.code,
                 "read_mode": off_state.read_mode,
-                "official_status": official_status,
-                "release_no": release_no,
+                "official_status": off_state.status,
+                "release_no": off_state.release_no,
                 "state_event_id": pm.state_event_id,
                 "name_i18n": cfg.get("product_name") or {"zh": pm.code, "en": pm.code},
                 "brand_name_i18n": cfg.get("brand_name") or {"zh": merchant.name, "en": merchant.name},
                 "template_type": cfg.get("template_type", "water_v1"),
+                "legacy_template_issue": _legacy_template_issue(cfg) if off_state.read_mode != "v1" else "",
                 "currency": cfg.get("currency") or merchant.currency,
                 "unit_return_loss": float(cfg.get("unit_return_loss", merchant.unit_save_cost)),
                 "loss_confirmed_by": cfg.get("loss_confirmed_by"),
@@ -381,7 +412,7 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
                 "spares": draft_comm.get("spares") if "spares" in draft_comm else (cfg.get("spares") or []),
                 "emergency_contact": draft_comm.get("emergency_contact") if "emergency_contact" in draft_comm else (cfg.get("emergency_contact") or {}),
                 "service_commitments": draft_comm.get("service_commitments") if "service_commitments" in draft_comm else (cfg.get("service_commitments") or []),
-                "safety_notice_preset": draft_comm.get("safety_notice_preset") if "safety_notice_preset" in draft_comm else (cfg.get("safety_notice_preset") or ("mech" if cfg.get("template_type") == "mech_v1" else "water")),
+                "safety_notice_preset": draft_comm.get("safety_notice_preset") if "safety_notice_preset" in draft_comm else (cfg.get("safety_notice_preset") or "general"),
                 "safety_notice_custom": draft_comm.get("safety_notice_custom") if "safety_notice_custom" in draft_comm else (cfg.get("safety_notice_custom") or {}),
                 "channels": [
                     {
@@ -413,6 +444,7 @@ async def list_merchant_workspace(db: AsyncSession, *, merchant: Merchant) -> di
             "deploy_config": default_deploy_config(merchant),
         },
         "products": products_out,
+        "guide_release_enabled": release_enabled(),
     }
 
 
@@ -552,6 +584,7 @@ async def update_product_commercials(
     product_id: str,
     req: ProductUpdateRequest,
 ) -> dict[str, Any]:
+    await lock_product(db, product_id, merchant.id)
     res = await db.execute(
         select(ProductModel).where(ProductModel.id == product_id, ProductModel.merchant_id == merchant.id)
     )
@@ -562,39 +595,8 @@ async def update_product_commercials(
         raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版指南接口修改或发布")
 
     cfg = copy.deepcopy(pm.config_json or {})
-    cfg["unit_return_loss"] = float(req.unit_return_loss)
-    cfg["loss_confirmed_by"] = req.loss_confirmed_by.strip() if req.loss_confirmed_by else None
-
-    has_published_batch = any(
-        b.get("is_active") is True and bool(str(b.get("content_confirmed_at") or "").strip())
-        for b in (cfg.get("batches") or [])
-    )
-    spares_dump = [sp.model_dump() for sp in req.spares]
-    draft_comm = dict(cfg.get("draft_commercials") or {})
-    draft_comm["spares"] = spares_dump
-    if req.emergency_contact is not None:
-        draft_comm["emergency_contact"] = req.emergency_contact
-    if req.service_commitments is not None:
-        draft_comm["service_commitments"] = [c.model_dump() for c in req.service_commitments]
-    if req.safety_notice_preset is not None:
-        draft_comm["safety_notice_preset"] = req.safety_notice_preset
-    if req.safety_notice_custom is not None:
-        draft_comm["safety_notice_custom"] = req.safety_notice_custom
-
-    if has_published_batch:
-        # Keep live buyer-facing spares, warnings, contacts & commitments intact until owner re-authorizes.
-        cfg["draft_commercials"] = draft_comm
-    else:
-        cfg["spares"] = spares_dump
-        if req.emergency_contact is not None:
-            cfg["emergency_contact"] = req.emergency_contact
-        if req.service_commitments is not None:
-            cfg["service_commitments"] = [c.model_dump() for c in req.service_commitments]
-        if req.safety_notice_preset is not None:
-            cfg["safety_notice_preset"] = req.safety_notice_preset
-        if req.safety_notice_custom is not None:
-            cfg["safety_notice_custom"] = req.safety_notice_custom
-        cfg.pop("draft_commercials", None)
+    has_published_batch = stage_commercials(cfg, req)
+    pm.row_revision += 1
 
     pm.config_json = cfg
     await db.commit()
@@ -602,7 +604,7 @@ async def update_product_commercials(
         "product_id": pm.id,
         "unit_return_loss": cfg["unit_return_loss"],
         "loss_confirmed_by": cfg["loss_confirmed_by"],
-        "spares_count": len(spares_dump),
+        "spares_count": len(req.spares),
         "staged_as_draft": has_published_batch,
     }
 
@@ -614,6 +616,7 @@ async def save_or_update_guide(
     req: GuideCreateUpdateRequest,
     guide_id: str | None = None,
 ) -> dict[str, Any]:
+    await lock_product(db, req.product_id, merchant.id)
     res = await db.execute(
         select(ProductModel).where(ProductModel.id == req.product_id, ProductModel.merchant_id == merchant.id)
     )
@@ -626,11 +629,26 @@ async def save_or_update_guide(
     validated = req.content.model_dump()
     cfg = copy.deepcopy(pm.config_json or {})
     batches = list(cfg.get("batches", []))
+    code = req.batch_code.strip().casefold()
+    if not code:
+        raise HTTPException(422, "请填写批次代码")
+    if any(b.get("guide_id") != guide_id and code in (
+            str(b.get("batch_code") or "").strip().casefold(),
+            str((b.get("draft_meta") or {}).get("batch_code") or "").strip().casefold()) for b in batches):
+        raise HTTPException(409, "本款已有同名批次，请核对现有批次或改用其他代码")
+    if not guide_id and (req.commercials is not None or req.expected_review):
+        raise HTTPException(422, "请先建立批次，再合并保存本稿及服务信息")
 
     if guide_id:
         target = next((b for b in batches if b.get("guide_id") == guide_id), None)
         if not target:
             raise HTTPException(status_code=404, detail="Guide batch not found")
+        if req.commercials is not None and not req.expected_review:
+            raise HTTPException(422, "请重新读取本批次后保存服务信息")
+        if req.expected_review and req.expected_review != review_digest(pm, merchant, cfg, target):
+            raise HTTPException(409, "本批次或共用信息已有更新，本次没有保存。请保留输入并与最新稿核对")
+        if req.commercials is not None:
+            stage_commercials(cfg, req.commercials)
         is_published = bool(str(target.get("content_confirmed_at") or "").strip())
         if is_published:
             # Never mutate live published batch_code, label, thumbnail, version_no, or content before authorization.
@@ -678,9 +696,12 @@ async def save_or_update_guide(
 
     cfg["batches"] = batches
     pm.config_json = cfg
+    pm.row_revision += 1
+    digest = review_digest(pm, merchant, cfg, next(b for b in batches if b["guide_id"] == out_guide_id))
     await db.commit()
     return {
         "guide_id": out_guide_id,
+        "review_digest": digest,
         "version_no": out_ver,
         "requires_authorization": True,
     }
@@ -693,7 +714,11 @@ async def authorize_guide(
     guide_id: str,
     req: GuideAuthorizeRequest,
 ) -> dict[str, Any]:
-    res = await db.execute(select(ProductModel).where(ProductModel.merchant_id == merchant.id))
+    query = select(ProductModel).where(ProductModel.merchant_id == merchant.id)
+    if req.product_id:
+        await lock_product(db, req.product_id, merchant.id)
+        query = query.where(ProductModel.id == req.product_id)
+    res = await db.execute(query)
     models = list(res.scalars().all())
 
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -707,6 +732,20 @@ async def authorize_guide(
             continue
         if getattr(pm, "read_mode", "legacy") == "v1" or pm.state_event_id:
             raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版指南接口授权上线")
+
+        if not confirmed_by:
+            raise HTTPException(422, "请输入授权人姓名")
+        _check_legacy_release(cfg, target.get("draft_content") or target.get("content") or {})
+        if not req.agreed or not req.expected_review or not req.product_id:
+            raise HTTPException(422, "请在最新版工作台重新核对当前稿并明确同意授权声明")
+        if (target.get("is_active") and target.get("content_confirmed_at")
+                and target.get("confirmed_review") == req.expected_review
+                and target.get("content_confirmed_by") == confirmed_by
+                and not target.get("has_unpublished_draft") and "draft_commercials" not in cfg):
+            return {"guide_id": guide_id, "content_confirmed_by": confirmed_by,
+                    "content_confirmed_at": target["content_confirmed_at"], "idempotent_replay": True}
+        if req.expected_review != review_digest(pm, merchant, cfg, target):
+            raise HTTPException(409, "核对后批次或共用信息已变化，本次未发布。请重新查看当前稿再授权")
 
         if isinstance(target.get("draft_meta"), dict):
             dm = target.pop("draft_meta")
@@ -723,13 +762,18 @@ async def authorize_guide(
             target.pop("draft_content", None)
         if isinstance(cfg.get("draft_commercials"), dict):
             dc = cfg.pop("draft_commercials")
-            for key in ("spares", "emergency_contact", "service_commitments", "safety_notice_preset", "safety_notice_custom"):
+            for key in SHARED_FIELDS:
                 if key in dc and dc[key] is not None:
                     cfg[key] = dc[key]
+        from app.services.legacy_public import checked_commitments, _effective_compliance
+        cfg["service_commitments"] = checked_commitments(cfg, merchant, strict=True)
+        check_media(cfg, [target], merchant.id, _effective_compliance(cfg, merchant) == "AMAZON_PURE_SUPPORT", strict=True)
         target["has_unpublished_draft"] = False
         target["is_active"] = True
         target["content_confirmed_by"] = confirmed_by
         target["content_confirmed_at"] = now_iso
+        target["confirmed_review"] = req.expected_review
+        pm.row_revision += 1
         cfg["batches"] = batches
         # Do NOT write product-level content_confirmed_at so other unconfirmed batches can never inherit authorization.
         pm.config_json = cfg
@@ -742,6 +786,7 @@ async def authorize_guide(
             compliance=cfg.get("channel_compliance_profile"),
             is_published=True,
         )
+        await activate_reserved_entries(db, merchant_id=merchant.id, product_id=pm.id, now=datetime.now(timezone.utc))
         await db.commit()
         return {
             "guide_id": guide_id,
@@ -775,20 +820,20 @@ async def update_channel_config(
         raise HTTPException(status_code=404, detail="Channel not found")
 
     check_channel_ceiling(merchant, req.channel_compliance_profile)
-    if req.channel_compliance_profile == "AMAZON_PURE_SUPPORT":
-        title_map = req.sticker_config_json.get("title", {})
-        for v in title_map.values():
-            if isinstance(v, str) and AMAZON_FORBIDDEN_WORDS.search(v):
-                raise HTTPException(
-                    status_code=400,
-                    detail="AMAZON_PURE_SUPPORT 禁止在贴纸标题中使用好评/返现/礼品卡等诱导词汇",
-                )
-
+    await lock_product(db, pm.id, merchant.id)
+    await db.refresh(pm)
     cfg = copy.deepcopy(pm.config_json or {})
     cfg["channel_compliance_profile"] = req.channel_compliance_profile
     existing_sticker = dict(cfg.get("sticker_config") or {})
-    if req.sticker_config_json:
-        existing_sticker.update(req.sticker_config_json)
+    existing_sticker.update(req.sticker_config_json or {})
+    titles = existing_sticker.get("title", {})
+    if not isinstance(titles, dict):
+        raise HTTPException(422, "请按语种填写贴纸引导短句")
+    restricted = req.channel_compliance_profile == "AMAZON_PURE_SUPPORT" or merchant.cross_border_mode
+    for text in [*titles.values(), existing_sticker.get("anti_mix_tag", "")]:
+        issue = sticker_issue(text, restricted)
+        if issue:
+            raise HTTPException(400, issue)
     cfg["sticker_config"] = existing_sticker
 
     pm.config_json = cfg
@@ -802,7 +847,7 @@ async def update_channel_config(
 
 def upload_merchant_media(*, merchant_id: str, raw_bytes: bytes) -> dict[str, str]:
     if not raw_bytes or len(raw_bytes) > MAX_UPLOAD_BYTES:
-        raise HTTPException(status_code=400, detail="图片不能为空且大小需小于 10MB")
+        raise HTTPException(status_code=400, detail="图片不能为空且不得超过 10 MiB")
     try:
         img = Image.open(BytesIO(raw_bytes))
         img = ImageOps.exif_transpose(img).convert("RGB")
@@ -1127,6 +1172,10 @@ async def toggle_guide_batch_status(
             raise HTTPException(status_code=409, detail="该机型已切换至 V1.0 发布中心管理，禁止通过旧版接口启停批次")
         if is_active and not target.get("content_confirmed_at"):
             raise HTTPException(status_code=400, detail="该批次尚未官方授权发布，请先点击「发布上线」后再启用")
+        if is_active:
+            _check_legacy_release(cfg, target.get("content") or {})
+            from app.services.legacy_public import _effective_compliance
+            check_media(cfg, [target], merchant.id, _effective_compliance(cfg, merchant) == "AMAZON_PURE_SUPPORT", strict=True)
         if not is_active:
             other_active = any(b.get("guide_id") != guide_id and (b.get("is_active") is True) for b in batches)
             if not other_active:

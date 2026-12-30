@@ -34,18 +34,11 @@
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-[#111827]">1. 原始说明书文本（安装、换芯保养、报错说明）</span>
-              <button
-                type="button"
-                class="text-xs font-medium text-[#2563EB] hover:underline cursor-pointer"
-                @click="fillSample"
-              >
-                填入演示样本
-              </button>
             </div>
             <textarea
               v-model="manualText"
               rows="5"
-              placeholder="可直接粘贴厂内说明书文字，例如：&#10;1. 关闭冷水角阀，三通阀缠生料带顺时针拧紧。&#10;2. 白色PE管垂直插到底18mm，卡入蓝色C型卡扣防漏。&#10;3. 首次通水冲洗3分钟排尽空气。&#10;4. 半年更换PPC滤芯后，通电长按复位键3秒清零红灯。"
+              placeholder="请粘贴本款完整原文。可用连续编号标注步骤，或按型号、栏目、标题、正文和核对结果整理。"
               class="w-full p-2.5 rounded-lg border border-[#EAECF0] bg-[#F5F6F8] focus:bg-white text-xs text-[#111827] leading-relaxed placeholder:text-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition resize-none"
             />
           </div>
@@ -66,7 +59,7 @@
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-[#111827]">
-                3. 说明书拍照 / 截图（选填，最多 6 张，自动压缩识别）
+                3. 说明书拍照 / 截图（选填，最多 6 张，离线时不识图）
               </span>
               <span class="text-[11px] text-[#9CA3AF] tabular-nums">{{ uploadedImages.length }}/6</span>
             </div>
@@ -148,6 +141,7 @@
 
             <p class="text-xs text-[#374151] m-0 leading-relaxed">{{ previewResult.summary }}</p>
 
+            <p class="text-xs text-[#6B7280] m-0">请对照原件逐项勾选。写入私稿只修改所选分类，不改联系方法、安全提示或服务承诺。新增配件默认关闭免费补件。</p>
             <!-- Selected Stats Pills -->
             <div class="flex flex-wrap gap-1.5 pt-0.5">
               <span class="px-2 py-0.5 rounded bg-white border border-[#EAECF0] text-[11px] font-medium text-[#111827] tabular-nums">
@@ -319,7 +313,7 @@
                 />
                 <span class="font-mono text-[#6B7280]">{{ sp.sku }}</span>
                 <span>· {{ sp.name_i18n?.zh || sp.name_i18n?.en }}</span>
-                <span v-if="sp.allow_free_claim !== false" class="text-[#2563EB]">· 免费补件</span>
+                <span class="text-[#4B5563]">· 待核对政策，默认关闭免费补件</span>
               </label>
             </div>
           </div>
@@ -428,6 +422,12 @@ const compressing = ref(false)
 const parsing = ref(false)
 const parseError = ref('')
 const previewResult = ref<AiManualParseResponse | null>(null)
+let round=0
+watch(() => props.show, () => {
+  ++round
+  compressing.value=false
+  parsing.value=false
+}, { flush:'sync' })
 
 const selectedStepIdxs = ref<number[]>([])
 const selectedFaultIdxs = ref<number[]>([])
@@ -482,9 +482,9 @@ watch(
 
 watch(previewResult, (val) => {
   if (!val) return
-  selectedStepIdxs.value = (val.content?.steps || []).map((_: any, i: number) => i)
-  selectedFaultIdxs.value = (val.content?.fault_cards || []).map((_: any, i: number) => i)
-  selectedSpareIdxs.value = (val.spares || []).map((_: any, i: number) => i)
+  selectedStepIdxs.value = []
+  selectedFaultIdxs.value = []
+  selectedSpareIdxs.value = []
 })
 
 function toggleAllSteps() {
@@ -555,7 +555,8 @@ function compressImageToDataUrl(file: File): Promise<string> {
 }
 
 async function ingestFiles(files: FileList | null) {
-  if (!files || !files.length) return
+  if (!files || !files.length || compressing.value) return
+  const current=round
   compressing.value = true
   parseError.value = ''
   try {
@@ -563,12 +564,13 @@ async function ingestFiles(files: FileList | null) {
     const slice = Array.from(files).filter((f) => f.type.startsWith('image/')).slice(0, remaining)
     for (const f of slice) {
       const dataUrl = await compressImageToDataUrl(f)
+      if (current!==round)return
       if (dataUrl) uploadedImages.value.push(dataUrl)
     }
   } catch (err: unknown) {
-    parseError.value = err instanceof Error ? err.message : '图片处理失败'
+    if(current===round)parseError.value = err instanceof Error ? err.message : '图片处理失败'
   } finally {
-    compressing.value = false
+    if(current===round)compressing.value = false
   }
 }
 
@@ -583,39 +585,13 @@ async function onDropImages(e: DragEvent) {
   await ingestFiles(e.dataTransfer?.files || null)
 }
 
-function fillSample() {
-  if (props.templateType === 'mech_v1') {
-    manualText.value = [
-      '1. 核对主机、油泵、排气管与耐高温紧固卡箍配件，拆除运输堵头。',
-      '2. 将进油管垂直插紧油泵并拧紧不锈钢卡箍，排气管务必引出车外远离可燃物。',
-      '3. 初次开机使用连续按排油键建立油路，观察3分钟无白烟即正常点火。',
-      '4. 关机散热时严禁直接拔电，等待风扇自动停转3分钟后再断电；定期清理进气滤网并长按复位键3秒。',
-    ].join('\n')
-    reviewsText.value = [
-      '新机点不着火报错 E08 冒白烟',
-      '油管接头处渗油，卡箍松了',
-      '关机后风扇还在转以为坏了直接断电导致报 E04',
-    ].join('\n')
-  } else {
-    manualText.value = [
-      '1. 关闭冷水角阀并放空余水，三通球阀外丝顺时针缠12圈生料带拧紧。',
-      '2. 白色3分PE进水管垂直用力插到底18mm，随后必须卡入蓝色C型防漏卡扣。',
-      '3. 打开三通开关与水龙头，首次通水持续冲洗3分钟排净内部空气与碳粉水。',
-      '4. 半年更换1号PPC复合滤芯后，通电状态下长按面板复位键3秒清零红灯提示。',
-    ].join('\n')
-    reviewsText.value = [
-      '通水后机器嗡嗡响不出水，面板亮红灯 AIR-01',
-      '白色水管接口漏水，原来没插到底也没装蓝色卡扣',
-      '换完新滤芯面板红灯一直闪不知道怎么消',
-    ].join('\n')
-  }
-}
-
 async function runParse() {
+  if (compressing.value||parsing.value)return
+  const current=++round
   parseError.value = ''
   parsing.value = true
   try {
-    previewResult.value = await apiAiParseManual({
+    const result = await apiAiParseManual({
       product_id: props.productId || undefined,
       model_code: props.modelCode,
       product_name: props.productName,
@@ -625,10 +601,11 @@ async function runParse() {
       bad_reviews_text: reviewsText.value,
       images: uploadedImages.value,
     })
+    if(current===round)previewResult.value=result
   } catch (err: unknown) {
-    parseError.value = err instanceof Error ? err.message : 'AI 解析失败，请检查内容后重试'
+    if(current===round)parseError.value = err instanceof Error ? err.message : 'AI 解析失败，请检查内容后重试'
   } finally {
-    parsing.value = false
+    if(current===round)parsing.value = false
   }
 }
 

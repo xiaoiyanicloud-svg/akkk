@@ -34,6 +34,7 @@
               <h2>产品工作台</h2>
               <button class="cmd main" @click="emit('wizard',primary.mode)"><LingMark :size="17" style="color:white"/>{{ primary.label }}</button>
             </div>
+            <p v-if="guide&&!guide.can_trial" class="ldetail">可以保存和核准。当前环境暂未开放新版指南试用与签发。</p>
             <article class="sheet hero">
               <div class="device"><img v-if="deviceUrl" :src="deviceUrl" alt="整机图" /><Box v-else :size="40" color="#98a2b3" /></div>
               <div class="welcome">
@@ -76,24 +77,15 @@
                   <small v-if="contactSummary">{{ contactSummary }}</small>
                   <small v-else>暂未设置官方服务电话、邮箱或服务时间。</small>
                 </template>
-                <form v-else class="col" @submit.prevent="saveDeskContact">
-                  <div class="row" style="flex-wrap:wrap">
-                    <label class="field" style="flex:1;min-width:150px">服务电话<input v-model.trim="deskContact.phone" maxlength="40" placeholder="例如：400-800-2026"/></label>
-                    <label class="field" style="flex:1;min-width:170px">服务邮箱<input v-model.trim="deskContact.email" maxlength="120" placeholder="例如：support@brand.com"/></label>
-                  </div>
-                  <label class="field">服务时间<input v-model.trim="deskContact.service_hours" maxlength="80" placeholder="例如：每日 9:00-21:00"/></label>
-                  <label class="field">补充说明<input v-model.trim="deskContact.note" maxlength="200" placeholder="例如：官方售后支持"/></label>
-                  <div class="row">
-                    <button class="cmd main" :disabled="contactSaving">{{ contactSaving ? '保存中…' : '保存服务联系' }}</button>
-                    <small v-if="contactNotice">{{ contactNotice }}</small>
-                  </div>
-                </form>
+                <SupportContactForm v-else :key="product.id" :product-id="product.id" :contact="product.live_contact"
+                  :version="product.contact_version" @saved="contactSaved" />
+                <small v-if="contactNotice" role="status">{{ contactNotice }}</small>
               </div>
             </article>
             <div class="row tools">
               <button v-if="variants.length" class="plain" @click="proceed">{{ call }}</button>
               <button v-if="guide?.targets.length" class="plain" @click="emit('wizard','edit')">维护本款指南</button>
-              <button v-if="primary.mode!=='new'" @click="emit('wizard','new')">发布新产品</button>
+              <button v-if="primary.mode!=='new'" @click="emit('wizard','new')">{{ readPending()?'继续新产品建档':'发布新产品' }}</button>
               <button @click="emit('create')">手动建档</button><button @click="emit('coach')">辅导整理</button>
               <button @click="emit('archive')">编辑买家任务</button><button @click="emit('legacyRelease')">其他任务发布</button>
               <button v-if="legacy" @click="emit('legacy')">{{ editorDirty ? '继续未保存的修改' : '旧版编辑器' }}</button>
@@ -133,6 +125,14 @@
             </div>
           </template>
           <template v-else-if="section === 'source'">
+            <div v-if="guide?.pending_codes?.length" class="lbox">
+              <h2>原件中的待核代号</h2>
+              <p v-for="p in guide.pending_codes" :key="p.binding_id+p.line" class="ldetail">{{ p.source }} · 第 {{ p.line }} 行 · {{ p.codes.join('、') }}</p>
+              <p v-if="(guide.pending_codes_total||0)>guide.pending_codes.length" class="warn">共发现 {{ guide.pending_codes_total }} 行。本页每份原件显示前 40 行，请回原件核对全部。</p>
+              <small>这里记录随指南暂缓的原文。适配结论以本款对应面板、盒标和技术回执为准。</small>
+              <button v-if="variants.length" class="plain" @click="go('operation')">打开适配核实</button>
+              <button v-else class="cmd" @click="emit('inbox')">补交本款适配对照表</button>
+            </div>
             <div class="row between"><h1>本款资料与核准</h1><small>{{ fullTitle }} · 仅本店</small></div>
             <article class="sheet">
               <div class="band row between"><b>资料原件</b><button class="plain" @click="emit('inbox')">上传与授权</button></div>
@@ -144,7 +144,7 @@
               <p v-if="!uniqueSources.length" class="pad">可在收件箱查看本店资料和读取许可。</p>
             </article>
             <button v-if="guide?.targets.length" class="cmd" @click="emit('wizard','edit')">核对本款指南与资料依据</button>
-            <details v-if="variants.length" class="sheet pad"><summary>如何准备适配资料</summary>
+            <details :open="!!guide?.pending_codes?.length" class="sheet pad"><summary>如何准备适配资料</summary>
               <div class="stack formatting"><p>上传 UTF-8 文本，或直接粘贴。每条占一行，用竖线或制表符分隔。</p>
                 <p>对照表<br />机型|面板名|完整盒标</p>
                 <p>技术回执<br />机型|面板名|完整盒标|技术|答复人|确认适配</p>
@@ -162,6 +162,8 @@
             <div class="row"><button class="cmd" @click="emit('archive')">编辑买家任务</button><button class="plain" @click="emit('coach')">辅导整理</button></div>
           </template>
           <template v-else-if="section === 'operation'&&variants.length">
+            <OfficialSection v-if="guide?.targets.some(t=>t.category==='use')" :product="product" category="use"
+              :preview-url="previewUrl" @refresh="emit('refresh')" />
             <div class="row between"><h1>查滤芯型号</h1>
               <div class="seg"><button :aria-pressed="live" @click="live = true">{{ edition }}</button><button :aria-pressed="!live" @click="live = false">本次改款</button></div>
             </div>
@@ -209,6 +211,13 @@
             <div class="lband"><LingMark :size="31"/><div class="fill"><b>{{ product.model_code }} · 核对适配</b>
               <small>{{ workMessage }}</small></div>
               <button class="plain" @click="coach">用小灵核对原文</button></div>
+            <div v-if="guide?.targets.some(t=>t.category==='use')" class="lbox">
+              <h2>本栏私稿</h2>
+              <button v-for="t in guide.targets.filter(t=>t.category==='use')" :key="t.key" class="lcell" @click="emit('wizard',t.valid?'edit':'current',t.item_id)">
+                <span class="fill"><b>{{ t.title }}</b><small>{{ t.summary }}</small></span>
+                <small>{{ !t.valid?'补交依据':t.online?'在用':t.approved?'已核准':'待核准' }}</small>
+              </button>
+            </div>
             <div class="row tools"><button @click="emit('files','operation')">本栏资料</button><button @click="emit('archive')">编辑买家任务</button></div>
           </template>
           <LookupEditor v-else-if="section === 'edit' || section === 'receipt'" :key="section + variant" :product="product" :studio="studio" :draft="draft" :online="online"
@@ -217,6 +226,7 @@
             @park="data => { parked[variant] = data; go('operation') }" />
           <LookupRelease v-else-if="section === 'release' || section === 'history'" :key="section" :history="section === 'history'"
             :studio="studio" :product="product" :draft="draft" :edition="edition" :channel-name="channelName" :preview-url="previewUrl"
+            :retain-locked="!!guide?.has_published_guide && !guide.can_trial"
             @navigate="go" @changed="changed" @scoped="replaceDraft" @finished="finished=true" @legacy="emit('legacyRelease')" @top="top" />
           <template v-else>
             <div class="row between"><h1>{{ channels.find(c => c.key === section)?.title }}</h1>
@@ -236,16 +246,13 @@
               <div v-for="r in studio.online" :key="r.variant" class="listrow"><div class="fill"><b>{{ r.variant }}款</b>
                 <small>{{ r.service ? '由专业人员处理，请向店铺核实。' : '请向店铺核实处理方式。' }}</small></div></div>
             </article>
-            <article class="sheet"><div class="band row between"><b>买家看到的内容</b>
-              <a v-if="previewUrl && published" class="plain" :href="previewUrl" target="_blank" rel="noopener">查看买家指南</a>
-            </div>
-              <div class="pad col"><p>{{ edition }} · {{ fullTitle }}</p><small>原件只供内部核对。请从已发布的指南查看正式说明。</small></div>
-            </article>
+            <OfficialSection :product="product" :category="materialSections[section as MaterialCategory]"
+              :preview-url="previewUrl" @refresh="emit('refresh')" />
             <div v-if="guide?.targets.length" class="lbox">
               <h2>本栏私稿</h2>
-              <button v-for="t in guide.targets.filter(t=>t.category===materialSections[section as MaterialCategory])" :key="t.key" class="lcell" @click="emit('wizard','edit')">
+              <button v-for="t in guide.targets.filter(t=>t.category===materialSections[section as MaterialCategory])" :key="t.key" class="lcell" @click="emit('wizard',t.valid?'edit':'current',t.item_id)">
                 <span class="fill"><b>{{ t.title }}</b><small>{{ t.summary }}</small></span>
-                <small>{{ !t.valid?'受限':t.online?'在用':t.approved?'可试用':'待核准' }}</small>
+                <small>{{ !t.valid?'补交依据':t.online?'在用':!t.approved?'待核准':!t.visibility.length?'内部核对':guide.can_trial?'可试用':'已核准' }}</small>
               </button>
               <button class="plain" @click="emit('wizard','edit')">维护本款指南</button>
             </div>
@@ -274,12 +281,14 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { House, Layers, ChevronLeft, ChevronRight, ChevronDown, FileText, BookOpen, Wrench, Droplet, CircleHelp, Box, ArrowRight, History, Check, Image as ImageIcon } from 'lucide-vue-next'
 import type { MaterialCategory, WorkspaceProduct } from '../../types'
-import { apiDownloadSource, apiUpdateProductSupportContact } from '../../utils/api'
+import { apiDownloadSource } from '../../utils/api'
+import SupportContactForm from './SupportContactForm.vue'
+import OfficialSection from './OfficialSection.vue'
 import { getStudio, type Studio, type LookupSource, type EvidenceSelection, type DeskSection, type LookupRow } from './lookupStudio'
 import LookupEditor from './LookupEditor.vue'
 import LookupRelease from './LookupRelease.vue'
 import LingMark from './LingMark.vue'
-import { getDraft, materialSections, readPending, sectionStatus, type Draft, type WizardMode } from './guideIntake'
+import { getDraft, materialSections, readPending, sectionStatus, takeLookup, type Draft, type WizardMode } from './guideIntake'
 import './ling.css'
 import './productDesk.css'
 
@@ -287,19 +296,12 @@ const props = defineProps<{product: WorkspaceProduct, products: WorkspaceProduct
 const emit = defineEmits<{
   create: [], product: [id: string], files: [category: MaterialCategory], archive: [category?: MaterialCategory], inbox: [],
   coach: [], legacy: [], legacyRelease: [], refresh: []
-  wizard:[mode:WizardMode]
+  wizard:[mode:WizardMode,id?:string]
 }>()
-const deskContact = ref({
-  phone: '',
-  email: '',
-  service_hours: '',
-  note: '',
-})
 const editingContact = ref(false)
-const contactSaving = ref(false)
 const contactNotice = ref('')
 const contactSummary = computed(() => {
-  const ec = props.product.emergency_contact || {}
+  const ec = props.product.live_contact || {}
   return [
     ec.phone ? '电话：' + ec.phone : '',
     ec.email ? '邮箱：' + ec.email : '',
@@ -310,39 +312,21 @@ const contactSummary = computed(() => {
 function toggleContactEdit() {
   editingContact.value = !editingContact.value
   contactNotice.value = ''
-  if (editingContact.value) {
-    const ec = props.product.emergency_contact || {}
-    deskContact.value = {
-      phone: ec.phone || '',
-      email: ec.email || '',
-      service_hours: ec.service_hours || '',
-      note: ec.note || '',
-    }
-  }
 }
-async function saveDeskContact() {
-  if (contactSaving.value) return
-  contactSaving.value = true
-  contactNotice.value = ''
-  try {
-    await apiUpdateProductSupportContact(props.product.id, { ...deskContact.value })
-    contactNotice.value = '已保存，买家“服务”页即时生效。'
-    emit('refresh')
-    editingContact.value = false
-  } catch (e: any) {
-    contactNotice.value = e?.message || '保存失败，请检查输入。'
-  } finally {
-    contactSaving.value = false
-  }
+function contactSaved() {
+  editingContact.value = false
+  contactNotice.value = '已保存，买家服务页将按最新信息展示。'
+  emit('refresh')
 }
 const guide=ref<Draft>()
 const primary=computed<{mode:WizardMode,label:string}>(()=>{
-  const saved=readPending()
-  if(saved)return {mode:'new',label:saved.stage==='trial'?'继续试用':'继续建档'}
   const work=readPending(props.product.id)
-  if(work)return {mode:'edit',label:work.stage==='trial'?'继续试用':work.stage==='files'?'继续建档':'核对差异'}
+  if(work?.receipt_key)return {mode:'edit',label:'核对发布回执'}
+  if(work?.stage==='files')return {mode:'edit',label:'继续建档'}
+  if(guide.value?.pending_trial)return {mode:'trial',label:'继续试用'}
+  if(work)return {mode:'edit',label:'核对差异'}
   if(guide.value?.targets.some(t=>!t.online))return {mode:'edit',label:'核对差异'}
-  return {mode:'new',label:'发布新产品'}
+  return {mode:'new',label:readPending()?'继续新产品建档':'发布新产品'}
 })
 const section = ref<DeskSection>('home')
 const finished = ref(false)
@@ -376,7 +360,7 @@ const channels = computed(() => [
     &&!paused.value&&!targets.some(t=>!t.valid)&&(!props.counts[c.key]||hint.status!=='未提供'))
     return {...c,key:c.key as MaterialCategory,...hint,active:targets.some(t=>t.online)}
   if(targets.length)return {...c,key:c.key as MaterialCategory,text:targets.map(t=>t.title).join('、'),active:targets.some(t=>t.online),
-    status:paused.value?'已暂停':targets.some(t=>!t.valid)?'受限':targets.some(t=>!t.approved)?'待核准':targets.some(t=>!t.online)?'可试用':'在用'}
+    status:paused.value?'已暂停':targets.some(t=>!t.valid)?'受限':targets.some(t=>!t.approved)?'待核准':targets.some(t=>!t.online)?targets.every(t=>!t.visibility.length)?'内部核对':guide.value?.can_trial?'可试用':'已核准':'在用'}
   const active = c.key !== 'installation' && Boolean(studio.value?.online.length)
   const status = paused.value ? '已暂停' : c.key === 'operation' && variants.value.some(v => !onlineBy(v)) ? '新款待发布'
     : c.key === 'troubleshooting' && active && !online.value?.service ? '服务待补充' : active ? c.key === 'manual' ? '可查阅' : '已更新'
@@ -508,7 +492,7 @@ async function load(){
     if (ticket === sequence) busy.value = false
   }
 }
-onMounted(load)
+onMounted(()=>{if(takeLookup(props.product.id))section.value='source';void load()})
 onBeforeUnmount(()=>{ sequence++; clearUrls() })
 defineExpose({load})
 </script>

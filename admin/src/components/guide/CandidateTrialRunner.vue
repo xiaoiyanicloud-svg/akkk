@@ -12,7 +12,7 @@
     <div class="runner-bar">
       <div class="min-w-0">
         <strong>私有真实试走 · {{ caseLabel }}</strong>
-        <small class="muted block">{{ trialCase.audience_key }} · 服务端会话校验 · 零工单与统计副作用</small>
+        <small class="muted block">{{ audienceText }} · 仅记录试走，不计买家结果或工单</small>
       </div>
       <button type="button" class="btn mini" @click="emit('cancel')">退出试走</button>
     </div>
@@ -163,6 +163,12 @@ const emit = defineEmits<{
 }>()
 
 const starting = ref(true)
+const audienceText = computed(() => {
+  const [channel, lang, ...scope] = props.trialCase.audience_key.split('|')
+  const language = lang === 'de' ? '德语' : lang === 'en' ? '英语' : lang === 'zh' ? '中文' : ''
+  const fields = scope.map((v, i) => v && v !== 'default' ? (['款式 ', '包装 ', '规格 '][i] || '') + v : '')
+  return [channel === 'AMAZON_PURE_SUPPORT' ? '亚马逊站内支持' : channel === 'STANDARD_DIRECT' ? '直销渠道' : '', language, ...fields].filter(Boolean).join(' · ')
+})
 const isLookup = computed(() => String(props.trialCase.path_kind).startsWith('lookup_'))
 const isGuide = computed(() => String(props.trialCase.path_kind).startsWith('guide_'))
 const startError = ref('')

@@ -27,7 +27,7 @@
       </div>
       <p class="ling-quote">{{ entry.prerequisite || entry.summary }}</p>
       <button class="ling-link" :disabled="busy" @click="emit('open-target',entry.item_id,0)">
-        {{ entry.kind==='professional'?'核对服务要求':'查看'+entry.title }} <GuideIcon name="next" :size="16"/>
+        {{ entry.kind==='professional'?'核对服务要求':viewTitle(entry.title) }} <GuideIcon name="next" :size="16"/>
       </button>
     </article>
     <button class="ling-link" :disabled="busy" @click="emit('contact')">未列出的维护事项，请向店铺核实</button>
@@ -47,7 +47,7 @@
         :class="{ featured:index === 0 && (category === 'install' || category === 'use') }"
         @click="emit('open-target',entry.target.item_id,entry.index)">
         <i><GuideIcon :name="icons[entry.target.kind]" :size="19"/></i>
-        <span><b>{{ entry.title }}</b><small v-if="entry.sub">{{ entry.sub }}</small></span><GuideIcon :name="index===0 && category!=='manual' && category!=='fault' ? 'arrow':'next'"/>
+        <span><b>{{ entry.title }}</b><small v-if="entry.sub && entry.sub!==entry.title">{{ entry.sub }}</small></span><GuideIcon :name="index===0 && category!=='manual' && category!=='fault' ? 'arrow':'next'"/>
       </button>
       <template v-if="category === 'fault'">
         <button class="ling-row" @click="emit('danger')"><i><GuideIcon name="help"/></i><span>发生异常或危险<small>停止操作，联系人工</small></span><GuideIcon name="next"/></button>
@@ -79,7 +79,7 @@ import { computed } from 'vue'
 import GuideInput from './GuideInput.vue'
 import GuideIcon from './GuideIcon.vue'
 import GuideMark from './GuideMark.vue'
-import { categoryNames, type GuideCategory, type SharedTaskSnapshot } from './taskRunnerModel'
+import { viewTitle, categoryNames, type GuideCategory, type SharedTaskSnapshot } from './taskRunnerModel'
 import { usePanelPictures } from './usePanelPictures'
 const props = defineProps<{ snapshot: SharedTaskSnapshot; category?: GuideCategory; showCare?: boolean; busy?: boolean; examples: string[] }>()
 const emit = defineEmits<{

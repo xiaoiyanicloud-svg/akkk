@@ -4,7 +4,7 @@
       <header class="ec-head">
         <div class="min-w-0">
           <h2>AI 建档辅导{{ productCode ? ` · ${productCode}` : '' }}</h2>
-          <p>按获准区间提取、记录真实覆盖、一次只问一件事。采用仅写入私稿，无权自动核准或发布。</p>
+          <p>这里整理买家任务。新版四栏指南请回产品页补交资料。选中的内容先存私稿，需另行核准。</p>
         </div>
         <button type="button" class="icon-btn" aria-label="关闭 AI 建档辅导" @click="emit('close')">
           <X :size="18" />
@@ -27,9 +27,10 @@
             <input type="checkbox" v-model="unassigned" :disabled="busy || loading" @change="switchSourceGroup" />
             从未归属原件选择，采用前需核对型号
           </label>
-          <p v-if="!availableBindings.length" class="mini-empty">
-            本款暂无已授权原件。请先上传并关联本款，或选择未归属原件。
-          </p>
+          <div v-if="!availableBindings.length" class="mini-empty">
+            暂无可用于买家任务的本款原件。可在收件箱为已有原件关联本款，无需重复上传。
+            <button type="button" class="text-btn" :disabled="busy || loading" @click="emit('inbox')">打开收件箱</button>
+          </div>
           <template v-else>
             <div class="form-row">
               <label class="field">
@@ -43,17 +44,17 @@
               </label>
               <label class="field compact">
                 <span>模式</span>
-                <select v-model="selectedMode">
+                <select v-model="selectedMode" :disabled="busy || loading">
                   <option value="offline_rule">本地规则（0 付费）</option>
-                  <option value="live_llm">外部模型（需密钥）</option>
+                  <option value="live_llm" :disabled="!externalAllowed">外部模型（需原件许可与密钥）</option>
                 </select>
               </label>
             </div>
             <div class="row-actions">
               <small class="muted">
-                {{ selectedMode === 'offline_rule' ? '关闭模型也可完成证据定位与建档。' : '未配置密钥时将明确降级，不伪造结果。' }}
+                {{ selectedMode === 'offline_rule' ? '支持纯文本、文字层 PDF 和简单 Word 正文。含图或复杂版式请核对并粘贴原文。' : '仅处理已许可的区间，未配置密钥时请切回本地规则。' }}
               </small>
-              <button type="button" class="btn primary" :disabled="busy || !selectedBindingId" @click="handleCreateRun">
+              <button type="button" class="btn primary" :disabled="busy || loading || !selectedBindingId || (selectedMode === 'live_llm' && !externalAllowed)" @click="handleCreateRun">
                 {{ busy ? '处理中…' : '创建并处理首段' }}
               </button>
             </div>
@@ -93,7 +94,7 @@
         <!-- 3. Active run workspace -->
         <template v-if="activeRun">
           <div v-if="activeRun.revoked_restricted" role="alert" class="alert-err">
-            <span>该原件授权已被撤销，候选正文已收紧隐藏。已发送范围：{{ formatRanges(activeRun.already_sent_ranges) }}</span>
+            <span>原件或原许可已失效，已隐藏候选。请核对当前许可后重新整理。已发送范围：{{ formatRanges(activeRun.already_sent_ranges) }}</span>
           </div>
 
           <!-- Coverage bar -->
@@ -119,7 +120,7 @@
             </div>
             <div class="row-actions">
               <small class="muted">
-                范围：{{ formatRanges(activeRun.coverage.merged_ranges) }} · 请求 {{ activeRun.usage.requests }} 次
+                范围：{{ formatRanges(activeRun.coverage.merged_ranges) }} · {{ activeRun.mode === 'offline_rule' ? '本地处理' : '请求' }} {{ activeRun.usage.requests }} 次
                 <template v-if="activeRun.simulated"> · 模拟测试数据</template>
                 <template v-if="activeRun.usage.cost_status === 'estimated'">
                   · 输入 {{ activeRun.usage.input_tokens }} / 输出 {{ activeRun.usage.output_tokens }} token
@@ -142,7 +143,7 @@
           </section>
 
           <p v-if="activeRun.coach?.model_code" class="card">
-            本轮型号 {{ activeRun.coach.model_code }}。{{ activeRun.coach.product_id ? '仅可采用有明确型号依据的候选。' : '请先创建对应机型，再采用有明确型号依据的候选。' }}
+            本轮型号 {{ activeRun.coach.model_code }}。{{ resolvedAdoptProductId ? '请核对原文和适用范围，勾选后才会存入私稿。' : '与当前机型不匹配。请回到对应机型整理，未建档时先建档。' }}
           </p>
           <p v-else-if="activeRun.coach?.model_uncertain" class="card">型号待确认。核实铭牌后再选择对应型号。</p>
           <p class="card">
@@ -227,7 +228,10 @@
                     </select>
                   </label>
                   <small v-else class="muted">将写入 {{ activeRun.coach?.model_code || productCode }} 私有草稿，等待厂家核准</small>
-                  <small v-if="!resolvedAdoptProductId" class="muted">请先核对本轮型号和目标机型，受限或不匹配时不可采用。</small>
+                  <small v-if="!resolvedAdoptProductId" class="muted">
+                    需先核对型号。没有型号依据的原件请先在收件箱关联本款。
+                    <button type="button" class="text-btn" :disabled="busy || loading" @click="emit('inbox')">打开收件箱</button>
+                  </small>
                   <button
                     type="button"
                     class="btn primary"
@@ -236,6 +240,7 @@
                   >
                     采用选中（{{ selectedCandIds.length }}）
                   </button>
+                  <button v-if="adopted && productId" type="button" class="text-btn" :disabled="busy" @click="emit('archive')">查看买家任务私稿</button>
                 </div>
               </template>
             </div>
@@ -283,7 +288,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import { RefreshCw, X } from 'lucide-vue-next'
 import type {
@@ -308,7 +313,7 @@ const props = defineProps<{
   productId: string | null
   productCode?: string
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; inbox: []; archive: [] }>()
 
 const message = useMessage()
 const loading = ref(false)
@@ -322,9 +327,17 @@ const selectedMode = ref<'offline_rule' | 'live_llm'>('offline_rule')
 const tab = ref<'candidates' | 'conflicts' | 'rejections' | 'chunks'>('candidates')
 const selectedCandIds = ref<string[]>([])
 const adoptTargetProductId = ref('')
+const adopted = ref(false)
+const retries = new Map<string, string>()
+function retryKey(intent: string) {
+  const key = retries.get(intent) ?? crypto.randomUUID()
+  retries.set(intent, key)
+  return key
+}
 
 function resetRun() {
   activeRun.value = null
+  adopted.value = false
   selectedCandIds.value = []
   adoptTargetProductId.value = ''
   tab.value = 'candidates'
@@ -334,7 +347,9 @@ const scopedRuns = computed(() => runs.value.filter(r =>
 const resolvedAdoptProductId = computed(() => {
   const run = activeRun.value
   if (!run || run.binding_id !== selectedBindingId.value || run.revoked_restricted || run.coach?.model_uncertain) return ''
-  const target = props.productId || adoptTargetProductId.value || run.product_id || run.coach?.product_id
+  if (!run.product_id && !run.coach?.model_code) return ''
+  const matched = props.products.find(p => p.model_code.toLowerCase() === run.coach?.model_code?.toLowerCase())
+  const target = props.productId || run.product_id || run.coach?.product_id || matched?.id || adoptTargetProductId.value
   const product = props.products.find(p => p.id === target)
   if (!product || (run.product_id && run.product_id !== target)
     || (run.coach?.product_id && run.coach.product_id !== target)
@@ -349,7 +364,7 @@ function switchSourceGroup() {
   loadError.value = ''
 }
 const bindings = computed(() => {
-  const out: Array<{ binding_id: string; label: string; product: boolean }> = []
+  const out: Array<{ binding_id: string; label: string; product: boolean; external: boolean }> = []
   const seen = new Set<string>()
   for (const s of sources.value) {
     if (s.ingest_state !== 'ready') continue
@@ -358,8 +373,9 @@ const bindings = computed(() => {
       if (props.productId && b.product_id && b.product_id !== props.productId) continue
       seen.add(b.binding_id)
       const tag = b.product_id ? `已归属` : '未归属'
-      const ai = b.ai_allowed ? ' · AI已许' : ' · 仅本地'
-      out.push({ binding_id: b.binding_id, product: !!b.product_id, label: `${s.original_name} v${s.version_no} (${tag}${ai})` })
+      const external = b.ai_allowed && b.rights.includes('ai_extract')
+      const ai = external ? ' · AI已许' : ' · 仅本地'
+      out.push({ binding_id: b.binding_id, product: !!b.product_id, external, label: `${s.original_name} v${s.version_no} (${tag}${ai})` })
     }
   }
   return out
@@ -367,6 +383,9 @@ const bindings = computed(() => {
 
 const availableBindings = computed(() =>
   bindings.value.filter(b => !props.productId || (unassigned.value ? !b.product : b.product)))
+const externalAllowed = computed(() => !!availableBindings.value.find(b => b.binding_id === selectedBindingId.value)?.external)
+watch(selectedBindingId, () => { selectedMode.value = 'offline_rule' })
+watch(externalAllowed, allowed => { if (!allowed) selectedMode.value = 'offline_rule' })
 const hasContinuableChunk = computed(() =>
   Boolean(activeRun.value?.chunks.some(c => c.state === 'pending' || c.state === 'failed')),
 )
@@ -419,6 +438,7 @@ function formatRanges(ranges: Array<{ start: number; end: number }>): string {
 }
 
 function formatLocator(loc: Record<string, any>): string {
+  if (loc.type === 'text' && loc.paragraph) return loc.paragraph
   if (loc.type === 'text' && typeof loc.start === 'number') return `字符 ${loc.start}-${loc.end}`
   if (loc.type === 'pdf' && loc.page) return `第 ${loc.page} 页`
   if (loc.type === 'table') return `${loc.header || ''} / ${loc.cell || ''}`
@@ -496,13 +516,16 @@ async function handleCreateRun() {
   busy.value = true
   loadError.value = ''
   try {
+    const intent = selectedBindingId.value + ':' + selectedMode.value
     const detail = await apiCreateExtraction({
+      run_id: 'run_' + retryKey(intent),
       binding_id: selectedBindingId.value,
       mode: selectedMode.value,
       process_first_chunk: true,
     })
     activeRun.value = detail
     selectedCandIds.value = []
+    retries.delete(intent)
     message.success(detail.state === 'succeeded' ? '已完成整理，请核对候选' : '已创建轮次，请检查未读区间和暂停原因')
     const runRes = await apiListExtractions()
     runs.value = runRes.items || []
@@ -559,13 +582,16 @@ async function handleAdopt() {
   busy.value = true
   loadError.value = ''
   try {
-    const key = `adopt_${activeRun.value.run_id}_${Date.now()}`
+    const intent = JSON.stringify([activeRun.value.run_id, resolvedAdoptProductId.value, [...selectedCandIds.value].sort()])
+    const key = 'adopt_' + retryKey(intent)
     const res = await apiAdoptExtraction(activeRun.value.run_id, {
       product_id: resolvedAdoptProductId.value,
       request_key: key,
       candidate_ids: selectedCandIds.value,
     })
     selectedCandIds.value = []
+    retries.delete(intent)
+    adopted.value = true
     message.success(`已采用 ${res.adopted_count} 条候选到私有草稿（待人工核准）`)
   } catch (err: any) {
     loadError.value = err?.message || '采用候选失败'

@@ -8,8 +8,9 @@ import re
 from typing import Any
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import load_only
 
 from app.models.db_models import (
     EvidenceLink,
@@ -322,7 +323,9 @@ def resolve_safe_support_contact(
     """Build minimal verified human-handoff contact safe for live or suspended/blocked states."""
     eff_ch = channel or _default_channel_for_model(pm, merchant)
     cfg = pm.config_json or {}
-    em = cfg.get("emergency_contact") if isinstance(cfg.get("emergency_contact"), dict) else {}
+    from app.services.support_contact import safe_contact
+
+    em = safe_contact(cfg.get("emergency_contact"), eff_ch)
     contact: dict[str, Any] = {
         "channel": eff_ch,
         "merchant_name": merchant.name,
@@ -338,18 +341,10 @@ def resolve_safe_support_contact(
             else "如需进一步协助，请通过原购买平台官方客服联系人工处理。"
         )
         contact["support_channel"] = "原购买平台官方客服"
-        if merchant.contact_wechat:
-            contact["wechat"] = str(merchant.contact_wechat).strip()
-        if em.get("label"):
-            contact["label"] = str(em["label"]).strip()
-        if em.get("phone"):
-            contact["phone"] = str(em["phone"]).strip()
-        if em.get("email"):
-            contact["email"] = str(em["email"]).strip()
-        if em.get("service_hours"):
-            contact["service_hours"] = str(em["service_hours"]).strip()
-        if em.get("note"):
-            contact["note"] = str(em["note"]).strip()
+        account = (merchant.contact_wechat or "").strip()
+        if re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{4,31}", account):
+            contact["wechat"] = account
+        contact.update(em)
     return contact
 
 
@@ -365,6 +360,104 @@ class OfficialProductState:
     http_status: int = 200
     detail: str = ""
     support_contact: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class WorkspaceState:
+    """仅供工作台列表标记，不能据此放行内容、试走或签发。"""
+    status: str
+    read_mode: str
+    release_no: int | None = None
+
+
+@dataclass
+class _LoadedHead:
+    publication: Publication | None = None
+    snapshot: ReleaseSnapshot | None = None
+    primaries: list[ProductEntry] = field(default_factory=list)
+
+
+async def resolve_workspace_states(
+    db: AsyncSession, *, merchant: Merchant, models: list[ProductModel]
+) -> dict[str, WorkspaceState]:
+    """只加载本次列表的当前版本，分批释放大快照。各款复用单件正式状态判断。"""
+    if any(pm.merchant_id != merchant.id for pm in models):
+        raise HTTPException(404, "产品不存在")
+    out: dict[str, WorkspaceState] = {}
+    batch_size = 25
+    for start in range(0, len(models), batch_size):
+        out.update(await _workspace_batch(db, merchant, models[start:start + batch_size]))
+    return out
+
+
+async def _workspace_batch(db: AsyncSession, merchant: Merchant, models: list[ProductModel]) -> dict[str, WorkspaceState]:
+    heads = {pm.id: _LoadedHead() for pm in models}
+    tokens = [normalize_token(pm.id) for pm in models]
+    # 同名码即使登记在别款也不能被拿来显示别款的状态。只查归属、状态与渠道。
+    entries = await db.scalars(
+        select(ProductEntry).options(load_only(
+            ProductEntry.token_key, ProductEntry.product_id, ProductEntry.merchant_id,
+            ProductEntry.kind, ProductEntry.status, ProductEntry.channel_limit,
+        )).where(or_(
+            ProductEntry.token_key.in_(tokens),
+            and_(ProductEntry.merchant_id == merchant.id, ProductEntry.product_id.in_(heads.keys()),
+                 ProductEntry.kind == "primary", ProductEntry.status == "active"),
+        ))
+    )
+    by_token = {}
+    for ent in entries:
+        by_token[ent.token_key] = ent
+        if (ent.merchant_id == merchant.id and ent.product_id in heads
+                and ent.kind == "primary" and ent.status == "active"):
+            heads[ent.product_id].primaries.append(ent)
+
+    events = [(pm.id, pm.state_event_id) for pm in models if pm.state_event_id]
+    if events:
+        rows = await db.execute(
+            select(Publication, ReleaseSnapshot)
+            .outerjoin(ReleaseSnapshot, and_(
+                Publication.action != "suspend",
+                ReleaseSnapshot.merchant_id == Publication.merchant_id,
+                ReleaseSnapshot.product_id == Publication.product_id,
+                ReleaseSnapshot.snapshot_id == Publication.snapshot_id,
+            ))
+            .where(Publication.merchant_id == merchant.id,
+                   tuple_(Publication.product_id, Publication.event_id).in_(events))
+            .options(
+                load_only(Publication.product_id, Publication.action, Publication.agreed,
+                          Publication.manifest_digest, Publication.release_no),
+                load_only(ReleaseSnapshot.manifest_digest, ReleaseSnapshot.permit_manifest,
+                          ReleaseSnapshot.public_bundle, ReleaseSnapshot.scope_plan),
+            )
+        )
+        for pub, snap in rows:
+            heads[pub.product_id].publication = pub
+            heads[pub.product_id].snapshot = snap
+
+    result = {}
+    for pm in models:
+        entry = by_token.get(normalize_token(pm.id))
+        if entry is not None:
+            if entry.merchant_id != merchant.id or entry.product_id != pm.id:
+                result[pm.id] = WorkspaceState("v1_corrupted", "v1")
+                continue
+            if entry.status == "retired":
+                result[pm.id] = WorkspaceState("draft", "v1")
+                continue
+        try:
+            state = await _resolve_bound_state(db, pm, merchant, entry, loaded=heads[pm.id])
+        except HTTPException as exc:
+            # 本款授权不一致时停止显示可用版本，避免锁住同店的其他产品。
+            if exc.status_code != 409:
+                raise
+            result[pm.id] = WorkspaceState("v1_corrupted", "v1")
+            continue
+        visible = state.status in ("v1_published", "v1_suspended", "v1_corrupted", "legacy_published")
+        result[pm.id] = WorkspaceState(
+            state.status if visible else "draft", state.read_mode,
+            state.publication.release_no if state.publication is not None else None,
+        )
+    return result
 
 
 async def resolve_official_product_state(
@@ -456,6 +549,13 @@ async def resolve_official_product_state(
     if merchant is None:
         return OfficialProductState(status="not_found", read_mode="legacy", model=pm, http_status=404, detail="关联商家不存在")
 
+    return await _resolve_bound_state(db, pm, merchant, entry)
+
+
+async def _resolve_bound_state(
+    db: AsyncSession, pm: ProductModel, merchant: Merchant, entry: ProductEntry | None,
+    *, loaded: _LoadedHead | None = None,
+) -> OfficialProductState:
     # Determine effective read_mode (defensive: non-empty state_event_id always enforces v1).
     effective_mode = "v1" if (getattr(pm, "read_mode", "legacy") == "v1" or bool(pm.state_event_id)) else "legacy"
     ch_hint = (
@@ -477,7 +577,7 @@ async def resolve_official_product_state(
                 detail="正式发布状态异常，已停止分发，请联系官方客服",
                 support_contact=support,
             )
-        pub = (
+        pub = loaded.publication if loaded is not None else (
             await db.execute(
                 select(Publication).where(
                     Publication.merchant_id == merchant.id,
@@ -509,7 +609,7 @@ async def resolve_official_product_state(
                 detail="该产品指南已暂停分发，请联系商家客服",
                 support_contact=support,
             )
-        snap = (
+        snap = loaded.snapshot if loaded is not None else (
             await db.execute(
                 select(ReleaseSnapshot).where(
                     ReleaseSnapshot.merchant_id == merchant.id,
@@ -535,7 +635,7 @@ async def resolve_official_product_state(
                            "正式授权与冻结摘要不一致")
             # 直接 model_id 也只能走唯一有效的主入口。显式指定了入口时绝不替换。
             if entry is None:
-                choices = list((await db.scalars(select(ProductEntry).where(
+                choices = loaded.primaries if loaded is not None else list((await db.scalars(select(ProductEntry).where(
                     ProductEntry.product_id == pm.id, ProductEntry.merchant_id == merchant.id,
                     ProductEntry.kind == "primary", ProductEntry.status == "active").limit(2))).all())
                 guides.require(len(choices) == 1, "请从当前机型有效入口重新进入")

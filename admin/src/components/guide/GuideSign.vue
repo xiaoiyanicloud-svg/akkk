@@ -31,6 +31,7 @@
       <article v-if="!signing" class="lbox">
         <div class="row between"><h2 class="row"><LingMark/>按买家问法试用</h2><small>{{ passed }} / {{ trials.length }}</small></div>
         <p>逐条查看去向并确认结果。试走不会产生正式记录。</p>
+        <small>{{ breakdown }}。本版保留的旧项也要试走，已通过的记录可以续办。</small>
         <button v-for="t in trials" :key="t.case_key" class="lcell" :disabled="busy" @click="running=t;emit('top')">
           <span class="fill"><b>{{ trialLabel(t) }}</b><small>{{ trialSubtitle(t) }}</small></span>
           <span class="status" :class="{live:t.latest_result==='pass'}">{{ t.latest_result==='pass'?'已通过':t.latest_result==='fail'?'未通过':'去试走' }}</span>
@@ -99,6 +100,16 @@ const retained=computed(()=>props.draft.targets.filter(t=>!selected.value.includ
 const deferred=computed(()=>props.draft.targets.filter(t=>!selected.value.includes(t)&&!t.online).map(t=>t.title).join('、'))
 const inSection=(s:Section)=>selected.value.filter(t=>t.category===s).map(t=>t.title)
 const trials=computed(()=>preview.value?.required_trials||[])
+const breakdown=computed(()=>{
+  const counts:Record<string,number>={}
+  for(const t of trials.value){
+    const kind=String(t.path_kind)
+    const name=kind==='guide_success'?'查看并完成':kind==='guide_handoff'?'未解决转店铺':
+      kind==='guide_question'?(t.task_id?'有据试问':'无据试问'):'其他路径'
+    counts[name]=(counts[name]||0)+1
+  }
+  return Object.entries(counts).map(([label,n])=>label+' '+n+' 条').join('，')
+})
 const passed=computed(()=>trials.value.filter(t=>t.latest_result==='pass').length)
 const allPassed=computed(()=>!blocked.value&&trials.value.length>0&&passed.value===trials.value.length)
 async function act(fn:()=>Promise<void>){
@@ -115,7 +126,7 @@ function load(){
     preview.value=undefined
     const {items}=await apiListPublications(id)
     version.value=1+Math.max(0,...items.map(t=>t.release_no||0))
-    preview.value=await apiPreviewCandidate(id,props.snapshotId)
+    preview.value=await apiPreviewCandidate(id,props.snapshotId,true)
     emit('stage',3)
     emit('top')
   })

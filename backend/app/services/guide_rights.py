@@ -21,7 +21,7 @@ from app.models.db_models import (
 )
 from app.services import knowledge_studio_svc as studio
 from app.services import official_state_svc as official
-from app.services.guide_objects import confirmations, object_id
+from app.services.guide_objects import confirmations, context_note, object_id
 from app.services.guide_sources import DISPLAY, PREFIX, TAG, check_rights, require, scope
 
 
@@ -271,6 +271,8 @@ def _check_group(rows, pm, snap, audience, root_id, group, now):
             text = [e for e in evidence if e.source_role == "manufacturer_doc"]
             require(len(text) == 1 and text[0].excerpt and text[0].locator["type"] in {"pdf", "text"},
                     "缺少厂家原件依据")
+            if meta.get("context") is not None:
+                require(text[0].scope_note == context_note(meta["context"]), "型号或标题的依据已变化")
             docs.add((text[0].excerpt, studio._canonical_json(text[0].locator)))
             for e in evidence:
                 if e is not text[0]:

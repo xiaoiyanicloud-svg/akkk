@@ -11,6 +11,8 @@
       class="w-full h-full object-cover"
     />
 
+    <Package v-else-if="!isBuiltin" class="w-5 h-5 text-[#9CA3AF]" aria-hidden="true" />
+
     <!-- HERO MACHINE ILLUSTRATIONS -->
     <svg
       v-else-if="mode === 'hero' && heroType === 'ro'"
@@ -237,6 +239,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Package } from 'lucide-vue-next'
 
 const props = withDefaults(
   defineProps<{
@@ -265,14 +268,9 @@ const BUILTIN_PLACEHOLDERS = [
   'h1_batch_std.webp',
 ]
 
-const assetKey = computed(() => props.imgUrl.toLowerCase())
-
-const isCustomPhoto = computed(() => {
-  if (!props.imgUrl) return false
-  if (props.imgUrl.includes('/cdn/merchant/') || props.imgUrl.startsWith('http')) return true
-  if (props.mode === 'hero') return false
-  return !BUILTIN_PLACEHOLDERS.some((p) => assetKey.value.endsWith(p))
-})
+const assetKey = computed(() => (props.imgUrl || '').toLowerCase())
+const isBuiltin = computed(() => BUILTIN_PLACEHOLDERS.some(p => assetKey.value === '/cdn/' + p))
+const isCustomPhoto = computed(() => Boolean(props.imgUrl && !isBuiltin.value))
 
 const heroType = computed(() => {
   const code = props.shortCode.toLowerCase()

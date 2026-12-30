@@ -223,22 +223,17 @@
           {{ store.lang === 'zh' ? '配件核实与支持' : store.lang === 'de' ? 'Ersatzteil-Prüfung & Support' : 'Part Verification & Support' }}
         </h2>
         <p class="text-[12px] text-[#6B7280] mt-1 leading-snug m-0">
-          {{
-            store.lang === 'zh'
-              ? '当前机型未开通自动免费补件政策。如发现少件或配件损坏，请联系官方客服人工核实。'
-              : store.lang === 'de'
-                ? 'Für dieses Modell ist kein automatischer Gratis-Ersatz hinterlegt. Bitte kontaktieren Sie den Kundendienst.'
-                : 'No free spare-claim policy is enabled for this model. Please contact official support for verification.'
-          }}
+          {{ store.lang === 'zh' ? '如有缺件或损坏，请先向店铺核实能否补发和费用。' : store.lang === 'de' ? 'Ersatz und Kosten bitte mit dem Händler klären.' : 'Ask your seller to confirm replacement and costs.' }}
+          {{ contactSeller(store.lang) }}
         </p>
       </section>
       <div class="px-4 pt-5">
         <button
           type="button"
-          class="w-full h-12 rounded-[14px] bg-[#111827] hover:bg-slate-800 text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 cursor-pointer"
+          class="w-full min-h-14 rounded-[14px] bg-[#111827] hover:bg-slate-800 text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 cursor-pointer"
           @click="router.push({ path: `/s/${store.product.short_code}/service`, query: contextQuery() })"
         >
-          <span>{{ store.lang === 'zh' ? '联系官方客服' : store.lang === 'de' ? 'Kundendienst kontaktieren' : 'Contact Official Support' }}</span>
+          <span>{{ serviceButton(store.lang) }}</span>
         </button>
       </div>
     </template>
@@ -310,7 +305,7 @@
 
           <button
             type="button"
-            class="w-full h-12 rounded-[14px] bg-[#111827] hover:bg-slate-800 text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 active:scale-[0.99] transition cursor-pointer"
+            class="w-full min-h-14 rounded-[14px] bg-[#111827] hover:bg-slate-800 text-white font-semibold text-[13.5px] flex items-center justify-center gap-2 active:scale-[0.99] transition cursor-pointer"
             @click="openApplyPartCamera()"
           >
             <Camera class="w-4 h-4 shrink-0" />
@@ -384,6 +379,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import GuidedCameraModal from '../components/GuidedCameraModal.vue'
+import { contactSeller, serviceButton } from '@shared/task-runner/legacyPresentation'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { H5ClaimTicket } from '../types/guide'
 import { copyTextSync, formatSupportCopyScript } from '../utils/syncCopy'
@@ -405,7 +401,7 @@ let copyTimer: number | null = null
 let remarkCopyTimer: number | null = null
 
 const freeClaimSpares = computed(() =>
-  (store.product?.spares || []).filter((sp) => sp.allow_free_claim === true),
+  (store.product?.spares || []).filter((sp) => sp.allow_free_claim === true && sp.sku?.trim()),
 )
 
 watch(
@@ -457,10 +453,7 @@ function onClaimImgLoad(e: Event) {
 }
 
 function contextQuery(extra?: Record<string, string>) {
-  const q: Record<string, string> = { ...(extra || {}) }
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  return q
+  return store.guideQuery(route.query, extra)
 }
 
 function openFullVoucher() {

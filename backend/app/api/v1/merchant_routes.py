@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Path as PathP
 from pydantic import BaseModel, Field
 import hmac
 from app.services import sample_scan
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.merchant_routes import merchant_login, require_merchant_auth
@@ -134,6 +134,10 @@ class SampleDesign(StickerDesignRequest):
     publication_id: str = Field(..., min_length=1, max_length=64)
 
 
+class SampleStatusRequest(SampleDesign):
+    batch_codes: list[str] | None = Field(default=None, min_length=1, max_length=100)
+
+
 class SampleStickerRequest(SampleDesign):
     request_key: str = Field(..., min_length=1, max_length=128)
     result: Literal["pass", "fail", "start"]
@@ -174,17 +178,33 @@ def _sticker_design(state, req: StickerDesignRequest, batch: str) -> tuple[str, 
     return svg, f"sticker:{fingerprint[:40]}"
 
 
+async def _sticker_checks(db, state, req, batches):
+    """状态预检和批印用同一套版本、版式与复核判断。每次仅查一次本版记录。"""
+    entry = state.entry.token_key
+    history = await sample_scan.history_by_scope(db, state.model, state.publication, entry=entry)
+    reports = {}
+    for batch in dict.fromkeys(batches):
+        svg, case = _sticker_design(state, req, batch)
+        report = sample_scan.status(history.get((entry, batch), []))
+        same = report["case"] == case and report["lang"] == req.lang
+        reports[batch] = (svg, report, same)
+    return reports
+
+
 @router.post("/merchant/products/{product_id}/stickers/status")
 async def current_sample_status(
-    product_id: str, req: SampleDesign,
+    product_id: str, req: SampleStatusRequest,
     auth: tuple[MerchantUser, Merchant] = Depends(require_owner_auth), db: AsyncSession = Depends(get_db),
 ):
     state = await _current_sticker_state(db, auth[1], product_id, req)
-    _, case = _sticker_design(state, req, req.batch_code)
-    history = await sample_scan.records(db, state, req.batch_code)
-    report = sample_scan.status(history)
-    same_design = report["case"] == case and report["lang"] == req.lang
-    return {"status": report["status"] if same_design else "missing",
+    batches = req.batch_codes or [req.batch_code]
+    if req.batch_code not in batches:
+        raise HTTPException(422, "本批次不在印刷范围内")
+    reports = await _sticker_checks(db, state, req, batches)
+    _, report, same_design = reports[req.batch_code]
+    pending = [batch for batch, (_, row, same) in reports.items() if not same or not row["printable"]]
+    return {"status": report["status"] if same_design else "missing", "pending_batches": pending,
+            "printable": not pending,
             "review": report["review"], "reason": report["reason"],
             "same_design": same_design, "size": report["size"], "lang": report["lang"],
             "publication_id": req.publication_id, "batch_code": req.batch_code}
@@ -237,20 +257,18 @@ async def download_current_sticker_batch(
     await sample_scan.lock_product(db, product_id, merchant.id)
     state = await _current_sticker_state(db, merchant, product_id, req)
     batch_codes = list(dict.fromkeys(req.batch_codes))
-    designs = {batch: _sticker_design(state, req, batch) for batch in batch_codes}
+    designs = await _sticker_checks(db, state, req, batch_codes)
     pending = []
-    for batch, (_, case) in designs.items():
-        history = await sample_scan.records(db, state, batch)
-        report = sample_scan.status(history)
+    for batch, (_, report, same) in designs.items():
         if report["review"] in ("flagged", "ready"):
             raise HTTPException(409, f"批次 {batch} 尚有样贴异常，请先由厂家重新验样并完成平台复核")
-        if report["case"] != case or report["lang"] != req.lang or not report["printable"]:
+        if not same or not report["printable"]:
             pending.append(batch)
     if pending:
         raise HTTPException(status_code=409, detail=f"请先试扫当前版样贴并确认通过：{'、'.join(pending)}")
     archive = BytesIO()
     with ZipFile(archive, "w", ZIP_DEFLATED) as zip_file:
-        for index, (batch, (svg, _)) in enumerate(designs.items(), start=1):
+        for index, (batch, (svg, _, _)) in enumerate(designs.items(), start=1):
             safe_batch = quote(batch, safe="-_")
             zip_file.writestr(f"{index:03d}-{safe_batch}-{req.size}.svg", svg)
     return Response(archive.getvalue(), media_type="application/zip", headers={
@@ -339,6 +357,8 @@ async def api_v1_merchant_create_product(
 
 
 class SupportContactUpdateRequest(BaseModel):
+    model_config = {"extra": "forbid"}
+    expected_contact_version: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     label: str = Field(default="", max_length=60)
     phone: str = Field(default="", max_length=40)
     email: str = Field(default="", max_length=120)
@@ -353,55 +373,38 @@ async def api_v1_merchant_update_support_contact(
     auth: tuple[MerchantUser, Merchant] = Depends(require_owner_auth),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """Update official service contact shown on buyer's Service tab without altering draft/published guide slices."""
-    import copy
-    import re
-    from app.services.official_state_svc import (
-        AMAZON_FORBIDDEN_WORDS,
-        _default_channel_for_model,
-        resolve_safe_support_contact,
-    )
+    """仅更新联络字段，发布指南和申领政策仍由单独的核准流程维护。"""
+    from app.services.official_state_svc import _default_channel_for_model, resolve_safe_support_contact
+    from app.services.support_contact import contact_info, safe_contact
 
     _user, merchant = auth
     pm = await db.scalar(
         select(ProductModel).where(ProductModel.id == product_id, ProductModel.merchant_id == merchant.id)
+        .with_for_update()
     )
     if pm is None:
         raise HTTPException(status_code=404, detail="找不到本企业该产品")
-
-    fields = {
-        "label": req.label.strip(),
-        "phone": req.phone.strip(),
-        "email": req.email.strip(),
-        "service_hours": req.service_hours.strip(),
-        "note": req.note.strip(),
-    }
-    url_re = re.compile(r"(?:https?://|www\.|javascript:)", re.I)
-    for k, v in fields.items():
-        if v and url_re.search(v):
-            raise HTTPException(status_code=422, detail=f"字段 {k} 不能包含外部链接")
-
     channel = _default_channel_for_model(pm, merchant)
-    if channel == "AMAZON_PURE_SUPPORT":
-        amz_off_platform_re = re.compile(
-            r"(微信|企微|加V|公众号|私信|扫码加|下单|返现|好评|wechat|whatsapp|telegram|line\s*id|taobao|tmall|pinduoduo)",
-            re.I,
-        )
-        if fields["phone"] or fields["email"]:
-            raise HTTPException(status_code=422, detail="亚马逊站内支持模式禁止填写站外电话或邮箱")
-        for v in fields.values():
-            if v and (AMAZON_FORBIDDEN_WORDS.search(v) or amz_off_platform_re.search(v)):
-                raise HTTPException(status_code=422, detail="亚马逊站内支持模式包含不允许的引流词")
-
-    cfg = copy.deepcopy(pm.config_json or {})
-    cleaned = {k: v for k, v in fields.items() if v}
+    cleaned = safe_contact(req.model_dump(), channel, writing=True)
+    cfg = dict(pm.config_json or {})
+    previous = contact_info(cfg, channel)
+    if req.expected_contact_version is not None and req.expected_contact_version != previous["contact_version"]:
+        raise HTTPException(409, "服务联系方式已更新，请重新读取并核对后再保存")
     cfg["emergency_contact"] = cleaned
-    pm.config_json = cfg
+    result = await db.execute(
+        update(ProductModel).where(
+            ProductModel.id == product_id, ProductModel.merchant_id == merchant.id,
+            ProductModel.row_revision == pm.row_revision,
+        ).values(config_json=cfg, row_revision=ProductModel.row_revision + 1)
+    )
+    if result.rowcount != 1:
+        raise HTTPException(409, "产品已更新，请重新读取后再保存")
     await db.commit()
     await db.refresh(pm)
     return {
         "product_id": pm.id,
         "emergency_contact": cleaned,
+        **contact_info(pm.config_json or {}, channel),
         "support_contact": resolve_safe_support_contact(pm, merchant, channel=channel, suspended=False),
     }
 
@@ -667,6 +670,10 @@ async def api_v1_merchant_list_sources(
     product_id: str | None = Query(default=None),
     unfiled: int = Query(default=0),
     purpose_tag: str | None = Query(default=None),
+    include_unfiled: bool = Query(default=False),
+    limit: int | None = Query(default=None, ge=1, le=100),
+    before: str | None = Query(default=None, min_length=1, max_length=64),
+    version_id: list[str] | None = Query(default=None, max_length=16),
     auth: tuple[MerchantUser, Merchant] = Depends(require_owner_auth),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
@@ -677,7 +684,11 @@ async def api_v1_merchant_list_sources(
         product_id=product_id,
         unfiled_only=bool(unfiled == 1),
         purpose_tag=purpose_tag,
+        include_unfiled=include_unfiled,
+        limit=limit + 1 if limit else None, before=before, version_ids=version_id,
     )
+    if limit:
+        return {"items": items[:limit], "next": items[limit-1]["source_version_id"] if len(items) > limit else None}
     return {"items": items}
 
 
@@ -751,8 +762,9 @@ async def api_v1_merchant_download_source(
 
 class CreateProductEntryRequest(BaseModel):
     token_key: str = Field(..., min_length=1, max_length=96)
-    channel_limit: str | None = Field(default=None, max_length=64)
-    kind: str = Field(default="channel_entry", max_length=24)
+    channel_limit: str | None = Field(default=None, max_length=32)
+    kind: Literal["channel_entry"] = "channel_entry"
+    expected_event_id: str | None = Field(default=None, min_length=1, max_length=96)
 
 
 @router.get("/merchant/entries")
@@ -781,6 +793,7 @@ async def api_v1_merchant_create_product_entry(
         token_key=req.token_key,
         channel_limit=req.channel_limit,
         kind=req.kind,
+        expected_event_id=req.expected_event_id,
     )
 
 
@@ -994,13 +1007,14 @@ async def api_v1_merchant_preview_candidate(
     product_id: str,
     snapshot_id: str,
     response: Response,
+    compact: bool = Query(default=False),
     auth: tuple[MerchantUser, Merchant] = Depends(require_owner_auth),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     _user, merchant = auth
     response.headers["Cache-Control"] = "private, no-store"
     return await release_svc.preview_candidate(
-        db, merchant_id=merchant.id, product_id=product_id, snapshot_id=snapshot_id
+        db, merchant_id=merchant.id, product_id=product_id, snapshot_id=snapshot_id, compact=compact
     )
 
 
@@ -1331,7 +1345,7 @@ async def api_v1_merchant_upload_media(
 ) -> dict[str, str]:
     _user, merchant = auth
     raw = await _read_upload_capped(file, 10 * 1024 * 1024, status_code=400)
-    return upload_merchant_media(merchant_id=merchant.id, raw_bytes=raw)
+    return await asyncio.to_thread(upload_merchant_media, merchant_id=merchant.id, raw_bytes=raw)
 
 
 @router.post("/merchant/media/video")
@@ -1463,7 +1477,7 @@ async def _assert_product_belongs_to_merchant(
     *,
     merchant_id: str,
     product_id: str | None,
-) -> None:
+) -> ProductModel | None:
     if not product_id or not product_id.strip():
         return
     needle = product_id.strip()
@@ -1473,6 +1487,7 @@ async def _assert_product_belongs_to_merchant(
         raise HTTPException(status_code=404, detail=f"机型 '{needle}' 不存在")
     if model.merchant_id != merchant_id:
         raise HTTPException(status_code=403, detail="无权操作其他厂家的机型配置")
+    return model
 
 
 @router.post("/merchant/ai/parse-manual", response_model=AiManualParseResponse)
@@ -1482,7 +1497,9 @@ async def api_v1_merchant_ai_parse_manual(
     db: AsyncSession = Depends(get_db),
 ) -> AiManualParseResponse:
     _user, merchant = auth
-    await _assert_product_belongs_to_merchant(db, merchant_id=merchant.id, product_id=req.product_id)
+    product = await _assert_product_belongs_to_merchant(db, merchant_id=merchant.id, product_id=req.product_id)
+    if product and product.code != req.model_code.strip():
+        raise HTTPException(409, "当前产品与待整理的完整型号不同，请核对后重新选择")
     has_text = bool(req.manual_text.strip() or req.bad_reviews or req.reviews or req.bad_reviews_text.strip())
     has_images = any(isinstance(img, str) and img.strip() for img in req.images)
     if not has_text and not has_images:

@@ -15,6 +15,7 @@ import { trackH5Event } from '../utils/telemetryQueue'
 
 interface SavedProgress {
   guideId: string
+  resultRef: string
   specKey: string
   stepId: string
   stepNum: number
@@ -42,6 +43,8 @@ export const useGuideStore = defineStore('guide', () => {
   const savedProgress = ref<SavedProgress | null>(null)
   const complianceOverride = ref<ChannelComplianceProfile | undefined>(undefined)
   const demoFixturesEnabled = ref(false)
+  const batchPending = ref(false)
+  const needsSpec = computed(() => Boolean(activeBatch.value?.content.spec_options.length && !selectedSpec.value))
   const deviceId = ref(getOrCreateDeviceId())
   let generation = 0
 
@@ -158,7 +161,12 @@ export const useGuideStore = defineStore('guide', () => {
         return
       }
       const parsed: SavedProgress = JSON.parse(raw)
-      if (Date.now() - parsed.ts > PROGRESS_TTL_MS) {
+      const batch = product.value?.batches.find(b => b.guide_id === parsed.guideId)
+      if (!Number.isFinite(parsed.ts) || Date.now() - parsed.ts > PROGRESS_TTL_MS ||
+          !batch?.result_ref || parsed.resultRef !== batch.result_ref || !Array.isArray(parsed.checkedIds) ||
+          (batch.content.spec_options.length ? !batch.content.spec_options.some(sp => sp.key === parsed.specKey) : parsed.specKey !== '') ||
+          !batch.content.steps.some(s => s.step_id === parsed.stepId && s.scene === 'unboxing_install' &&
+            (!s.apply_specs.length || s.apply_specs.includes(parsed.specKey)))) {
         localStorage.removeItem(_progressKey(modelId))
         savedProgress.value = null
         return
@@ -170,8 +178,9 @@ export const useGuideStore = defineStore('guide', () => {
   }
 
   function saveStepProgress(stepId: string, stepNum: number) {
-    if (!product.value) return
+    if (!product.value || !activeBatch.value?.result_ref || needsSpec.value || batchPending.value) return
     const payload: SavedProgress = {
+      resultRef: activeBatch.value.result_ref,
       guideId: activeGuideId.value,
       specKey: selectedSpec.value,
       stepId,
@@ -215,6 +224,8 @@ export const useGuideStore = defineStore('guide', () => {
       lang.value = data.effective_lang
       i18n.global.locale.value = lang.value
 
+      batchPending.value = false
+      savedProgress.value = null
       if (data.read_mode === 'v1') {
         selectedSpec.value = ''
         checkedUnboxingIds.value = []
@@ -222,28 +233,14 @@ export const useGuideStore = defineStore('guide', () => {
         return
       }
 
-      if (opts?.batch) {
-        const matchedBatch = data.batches.find(
-          (b) => b.batch_code.toLowerCase() === opts.batch?.trim().toLowerCase(),
-        )
-        if (matchedBatch) {
-          activeGuideId.value = matchedBatch.guide_id
-        }
-      }
-
-      const firstBatch = data.batches.find((b) => b.guide_id === activeGuideId.value) || data.batches[0]
-      selectedSpec.value = firstBatch?.content.spec_options[0]?.key || ''
-      checkedUnboxingIds.value = []
-
-      loadProgressBookmark(data.short_code)
-      if (!opts?.batch && savedProgress.value && data.batches.some((b) => b.guide_id === savedProgress.value?.guideId)) {
-        activeGuideId.value = savedProgress.value.guideId
-        if (savedProgress.value.specKey) selectedSpec.value = savedProgress.value.specKey
-        checkedUnboxingIds.value = savedProgress.value.checkedIds || []
-      }
+      if (!opts?.preview && !opts?.demo) loadProgressBookmark(data.short_code)
+      const matching = opts?.batch ? data.batches.find(b => b.batch_code.toLowerCase() === opts.batch?.trim().toLowerCase())
+        : data.batches.find(b => b.guide_id === savedProgress.value?.guideId)
+      selectBatch((matching || data.batches[0])?.guide_id || '')
+      batchPending.value = !matching && (Boolean(opts?.batch) || data.batches.length > 1)
 
       await syncClaimStatus()
-      if (!opts?.preview && active === generation) {
+      if (!opts?.preview && !opts?.demo && active === generation) {
         trackH5Event(data.product_id, 'SCAN')
       }
     } catch (err: unknown) {
@@ -310,16 +307,48 @@ export const useGuideStore = defineStore('guide', () => {
   }
 
   function selectBatch(guideId: string) {
-    activeGuideId.value = guideId
-    const batch = activeBatch.value
-    selectedSpec.value = batch?.content.spec_options[0]?.key || ''
+    const batch = product.value?.batches.find(b => b.guide_id === guideId)
+    if (!batch) return
+    activeGuideId.value = batch.guide_id
+    batchPending.value = false
+    const specs = batch.content.spec_options
+    selectedSpec.value = specs.length === 1 ? specs[0].key : ''
+    checkedUnboxingIds.value = []
+    const bookmark = savedProgress.value
+    if (bookmark && bookmark.guideId === guideId && bookmark.resultRef === batch.result_ref) {
+      selectedSpec.value = bookmark.specKey
+      const ids = new Set(batch.content.unboxing_items.map(item => item.id))
+      checkedUnboxingIds.value = [...new Set(bookmark.checkedIds.filter(id => ids.has(id)))]
+    }
+  }
+
+  function selectSpec(key: string) {
+    if (key === selectedSpec.value || !activeBatch.value?.content.spec_options.some(s => s.key === key)) return
+    selectedSpec.value = key
+    checkedUnboxingIds.value = []
+  }
+
+  // 只传递入口上下文和当前明确选择的批次，不把凭证、搜索词等页面私有参数带到其他页。
+  function guideQuery(query: Record<string, unknown>, extra?: Record<string, string>) {
+    const result: Record<string, string> = { ...extra }
+    for (const key of ['entry', 'variant', 'pack']) {
+      if (typeof query[key] === 'string') result[key] = query[key]
+    }
+    if (typeof query.lang === 'string') result.lang = lang.value
+    if (query.demo === '1') result.demo = '1'
+    if (query.preview === '1') result.preview = '1'
+    if (!batchPending.value && activeBatch.value && (query.batch || (product.value?.batches.length || 0) > 1)) {
+      result.batch = activeBatch.value.batch_code
+    }
+    return result
   }
 
   function stepsForScene(scene: SceneMode): GuideStep[] {
+    if (batchPending.value || needsSpec.value) return []
     const steps = activeBatch.value?.content.steps || []
     return steps.filter((s) => {
       if (s.scene !== scene) return false
-      if (!selectedSpec.value || !s.apply_specs.length) return true
+      if (!s.apply_specs.length) return true
       return s.apply_specs.includes(selectedSpec.value)
     })
   }
@@ -349,6 +378,10 @@ export const useGuideStore = defineStore('guide', () => {
     initProduct,
     setLanguage,
     selectBatch,
+    selectSpec,
+    guideQuery,
+    needsSpec,
+    batchPending,
     stepsForScene,
     saveStepProgress,
     setCurrentClaim,

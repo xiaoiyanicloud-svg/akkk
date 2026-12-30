@@ -124,16 +124,13 @@
             </div>
 
             <div class="p-2 divide-y divide-[#F3F4F6]">
-              <a v-if="auth.isOwner"
-                :href="`${h5BaseUrl}/demo`"
-                target="_blank"
-                rel="noopener noreferrer"
+              <router-link v-if="auth.isOwner" to="/guides"
                 class="min-h-[48px] px-3 rounded-[8px] flex items-center gap-3 text-sm font-medium text-[#2563EB] active:bg-[#EFF6FF] no-underline"
                 @click="showMobileAccountSheet = false"
               >
                 <ExternalLink class="w-4 h-4 shrink-0" />
-                <span>预览用户扫码端</span>
-              </a>
+                <span>选产品查看买家指南</span>
+              </router-link>
 
               <button
                 type="button"
@@ -188,7 +185,6 @@ const auth = useAuthStore()
 
 const isFullBleedRoute = computed(() => route.name === 'guides' || route.name === 'claims')
 const showMobileBottomNav = computed(() => auth.isOwner)
-const h5BaseUrl = (import.meta.env.VITE_H5_BASE_URL || 'http://localhost:5173').replace(/\/+$/, '')
 
 const navItems = [
   { to: '/guides', name: 'guides', label: '产品指南', mobileLabel: '指南', icon: Layers },

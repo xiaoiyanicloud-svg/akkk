@@ -11,7 +11,7 @@ from typing import Any, Literal
 import uuid
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -138,8 +138,15 @@ async def ensure_product_entries(
         if all(t != norm_code for t, _ in tokens):
             tokens.append((norm_code, "legacy_alias"))
 
+    # 主入口一经分配不再随资料中的短码改写。历史别名由系统同步，不能借此另设主入口。
+    primary_token = await db.scalar(select(ProductEntry.token_key).where(
+        ProductEntry.merchant_id == merchant_id, ProductEntry.product_id == product_id,
+        ProductEntry.kind == "primary",
+    ).limit(1))
     for token_key, kind in tokens:
         if not token_key or len(token_key) > 96:
+            continue
+        if kind == "primary" and primary_token and primary_token != token_key:
             continue
         existing = (
             await db.execute(select(ProductEntry).where(ProductEntry.token_key == token_key))
@@ -147,7 +154,7 @@ async def ensure_product_entries(
         if existing is not None:
             # Never steal or reassign an entry belonging to another merchant/product
             if existing.merchant_id == merchant_id and existing.product_id == product_id:
-                if is_published and existing.status == "reserved":
+                if is_published and existing.status == "reserved" and existing.retired_at is None:
                     existing.status = "active"
                     existing.activated_at = existing.activated_at or now
                 if legacy_batch_map and not existing.legacy_batch_map:
@@ -393,21 +400,22 @@ async def ingest_private_source(
     mime = validate_material(safe_name, raw_bytes)
     digest = _sha256_hex(raw_bytes)
     norm_tags = _normalize_tags(purpose_tags)
-    norm_redaction = redaction_state if redaction_state in ALLOWED_REDACTION_STATES else "not_applicable"
+    if redaction_state not in ALLOWED_REDACTION_STATES:
+        raise HTTPException(422, detail="请核对原件脱敏状态")
+    norm_redaction = redaction_state
     verified_pid = await _validate_owned_product(db, merchant_id, product_id)
 
-    req_digest = _canonical_digest(
-        {
-            "digest": digest,
-            "bytes": len(raw_bytes),
-            "name": safe_name,
-            "origin": origin,
-            "product_id": verified_pid,
-            "source_id": (source_id or "").strip() or None,
-            "expected_version_no": expected_version_no,
-            "purpose_tags": sorted(norm_tags),
-        }
-    )
+    receipt_fields = {
+        "digest": digest,
+        "bytes": len(raw_bytes),
+        "name": safe_name,
+        "origin": origin,
+        "product_id": verified_pid,
+        "source_id": (source_id or "").strip() or None,
+        "expected_version_no": expected_version_no,
+        "purpose_tags": sorted(norm_tags),
+    }
+    req_digest = _canonical_digest({**receipt_fields, "redaction_state": norm_redaction})
 
     # Idempotency check by (merchant_id, receipt_key)
     existing_receipt = (
@@ -419,8 +427,6 @@ async def ingest_private_source(
         )
     ).scalar_one_or_none()
     if existing_receipt is not None:
-        if existing_receipt.request_digest != req_digest:
-            raise HTTPException(status_code=409, detail="同一 receipt_key 已用于不同文件或参数，请更换请求键重试")
         b_rows = list(
             (
                 await db.execute(
@@ -434,6 +440,14 @@ async def ingest_private_source(
             .scalars()
             .all()
         )
+        if existing_receipt.request_digest != req_digest:
+            # 老回执摘要未含脱敏状态，只能用原始许可核对，不能用后来修改过的许可推断。
+            original = next((b for b in b_rows if b.grant_rev == 1
+                             and b.request_key == f"init:{cleaned_receipt}"[:128]
+                             and b.request_digest == existing_receipt.request_digest), None)
+            if (existing_receipt.request_digest != _canonical_digest(receipt_fields)
+                    or not original or original.redaction_state != norm_redaction):
+                raise HTTPException(status_code=409, detail="同一 receipt_key 已用于不同文件、脱敏状态或参数，请更换请求键重试")
         return {"receipt": _version_to_dict(existing_receipt, bindings=b_rows), "idempotent_replay": True}
 
     # Determine source_id & version_no (optimistic check on new version of existing source family)
@@ -607,46 +621,55 @@ async def list_merchant_sources(
     product_id: str | None = None,
     unfiled_only: bool = False,
     purpose_tag: str | None = None,
+    include_unfiled: bool = False,
+    limit: int | None = None,
+    before: str | None = None,
+    version_ids: list[str] | None = None,
 ) -> list[dict[str, Any]]:
-    versions = list(
-        (
-            await db.execute(
-                select(SourceVersion)
-                .where(SourceVersion.merchant_id == merchant_id, SourceVersion.ingest_state != "purged")
-                .order_by(SourceVersion.created_at.desc())
-            )
-        )
-        .scalars()
-        .all()
-    )
-    if not versions:
-        return []
-
-    bindings_all = list(
-        (await db.execute(select(SourceBinding).where(SourceBinding.merchant_id == merchant_id)))
-        .scalars()
-        .all()
-    )
-    by_sv: dict[tuple[str, int], list[SourceBinding]] = {}
-    for b in bindings_all:
-        by_sv.setdefault((b.source_id, int(b.version_no)), []).append(b)
-
+    """按稳定的创建时间与原件 ID 分页。仅取本段对应的授权，旧调用仍能读取全量。"""
+    v, b = SourceVersion, SourceBinding
+    base = select(v).where(v.merchant_id == merchant_id, v.ingest_state != "purged")
+    if version_ids is not None:
+        base = base.where(v.source_version_id.in_(version_ids))
+    base = base.order_by(v.created_at.desc(), v.source_version_id.desc())
+    anchor = None
+    if before:
+        anchor = await db.scalar(select(v).where(v.merchant_id == merchant_id, v.source_version_id == before))
+        if not anchor:
+            raise HTTPException(404, "收件位置不可用，请刷新后重试")
     tag_filter = (purpose_tag or "").strip().lower()
-    results: list[dict[str, Any]] = []
-    for sv in versions:
-        sv_bindings = by_sv.get((sv.source_id, int(sv.version_no)), [])
-        latest = [b for b in _latest_bindings_by_id(sv_bindings) if not b.context_key.startswith("gi1:")]
-        if product_id:
-            if not any(b.product_id == product_id and b.decision != "revoke" for b in latest):
+    results = []
+    while True:
+        stmt = base
+        if anchor is not None:
+            stmt = stmt.where(tuple_(v.created_at, v.source_version_id) <
+                              tuple_(anchor.created_at, anchor.source_version_id))
+        batch = list((await db.scalars(stmt.limit(100))).all())
+        if not batch:
+            return results
+        pairs = [(item.source_id, item.version_no) for item in batch]
+        grants = await db.scalars(select(b).where(
+            b.merchant_id == merchant_id, tuple_(b.source_id, b.version_no).in_(pairs)))
+        by_sv: dict[tuple[str, int], list[SourceBinding]] = {}
+        for grant in grants:
+            by_sv.setdefault((grant.source_id, grant.version_no), []).append(grant)
+        for sv in batch:
+            bindings = by_sv.get((sv.source_id, sv.version_no), [])
+            latest = [g for g in _latest_bindings_by_id(bindings)
+                      if not g.context_key.startswith("gi1:") and g.decision != "revoke"]
+            if product_id and not any(g.product_id == product_id or (include_unfiled and g.product_id is None)
+                                      for g in latest):
                 continue
-        if unfiled_only:
-            if any(b.product_id is not None and b.decision != "revoke" for b in latest):
+            if unfiled_only and any(g.product_id is not None for g in latest):
                 continue
-        if tag_filter:
-            if not any(tag_filter in (b.purpose_tags or []) and b.decision != "revoke" for b in latest):
+            if tag_filter and not any(tag_filter in (g.purpose_tags or []) for g in latest):
                 continue
-        results.append(_version_to_dict(sv, bindings=sv_bindings))
-    return results
+            results.append(_version_to_dict(sv, bindings=bindings))
+            if limit is not None and len(results) == limit:
+                return results
+        if len(batch) < 100:
+            return results
+        anchor = batch[-1]
 
 
 def _parse_optional_iso(raw: str | datetime | None) -> datetime | None:
@@ -690,6 +713,7 @@ async def create_or_update_binding(
     valid_until: str | datetime | None = None,
     reason: str | None = None,
     guide_internal: bool = False,
+    defer_commit: bool = False,
 ) -> dict[str, Any]:
     cleaned_req_key = (request_key or "").strip()
     if not cleaned_req_key or len(cleaned_req_key) > 128:
@@ -715,7 +739,20 @@ async def create_or_update_binding(
     verified_pid = await _validate_owned_product(db, merchant_id, product_id)
     norm_tags = _normalize_tags(purpose_tags)
     norm_rights = _normalize_rights(rights)
-    norm_redaction = redaction_state if redaction_state in ALLOWED_REDACTION_STATES else "not_applicable"
+    if redaction_state is not None and redaction_state not in ALLOWED_REDACTION_STATES:
+        raise HTTPException(422, detail="请核对原件脱敏状态")
+    # 撤销、局部调整允许省略脱敏字段。按指定的历史基线复核，不能默认把待核变成无敏感信息。
+    norm_redaction = redaction_state
+    if norm_redaction is None:
+        query = select(SourceBinding.redaction_state).where(
+            SourceBinding.merchant_id == merchant_id, SourceBinding.source_id == source_id,
+            SourceBinding.version_no == version_no,
+        )
+        if binding_id and expected_grant_rev:
+            query = query.where(SourceBinding.binding_id == binding_id, SourceBinding.grant_rev == expected_grant_rev)
+        else:
+            query = query.where(SourceBinding.request_key == f"init:{sv.receipt_key}"[:128])
+        norm_redaction = await db.scalar(query) or "not_applicable"
 
     # Never allow AI processing or public display when sensitive info redaction is pending
     if decision != "revoke" and norm_redaction == "pending" and (ai_allowed or "public_display" in norm_rights):
@@ -847,13 +884,24 @@ async def create_or_update_binding(
         ).scalar_one_or_none()
         if pm_row is not None:
             pm_row.row_revision = int(pm_row.row_revision or 0) + 1
-    if guide_internal:
+    if guide_internal or defer_commit:
         await db.flush()
     else:
         await db.commit()
     await db.refresh(row)
     await db.refresh(sv)
     return {"binding": _binding_to_dict(row), "idempotent_replay": False, "access_epoch": int(sv.access_epoch)}
+
+
+async def activate_reserved_entries(db: AsyncSession, *, merchant_id: str, product_id: str, now: datetime) -> None:
+    """由签发事务统一激活本产品的预留入口。已退役的码不再激活。"""
+    from sqlalchemy import update
+    await db.execute(
+        update(ProductEntry).where(
+            ProductEntry.merchant_id == merchant_id, ProductEntry.product_id == product_id,
+            ProductEntry.status == "reserved", ProductEntry.retired_at.is_(None),
+        ).values(status="active", activated_at=func.coalesce(ProductEntry.activated_at, now))
+    )
 
 
 async def create_product_entry(
@@ -864,48 +912,63 @@ async def create_product_entry(
     token_key: str,
     channel_limit: str | None = None,
     kind: str = "channel_entry",
+    expected_event_id: str | None = None,
 ) -> dict[str, Any]:
-    """Create a dedicated permanent T06 entry bound to a product and optional trusted channel_limit."""
+    """附加入口只能绑定到本款，不能覆盖主入口或伪造历史别名。"""
+    from app.services import official_state_svc as official
+    from app.services.sample_scan import lock_product
+
+    if kind != "channel_entry":
+        raise HTTPException(422, "主入口与历史别名由系统维护，只能登记附加渠道入口")
     cleaned_tok = normalize_token(token_key)
     if not cleaned_tok or len(cleaned_tok) > 96 or not re.fullmatch(r"[a-z0-9_-]+", cleaned_tok):
         raise HTTPException(status_code=422, detail="入口短码仅支持小写字母、数字、中划线和下划线（1–96 字符）")
-    pm = (
-        await db.execute(
-            select(ProductModel).where(ProductModel.merchant_id == merchant_id, ProductModel.id == product_id)
-        )
-    ).scalar_one_or_none()
+    # 与签发、停发竞争同一行。先取锁后读状态，防止错过签发事务的激活。
+    await lock_product(db, product_id, merchant_id)
+    pm = await db.scalar(select(ProductModel).where(
+        ProductModel.merchant_id == merchant_id, ProductModel.id == product_id
+    ).execution_options(populate_existing=True))
     if pm is None:
         raise HTTPException(status_code=404, detail="机型不存在或无权访问")
-    existing = (
-        await db.execute(select(ProductEntry).where(ProductEntry.token_key == cleaned_tok))
-    ).scalar_one_or_none()
-    if existing is not None:
-        raise HTTPException(status_code=409, detail=f"入口短码 '{cleaned_tok}' 已被永久占用")
+    conflict = "该短码已被永久占用，请核对原入口或换一个短码"
+    if await db.scalar(select(ProductEntry.entry_id).where(ProductEntry.token_key == cleaned_tok)):
+        raise HTTPException(409, conflict)
     eff_limit = (channel_limit or "").strip() or None
-    from app.models.db_models import Merchant
     from app.services.merchant_svc import check_channel_ceiling
     merchant = await db.get(Merchant, merchant_id)
     if (merchant.deploy_config_json or {}).get("channel_ceiling") == "AMAZON_PURE_SUPPORT":
         eff_limit = eff_limit or "AMAZON_PURE_SUPPORT"
         check_channel_ceiling(merchant, eff_limit)
-    is_live = bool(pm.state_event_id) or any(
-        b.get("is_active") is True and bool(str(b.get("content_confirmed_at") or "").strip())
-        for b in ((pm.config_json or {}).get("batches") or [])
-        if isinstance(b, dict)
-    )
+    state = await official.resolve_official_product_state(db, model_id_or_code=pm.id)
+    if not state.model or state.model.id != pm.id or state.model.merchant_id != merchant_id:
+        raise HTTPException(409, "机型入口归属发生变化，请重新核对")
+    is_live = state.status in {"v1_published", "legacy_published"}
+    if expected_event_id is not None:
+        if (state.status != "v1_published" or state.snapshot is None
+                or expected_event_id != pm.state_event_id):
+            raise HTTPException(409, "正式版本已变化或暂停，请刷新后再登记")
+        if (eff_limit not in official.VALID_CHANNELS
+                or eff_limit != official._default_channel_for_model(pm, merchant)
+                or not any(official.parse_audience_key(k)["channel"] == eff_limit
+                           for k in state.snapshot.public_bundle)):
+            raise HTTPException(409, "当前渠道与已签发范围不一致，请核对正式版本")
     now = _now()
     entry = ProductEntry(
         entry_id=f"ent_{uuid.uuid4().hex[:16]}",
         merchant_id=merchant_id,
         product_id=product_id,
         token_key=cleaned_tok,
-        kind=kind if kind in ("primary", "channel_entry", "legacy_alias") else "channel_entry",
+        kind="channel_entry",
         channel_limit=eff_limit,
         status="active" if is_live else "reserved",
         activated_at=now if is_live else None,
     )
     db.add(entry)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(409, conflict) from exc
     await db.refresh(entry)
     return {
         "entry_id": entry.entry_id,

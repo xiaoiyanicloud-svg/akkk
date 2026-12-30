@@ -35,7 +35,7 @@ from app.core.config import GENERATED_CDN_DIR, GUIDES_DIR, settings
 from app.core.database import AsyncSessionLocal, init_db_tables
 from app.data.generate_demo_assets import ensure_demo_assets
 from app.schemas.guide import GuideContentSchema
-from app.services.ai_assist_svc import parse_manual_and_reviews_to_config
+from app.services.ai_assist_svc import build_synthetic_demo
 from app.services.seed_svc import upsert_merchant_seed
 from app.services.sticker_svc import render_sticker_svg_from_data
 
@@ -66,18 +66,11 @@ def _build_steps_and_faults(
     fail_img: str,
     diagram_img: str,
 ) -> dict[str, Any]:
-    parsed = asyncio.run(
-        parse_manual_and_reviews_to_config(
-            model_code=model_code,
-            product_name=product_name,
-            template_type=template,  # type: ignore[arg-type]
-            region_profile=region,  # type: ignore[arg-type]
-            manual_text=manual_text,
-            bad_reviews=reviews,
-            pass_img=pass_img,
-            fail_img=fail_img,
-            diagram_img=diagram_img,
-        )
+    # 只有离线演示工具可生成样板图和模拟步骤。商户资料入口不得调用这里的演示逻辑。
+    parsed = build_synthetic_demo(
+        model_code=model_code, product_name=product_name, template_type=template,  # type: ignore[arg-type]
+        region_profile=region, manual_text=manual_text, reviews=reviews,  # type: ignore[arg-type]
+        pass_img=pass_img, fail_img=fail_img, diagram_img=diagram_img,
     )
     content = parsed.content.model_dump()
     GuideContentSchema.model_validate(content)

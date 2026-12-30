@@ -422,11 +422,12 @@
               </div>
               <div>
                 <label class="block text-[11px] font-medium text-[#6B7280] mb-1">款式缩略图</label>
+                <EditorUploadStatus v-if="media.slot === 'batch'" :media="media" />
                 <div class="flex items-center gap-2">
                   <div class="w-9 h-9 rounded-lg border border-[#EAECF0] bg-white overflow-hidden shrink-0 flex items-center justify-center">
                     <img
                       v-if="batchMeta.batch_thumb_url"
-                      :src="batchMeta.batch_thumb_url"
+                      v-owner-media="batchMeta.batch_thumb_url"
                       alt=""
                       class="w-full h-full object-cover"
                     />
@@ -491,12 +492,16 @@
 </template>
 
 <script setup lang="ts">
+import { vOwnerMedia } from './ownerMedia'
+import EditorUploadStatus from './EditorUploadStatus.vue'
+import type { EditorUpload } from './useEditorUpload'
 import { ArrowLeft, ChevronDown, Layers, Menu, MoreHorizontal, Plus, Rocket, Save, Smartphone, Sparkles, Trash2, Upload, X } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import type { WorkspaceGuide, WorkspaceProduct } from '../../types'
 import type { GuideEditLang } from './types'
 
 const props = defineProps<{
+  media: EditorUpload
   products: WorkspaceProduct[]
   selectedProductId: string
   activeProduct: WorkspaceProduct | null

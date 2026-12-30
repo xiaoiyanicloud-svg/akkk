@@ -19,6 +19,7 @@ from app.schemas.api_schemas import H5AiAssistRequest, LingFacts
 from app.services.ai_assist_svc import is_hazard
 from app.services import follow_work
 from app.services.ling_svc import answer_public, has_private_text, support_proof
+from app.services.ling_llm_svc import answer_local
 from app.services.official_state_svc import _default_channel_for_model, sanitize_amazon_text
 from app.services.release_svc import read_public_published_bundle
 
@@ -199,7 +200,7 @@ async def _review_follow(uid: str, req: FollowReview, auth, db, at: int):
             raise HTTPException(409, "请回原会话确认买家已重新核对实物")
         title = data["lookup_title"]
         if title:
-            result = answer_public(bundle, H5AiAssistRequest(
+            result = answer_local(bundle, H5AiAssistRequest(
                 model_id=scope.model_id, question=title, facts=LingFacts(variant=scope.variant),
                 event_id=scope.event_id, confirmed=True, lang=scope.lang,
             ))
@@ -278,7 +279,7 @@ async def support_reply(
             "light": "请问是刚出现提示，还是已经按说明查过、提示仍然亮着？",
         }[intent]
     elif data["lookup_title"]:
-        result = answer_public(bundle, H5AiAssistRequest(
+        result = answer_local(bundle, H5AiAssistRequest(
             model_id=product_id, question=data["lookup_title"], facts=LingFacts(variant=variant),
             event_id=data["event_id"], confirmed=True, lang=lang,
         ))
@@ -317,7 +318,7 @@ async def resolve_assist(db: AsyncSession, merchant: Merchant, product_id: str, 
         raise HTTPException(409, "目标已失效或不在本次范围")
     fields = req.model_dump(exclude={"channel", "proof", "selected_ref", "task_ref"})
     observation = H5AiAssistRequest(model_id=product_id, task_ref=req.task_ref or req.selected_ref, **fields)
-    result = answer_public(bundle, observation)
+    result = answer_local(bundle, observation)
     data["link"] = None
     text = result.answer
     if result.result == "handoff":

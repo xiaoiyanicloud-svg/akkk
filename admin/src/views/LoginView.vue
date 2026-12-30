@@ -63,7 +63,7 @@
       </div>
 
       <!-- Discreet Demo Quick-Fill Row -->
-      <div class="mt-4 px-2 text-center">
+      <div v-if="localDemo" class="mt-4 px-2 text-center">
         <div class="text-[11px] text-[#9CA3AF] mb-2">一键填入演示账号</div>
         <div class="flex flex-wrap items-center justify-center gap-1.5">
           <button
@@ -107,12 +107,21 @@ const sessionReason = computed(() =>
   typeof route.query.reason === 'string' && route.query.reason.trim() ? route.query.reason.trim() : '',
 )
 
+const localDemo = ref(false)
+if (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname)) {
+  void fetch('/api/h5/models', { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(data => { localDemo.value = Boolean(data?.items?.length) })
+    .catch(() => { localDemo.value = false })
+}
+
 const username = ref('')
 const password = ref('')
 const loading = ref(false)
 const errorMsg = ref('')
 
 function fillDemo(account: string) {
+  if (!import.meta.env.DEV || !localDemo.value) return
   username.value = account
   password.value = 'akkk2026'
   errorMsg.value = ''

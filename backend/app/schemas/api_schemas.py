@@ -379,7 +379,8 @@ class AiGenerateFaultResponse(BaseModel):
     source: Literal["live_llm", "rule_fallback"]
     fault_id: str
     error_code: str
-    led_anim_type: Literal["red_solid", "red_fast_blink_3", "red_green_alt"]
+    notice: str = ""
+    led_anim_type: Literal["", "red_solid", "red_fast_blink_3", "red_green_alt"]
     led_status_desc: str
     symptom_title: dict[str, str]
     symptom_desc: dict[str, str]
@@ -410,5 +411,6 @@ class RecommendedSparePart(BaseModel):
 
 
 class AiRecommendPartsResponse(BaseModel):
+    reference_only: Literal[True] = True
     source: Literal["live_llm", "rule_fallback"]
     items: list[RecommendedSparePart] = Field(default_factory=list)

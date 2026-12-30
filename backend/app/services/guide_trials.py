@@ -15,7 +15,8 @@ from pydantic import ValidationError
 
 from app.schemas.api_schemas import H5AiAssistRequest
 from app.services.ai_assist_svc import is_hazard
-from app.services.ling_svc import _summary, answer_public, has_private_text
+from app.services.ling_svc import _summary, has_private_text
+from app.services.ling_llm_svc import answer_local
 from app.services.official_state_svc import parse_audience_key
 
 
@@ -56,7 +57,8 @@ def _catalog(rows: list[dict]) -> str:
         record["steps"] = [{k: step.get(k) for k in ("item_id", "title", "instruction", "expected_result")}
                            for step in row["steps"]]
         records.append(record)
-    return _digest(records)
+    # 新增多通道匹配后，旧算法下通过的候选需重建；不修改正式内容或历史记录。
+    return _digest({"answer_rule": 2, "targets": records})
 
 
 def _case_key(case: dict) -> str:
@@ -195,7 +197,7 @@ def advance_guide(state, case, view, event, data) -> dict | None:
                                     question=question, mode="local", lang=view["lang"])
         except ValidationError as exc:
             raise HTTPException(422, "请核对试问范围和问题内容") from exc
-        answer = answer_public(view, req).model_dump(mode="json")
+        answer = answer_local(view, req).model_dump(mode="json")
         last = _question_proof(case, question, answer)
         if last is None:
             return answer

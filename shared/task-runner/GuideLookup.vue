@@ -189,6 +189,7 @@
       <template v-else-if="page === 'reason'">
         <span class="eyebrow">{{ part }}</span>
         <h1>遇到了什么情况？</h1>
+        <p v-if="partLocations.get(part)">{{ partLocations.get(part) }}</p>
         <div class="surface">
           <button v-for="item in ['没有找到', '收到时有损坏', '只想核实清单']" :key="item" class="row"
             :disabled="locked" @click="contact('parts', part + '：' + item + '。请帮我核实。')">
@@ -262,7 +263,7 @@ import GuideIcon from './GuideIcon.vue'
 import { isGuideHazard } from './guideSafety'
 import { usePanelPictures } from './usePanelPictures'
 import {
-  getScopeDimensionLabel, lookupObservation, lookupSummary, needsScopeSelection,
+  getScopeDimensionLabel, lookupObservation, lookupSummary, needsScopeSelection, preassembled,
   categoryNames, type GuideTarget, type GuideStep, type GuideQuestion, type GuideReply, type GuideCategory, type GuideReference,
   type GuidePhase, type GuideOutcome, type VerifyTarget, type GuidePanel, type LookupAction, type LookupReason, type SharedKnowledgeItem, type SharedTaskSnapshot,
 } from './taskRunnerModel'
@@ -386,7 +387,9 @@ function shortcut(type: 'lookup' | 'box' | 'light') {
   if (type === 'light') openLight()
   else begin(type)
 }
-function openCategory(key: GuideCategory) {
+async function openCategory(key: GuideCategory) {
+  // 列表摘要本身可能含操作指令，在展开前核验正式版，不能等到点击步骤才核验。
+  if (locked.value || !(await check()) || !active) return
   resetTask()
   clearDraft()
   selected.value = undefined
@@ -610,7 +613,7 @@ const part = ref('')
 const partLocations = computed(() => {
   const locations = new Map<string, string>()
   for (const item of targets.value.filter(t => t.kind === 'checklist').flatMap(t => t.steps)) {
-    const place = item.location || ''
+    const place = preassembled(item) ? '已预装，请在组件上核对' : item.location || ''
     // 同名物品存在不同位置时，只展示名称，避免替用户猜测包装。
     if (!locations.has(item.title)) locations.set(item.title, place)
     else if (locations.get(item.title) !== place) locations.set(item.title, '')
@@ -794,7 +797,8 @@ async function home() {
 async function selectTab(tab: Tab) {
   if (page.value === tab || locked.value) return
   if (tab === 'guide') return home()
-  if (tab === 'service' && draftVariant.value && props.verify && !(await props.verify(draftVariant.value))) return
+  if (!risk.value && props.verify && !(await props.verify(tab === 'service' ? draftVariant.value : undefined))) return
+  if (!active) return
   if (tab === 'service' && draft.value === null) {
     draftRef.value = currentReference()
     draftVariant.value = draftRef.value.variant

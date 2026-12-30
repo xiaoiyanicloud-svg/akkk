@@ -13,12 +13,12 @@
           {{ store.lang === 'zh' ? '官方说明书 AI 助手' : store.lang === 'de' ? 'Offizieller KI-Assistent' : 'Official AI Assistant' }}
         </h2>
         <p class="text-[12px] text-[#6B7280] leading-relaxed m-0">
-          {{ t('aiParts.introTip') }}
+          {{ store.lang === 'zh' ? '请选择本款说明中的内容，或描述遇到的问题。没有依据时，请向购买店铺核实。' : store.lang === 'de' ? 'Wählen Sie ein Thema oder stellen Sie eine Frage zu Ihrem Modell.' : 'Choose a topic or ask about your model.' }}
         </p>
       </div>
 
       <!-- 3 Lightweight Single-Line Quick Prompts -->
-      <div class="w-full ak-grouped-list overflow-hidden divide-y divide-[#F1F3F5]">
+      <div v-if="quickBubbles.length" class="w-full ak-grouped-list overflow-hidden divide-y divide-[#F1F3F5]">
         <button
           v-for="chip in quickBubbles"
           :key="chip.key"
@@ -131,7 +131,7 @@
             class="text-[11.5px] font-medium text-[#6B7280] hover:text-[#2563EB] inline-flex items-center gap-1 active:opacity-70 transition cursor-pointer"
             @click="goToPartsTab()"
           >
-            <span>{{ t('aiParts.unresolvedApplyBtn') }}</span>
+            <span>{{ canClaim ? (store.lang === 'zh' ? '查看补件条件' : store.lang === 'de' ? 'Teile prüfen' : 'Check part eligibility') : serviceButton(store.lang) }}</span>
             <ChevronRight class="w-3 h-3" />
           </button>
         </template>
@@ -193,6 +193,7 @@ import {
 import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
+import { guidePrompts, serviceButton } from '@shared/task-runner/legacyPresentation'
 import { useGuideStore } from '../stores/useGuideStore'
 import type { H5MatchedCard } from '../types/guide'
 import { apiH5AiAssist } from '../utils/api'
@@ -218,14 +219,14 @@ const actionError = ref('')
 const messages = ref<ChatItem[]>([])
 const chatBottomRef = ref<HTMLElement | null>(null)
 
-const quickBubbles = computed(() => [
-  { key: 'code', label: t('aiParts.quickChip1'), prompt: t('aiParts.quickChip1') },
-  { key: 'power', label: t('aiParts.quickChip2'), prompt: t('aiParts.quickChip2') },
-  { key: 'fit', label: t('aiParts.quickChip3'), prompt: t('aiParts.quickChip3') },
-])
+const canClaim = computed(() => store.product?.spares.some(p => p.allow_free_claim === true && p.sku.trim()))
+const quickBubbles = computed(() => guidePrompts(
+  (store.activeBatch?.content.fault_cards || []).map(c => store.tText(c.symptom_title)),
+  [...store.stepsForScene('unboxing_install'), ...store.stepsForScene('daily_operation')].map(s => store.tText(s.title)),
+).map((label, key) => ({ label, key, prompt: label })))
 
 const defaultStepId = computed(
-  () => store.activeBatch?.content.steps[0]?.step_id || '__UNBOXING__',
+  () => store.stepsForScene('unboxing_install')[0]?.step_id || '__UNBOXING__',
 )
 
 async function scrollToBottom() {
@@ -234,14 +235,15 @@ async function scrollToBottom() {
 }
 
 function contextQuery(extra?: Record<string, string>) {
-  const q: Record<string, string> = { ...(extra || {}) }
-  if (route.query.demo === '1') q.demo = '1'
-  if (route.query.preview === '1') q.preview = '1'
-  return q
+  return store.guideQuery(route.query, extra)
 }
 
 function goToPartsTab(spareSku?: string | null) {
   if (!store.product) return
+  if (!canClaim.value) {
+    router.push({ path: `/s/${store.product.short_code}/service`, query: contextQuery() })
+    return
+  }
   router.push({
     path: `/s/${store.product.short_code}/parts`,
     query: contextQuery(spareSku && spareSku !== '__SPARE__' ? { sku: spareSku } : undefined),
@@ -276,7 +278,7 @@ async function sendQuestion(rawText: string) {
     })
     await scrollToBottom()
   } catch {
-    actionError.value = store.lang === 'zh' ? '网络繁忙，请稍后再试或切换至「补件」拍照留证。' : 'Network busy, please retry.'
+    actionError.value = store.lang === 'zh' ? '暂时无法回答，请稍后重试或从「服务」联系店铺。' : 'Network busy, please retry.'
   } finally {
     asking.value = false
   }

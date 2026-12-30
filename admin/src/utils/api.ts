@@ -115,6 +115,22 @@ async function authResponse(url: string, init: RequestInit = {}): Promise<Respon
   return res
 }
 
+export async function apiLoadClaimPhoto(url: string, signal: AbortSignal): Promise<Blob> {
+  if (!/^\/uploads\/[\w-]+\.(?:webp|png|jpe?g)$/i.test(url)) {
+    throw new Error('本单没有可用的实拍照片')
+  }
+  const response = await authResponse(url, { signal, cache: 'no-store', redirect: 'error' })
+  return response.blob()
+}
+
+export async function apiLoadEditorMedia(url: string, signal: AbortSignal): Promise<Blob> {
+  if (!/^\/cdn\/merchant\/[\w-]+\/[\w-]+\.(?:webp|mp4|png|jpe?g)$/i.test(url)) {
+    throw new Error('无效的本店展示副本地址')
+  }
+  const response = await authResponse(url, { signal, cache: 'no-store', redirect: 'error' })
+  return response.blob()
+}
+
 export async function apiLoadTrialImage(url: string, signal: AbortSignal): Promise<Blob> {
   if (!/^\/api\/v1\/merchant\/products\/[^/]+\/candidates\/[^/]+\/media\/[^/?]+(?:\?|$)/.test(url)) {
     throw new Error('无效的私有试走图片地址')
@@ -364,8 +380,10 @@ export function apiSaveGuide(
     batch_label_i18n: Record<string, string>
     batch_thumb_url?: string | null
     content: Record<string, any>
+    commercials?: Parameters<typeof apiUpdateProduct>[1]
+    expected_review?: string
   },
-): Promise<{ guide_id: string; version_no: number; requires_authorization: boolean }> {
+): Promise<{ guide_id: string; version_no: number; requires_authorization: boolean; review_digest: string }> {
   const url = guideId ? `/api/v1/merchant/guides/${encodeURIComponent(guideId)}` : '/api/v1/merchant/guides'
   return authFetch(url, {
     method: guideId ? 'PUT' : 'POST',
@@ -377,11 +395,12 @@ export function apiSaveGuide(
 export function apiAuthorizeGuide(
   guideId: string,
   confirmedBy: string,
+  review: { product_id: string; expected_review: string; agreed: boolean },
 ): Promise<{ guide_id: string; content_confirmed_by: string; content_confirmed_at: string }> {
   return authFetch(`/api/v1/merchant/guides/${encodeURIComponent(guideId)}/authorize`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ confirmed_by: confirmedBy }),
+    body: JSON.stringify({ confirmed_by: confirmedBy, ...review }),
   })
 }
 
@@ -426,8 +445,10 @@ interface StickerDesign {
   tagline: string
 }
 
-export function apiSampleStatus(productId: string, design: StickerDesign & { batch_code: string }) {
+export function apiSampleStatus(productId: string, design: StickerDesign & { batch_code:string, batch_codes?:string[] }) {
   return authFetch<{
+    printable: boolean
+    pending_batches: string[]
     status: 'missing' | 'waiting' | 'expired' | 'fail' | 'pass'
     review: '' | 'flagged' | 'ready' | 'closed'
     reason: string
@@ -506,13 +527,63 @@ export function apiListSources(params: {
   product_id?: string
   unfiled?: boolean
   purpose_tag?: MaterialCategory
-} = {}): Promise<{ items: SourceVersionDTO[] }> {
+  limit?: number
+  before?: string
+  include_unfiled?: boolean
+  version_ids?: string[]
+} = {}): Promise<{ items: SourceVersionDTO[], next?: string|null }> {
   const qs = new URLSearchParams()
   if (params.product_id?.trim()) qs.set('product_id', params.product_id.trim())
   if (params.unfiled) qs.set('unfiled', '1')
+  if (params.limit) qs.set('limit', String(params.limit))
+  if (params.before) qs.set('before', params.before)
+  if (params.include_unfiled) qs.set('include_unfiled', 'true')
+  params.version_ids?.forEach(id=>qs.append('version_id', id))
   if (params.purpose_tag) qs.set('purpose_tag', params.purpose_tag)
   const suffix = qs.toString() ? `?${qs.toString()}` : ''
   return authFetch(`/api/v1/merchant/sources${suffix}`, { cache: 'no-store' })
+}
+
+type SourceReceipt = {receipt:SourceVersionDTO, idempotent_replay:boolean}
+
+// 同源上传共用进度和切店拦截。只有私有原件具备按回执取回的语义。
+function uploadWithProgress<T>(
+  path: '/sources' | '/media/video' | '/media/upload', body: FormData,
+  progress: (percent:number) => void, signal?: AbortSignal,
+): Promise<T> {
+  const source = path === '/sources'
+  const auth=useAuthStore(), token=auth.token
+  return new Promise((resolve,reject)=>{
+    const request=new XMLHttpRequest()
+    const cancel=()=>request.abort()
+    const interrupted=()=>reject(new Error(source ? '传输中断，未确认是否已收。可按原回执重试。' : '未收到媒体回执，原稿未改动。请重新选择文件。'))
+    request.open('POST','/api/v1/merchant'+path)
+    if(token)request.setRequestHeader('Authorization','Bearer '+token)
+    request.timeout=180000
+    request.upload.onprogress=event=>{
+      if(event.lengthComputable&&event.total)progress(Math.min(99,Math.round(100*event.loaded/event.total)))
+    }
+    request.onload=()=>{
+      if(auth.token!==token)return reject(new ApiError('当前账号已切换，请重新读取。',409))
+      if(request.status===401){
+        handleUnauthorized(new Response(request.responseText,{status:401}),token).catch(reject)
+        return
+      }
+      let result
+      try{result=JSON.parse(request.responseText)}catch{result=undefined}
+      if(request.status<200||request.status>=300){
+        const message=request.status===413?'文件超过本次可收大小，请拆分或压缩。':'收件没有完成，请核对后重试。'
+        reject(new ApiError(extractErrorDetail(result,message),request.status,result))
+      }else if(source ? !result?.receipt?.source_version_id : !result?.url?.startsWith('/cdn/merchant/'))interrupted()
+      else{progress(100);resolve(result)}
+    }
+    request.onerror=request.ontimeout=interrupted
+    request.onabort=()=>reject(new Error(source ? '已取消传输。若服务器已收，可按原回执重试。' : '已取消上传，原稿未改动。'))
+    request.onloadend=()=>signal?.removeEventListener('abort',cancel)
+    if(signal?.aborted)return interrupted()
+    signal?.addEventListener('abort',cancel,{once:true})
+    request.send(body)
+  })
 }
 
 export function apiUploadSource(payload: {
@@ -526,7 +597,8 @@ export function apiUploadSource(payload: {
   purpose_tags?: MaterialCategory[]
   redaction_state?: SourceRedactionState
   signal?: AbortSignal
-}): Promise<{ receipt: SourceVersionDTO; idempotent_replay: boolean }> {
+  onProgress?: (percent:number)=>void
+}): Promise<SourceReceipt> {
   const body = new FormData()
   body.append('receipt_key', payload.receipt_key)
   if (payload.file) body.append('file', payload.file)
@@ -537,6 +609,7 @@ export function apiUploadSource(payload: {
   if (payload.expected_version_no !== undefined) body.append('expected_version_no', String(payload.expected_version_no))
   if (payload.purpose_tags?.length) body.append('purpose_tags', payload.purpose_tags.join(','))
   if (payload.redaction_state) body.append('redaction_state', payload.redaction_state)
+  if(payload.onProgress)return uploadWithProgress<SourceReceipt>('/sources',body,payload.onProgress,payload.signal)
   return authFetch('/api/v1/merchant/sources', {
     method: 'POST',
     body,
@@ -590,6 +663,17 @@ export async function apiDownloadSource(sourceVersionId: string): Promise<Blob> 
 export function apiListProductEntries(productId?: string): Promise<{ items: ProductEntryDTO[] }> {
   const suffix = productId?.trim() ? `?product_id=${encodeURIComponent(productId.trim())}` : ''
   return authFetch(`/api/v1/merchant/entries${suffix}`, { cache: 'no-store' })
+}
+
+export function apiRegisterChannelEntry(productId: string, payload: {
+  token_key: string
+  expected_event_id: string
+  channel_limit: 'STANDARD_DIRECT' | 'AMAZON_PURE_SUPPORT'
+}): Promise<Pick<ProductEntryDTO, 'entry_id' | 'token_key' | 'product_id' | 'status' | 'kind' | 'channel_limit'>> {
+  return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/entries`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...payload, kind: 'channel_entry' }),
+  })
 }
 
 // ---- E2 Private Knowledge Archive (T10-T14) ----
@@ -703,9 +787,10 @@ export function apiCreateCandidate(
 export function apiPreviewCandidate(
   productId: string,
   snapshotId: string,
+  compact = false,
 ): Promise<CandidatePreviewResponse> {
   return authFetch(
-    `/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates/${encodeURIComponent(snapshotId)}/preview`,
+    `/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates/${encodeURIComponent(snapshotId)}/preview${compact?'?compact=true':''}`,
     { cache: 'no-store' },
   )
 }
@@ -841,17 +926,20 @@ export function apiRestorePublication(
   })
 }
 
-export async function apiUploadMedia(file: File): Promise<{ url: string }> {
+type MediaTransfer = {progress: (percent: number) => void; signal: AbortSignal}
+export type UploadedAsset = { url: string; size_bytes?: number; transcoded?: boolean; note?: string }
+
+export async function apiUploadMedia(file: File, transfer?: MediaTransfer): Promise<UploadedAsset> {
   const form = new FormData()
   form.append('file', file)
+  if (transfer) return uploadWithProgress('/media/upload', form, transfer.progress, transfer.signal)
   return authFetch('/api/v1/merchant/media/upload', {method:'POST',body:form})
 }
 
-export async function apiUploadVideo(
-  file: File,
-): Promise<{ url: string; size_bytes: number; transcoded: boolean; note?: string }> {
+export async function apiUploadVideo(file: File, transfer?: MediaTransfer): Promise<UploadedAsset> {
   const form = new FormData()
   form.append('file', file)
+  if (transfer) return uploadWithProgress('/media/video', form, transfer.progress, transfer.signal)
   return authFetch('/api/v1/merchant/media/video', {method:'POST',body:form})
 }
 
@@ -1079,6 +1167,7 @@ export function apiAdoptExtraction(
 }
 
 export interface ProductSupportContactPayload {
+  expected_contact_version?: string
   label?: string
   phone?: string
   email?: string
@@ -1089,7 +1178,7 @@ export interface ProductSupportContactPayload {
 export function apiUpdateProductSupportContact(
   productId: string,
   payload: ProductSupportContactPayload,
-): Promise<{ product_id: string; emergency_contact: Record<string, string>; support_contact: Record<string, any> }> {
+): Promise<{ product_id: string; emergency_contact: Record<string, string>; support_contact: Record<string, any>; live_contact: Record<string,string>; contact_version: string }> {
   return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/support-contact`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },

@@ -4,6 +4,47 @@
 > 每次任何 AI / 协作者完成一次开发、修复或配置任务并实测通过后，**必须在结束前在本文件顶部新增一条记录**（最新日期在最前），包含：① 日期与任务摘要；② 实际改动的文件与实现内容；③ 实测命令与通过结果（禁止未跑通先写）；④ 下一步待办。如涉及表结构、接口或前后端阶段变化，须同步更新 [AGENTS.md](file:///D:/akkk/AGENTS.md)。
 
 ---
+## 2026-12-29 · 商家 G7 终检，工作台统计、单款隔离与空店复核
+
+- 承接同日 G1–G7，未变更 18 表、线上配置或阶段。`backend/app/services/merchant_svc.py` 按本店、机型和扫码事件在数据库中统计，空设备号逐条计数，其他设备号剔除首尾空白后去重。`official_state_svc.py` 每批最多 25 款预取当前入口及正式记录，单件与列表共用授权检查。单款摘要冲突时买家仍返回 409，商家可以查看同店其他款。`backend/tests/test_workspace_entries.py` 追加 T155。
+- 根目录下以 `$d='output/merchant-closure-20261229'` 和隔离 Python 实测。`workspace-cost.py before` 与 `after` 分别在本轮优化前后源码副本执行，8 家店和 4 组规模数据的完整响应摘要一致。20 款、十万条扫码，SQL 从 63 次减为 4 次，Python 分配峰值从 27.206 MiB 降至 0.269 MiB，耗时中位数均约 0.26 秒。单款无扫码的 Python 分配峰值略升。见[量测口径与原始值](../output/merchant-closure-20261229/README.md)。
+- `& "$d/prepare.ps1" suite`、`python "$d/routes.py"` 两轮各 155 通过，各有一条测试客户端弃用警告。双端类型及构建沿用同源通过结果，核对 49 件构建物。`python "$d/replay.py" --name release-replay-scale` 在新库完成 35 段，8 店 10 款 112 份原件，9 次签发、2 次暂停、77 项试走关联，1,367 次响应无 5xx、709 次宽度采样无横向溢出。`broader.ps1` 31 组及 2 组扩展、`console.py`、`compat.py` 旧版和团队及 15 组浏览器扩展复跑通过。`coverage.py` 统计 119 条路由均有成功记录，其中浏览器 115 条，[4 条仅接口](../output/merchant-closure-20261229/api-only.md)。
+- `python "$d/pg.py" prepare start verify events race media traffic channels workspace archive recovery` 在独立单机 PG、双进程和 Nginx 下复核，原合成库与恢复库各 26 款跨批、十万次扫码、设备口径 50,003，附加非扫码和末款共 100,002 条临时记录均回滚。18 表摘要和 71 文件还原匹配，双入口一致。PG 新版签发仍拒绝。`pg.py stop` 确认专用容器停止。
+- 新增[商家练习任务](../output/merchant-closure-20261229/participant.md)及[观察表](../output/merchant-closure-20261229/observer.md)。`review-store.ps1`、`review-open.cjs`、`review-session.cjs`、`replay.py` 和 `serve.py` 提供单独的临时空店。`& "$d/review-store.ps1" -Verify` 无头验证初始禁写、运营开店、混传三件并单独拒绝坏图、普通 Word 回读和三个回环端口释放。练习环境关闭消息外发，未自动操作人工参与者的可见窗口。
+- `gallery.py`、`extension.py`、`node "$d/check.cjs"` 离线交互与解码通过，`verify-report.py` 核对源码、样本、构建物、文档链接、回执和测试凭据排除通过。`git diff --check` 通过。见[最终验收](../output/merchant-closure-20261229/verify-report.log)和[开发方案](merchant-zero-to-release-plan-20261229.md)。
+- 下一步由用户检查本地结果。实物、厂家授权、独立无辅导商家、真实履约、跨机生产验收和付费模型均未验。保持默认禁写及生产隔离，不能将本地签发开关用于真实业务。
+
+## 2026-12-29 · 商家 G7，旧款兼容、资料提取、入口和端到端复验
+
+- 参考 [整改前现场](../output/merchant-audit-20261229/README.md)、[闭环开发方案](merchant-zero-to-release-plan-20261229.md)和[最终复验](../output/merchant-closure-20261229/README.md)。保持 18 张表，未变更真实商家或生产配置。G1–G6 的分批记录见下。
+- 旧版以 `legacy_draft.py`、`legacy_public.py`、`legacy_intake.py`、`merchant_svc.py`、`GuideBuilderForm.vue` 和 `useLegacyOutcome.ts` 统一存稿、核准、读回和结果依据。旧模板声明绑定批次与审核摘要，合并保存配件和政策。三语计量、打印产品误套模板、双批次、跳步和丢回包分别复验。`GuideItemEditor.vue`、`SuggestionReview.vue` 和 `ai_assist_svc.py` 不再把示例故障和行业配件当作厂家事实。
+- `legacy_media.py`、`claim_photo.py`、`main.py`、`h5_routes.py`、`VoucherVerifyView.vue`、`useEditorUpload.ts`、`ownerMedia.ts`、`deploy/nginx.conf` 统一展示与实拍读取。展示素材随有效批次，工单实拍按上传凭据、原申请回执或所属店铺授权。停用和换图分别核对。更新 `deploy/acceptance/media.py`、`verify.py` 的合成验证。`extraction_svc.py`、`source_inbox_svc.py`、`ExtractionCoachDrawer.vue` 同步 Word 段落与用途权限，采用与绑定同事务。`LookupRelease.vue`、`ProductDesk.vue` 前置混合发布门禁。
+- `ProductEntryPanel.vue`、`GuideProbe.vue`、`api.ts`、`merchant_routes.py`、`source_inbox_svc.py`、`release_svc.py` 在版本记录里增加已签渠道的附加入口核对，主码和历史别名只能由系统维护。锁机型后核实版本，暂停期间不激活附加码，旧新版签发共用预留入口激活逻辑。`test_merchant_closure.py` 新增 23 项，`test_workspace_entries.py` 新增 3 项。未自动修订历史主码。
+- 复验命令在仓库根目录，以 `$d='output/merchant-closure-20261229'` 和本机隔离 Python 环境执行。`& "$d/prepare.ps1" suite` 和 `python "$d/routes.py"` 分别 154 通过，各有 1 条依赖弃用警告。`& "$d/prepare.ps1" web` 双端类型检查和构建通过。`python "$d/replay.py" --name release-replay-entries` 在空库使用 22 件合成样本复核 35 段操作。8 店、9 账号、10 款、112 份原件，9 签、2 停、77 项关联试走，709 次宽度采样无溢出，1,367 次浏览器响应无 5xx。
+- `broader.ps1` 的独立 31 组和 2 组扩展通过。首轮 3 项固定等待读到上页，原样串行复测通过，另起新库等待目标正文后保留原断言。`python "$d/pg.py" prepare start verify events race media traffic channels archive recovery` 用专用本机合成库、双进程和自签 TLS 验证。六次同码登记只有一笔成功，恢复核对 18 表、71 个文件和双入口。PG 新版签发仍返回 422，预期禁写。
+- 下一步按[试点前签收清单](merchant-zero-to-release-plan-20261229.md#试点前仍需签收)复核厂家真实资料、独立无指导商家、真机样贴、实际履约、生产域名、新发布协议在 PG 的专门准入与恢复。未调用付费模型、外发通知、迁移真实客户或对外上线。`GUIDE_RELEASE_MODE=local` 只用于回环 SQLite 演练。
+
+## 2026-12-29 · 商家 G5–G6，按原件换版、四栏成品与交付
+
+- `guide_routes.py`、`guide_intake_svc.py`、`GuideWizard.vue`、`TargetReplacement.vue` 按已有对象和预期修订替换，保留有效独立内容。旧窗冲突后可以保留输入、查看现稿并重新选择。受限旧稿只能回到内部核实。用 `GuideMaterials.vue`、`OfficialSection.vue`、`ProductDesk.vue`、`shared/task-runner/` 在四栏内先看当前买家成品，翻屏时再核对状态。
+- `release_svc.py`、`merchant_svc.py`、`GuideSign.vue`、`GuideBuilderForm.vue` 和 `guideIntake.ts` 支持本人跨浏览器接续仍有效的试走。精简模式按需取清单，旧接口保持完整模式。仅合成样本的预览响应体从 33,817 减为 10,681 字节，必测项、切片一致。状态、负责人和许可变化不能继承。
+- `merchant_routes.py`、`StickerAndBackupView.vue` 按实际版本、版式和硬件批核实样贴。通过 `offline_content.py`、`backup_svc.py` 只导出仍可读的正式指引，离线展示步骤与结果，图片和依赖在线核验的能力给出联网提示。备份不具备撤回已下载文件的能力。
+- 在 [本轮隔离副本](../output/merchant-closure-20261229/README.md) 分批运行 `python -m pytest --assert=plain -q --tb=short`、`prepare.ps1 web` 与 `node browser.cjs`。单独 G5、G6 分别 19、56 项，联验 21 项，接续补测 22 项，集合重叠。用 `resume intake`、`sections revise`、`rerelease revise`、`delivery revise`、`package revise`、`offline revise`、`stale revise`、`reactivate revise`、`pause manual` 等复核。第 2 版替换 1 项、保留 3 项，旧样贴批印返回 409。两版断网打开均出现 4 项，2 张样贴加载成功。预览切换未新增买家事件。停发后不导出正文，原码重新签发至第 3 版。另一店复制历史稿仍为仅内部、未核准，原入口保持暂停。
+- 后续按 G7 复验完整用例、文件边界、默认禁写与异库恢复。上述样贴回执为本机浏览器模拟，不代表实际工厂贴样。
+
+## 2026-12-29 · 商家 G3–G4，逐件收件、证据定位与普通说明书
+
+- 复用 T07、T08 与 T10–T14。`source_inbox_svc.py`、`merchant_routes.py` 和前端 `api.ts`、`useGuidePacket.ts`、`IntakeFiles.vue` 实现按件进度、回执核对、重复判断、失败重试/重选、保留第 17 件、分页和指定版本取回。`GuideWizard.vue`、`GuideTargetEditor.vue`、`guideIntake.ts` 区分只读预览、用途许可与逐项展示，编辑中交图保留文字，企业与账号隔离续办位置。
+- `guide_documents.py`、`guide_sources.py`、`extraction_svc.py` 做文档结构和完整性限制。`guide_parse.py`、`guide_objects.py`、`guide_intake_svc.py`、`guide_rights.py`、`guide_directory.py`、`guide_routes.py` 和 `GuideReview.vue` 核对封面型号、编号正文、标题与行段证据，手工补录保持人工来源。适配代号留在私稿，未核实不向买家提供。仅简单 DOCX、文字 PDF 和纯文本可自动整理，复杂排版、扫描页、视频及表格按提示人工补证。
+- 在 `output/merchant-closure-20261229` 执行 `prepare.ps1 sync` 后仅在合成副本运行 `python -m pytest --assert=plain -q --tb=short tests/test_merchant_closure.py tests/test_guide_workflow.py tests/test_guide_conditions.py`，21 项通过，既有 Starlette 测试依赖警告 1 条。早期 G3 图片说明断言失败已修正并复跑。用 `node browser.cjs intake intake`、`first natural`、`manual manual` 和 `amazon amazon` 实测丢回包、损坏件、17 件、混排、改图与普通原件签发。`AU-7` 未被当作第二个整机型号，普通 Word 原件的两段查阅内容按段号回读。仅使用回环合成数据。
+- 后续核对分页老图、换浏览器接续、四栏再发布、客服、离线交付和环境复验。
+
+## 2026-12-29 · 商家零起点实测、整改方案与 G1–G2
+
+- 以独立合成环境完成整改前验证。详见[基线记录](../output/merchant-audit-20261229/README.md)、[功能矩阵](../output/merchant-audit-20261229/functional-matrix.md)与[整改方案](merchant-zero-to-release-plan-20261229.md)。保留原始失败证据。
+- 服务联系方式经 `support_contact.py`、`merchant_routes.py`、正式与旧版投影、`SupportContactForm.vue` 统一约束和版本核对。`source_inbox_svc.py` 校验同键脱敏状态，`GuideLookup.vue` 首次展开前重验。`guide_trials.py`、`ling_llm_svc.py`、客服与抽查共用确定性回答，更新试走摘要。`test_merchant_closure.py` 新增联系、脱敏及无据问题回归，旧版亚马逊不保留站外邮箱。
+- 本轮 `output/merchant-closure-20261229/prepare.ps1 sync` 后仅在 `lab/suite/backend` 运行 `python -m pytest --assert=plain -q --tb=short`。G1 定向修复后 20 项通过。G2 首轮发现误挡色温范围查询，校正后 `tests/test_merchant_closure.py tests/test_ling_llm_architecture.py tests/test_guide_workflow.py` 19 项通过，均有一条既有 Starlette 测试依赖警告。G1 双端类型检查与构建通过。待继续验证收件到再发布、浏览器和全量回归。未使用真实客户、外付模型或生产环境。
+
 ## 2026-12-28 · 小灵升级为「全产品多通道精灵」（`ling-v1.1`）
 
 - **协议扩展**：`backend/app/schemas/api_schemas.py` 与 `shared/task-runner/taskRunnerModel.ts` 新增 `LingTurn`/`GuideTurn`（`history` 多轮对话）与 `LingAction`/`GuideAction`（`actions` 直达动作：`open_target` / `open_category` / `open_parts` / `open_service` / `open_diagram` / `open_handoff`）。保持 18 张业务表不变，不改动 `answer_public` 既有语义与 `guide_trials.py` 确定性试走逻辑。
