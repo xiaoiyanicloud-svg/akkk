@@ -1,0 +1,49 @@
+{
+  "owner": {
+    "status": 200,
+    "version": 1,
+    "event": "pub_5a3b7c85a62d4964",
+    "targets": 3
+  },
+  "manual": {
+    "status": 423
+  },
+  "amazon": {
+    "status": 200,
+    "version": 1,
+    "event": "pub_8bb5fd7d04014d96",
+    "targets": 1
+  },
+  "natural": {
+    "status": 200,
+    "version": 1,
+    "event": "pub_aa47f7f756bf46d6",
+    "targets": 2
+  },
+  "intake": {
+    "status": 200,
+    "version": 1,
+    "event": "pub_e9f8489dbe9747b7",
+    "targets": 1
+  },
+  "revise": {
+    "status": 200,
+    "version": 3,
+    "event": "pub_f11a18479d5546b5",
+    "targets": 4
+  },
+  "boxing": {
+    "status": 200,
+    "version": 1,
+    "event": "pub_fdbd814d3e8c433c",
+    "targets": 3
+  },
+  "event_test": {
+    "client": "httpx 本地合成请求",
+    "scan": 201,
+    "unique_receipts": 1,
+    "old": 409,
+    "checklist": 422,
+    "reference_fault": 422
+  }
+}

@@ -1,0 +1,380 @@
+PASS ten targets, scoped preparation, stop condition, care, other actions unchanged
+same release, no unsupported reply, denied other tenant/scope: 接水
+GROUP consumer/weak+quality/Q7
+TEST consumer/weak
+slow-recheck 320 {"outer":320,"inner":320,"problems":[]}
+slow-recheck 390 {"outer":390,"inner":390,"problems":[]}
+slow-recheck 430 {"outer":430,"inner":430,"problems":[]}
+restored-step 390 {"outer":390,"inner":390,"problems":[]}
+PASS R05 two slow real reads blocked, recovery advanced one step, no result event
+PASS weak events only [ 'SCAN' ]
+
+TEST quality/Q7
+http 401 /internal/api/session 请重新登录运营工作台
+quality-Q7 900 {"outer":900,"inner":900,"problems":[]}
+quality-Q7-result 600 {"outer":600,"inner":600,"problems":[]}
+quality-Q7-result 900 {"outer":900,"inner":900,"problems":[]}
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses Q7 16
+
+GROUP l4/editor+consumer/fault
+TEST l4/editor
+single 600 {"outer":600,"inner":600,"problems":[]}
+single 1440 {"outer":1440,"inner":1440,"problems":[]}
+single 900 {"outer":900,"inner":900,"problems":[]}
+single-feedback 900 {"outer":900,"inner":900,"problems":[]}
+PASS 37 only one target in HTTP and stored draft, second consent retained NV893601
+single-left 900 {"outer":900,"inner":900,"problems":[]}
+revised 900 {"outer":900,"inner":900,"problems":[]}
+PASS 37 second adopt independently, one edit, remaining row stable, evidence bound, private
+PASS no false success/claim []
+
+TEST consumer/fault
+PASS library 机身图解
+library 320 {"outer":320,"inner":320,"problems":[]}
+library 430 {"outer":430,"inner":430,"problems":[]}
+library 390 {"outer":390,"inner":390,"problems":[]}
+PASS tap 短线指向接水键/查看接水
+tap 390 {"outer":390,"inner":390,"problems":[]}
+PASS trouble 没有出水/提示还亮
+trouble 320 {"outer":320,"inner":320,"problems":[]}
+trouble 430 {"outer":430,"inner":430,"problems":[]}
+trouble 390 {"outer":390,"inner":390,"problems":[]}
+PASS lights 按说明试过/还没试过/说不准
+lights 390 {"outer":390,"inner":390,"problems":[]}
+PASS dry 还没试过，查看接水
+dry 390 {"outer":390,"inner":390,"problems":[]}
+PASS fault 查过了，还是亮/还没有查过
+fault 390 {"outer":390,"inner":390,"problems":[]}
+PASS fault events only [ 'SCAN', 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+
+GROUP business/sticker+consumer/ask
+TEST business/sticker
+PASS draft cannot validate or download in bulk
+http 409 /api/v1/merchant/products/g-0c7798e9a8334b13890c/stickers/bulk 请先试扫当前版样贴并确认通过：T8-STD
+blocked 409 请先试扫当前版样贴并确认通过：T8-STD
+sticker 900 {"outer":900,"inner":900,"problems":[]}
+PASS scan from /g and owner reports match, batch downloadable in synthetic fixture
+
+TEST consumer/ask
+PASS ai Q7/小灵
+ai 320 {"outer":320,"inner":320,"problems":[]}
+ai 430 {"outer":430,"inner":430,"problems":[]}
+ai 390 {"outer":390,"inner":390,"problems":[]}
+PASS clarify 还差一个面板特征/Q7-B
+clarify 390 {"outer":390,"inner":390,"problems":[]}
+PASS readback Q7-B/圆环/对，按这个核对
+readback 390 {"outer":390,"inner":390,"problems":[]}
+PASS citation Q7-A/回到核对结果
+citation 390 {"outer":390,"inner":390,"problems":[]}
+PASS help 清空
+help 390 {"outer":390,"inner":390,"problems":[]}
+PASS ask events only [ 'SCAN' ]
+
+GROUP inspection/walk+consumer/manual
+TEST inspection/walk
+http 401 /internal/api/session 请重新登录运营工作台
+inspection-hold 600 {"outer":600,"inner":600,"problems":[]}
+inspection-hold 900 {"outer":900,"inner":900,"problems":[]}
+inspection-owner 600 {"outer":600,"inner":600,"problems":[]}
+inspection-owner 900 {"outer":900,"inner":900,"problems":[]}
+inspection 600 {"outer":600,"inner":600,"problems":[]}
+inspection 900 {"outer":900,"inner":900,"problems":[]}
+inspection 1440 {"outer":1440,"inner":1440,"problems":[]}
+inspection-done 900 {"outer":900,"inner":900,"problems":[]}
+PASS 64 T8 manufacturer recheck -> locked until platform confirmation -> bulk 200, unchanged publication
+
+TEST consumer/manual
+PASS panel 圆环/横条/看不清
+panel 390 {"outer":390,"inner":390,"problems":[]}
+PASS box Q7-B/先别拆封/面板选错了
+box 390 {"outer":390,"inner":390,"problems":[]}
+PASS parts 核对随箱物品/补件条件由购买店铺核实/上层纸板下
+parts 390 {"outer":390,"inner":390,"problems":[]}
+PASS service 联系购买店铺/订单
+service 390 {"outer":390,"inner":390,"problems":[]}
+PASS manual events only [ 'SCAN', 'SCAN', 'SCAN' ]
+
+GROUP ops/create+consumer/lamp
+TEST ops/create
+http 401 /internal/api/session 请重新登录运营工作台
+ops 600 {"outer":600,"inner":600,"problems":[]}
+ops 900 {"outer":900,"inner":900,"problems":[]}
+ops 1440 {"outer":1440,"inner":1440,"problems":[]}
+http 409 /internal/api/onboarding 此账号不可用，请换一个。原有账号归属不会改变。
+onboarding 600 {"outer":600,"inner":600,"problems":[]}
+onboarding 900 {"outer":900,"inner":900,"problems":[]}
+onboarding 1440 {"outer":1440,"inner":1440,"problems":[]}
+onboarded 900 {"outer":900,"inner":900,"problems":[]}
+http 409 /internal/api/onboarding 开通请求已变化，请核对原回执
+http 409 /internal/api/onboarding 开通请求已变化，请核对原回执
+onboarding-denied 600 {"outer":600,"inner":600,"problems":[]}
+onboarding-denied 900 {"outer":900,"inner":900,"problems":[]}
+PASS 63 new request key rejects name and channel changes 409, exact re-entry 200 returns stored company
+PASS 61/63 queue and same name tenant, conflict rejected, new owner authenticated, empty workspace and logout
+
+TEST consumer/lamp
+PASS lamp-gap 没有可靠答案/整理给客服
+lamp-gap 390 {"outer":390,"inner":390,"problems":[]}
+PASS lamp-use 轻触底座开关
+lamp-use 390 {"outer":390,"inner":390,"problems":[]}
+PASS lamp-manual 短线指向底座开关
+lamp-manual 390 {"outer":390,"inner":390,"problems":[]}
+PASS lamp events only [ 'SCAN', 'SCAN', 'SCAN' ]
+
+GROUP ops/pilot+follow/walk
+TEST ops/pilot
+http 401 /internal/api/session 请重新登录运营工作台
+ops 600 {"outer":600,"inner":600,"problems":[]}
+ops 900 {"outer":900,"inner":900,"problems":[]}
+ops 1440 {"outer":1440,"inner":1440,"problems":[]}
+http 422 /internal/api/pilot/g-0c7798e9a8334b13890c 发现人数、结果或交接数超过对应样本总量
+pilot 600 {"outer":600,"inner":600,"problems":[]}
+pilot 900 {"outer":900,"inner":900,"problems":[]}
+pilot 1440 {"outer":1440,"inner":1440,"problems":[]}
+pilot-results 600 {"outer":600,"inner":600,"problems":[]}
+pilot-results 900 {"outer":900,"inner":900,"problems":[]}
+pilot-results 1440 {"outer":1440,"inner":1440,"problems":[]}
+PASS 65 topic change clears all previous counts, reference and verification
+PASS 61/65 queue scope, invalid totals refused, saved separate channels, reload and no synthetic gains
+
+TEST follow/walk
+follow 600 {"outer":600,"inner":600,"problems":[]}
+follow 1440 {"outer":1440,"inner":1440,"problems":[]}
+follow 900 {"outer":900,"inner":900,"problems":[]}
+PASS 59 two real handoffs, only selected closed, checked reply survives tab switch, queue after reload
+
+GROUP quality/check+l4/prepare
+TEST quality/check
+http 401 /internal/api/session 请重新登录运营工作台
+quality 600 {"outer":600,"inner":600,"problems":[]}
+quality 900 {"outer":900,"inner":900,"problems":[]}
+quality 1440 {"outer":1440,"inner":1440,"problems":[]}
+quality-result 600 {"outer":600,"inner":600,"problems":[]}
+quality-result 900 {"outer":900,"inner":900,"problems":[]}
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses T8 9
+
+TEST l4/prepare
+arrange 320 {"outer":320,"inner":320,"problems":[]}
+arrange 430 {"outer":430,"inner":430,"problems":[]}
+arrange 390 {"outer":390,"inner":390,"problems":[]}
+contact-service 390 {"outer":390,"inner":390,"problems":[]}
+accepted 390 {"outer":390,"inner":390,"problems":[]}
+PASS 04 individual preparation, contact, revoke readiness resets acceptance, explicit delivery then prerequisite
+PASS no false success/claim [ 'SCAN', 'SCAN' ]
+
+GROUP merchant+consumer/use
+TEST merchant
+upload 600 {"outer":600,"inner":600,"problems":[]}
+upload 900 {"outer":900,"inner":900,"problems":[]}
+upload 1440 {"outer":1440,"inner":1440,"problems":[]}
+conflict 600 {"outer":600,"inner":600,"problems":[]}
+conflict 900 {"outer":900,"inner":900,"problems":[]}
+conflict 1440 {"outer":1440,"inner":1440,"problems":[]}
+initial 600 {"outer":600,"inner":600,"problems":[]}
+initial 900 {"outer":900,"inner":900,"problems":[]}
+initial 1440 {"outer":1440,"inner":1440,"problems":[]}
+edit 600 {"outer":600,"inner":600,"problems":[]}
+edit 900 {"outer":900,"inner":900,"problems":[]}
+edit 1440 {"outer":1440,"inner":1440,"problems":[]}
+review 600 {"outer":600,"inner":600,"problems":[]}
+review 900 {"outer":900,"inner":900,"problems":[]}
+review 1440 {"outer":1440,"inner":1440,"problems":[]}
+trials 600 {"outer":600,"inner":600,"problems":[]}
+trials 900 {"outer":900,"inner":900,"problems":[]}
+trials 1440 {"outer":1440,"inner":1440,"problems":[]}
+走查 查看并核对 · 放入画纸（第 2 页）
+放入画纸（第 2 页）
+去试走
+走查 未解决，交给店铺 · 放入画纸（第 2 页）
+放入画纸（第 2 页）
+去试走
+走查 试问 · 放入画纸（第 2 页）
+放入画纸（第 2 页）
+去试走
+走查 试问 · 请试问一项本版没有依据的问题
+请试问一项本版没有依据的问题
+去试走
+sign 600 {"outer":600,"inner":600,"problems":[]}
+sign 900 {"outer":900,"inner":900,"problems":[]}
+sign 1440 {"outer":1440,"inner":1440,"problems":[]}
+signed 600 {"outer":600,"inner":600,"problems":[]}
+signed 900 {"outer":900,"inner":900,"problems":[]}
+signed 1440 {"outer":1440,"inner":1440,"problems":[]}
+new-product 320 {"outer":320,"inner":320,"problems":[]}
+new-product 390 {"outer":390,"inner":390,"problems":[]}
+new-product 430 {"outer":430,"inner":430,"problems":[]}
+PASS F54574 4
+
+TEST consumer/use
+PASS tray 装好托盘/对准卡槽/配件一致/实物不一样或有缺件
+tray 390 {"outer":390,"inner":390,"problems":[]}
+PASS step-ai 你正在看/装好托盘
+step-ai 390 {"outer":390,"inner":390,"problems":[]}
+PASS assembly-help 轻推托盘至水平
+assembly-help 390 {"outer":390,"inner":390,"problems":[]}
+PASS assembly-check 符合预期/还没试/无法确定/接手
+assembly-check 390 {"outer":390,"inner":390,"problems":[]}
+PASS arrange 专业交付/还没交付/已确认交付/向店铺咨询预约
+arrange 390 {"outer":390,"inner":390,"problems":[]}
+PASS first 先确认使用条件/已由专业人员交付
+first 390 {"outer":390,"inner":390,"problems":[]}
+PASS usage 首次用水/日常保养/接水
+usage 390 {"outer":390,"inner":390,"problems":[]}
+PASS care-menu 日常保养/专业人员处理/内部维护
+care-menu 390 {"outer":390,"inner":390,"problems":[]}
+PASS care-service 请由专业人员处理/向店铺咨询预约
+care-service 390 {"outer":390,"inner":390,"problems":[]}
+PASS care 擦净后放回
+care 390 {"outer":390,"inner":390,"problems":[]}
+PASS result 符合预期/还没试/无法确定/接手/出水异常或无法停止/停止操作
+result 390 {"outer":390,"inner":390,"problems":[]}
+stop-action 320 {"outer":320,"inner":320,"problems":[]}
+stop-action 390 {"outer":390,"inner":390,"problems":[]}
+stop-action 430 {"outer":430,"inner":430,"problems":[]}
+PASS use events only [ 'SCAN', 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+
+GROUP desk/answer+l4/result
+TEST desk/answer
+desk 900 {"outer":900,"inner":900,"problems":[]}
+result guide answer
+draft-reply 600 {"outer":600,"inner":600,"problems":[]}
+draft-reply 1440 {"outer":1440,"inner":1440,"problems":[]}
+draft-reply 900 {"outer":900,"inner":900,"problems":[]}
+result guide answer
+cup-desk 600 {"outer":600,"inner":600,"problems":[]}
+cup-desk 900 {"outer":900,"inner":900,"problems":[]}
+PASS confirmed only, same edition, no send, next case empty
+
+TEST l4/result
+result 320 {"outer":320,"inner":320,"problems":[]}
+result 430 {"outer":430,"inner":430,"problems":[]}
+result 390 {"outer":390,"inner":390,"problems":[]}
+safety-Q7 390 {"outer":390,"inner":390,"problems":[]}
+PASS 08 Q7 出水异常或无法停止 safety survives reload
+result-L2 390 {"outer":390,"inner":390,"problems":[]}
+safety-L2 390 {"outer":390,"inner":390,"problems":[]}
+PASS 08 L2 开关失灵 safety survives reload
+result-M4 390 {"outer":390,"inner":390,"problems":[]}
+safety-M4 390 {"outer":390,"inner":390,"problems":[]}
+PASS 08 M4 支板无法固定 safety survives reload
+result-T8 390 {"outer":390,"inner":390,"problems":[]}
+safety-T8 390 {"outer":390,"inner":390,"problems":[]}
+PASS 08 T8 出现异常或危险 safety survives reload
+PASS no false success/claim [
+  'SCAN', 'SCAN',
+  'SCAN', 'SCAN',
+  'SCAN', 'SCAN',
+  'SCAN', 'SCAN'
+]
+
+GROUP desk/gap+l4/care
+TEST desk/gap
+result tried handoff
+escalate 900 {"outer":900,"inner":900,"problems":[]}
+result model handoff
+restricted 900 {"outer":900,"inner":900,"problems":[]}
+missing-scope 600 {"outer":600,"inner":600,"problems":[]}
+missing-scope 1440 {"outer":1440,"inner":1440,"problems":[]}
+missing-scope 900 {"outer":900,"inner":900,"problems":[]}
+PASS no repeat, no unauthorized answer, restricted links and manually selected anonymous summary
+
+TEST l4/care
+care 320 {"outer":320,"inner":320,"problems":[]}
+care 430 {"outer":430,"inner":430,"problems":[]}
+care 390 {"outer":390,"inner":390,"problems":[]}
+care-expert 390 {"outer":390,"inner":390,"problems":[]}
+care-absent 390 {"outer":390,"inner":390,"problems":[]}
+PASS 09 personal, professional, unknown, not applicable
+PASS no false success/claim [ 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+
+GROUP consumer/revisit+commerce/ledger
+TEST consumer/revisit
+revisit 390 {"outer":390,"inner":390,"problems":[]}
+PASS failed task not repeated on reload, manual correction restores it
+PASS offline step blocked without completion
+PASS revisit events only [ 'SCAN', 'SCAN', 'SCAN' ]
+
+TEST commerce/ledger
+owner-record 600 {"outer":600,"inner":600,"problems":[]}
+owner-record 900 {"outer":900,"inner":900,"problems":[]}
+owner-record 1440 {"outer":1440,"inner":1440,"problems":[]}
+owner-detail 600 {"outer":600,"inner":600,"problems":[]}
+owner-detail 900 {"outer":900,"inner":900,"problems":[]}
+owner-detail 1440 {"outer":1440,"inner":1440,"problems":[]}
+PASS S03 verified, entered owner evidence and negative net in detail
+
+GROUP edges/walk+commerce/claim
+TEST edges/walk
+panel-zoom 390 {"outer":390,"inner":390,"problems":[]}
+PASS zoom panel and packaging return to selected edition
+tap-return 390 {"outer":390,"inner":390,"problems":[]}
+PASS hotspot preserved, no completion
+
+TEST commerce/claim
+claim-consent 320 {"outer":320,"inner":320,"problems":[]}
+claim-consent 390 {"outer":390,"inner":390,"problems":[]}
+claim-consent 430 {"outer":430,"inner":430,"problems":[]}
+claim-receipt 390 {"outer":390,"inner":390,"problems":[]}
+PASS S04 consent before submission, real upload, 201 and original receipt after reload
+
+GROUP commerce/lost+version/verify
+TEST commerce/lost
+claim-uncertain 390 {"outer":390,"inner":390,"problems":[]}
+PASS S04 response lost after 201, pending lock survives reload, no second POST
+
+TEST version/verify
+http 401 /internal/api/session 请重新登录运营工作台
+same release, no unsupported reply, denied other tenant/scope: 切换开关
+L2 g-598c2490e0534b63b8e2 signed 2
+same release, no unsupported reply, denied other tenant/scope: 调节亮度
+ 
+pilot-changed 600 {"outer":600,"inner":600,"problems":[]}
+pilot-changed 900 {"outer":900,"inner":900,"problems":[]}
+PASS 65 delayed real queue response across new publication, stale form blocked and recovered to 2
+stale-bookmark 390 {"outer":390,"inner":390,"problems":[]}
+PASS V05 same entry updated, isolated bookmarks, stale context rejected by desk, new guide visible
+
+GROUP coach/switch+official/publish
+TEST coach/switch
+coach-cup 600 {"outer":600,"inner":600,"problems":[]}
+coach-cup 900 {"outer":900,"inner":900,"problems":[]}
+coach-cup 1440 {"outer":1440,"inner":1440,"problems":[]}
+coach-switch 600 {"outer":600,"inner":600,"problems":[]}
+coach-switch 900 {"outer":900,"inner":900,"problems":[]}
+PASS unassigned sources require explicit selection
+PASS S01 local extraction, switched T8 to L2, old run and binding absent
+
+TEST official/publish
+PASS V1 real trials and publication, allowed clip, same release
+ D:\java_demo\akkk\output\platform-l3-20261228\lab\backend\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+
+published-claim 320 {"outer":320,"inner":320,"problems":[]}
+published-claim 390 {"outer":390,"inner":390,"problems":[]}
+published-claim 430 {"outer":430,"inner":430,"problems":[]}
+published-receipt 390 {"outer":390,"inner":390,"problems":[]}
+PASS S04 scoped part, 201 same event, receipt from original entry
+
+GROUP confirm/ledger/B725
+TEST confirm/ledger/B725
+owner-confirm 600 {"outer":600,"inner":600,"problems":[]}
+owner-confirm 900 {"outer":900,"inner":900,"problems":[]}
+owner-confirm 1440 {"outer":1440,"inner":1440,"problems":[]}
+PASS S03 owner confirmation 18px, primary button >=44px, posted 200 net -20
+
+GROUP quality/M4+quality/L2
+TEST quality/M4
+http 401 /internal/api/session 请重新登录运营工作台
+quality-M4 900 {"outer":900,"inner":900,"problems":[]}
+quality-M4-result 600 {"outer":600,"inner":600,"problems":[]}
+quality-M4-result 900 {"outer":900,"inner":900,"problems":[]}
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses M4 9
+
+TEST quality/L2
+http 401 /internal/api/session 请重新登录运营工作台
+quality-L2 900 {"outer":900,"inner":900,"problems":[]}
+quality-L2-result 600 {"outer":600,"inner":600,"problems":[]}
+quality-L2-result 900 {"outer":900,"inner":900,"problems":[]}
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses L2 9
+
+exit=0

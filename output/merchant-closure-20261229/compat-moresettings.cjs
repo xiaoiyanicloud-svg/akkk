@@ -1,0 +1,45 @@
+module.exports=async({A,B,H,d,page,txt,el,click,net,login,wait,seen,picture,assert})=>{
+ const p=await login('labcase')
+ await p.goto(B+'/guides?product=draftwater&section=settings')
+ await seen(p,'添加服务说明')
+ const buttons=()=>p.locator('button:visible').evaluateAll(bs=>bs.map(b=>b.title||b.ariaLabel||b.innerText.trim()).filter(Boolean).slice(-65).join(' · '))
+ const fields=()=>p.locator('input:visible,textarea:visible').evaluateAll(bs=>bs.map(b=>b.placeholder||b.name||b.ariaLabel||b.type).join(' · '))
+ const doIt=async(t,tail,method='POST',expected=200)=>{
+  const [res]=await Promise.all([typeof tail==='string'?net(p,tail,method):p.waitForResponse(r=>r.request().method()===method&&tail.test(r.url())),typeof t==='string'?click(p,t):t.click()])
+  console.log(method,typeof t==='string'?t:'操作',res.status())
+  assert.equal(res.status(),expected)
+  return res.json()
+ }
+ const role=(name)=>p.getByRole('button',{name}).first()
+ await p.goto(B+'/stickers')
+ await wait(p,800)
+ const slogan=p.locator('#ak-sticker-tagline-input')
+ await slogan.waitFor()
+ await slogan.fill('核销后少件免费直补')
+ await seen(p,'请先修改引导短句后再预览和印刷。')
+ for(const text of [/设为默认/,/下载 SVG/,/下载高清 PNG/,/直接打印/]){
+   assert(await role(text).isDisabled())
+ }
+ await picture(p,'badtag',[600,900])
+ console.log('PASS 永久纸贴承诺被拦，保存、单贴与直接打印不可点')
+ if(await slogan.isVisible()){
+   await slogan.fill('核对使用资料')
+   await doIt('设为默认',/merchant\/channels\/[^/]+$/,'PUT')
+   await wait(p,500);await p.reload();await wait(p,700)
+   assert.equal(await slogan.inputValue(),'核对使用资料')
+ }
+ await p.goto(B+'/stickers?tab=alert_compliance')
+ await seen(p,'仅保存配置')
+ await picture(p,'config',[600,900])
+ await doIt('仅保存配置','/merchant/settings','PUT')
+ await click(p,'跨境平台模式（亚马逊纯净支持）')
+ await doIt('保存合规策略并即时生效','/compliance','PUT')
+ await wait(p,500)
+ await p.reload()
+ await seen(p,'仅保存配置')
+ await wait(p,350)
+ assert.match(await txt(p),/亚马逊纯净模式预检/)
+ assert.doesNotMatch(await txt(p),/免费直补|免退整机/)
+ console.log('PASS 仅保存空配置；亚马逊模式重开后预检和补件费用显示正确')
+ await picture(p,'crossborder',[600,900])
+}

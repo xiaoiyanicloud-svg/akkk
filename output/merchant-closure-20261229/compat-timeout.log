@@ -1,0 +1,12 @@
+TEST legacy
+TimeoutError page.goto: Timeout 7000ms exceeded. [
+  '    at login (D:\\java_demo\\akkk\\output\\merchant-closure-20261229\\compat.cjs:30:11)',
+  '    at async module.exports (D:\\java_demo\\akkk\\output\\merchant-closure-20261229\\compat-legacy.cjs:2:10)',
+  '    at async D:\\java_demo\\akkk\\output\\merchant-closure-20261229\\compat.cjs:51:4'
+]
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\compat.py", line 75, in <module>
+    subprocess.run(['node',root/'compat.cjs',*sys.argv[1:]],check=True,timeout=250)
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['node', WindowsPath('D:/java_demo/akkk/output/merchant-closure-20261229/compat.cjs'), 'legacy', 'batches', 'team']' returned non-zero exit status 1.

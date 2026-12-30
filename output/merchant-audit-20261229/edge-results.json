@@ -1,0 +1,274 @@
+[
+  {
+    "name": "文字有效样本",
+    "bytes": 31457280,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "文字收件后整理",
+    "status": 422,
+    "targets": 0,
+    "files": [],
+    "message": "请按章节拆分，当前文档未完整处理"
+  },
+  {
+    "name": "文字比上限多一个字节",
+    "bytes": 31457281,
+    "status": 413,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "上传文件体积不能超过 30MB"
+  },
+  {
+    "name": "图片有效样本",
+    "bytes": 1697,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "图片比上限多一个字节",
+    "bytes": 10485761,
+    "status": 413,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "上传文件体积不能超过 10MB"
+  },
+  {
+    "name": "视频有效样本",
+    "bytes": 1275,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "视频收件后整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "未支持该格式，请补充带文字层的 PDF 或 UTF-8 文本"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "视频比上限多一个字节",
+    "bytes": 15728641,
+    "status": 413,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "上传文件体积不能超过 15MB"
+  },
+  {
+    "name": "单独收件",
+    "bytes": 497,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "原样重放",
+    "bytes": 497,
+    "status": 200,
+    "replay": true,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "同键变更脱敏状态",
+    "bytes": 497,
+    "status": 200,
+    "replay": true,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "同键改内容",
+    "bytes": 498,
+    "status": 409,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "同一 receipt_key 已用于不同文件或参数，请更换请求键重试"
+  },
+  {
+    "name": "脱敏待核",
+    "bytes": 497,
+    "status": 200,
+    "replay": false,
+    "redaction": "pending",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "待核脱敏资料整理",
+    "status": 422,
+    "targets": 0,
+    "files": [],
+    "message": "含未确认脱敏的敏感信息，禁止进入提取或外送 AI"
+  },
+  {
+    "name": "版本升级",
+    "bytes": 498,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 2,
+    "message": ""
+  },
+  {
+    "name": "过期基线重试",
+    "bytes": 498,
+    "status": 409,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "原件版本冲突：当前最新版本为 v2，预期 v1"
+  },
+  {
+    "name": "恰好160000字符",
+    "bytes": 160000,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "恰好160000字符整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "160001字符",
+    "bytes": 160001,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "160001字符整理",
+    "status": 422,
+    "targets": 0,
+    "files": [],
+    "message": "请按章节拆分，当前文档未完整处理"
+  },
+  {
+    "name": "单行1800字符",
+    "bytes": 1800,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "单行1800字符整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "单行1801字符",
+    "bytes": 1801,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "单行1801字符整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "含未读页或过长行，请补齐后整件再读。页码 [1]"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "含型号标题的自然文档",
+    "bytes": 374,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "含型号标题的自然文档整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "自然文档增加型号独立行",
+    "bytes": 390,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "自然文档增加型号独立行整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "文件取回核对",
+    "sha256_verified": [
+      "txt",
+      "mov",
+      "png"
+    ]
+  }
+]

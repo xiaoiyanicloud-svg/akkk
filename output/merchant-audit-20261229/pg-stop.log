@@ -1,0 +1,9 @@
+ Container akkk_audit_1229-restored-1  Stopping
+ Container akkk_audit_1229-proxy-1  Stopping
+ Container akkk_audit_1229-restored-1  Stopped
+ Container akkk_audit_1229-proxy-1  Stopped
+ Container akkk_audit_1229-api-1  Stopping
+ Container akkk_audit_1229-api-1  Stopped
+ Container akkk_audit_1229-pgcheck-1  Stopping
+ Container akkk_audit_1229-pgcheck-1  Stopped
+PASS 专用项目已停，无运行中服务

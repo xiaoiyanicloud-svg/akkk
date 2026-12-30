@@ -1,0 +1,5 @@
+PASS no demo users or workspace, login A read B
+PASS B onboarding -> A queue, logout B invalidates A
+PASS restarted, one stored workspace, identical receipt, changed payload 409
+PASS audit persists, no plaintext credentials
+exit=0

@@ -1,0 +1,6 @@
+stores 8 models scans queries peak_bytes median_ms response_bytes
+1 0 4 202970 4.52 2395
+5 0 4 218600 5.5 7907
+20 0 4 282479 6.72 28559
+20 100000 4 281730 255.98 28599
+PASS 完整响应摘要一致，查询上限与十万扫码内存门槛通过

@@ -1,0 +1,53 @@
+TEST moremix
+POST 保存归属与权限 200
+POST 保存归属与权限 200
+当前对象 [ 'drafts', 'online', 'channel', 'sources', 'state_event_id' ]
+POST 保存横条款私稿 200
+POST 操作 200
+POST 操作 200
+POST 冻结内容并试走 200
+冻结适配查询 200
+冻结范围 [
+  'snapshot_id',       'product_id',
+  'base_event_id',     'base_release_id',
+  'built_at_revision', 'scope_plan',
+  'policy_epoch',      'rules_version',
+  'renderer_version',  'manifest_digest',
+  'members_count',     'created_by',
+  'created_at',        'expires_at',
+  'expired',           'checks'
+]
+试走总数 14
+试走 1 横条 · 查型号
+试走 2 面板无法辨认
+试走 3 已查仍亮
+试走 4 换过了灯还亮
+试走 5 换过了灯还亮
+试走 6 换过了灯还亮
+试走 7 查看换芯提示
+试走 8 查看换芯提示
+试走 9 查看换芯提示
+试走 10 开箱清单
+试走 11 开箱清单
+试走 12 开箱清单
+试走 13 请试问一项本版没有依据的问题
+试走 14 未知款式辨识回退
+POST 授权发布 200
+签发完成 [ 'publication', 'idempotent_replay' ]
+买家回读 2 true 3 [
+  'product_name',
+  'model',
+  'brand',
+  'title',
+  'prompt',
+  'panels',
+  'summary_fields',
+  'state'
+]
+合成澄泉 找客服 CQ-07A 演练用净水机 型号不符 看图解 安装教程 开箱与安装准备 使用教程 查看换芯提示 故障排查 按现象找原因 问小灵 CQ-07A 专属 AI 查滤芯型号 核对外盒 换后仍亮 指南 AI助手 补件 服务
+找客服 · 型号不符 · 看图解 · 安装教程
+开箱与安装准备 · 使用教程
+查看换芯提示 · 故障排查
+按现象找原因 · 换过了灯还亮 · 看图认款 · 提交问题 · 查滤芯型号 · 核对外盒 · 换后仍亮 · 指南 · AI助手 · 补件 · 服务
+PASS moremix
+PASS 140 browser requests, no page errors or 5xx

@@ -1,0 +1,11 @@
+TEST moreasset
+POST 确认发布 200
+POST 复制结构并新建 200
+PASS 本店凭证预览图片和短片，换图清标，匿名无权读取
+PASS 取消、超限都不改原稿，已存待签不公开
+POST 确认发布 200
+PATCH 操作 200
+PATCH 操作 200
+PASS 按当前生效批次取媒体，区间 206，停用均拒绝，重新启用可读
+PASS moreasset
+PASS 25 browser requests, no page errors or 5xx

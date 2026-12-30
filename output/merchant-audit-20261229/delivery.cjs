@@ -1,0 +1,65 @@
+// 合成环境模拟移动回执，未接打印机、真机、真实平台或消息渠道。
+module.exports=async tools=>{
+ const {B,H,lab,who,load,say,txt,wait,el,click,seen,net,page,shot,desk,assert}=tools
+ const p=await page(who,900)
+ const download=async(locator,name)=>{
+   const task=p.waitForEvent('download',{timeout:15000})
+   await locator.click()
+   const value=await task
+   await value.saveAs(require('node:path').join(lab,name));say('download',name)
+ }
+ const pub=load(who+'-published').receipt.publication
+ await p.goto(B+'/stickers')
+ await p.getByLabel('选择机型').selectOption(pub.product_id);await wait(p,900)
+ const start=p.getByRole('button',{name:/^(开始验样|重新验样)$/})
+ const pack=p.getByRole('button',{name:/下载批量印刷包/})
+ const confirm=p.getByRole('checkbox',{name:/已用手机实扫/})
+ const receipt=p.getByLabel(/10 分钟内扫本批样贴/)
+ const check=el(p,'记录通过')
+ say('open',{start:await start.isEnabled(),bulk:await pack.isEnabled(),confirm:await confirm.isEnabled(),pass:await check.isEnabled()})
+ await shot(p,'61-sticker',desk)
+ await download(p.getByRole('button',{name:/下载 SVG 样贴/}),'label.svg')
+ await download(p.getByRole('button',{name:/下载高清 PNG/}),'label.png')
+ const begin=async()=>{
+   const req=net(p,'/stickers/sample-check');await start.click()
+   const r=await req;assert.equal(r.status(),200);await receipt.waitFor()
+   const data=r.request().postDataJSON()
+   assert.equal(data.publication_id,pub.event_id);return data
+ }
+ await begin()
+ await receipt.fill('ABCDEF1234');await confirm.check()
+ await p.getByText(/60×40mm 外箱/).first().click();await wait(p,450)
+ assert(!await confirm.isChecked()&&await check.isDisabled())
+ if(await pack.isEnabled()){
+   const bad=net(p,'/stickers/bulk');await pack.click()
+   const resp=await bad;assert([409,422].includes(resp.status()))
+   say('bulk-precheck',{buttonEnabled:true,rejected:resp.status(),detail:(await resp.json()).detail})
+ }else say('bulk-precheck',{buttonEnabled:false})
+ const fail=net(p,'/stickers/sample-check')
+ await click(p,'记录失败，退回复核');assert.equal((await fail).status(),200);await wait(p,500)
+ await check.scrollIntoViewIfNeeded();await shot(p,'62-returned',desk)
+ const spec=await begin()
+ const b=await page('sample',390,false)
+ await b.goto(H+'/g/'+spec.entry_code+'?batch='+encodeURIComponent(spec.batch_code))
+ const code=await b.locator('aside strong').first().innerText()
+ assert.match(code,/^[A-F0-9]{10}$/)
+ await receipt.fill(code);await confirm.check()
+ const ack=net(p,'/stickers/sample-check');await check.click();assert.equal((await ack).status(),200)
+ await p.getByText(/本版已确认/).first().waitFor()
+ await shot(p,'63-passed',desk)
+ const ok=net(p,'/stickers/bulk')
+ await download(pack,'bulk.zip')
+ assert.equal((await ok).status(),200)
+ say('bulk',{event:pub.event_id,size:spec.size,passed:true,simulation:true})
+ await click(p,'群告警与合规');await wait(p,700)
+ await shot(p,'64-settings',desk)
+ await click(p,'离线逃生包');await wait(p,400)
+ await shot(p,'65-offline',desk)
+ await download(p.getByRole('button',{name:/生成并下载最新离线/}),'offline.zip')
+ await p.goto(B+'/dashboard');await wait(p,1500)
+ await shot(p,'66-savings',desk)
+ say('dashboard',(await txt(p)).slice(0,620))
+ await p.getByRole('button',{name:/筛选与报表/}).click();await wait(p,400)
+ await shot(p,'66-report',desk)
+ await download(p.getByRole('button',{name:'导出对账 CSV'}).filter({visible:true}).first(),'finance.csv')
+}

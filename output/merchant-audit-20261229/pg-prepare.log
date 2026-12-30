@@ -1,0 +1,57 @@
+prepared isolated backend, TLS and proxy
+
+(!) outDir D:\java_demo\akkk\output\merchant-audit-20261229\lab\pg\lab\admin\dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+
+(!) outDir D:\java_demo\akkk\output\merchant-audit-20261229\lab\pg\lab\frontend\dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+PASS 独立合成配置，TLS、静态站与当前后端代码就绪
+ Network akkk_audit_1229_isolated  Creating
+ Network akkk_audit_1229_isolated  Created
+ Network akkk_audit_1229_edge  Creating
+ Network akkk_audit_1229_edge  Created
+ Volume "akkk_audit_1229_scratch_db"  Creating
+ Volume "akkk_audit_1229_scratch_db"  Created
+ Volume "akkk_audit_1229_scratch_data"  Creating
+ Volume "akkk_audit_1229_scratch_data"  Created
+ Container akkk_audit_1229-pgcheck-1  Creating
+ Container akkk_audit_1229-pgcheck-1  Created
+ Container akkk_audit_1229-api-1  Creating
+ Container akkk_audit_1229-api-1  Created
+ Container akkk_audit_1229-proxy-1  Creating
+ Container akkk_audit_1229-proxy-1  Created
+ Container akkk_audit_1229-pgcheck-1  Starting
+ Container akkk_audit_1229-pgcheck-1  Started
+ Container akkk_audit_1229-pgcheck-1  Waiting
+ Container akkk_audit_1229-pgcheck-1  Healthy
+ Container akkk_audit_1229-api-1  Starting
+ Container akkk_audit_1229-api-1  Started
+ Container akkk_audit_1229-api-1  Waiting
+ Container akkk_audit_1229-api-1  Healthy
+ Container akkk_audit_1229-proxy-1  Starting
+ Container akkk_audit_1229-proxy-1  Started
+ Container akkk_audit_1229-proxy-1  Waiting
+ Container akkk_audit_1229-pgcheck-1  Waiting
+ Container akkk_audit_1229-api-1  Waiting
+ Container akkk_audit_1229-api-1  Healthy
+ Container akkk_audit_1229-pgcheck-1  Healthy
+ Container akkk_audit_1229-proxy-1  Healthy
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+PASS TLS, two SPA assets, role/tenant routes, private paths and health
+PASS 20/35 MiB proxy boundaries
+PASS secure cookie, origin, CSRF and 16 parallel session reads
+PASS two synthetic organizations, duplicate receipts and 409 conflict
+T8 该指南仍为私稿，当前版本尚不支持新版指南试走与签发
+PASS T8 approved, protected protocol 422, no release
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_87408d22b3ae422a
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media B73-A pub_c401c18b0d2c445a
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_c401c18b0d2c445a
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_87408d22b3ae422a
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_c401c18b0d2c445a

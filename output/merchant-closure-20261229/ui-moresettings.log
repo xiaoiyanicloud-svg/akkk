@@ -1,0 +1,8 @@
+TEST moresettings
+PASS 永久纸贴承诺被拦，保存、单贴与直接打印不可点
+PUT 设为默认 200
+PUT 仅保存配置 200
+PUT 保存合规策略并即时生效 200
+PASS 仅保存空配置；亚马逊模式重开后预检和补件费用显示正确
+PASS moresettings
+PASS 19 browser requests, no page errors or 5xx

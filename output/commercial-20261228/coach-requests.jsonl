@@ -1,0 +1,17 @@
+{"role":"owner","path":"/api/v1/merchant/workspace","status":200,"method":"GET","time":1798439029676}
+{"role":"owner","path":"/api/v1/merchant/products/g-0c7798e9a8334b13890c/guides/guide_8fb0b55ebafc44d4/materials","status":200,"method":"GET","time":1798439029729}
+{"role":"owner","path":"/api/v1/merchant/sources","status":200,"method":"GET","time":1798439029740}
+{"role":"owner","path":"/api/v1/merchant/products/g-0c7798e9a8334b13890c/lookups","status":200,"method":"GET","time":1798439029844}
+{"role":"owner","path":"/api/v1/merchant/products/g-0c7798e9a8334b13890c/guide-draft","status":200,"method":"GET","time":1798439029894}
+{"role":"owner","path":"/api/v1/merchant/sources/sv_c37e0e896f53421f9e1e/download","status":200,"method":"GET","time":1798439029923}
+{"role":"owner","path":"/api/v1/merchant/extractions","status":200,"method":"GET","time":1798439030966}
+{"role":"owner","path":"/api/v1/merchant/sources","status":200,"method":"GET","time":1798439030983}
+{"role":"owner","path":"/api/v1/merchant/extractions","status":200,"method":"POST","time":1798439031184}
+{"role":"owner","path":"/api/v1/merchant/extractions","status":200,"method":"GET","time":1798439031202}
+{"role":"owner","path":"/api/v1/merchant/products/g-598c2490e0534b63b8e2/guides/guide_8917f8865cab4fd8/materials","status":200,"method":"GET","time":1798439032550}
+{"role":"owner","path":"/api/v1/merchant/sources","status":200,"method":"GET","time":1798439032560}
+{"role":"owner","path":"/api/v1/merchant/products/g-598c2490e0534b63b8e2/lookups","status":200,"method":"GET","time":1798439032638}
+{"role":"owner","path":"/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-draft","status":200,"method":"GET","time":1798439032665}
+{"role":"owner","path":"/api/v1/merchant/sources/sv_e800f1fcf0514dbc99f4/download","status":200,"method":"GET","time":1798439032681}
+{"role":"owner","path":"/api/v1/merchant/sources","status":200,"method":"GET","time":1798439032822}
+{"role":"owner","path":"/api/v1/merchant/extractions","status":200,"method":"GET","time":1798439032823}

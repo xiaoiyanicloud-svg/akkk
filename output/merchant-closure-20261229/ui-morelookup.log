@@ -1,0 +1,10 @@
+TEST morelookup
+POST 保存归属与权限 200
+POST 保存归属与权限 200
+当前对象 [ 'drafts', 'online', 'channel', 'sources', 'state_event_id' ]
+POST 保存横条款私稿 200
+POST 操作 200
+POST 操作 200
+默认门禁在冻结和范围写入之前拦截，两个答复仍可回看
+PASS morelookup
+PASS 47 browser requests, no page errors or 5xx

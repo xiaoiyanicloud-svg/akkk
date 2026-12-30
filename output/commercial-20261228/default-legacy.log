@@ -1,0 +1,144 @@
+finance 0 C12 cs dashboard 403 / CSV 403, fields [
+  'id',              'code',
+  'merchant_id',     'model_id',
+  'model_code',      'product_name',
+  'part_name',       'fault_trace',
+  'photo_url',       'status',
+  'outcome',         'outcome_at',
+  'publication_id',  'audience_key',
+  'part_ref',        'bundle_ref',
+  'policy_ref',      'handoff_summary',
+  'consent_at',      'needs_review',
+  'result_revision', 'dispatched',
+  'dup_claim_count', 'remark',
+  'ai_audit_note',   'verified_by',
+  'verified_at',     'created_at',
+  'reply_script_zh', 'reply_script_en'
+]
+codes-900 [ 900, 900 ]
+codes-600 [ 600, 600 ]
+codes-1440 [ 1440, 1440 ]
+codes-390 [ 390, 390 ]
+03-camera-1440 [ 1440, 1440 ]
+verify-900 [ 900, 900 ]
+verify-600 [ 600, 600 ]
+verify-1440 [ 1440, 1440 ]
+浏览器 404 /api/merchant/claims/lookup
+not-found-900 [ 900, 900 ]
+not-found-600 [ 600, 600 ]
+not-found-1440 [ 1440, 1440 ]
+浏览器 404 /api/merchant/claims/lookup
+C11 多码粘贴未请求，选码查询，改输入撤旧单，错误回焦全选；Enter 未核销。
+C11 A → B → A；回包顺序 [ 3, 2, 1 ] 最终为 A309。
+04-check-900 [ 900, 900 ]
+浏览器 409 /api/merchant/claims/A309/verify
+outcome-900 [ 900, 900 ]
+outcome-600 [ 600, 600 ]
+outcome-1440 [ 1440, 1440 ]
+outcome-390 [ 390, 390 ]
+PASS 两位客服并发 [ 409, 200 ] 登记结果需再次确认，只检查界面回复，不写系统剪贴板
+06-verified-1440 [ 1440, 1440 ]
+money-900 [ 900, 900 ]
+money-600 [ 600, 600 ]
+money-1440 [ 1440, 1440 ]
+money-390 [ 390, 390 ]
+08-report-1440 [ 1440, 1440 ]
+report-600 [ 600, 600 ]
+queue-600 [ 600, 600 ]
+owner-600 [ 600, 600 ]
+C12 从看板进入本店工单，明细验证，切页后旧单清空。
+C11、C12 完成。
+
+lookup 0 基线 [ [ '圆环', 2, 'Q7-A', false ] ] [ [ '圆环', 2, true, false ] ]
+overview {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,738]}
+manual {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,794]}
+installation {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,794]}
+troubleshooting {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,794]}
+operation {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,794]}
+merchant {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,703]}
+merchant {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,772]}
+merchant {"width":1440,"scrollWidth":1440,"frame":[1440,1440],"body":[176,58,1264,1264,831]}
+proof {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,615]}
+draft {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,794]}
+draft {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,623]}
+draft {"width":1440,"scrollWidth":1440,"frame":[1440,1440],"body":[176,58,1264,1264,866]}
+response 409 http://127.0.0.1:15296/api/v1/merchant/products/studymerchant/lookups {"detail":"这款面板的工作稿已经变化，请对照最新内容再保存"}
+conflict {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,880]}
+receipt {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,794]}
+receipt {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,782]}
+receipt {"width":1440,"scrollWidth":1440,"frame":[1440,1440],"body":[176,58,1264,1264,866]}
+wrong-receipt {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+到达范围页
+scope {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,708]}
+trial-list {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+response 422 http://127.0.0.1:15296/api/v1/merchant/products/studymerchant/candidates/snp_e4c3efc90a924158/trial-sessions/trs_619b0cb0ffe1491c/events {"detail":"本次选择、型号或交接与必测路径不符，请按提示重新试走"}
+wrong-trial {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+fit-end-0 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+trial {"width":600,"scrollWidth":600,"frame":[600,600],"body":[0,131,600,600,691]}
+trial {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,707]}
+trial {"width":1440,"scrollWidth":1440,"frame":[1440,1440],"body":[176,58,1264,1264,707]}
+fit-end-1 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+fit-end-2 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+fit-end-3 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+sign-fit {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+history {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,624]}
+已签发 [ [ '圆环', 2, 'Q7-A', false ], [ '横条', 2, 'Q7-B', false ] ]
+买家端原入口 http://127.0.0.1:15295/s/studymerchant/tasks?entry=studymerchant#view-2 返回
+适配结果
+找客服
+型号示意
+Q7-B
+放大包装标记
+选面板
+2
+看型号
+适配的完整标记
+Q7-B
+横条款
+
+请核对包装上的完整标记。更换方式请向店铺核实。
+
+我有外盒，继续核对
+面板选错了，重新选
+查完了，返回指南
+fit-only {"width":390,"scrollWidth":390,"frame":null,"body":null}
+客服答复 200 Q7 横条款对应的完整标记是 Q7-B。请核对包装上的完整标记，不同或看不清时先别拆封。更换方式还需另行核实。
+scope-service {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+trial-list-service {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+service-end-0 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+service-end-1 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+service-end-2 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+service-end-3 {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+sign-service {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+history-service {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+已签发 [ [ '圆环', 2, 'Q7-A', false ], [ '横条', 3, 'Q7-B', true ] ]
+买家端原入口 http://127.0.0.1:15295/s/studymerchant/tasks?entry=studymerchant#view-2 返回
+适配结果
+找客服
+型号示意
+Q7-B
+放大包装标记
+选面板
+2
+看型号
+适配的完整标记
+Q7-B
+横条款
+
+请核对包装上的完整标记。这款需要专业人员更换，请联系原店铺。
+
+我有外盒，继续核对
+面板选错了，重新选
+查完了，返回指南
+with-service {"width":390,"scrollWidth":390,"frame":null,"body":null}
+客服答复 200 Q7 横条款对应的完整标记是 Q7-B。请核对包装上的完整标记，不同或看不清时先别拆封。请由专业人员更换。
+
+基线 [ [ '圆环', 2, 'Q7-A', false ], [ '横条', 3, 'Q7-B', true ] ] [ [ '圆环', 2, true, false ], [ '横条', 3, true, true ] ]
+另一登录会话收窄横条图片 200
+response 409 http://127.0.0.1:15296/api/v1/merchant/products/studymerchant/candidates/snp_3598410ef2484d9f/trial-sessions/trs_c7d5170ce93a41b8/events {"detail":"适配试走依据已失效"}
+revoked-trial {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+撤权后商家读到的正式款式 [ '圆环' ]
+撤权后 横条 客服 409 买家 200
+撤权后 圆环 客服 200 买家 200
+no-permission {"width":900,"scrollWidth":900,"frame":[900,900],"body":[176,58,724,724,866]}
+exit=0

@@ -1,0 +1,156 @@
+{
+  "baseline": "22f7ee4",
+  "source_count": 216,
+  "db_checks": "ok",
+  "tables": {
+    "merchants": 4,
+    "merchant_users": 5,
+    "product_models": 3,
+    "source_versions": 61,
+    "telemetry_events": 0,
+    "claim_tickets": 0,
+    "product_entries": 3,
+    "source_bindings": 73,
+    "profile_items": 28,
+    "release_snapshots": 8,
+    "publications": 8,
+    "extraction_chunks": 0,
+    "item_revisions": 39,
+    "release_checks": 127,
+    "revision_refs": 30,
+    "evidence_links": 39,
+    "review_decisions": 41,
+    "release_members": 119
+  },
+  "ledger": [
+    {
+      "shop": "owner",
+      "action": "publish",
+      "event": "pub_a5883d94fe094b1e",
+      "version": 1,
+      "previous": null,
+      "checks": {
+        "human_trial": 13
+      },
+      "count": 13
+    },
+    {
+      "shop": "manual",
+      "action": "publish",
+      "event": "pub_5c91696f37f64b29",
+      "version": 1,
+      "previous": null,
+      "checks": {
+        "human_trial": 3
+      },
+      "count": 3
+    },
+    {
+      "shop": "owner",
+      "action": "publish",
+      "event": "pub_f0944b87846a4185",
+      "version": 2,
+      "previous": "pub_a5883d94fe094b1e",
+      "checks": {
+        "human_trial": 13
+      },
+      "count": 13
+    },
+    {
+      "shop": "amazon",
+      "action": "publish",
+      "event": "pub_965b9464a77845a8",
+      "version": 1,
+      "previous": null,
+      "checks": {
+        "human_trial": 4
+      },
+      "count": 4
+    },
+    {
+      "shop": "manual",
+      "action": "suspend",
+      "event": "sus_aa787b69d6734cd4",
+      "version": null,
+      "previous": "pub_5c91696f37f64b29",
+      "checks": {},
+      "count": 0
+    },
+    {
+      "shop": "manual",
+      "action": "publish",
+      "event": "pub_b3bf5c6741c1414f",
+      "version": 2,
+      "previous": "sus_aa787b69d6734cd4",
+      "checks": {
+        "human_trial": 3
+      },
+      "count": 3
+    },
+    {
+      "shop": "owner",
+      "action": "suspend",
+      "event": "sus_62b9bee7445b4639",
+      "version": null,
+      "previous": "pub_f0944b87846a4185",
+      "checks": {},
+      "count": 0
+    },
+    {
+      "shop": "owner",
+      "action": "publish",
+      "event": "pub_6af725be294c41a2",
+      "version": 3,
+      "previous": "sus_62b9bee7445b4639",
+      "checks": {
+        "human_trial": 13
+      },
+      "count": 13
+    }
+  ],
+  "offline": {
+    "files": [
+      "index.html",
+      "data.json",
+      "manifest.json",
+      "stickers/sticker-g-ec08d656a9a241c1a026-50x30.svg",
+      "stickers/sticker-g-ec08d656a9a241c1a026-60x40.svg"
+    ],
+    "contains_all_four_titles": true,
+    "remote_media_path": true,
+    "export_fields": [
+      "exported_at",
+      "merchant_id",
+      "merchant_name",
+      "currency",
+      "models"
+    ],
+    "has_private_sources": false
+  },
+  "bulk": [
+    "001-CQ-07A-STD-60x40.svg"
+  ],
+  "png": [
+    591,
+    354
+  ],
+  "csv_columns": [
+    "核销口令",
+    "机型编号",
+    "机型名称",
+    "申请配件",
+    "故障追踪",
+    "核销状态",
+    "核销结果(拦截/仍退货)",
+    "配件成本",
+    "净省金额",
+    "核销客服",
+    "备注/物流单号",
+    "现场实拍图",
+    "AI视觉初审",
+    "核销时间(UTC)",
+    "创建时间(UTC)",
+    "结果时间(UTC)"
+  ],
+  "csv_rows": 0
+}

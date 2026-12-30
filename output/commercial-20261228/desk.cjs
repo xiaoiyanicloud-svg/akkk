@@ -1,0 +1,95 @@
+const assert=require('node:assert/strict')
+module.exports=async({browser,views,page,tap,sc,shot,wait,text,H})=>{
+ const p=await page(browser,900,'cs'),buyer=await page(browser,390)
+ const capture=async name=>{await wait(p);await shot(p,name,['draft-reply','missing-scope'].includes(name)?[600,1440,900]:name==='cup-desk'?[600,900]:[900])}
+ async function paste(code){
+   await buyer.goto(H+'/g/'+views[code].entry)
+   await buyer.locator('.chapter').first().waitFor()
+   await tap(buyer,'找客服')
+   await buyer.getByLabel('给客服的话').fill('请核对我刚才打开的指南。')
+   await buyer.getByRole('checkbox',{name:/附上当前指南/}).check()
+   await tap(buyer,'选中整段，方便复制')
+   const handoff=await buyer.getByLabel('已核实的完整交接摘要').inputValue()
+   assert(handoff.includes(views[code].event))
+   const field=p.locator('textarea[placeholder*=指南上下文]')
+   await field.fill(handoff)
+   await tap(p,'核对原指南')
+   await sc(p,'分析买家原话').waitFor()
+ }
+ async function extract(q){
+   await tap(p,'分析买家原话')
+   const field=p.locator('textarea[placeholder*=只保留问题]')
+   await field.fill(q)
+   const response=p.waitForResponse(r=>r.url().endsWith('/assist'))
+   await tap(p,'提取本单情况')
+   const r=await response
+   assert(r.ok())
+   const v=await r.json()
+   assert(!v.reply&&!v.citation&&!await sc(p,'选中回复').count())
+   await sc(p,'确认事实，生成建议').waitFor()
+ }
+ const reply=p.locator('.desk .draft')
+ async function generate(){
+    const resp=p.waitForResponse(r=>r.url().endsWith('/assist'))
+    await tap(p,'确认事实，生成建议')
+    const v=await (await resp).json()
+    console.log('result',v.reason,v.result)
+    await reply.waitFor()
+    const value=await reply.innerText()
+    assert(!/私稿|成本|^https?:|原件路径|[0-9a-f]{32}/.test(value))
+    return {value,v}
+ }
+ async function next(){
+   await tap(p,'开始下一单')
+   const field=p.locator('textarea[placeholder*=指南上下文]')
+   await field.waitFor()
+   assert.equal(await field.inputValue(),'')
+   assert.equal(await reply.count(),0)
+ }
+ const mode=process.argv[3]
+ if(mode==='answer'){
+   await paste('Q7')
+   await extract('接水')
+   await capture('desk')
+   const {value,v}=await generate()
+   assert(value.includes('轻触接水键')&&v.citation)
+   await tap(p,'选中回复')
+   await p.getByText(/已选中文字/).first().waitFor()
+   await capture('draft-reply')
+   await next()
+   await paste('T8')
+   await extract('怎么打开杯盖')
+   const cup=await generate()
+   assert(cup.value.includes('向左')&&!cup.value.includes('接水'))
+   await tap(p,'选中回复');await p.getByText(/已选中文字/).first().waitFor()
+   await capture('cup-desk')
+   await next()
+   console.log('PASS confirmed only, same edition, no send, next case empty')
+ }
+ if(mode==='gap'){
+   await paste('Q7')
+   await extract('我查过了，提示还亮')
+   const first=await generate()
+   assert.equal(first.v.reason,'tried')
+   assert(!first.value.includes('查看提示灯'))
+   await capture('escalate')
+   await next()
+   await paste('T8')
+   const channel=p.getByLabel('接待渠道')
+   await channel.selectOption('restricted')
+   await sc(p,'分析买家原话').waitFor()
+   await extract('我的是 T8-S，怎么打开杯盖')
+   const unknown=await generate()
+   assert(!unknown.v.link&&unknown.v.result==='handoff'&&!unknown.value.includes('向左'))
+   assert(await channel.isDisabled())
+   await capture('restricted')
+   await tap(p,'记录匿名知识缺口')
+   await tap(p,'选中匿名摘要')
+   await wait(p)
+   const selected=await p.evaluate(()=>getSelection().toString())
+   assert(selected.includes('请负责人')&&!/T8-S|怎么打开|指南上下文|https?:|成本/.test(selected))
+   await capture('missing-scope')
+   await next()
+   console.log('PASS no repeat, no unauthorized answer, restricted links and manually selected anonymous summary')
+ }
+}

@@ -1,0 +1,13 @@
+{"role":"buyer","path":"/g/ro600","status":302,"method":"GET","time":1798439030691}
+{"role":"buyer","path":"/api/h5/models/ro600","status":200,"method":"GET","time":1798439031010}
+{"role":"buyer","path":"/api/h5/models/ro600/published","status":200,"method":"GET","time":1798439031062}
+{"role":"buyer","path":"/api/h5/events","status":201,"method":"POST","time":1798439031127}
+{"role":"buyer","path":"/api/h5/models/ro600/claim-eligibility","status":200,"method":"GET","time":1798439031438}
+{"role":"buyer","path":"/api/h5/models/ro600/claim-eligibility","status":200,"method":"GET","time":1798439032866}
+{"role":"buyer","path":"/api/h5/upload","status":200,"method":"POST","time":1798439032878}
+{"role":"buyer","path":"/api/h5/claims","status":201,"method":"POST","time":1798439032967}
+{"role":"buyer","path":"/g/ro600","status":302,"method":"GET","time":1798439032998}
+{"role":"buyer","path":"/api/h5/models/ro600","status":200,"method":"GET","time":1798439033212}
+{"role":"buyer","path":"/api/h5/models/ro600/published","status":200,"method":"GET","time":1798439033241}
+{"role":"buyer","path":"/api/h5/events","status":201,"method":"POST","time":1798439033258}
+{"role":"buyer","path":"/api/h5/claims/KDT8","status":200,"method":"GET","time":1798439033298}

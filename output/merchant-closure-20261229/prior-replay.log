@@ -1,0 +1,71 @@
+TEST 1 bootstrap.owner disabled
+PASS 1 bootstrap.owner
+TEST 2 draft.owner disabled
+PASS 2 draft.owner
+TEST 3 intake.intake disabled
+PASS 3 intake.intake
+TEST 4 publish.owner local
+PASS 4 publish.owner
+TEST 5 manual.manual local
+PASS 5 manual.manual
+TEST 6 amazon.amazon local
+PASS 6 amazon.amazon
+TEST 7 first.natural local
+PASS 7 first.natural
+TEST 8 first.revise local
+PASS 8 first.revise
+TEST 9 delivery.revise local
+PASS 9 delivery.revise
+TEST 10 offline.revise local
+PASS 10 offline.revise
+TEST 11 sections.revise local
+PASS 11 sections.revise
+TEST 12 rerelease.revise local
+PASS 12 rerelease.revise
+TEST 13 package.revise local
+PASS 13 package.revise
+TEST 14 offline.revise local
+PASS 14 offline.revise
+TEST 15 package.amazon local
+PASS 15 package.amazon
+TEST 16 offline.amazon local
+PASS 16 offline.amazon
+TEST 17 paging.intake local
+PASS 17 paging.intake
+TEST 18 resume.intake local
+PASS 18 resume.intake
+TEST 19 staff.revise local
+PASS 19 staff.revise
+TEST 20 compare.revise local
+PASS 20 compare.revise
+TEST 21 contact.revise local
+PASS 21 contact.revise
+TEST 22 cancel.labcase local
+PASS 22 cancel.labcase
+TEST 23 buyer.revise local
+PASS 23 buyer.revise
+TEST 24 stale.revise local
+PASS 24 stale.revise
+TEST 25 package.stopped local
+PASS 25 package.stopped
+TEST 26 offline.stopped local
+PASS 26 offline.stopped
+TEST 27 reactivate.revise local
+PASS 27 reactivate.revise
+TEST 28 pause.manual local
+PASS 28 pause.manual
+TEST 29 more.intake local
+PASS 29 more.intake
+TEST 30 layout.intake local
+PASS 30 layout.intake
+TEST 31 measure.intake local
+PASS 31 measure.intake
+TEST 32 older.labcase local
+PASS 32 older.labcase
+TEST 33 boxing.boxing local
+PASS 33 boxing.boxing
+TEST 34 reclosed.revise disabled
+PASS 34 reclosed.revise
+TEST 35 ledger.read disabled
+PASS 35 ledger.read
+PASS 8 家合成店、全新数据目录、两端构建包、门禁恢复、库和归档反查。 709 1367

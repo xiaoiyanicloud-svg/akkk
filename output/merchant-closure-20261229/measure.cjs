@@ -1,0 +1,22 @@
+module.exports=async({B,who,say,txt,wait,el,click,seen,net,page,shot,desk,guides,put,inspect,assert})=>{
+ const p=await page(who,600)
+ await guides(p);await click(p,'发布新产品');await seen(p,'选择文件')
+ const source=(name,text)=>({name:name+'.txt',mimeType:'text/plain',buffer:Buffer.from(text)})
+ await put(p,[source('中文说明','品牌：合成测试\n产品名称：验收量杯\n型号：QP-6\n说明书｜容量｜250 毫升\n产品说明书｜铭牌｜在侧面。'),
+   source('EN','Model: QP-6\nManual|Capacity|250 mL'),source('DE','Modell: QP-6\nHandbuch|Fassungsvermögen|250 ml')])
+ const a=await inspect(p)
+ assert.equal(a.targets.length,2)
+ assert.equal(a.comparisons.length,1)
+ assert(!a.comparisons[0].conflict&&a.comparisons[0].total===3)
+ await p.getByText(/译文数值一致/).click()
+ await shot(p,'79-measure-match',desk)
+ await click(p,'调整资料')
+ await put(p,[source('EN第二版','Model: QP-6\nManual|Capacity|500 mL')])
+ const b=await inspect(p)
+ assert.equal(b.comparisons.length,1)
+ assert(b.comparisons[0].conflict&&b.comparisons[0].total===4)
+ assert.equal(b.targets.length,1);assert.equal(b.targets[0].title,'铭牌')
+ assert((await txt(p)).includes('500 mL'))
+ await shot(p,'79-measure-different',desk)
+ say('M11',{same:a.comparisons[0].total,first:a.targets.map(t=>t.title),different:b.comparisons[0].total,kept:b.targets.map(t=>t.title),digestChanged:a.digest!==b.digest})
+}

@@ -1,0 +1,5 @@
+TEST morelegacy
+旧接口准备两件，仅写合成库副本
+PASS 删除先取消后确认，迁入前后下载字节一致，刷新仅留一项，未授权 AI 或对外展示
+PASS morelegacy
+PASS 16 browser requests, no page errors or 5xx

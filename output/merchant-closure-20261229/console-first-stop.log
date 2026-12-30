@@ -1,0 +1,41 @@
+PASS journey /sys-admin/merchant/list 8 rows read, search, reset
+PASS journey /sys-admin/merchant-user/list 9 rows read, search, reset
+PASS journey /sys-admin/product-model/list 10 rows read, search, reset
+PASS journey /sys-admin/telemetry-event/list 1 rows read only
+PASS journey /sys-admin/claim-ticket/list 0 rows read, search, reset
+PASS journey /sys-admin/release-check/list 4 rows read, search, reset
+PASS journey 登录、六个只读视图、五个搜索入口，退出后返回登录页
+PASS commerce /sys-admin/merchant/list 5 rows read, search, reset
+PASS commerce /sys-admin/merchant-user/list 10 rows read, search, reset
+PASS commerce /sys-admin/product-model/list 10 rows read, search, reset
+PASS commerce /sys-admin/telemetry-event/list 0 rows read only
+PASS commerce /sys-admin/claim-ticket/list 8 rows read, search, reset
+PASS commerce /sys-admin/release-check/list 6 rows read, search, reset
+Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。
+Exception in callback _ProactorBasePipeTransport._call_connection_lost(None)
+handle: <Handle _ProactorBasePipeTransport._call_connection_lost(None)>
+Traceback (most recent call last):
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\events.py", line 88, in _run
+    self._context.run(self._callback, *self._args)
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\asyncio\proactor_events.py", line 165, in _call_connection_lost
+    self._sock.shutdown(socket.SHUT_RDWR)
+ConnectionResetError: [WinError 10054] 远程主机强迫关闭了一个现有的连接。
+PASS commerce 登录、六个只读视图、五个搜索入口，退出后返回登录页
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\console.py", line 73, in <module>
+    assert not thread.is_alive()
+           ^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\console.py", line 11, in <module>
+    subprocess.run([sys.executable,'-B',__file__,row],env=env,check=True)
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['D:\\java_demo\\akkk\\output\\platform-l3-20261228\\lab\\backend\\.venv\\Scripts\\python.exe', '-B', 'D:\\java_demo\\akkk\\output\\merchant-closure-20261229\\console.py', 'commerce']' returned non-zero exit status 1.

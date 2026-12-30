@@ -1,0 +1,716 @@
+[
+ {
+  "route": "POST /api/v1/merchant/guide-intake/inspect",
+  "regex": "^/api/v1/merchant/guide\\-intake/inspect\\Z",
+  "source": "app/api/guide_routes.py",
+  "line": 110
+ },
+ {
+  "route": "POST /api/v1/merchant/guide-intake/adopt",
+  "regex": "^/api/v1/merchant/guide\\-intake/adopt\\Z",
+  "source": "app/api/guide_routes.py",
+  "line": 115
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/guide-draft",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guide\\-draft\\Z",
+  "source": "app/api/guide_routes.py",
+  "line": 120
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/guide-edit",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guide\\-edit\\Z",
+  "source": "app/api/guide_routes.py",
+  "line": 125
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/guide-review",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guide\\-review\\Z",
+  "source": "app/api/guide_routes.py",
+  "line": 130
+ },
+ {
+  "route": "GET /healthz",
+  "regex": "^/healthz\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 351
+ },
+ {
+  "route": "GET /g/{model_id}",
+  "regex": "^/g/(?P<model_id>[^/]+)\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 371
+ },
+ {
+  "route": "GET /api/h5/models",
+  "regex": "^/api/h5/models\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 408
+ },
+ {
+  "route": "GET /api/h5/models/{model_id}",
+  "regex": "^/api/h5/models/(?P<model_id>[^/]+)\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 464
+ },
+ {
+  "route": "GET /api/h5/models/{model_id}/published",
+  "regex": "^/api/h5/models/(?P<model_id>[^/]+)/published\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 569
+ },
+ {
+  "route": "POST /api/h5/models/{model_id}/verify-action",
+  "regex": "^/api/h5/models/(?P<model_id>[^/]+)/verify\\-action\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 599
+ },
+ {
+  "route": "GET /api/h5/models/{model_id}/media/{item_id}",
+  "regex": "^/api/h5/models/(?P<model_id>[^/]+)/media/(?P<item_id>[^/]+)\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 733
+ },
+ {
+  "route": "GET /api/h5/models/{model_id}/claim-eligibility",
+  "regex": "^/api/h5/models/(?P<model_id>[^/]+)/claim\\-eligibility\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 768
+ },
+ {
+  "route": "GET /api/h5/models/{model_id}/sticker.svg",
+  "regex": "^/api/h5/models/(?P<model_id>[^/]+)/sticker\\.svg\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 812
+ },
+ {
+  "route": "POST /api/h5/events",
+  "regex": "^/api/h5/events\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 839
+ },
+ {
+  "route": "POST /api/h5/upload",
+  "regex": "^/api/h5/upload\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 976
+ },
+ {
+  "route": "POST /api/h5/claims",
+  "regex": "^/api/h5/claims\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 1033
+ },
+ {
+  "route": "GET /api/h5/claims/{code}",
+  "regex": "^/api/h5/claims/(?P<code>[^/]+)\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 1184
+ },
+ {
+  "route": "POST /api/h5/ai-assist",
+  "regex": "^/api/h5/ai\\-assist\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 1217
+ },
+ {
+  "route": "POST /api/h5/step-inspect",
+  "regex": "^/api/h5/step\\-inspect\\Z",
+  "source": "app/api/h5_routes.py",
+  "line": 1357
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/lookups",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/lookups\\Z",
+  "source": "app/api/lookup_routes.py",
+  "line": 52
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/lookups",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/lookups\\Z",
+  "source": "app/api/lookup_routes.py",
+  "line": 57
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/lookups/{item_id}/review",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/lookups/(?P<item_id>[^/]+)/review\\Z",
+  "source": "app/api/lookup_routes.py",
+  "line": 62
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/lookups/{item_id}/scope",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/lookups/(?P<item_id>[^/]+)/scope\\Z",
+  "source": "app/api/lookup_routes.py",
+  "line": 67
+ },
+ {
+  "route": "POST /api/merchant/login",
+  "regex": "^/api/merchant/login\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 243
+ },
+ {
+  "route": "POST /api/merchant/me/password",
+  "regex": "^/api/merchant/me/password\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 284
+ },
+ {
+  "route": "GET /api/merchant/claims/models",
+  "regex": "^/api/merchant/claims/models\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 308
+ },
+ {
+  "route": "GET /api/merchant/claims",
+  "regex": "^/api/merchant/claims\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 323
+ },
+ {
+  "route": "GET /api/merchant/claims/summary",
+  "regex": "^/api/merchant/claims/summary\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 385
+ },
+ {
+  "route": "GET /api/merchant/claims/lookup",
+  "regex": "^/api/merchant/claims/lookup\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 426
+ },
+ {
+  "route": "POST /api/merchant/claims/{code}/verify",
+  "regex": "^/api/merchant/claims/(?P<code>[^/]+)/verify\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 458
+ },
+ {
+  "route": "PATCH /api/merchant/claims/{code}/outcome",
+  "regex": "^/api/merchant/claims/(?P<code>[^/]+)/outcome\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 535
+ },
+ {
+  "route": "PATCH /api/merchant/claims/{code}/remark",
+  "regex": "^/api/merchant/claims/(?P<code>[^/]+)/remark\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 625
+ },
+ {
+  "route": "GET /api/merchant/dashboard",
+  "regex": "^/api/merchant/dashboard\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 660
+ },
+ {
+  "route": "PATCH /api/merchant/settings",
+  "regex": "^/api/merchant/settings\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 859
+ },
+ {
+  "route": "GET /api/merchant/claims/export",
+  "regex": "^/api/merchant/claims/export\\Z",
+  "source": "app/api/merchant_routes.py",
+  "line": 898
+ },
+ {
+  "route": "GET /internal/",
+  "regex": "^/internal/\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 32
+ },
+ {
+  "route": "GET /internal/assets/{asset}",
+  "regex": "^/internal/assets/(?P<asset>[^/]+)\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 38
+ },
+ {
+  "route": "POST /internal/api/login",
+  "regex": "^/internal/api/login\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 101
+ },
+ {
+  "route": "GET /internal/api/session",
+  "regex": "^/internal/api/session\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 124
+ },
+ {
+  "route": "POST /internal/api/logout",
+  "regex": "^/internal/api/logout\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 129
+ },
+ {
+  "route": "GET /internal/api/queue",
+  "regex": "^/internal/api/queue\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 136
+ },
+ {
+  "route": "GET /internal/api/{area}/{pid}",
+  "regex": "^/internal/api/(?P<area>[^/]+)/(?P<pid>[^/]+)\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 141
+ },
+ {
+  "route": "POST /internal/api/{area}/{pid}",
+  "regex": "^/internal/api/(?P<area>[^/]+)/(?P<pid>[^/]+)\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 154
+ },
+ {
+  "route": "POST /internal/api/onboarding",
+  "regex": "^/internal/api/onboarding\\Z",
+  "source": "app/api/ops_routes.py",
+  "line": 154
+ },
+ {
+  "route": "GET /api/merchant/support/follow-ups",
+  "regex": "^/api/merchant/support/follow\\-ups\\Z",
+  "source": "app/api/support_routes.py",
+  "line": 161
+ },
+ {
+  "route": "POST /api/merchant/support/follow-ups",
+  "regex": "^/api/merchant/support/follow\\-ups\\Z",
+  "source": "app/api/support_routes.py",
+  "line": 167
+ },
+ {
+  "route": "POST /api/merchant/support/follow-ups/{uid}/review",
+  "regex": "^/api/merchant/support/follow\\-ups/(?P<uid>[^/]+)/review\\Z",
+  "source": "app/api/support_routes.py",
+  "line": 221
+ },
+ {
+  "route": "POST /api/merchant/support/follow-ups/{uid}/close",
+  "regex": "^/api/merchant/support/follow\\-ups/(?P<uid>[^/]+)/close\\Z",
+  "source": "app/api/support_routes.py",
+  "line": 227
+ },
+ {
+  "route": "GET /api/merchant/support/products",
+  "regex": "^/api/merchant/support/products\\Z",
+  "source": "app/api/support_routes.py",
+  "line": 240
+ },
+ {
+  "route": "GET /api/merchant/support/products/{product_id}",
+  "regex": "^/api/merchant/support/products/(?P<product_id>[^/]+)\\Z",
+  "source": "app/api/support_routes.py",
+  "line": 250
+ },
+ {
+  "route": "POST /api/merchant/support/products/{product_id}/assist",
+  "regex": "^/api/merchant/support/products/(?P<product_id>[^/]+)/assist\\Z",
+  "source": "app/api/support_routes.py",
+  "line": 293
+ },
+ {
+  "route": "GET /api/v1/sticker/{short_code}.svg",
+  "regex": "^/api/v1/sticker/(?P<short_code>[^/]+)\\.svg\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 88
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/stickers/status",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/stickers/status\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 177
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/stickers/sample-check",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/stickers/sample\\-check\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 193
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/stickers/bulk",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/stickers/bulk\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 229
+ },
+ {
+  "route": "POST /api/v1/merchant/login",
+  "regex": "^/api/v1/merchant/login\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 261
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/guides/{guide_id}/preview",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guides/(?P<guide_id>[^/]+)/preview\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 269
+ },
+ {
+  "route": "GET /api/v1/merchant/workspace",
+  "regex": "^/api/v1/merchant/workspace\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 322
+ },
+ {
+  "route": "POST /api/v1/merchant/products",
+  "regex": "^/api/v1/merchant/products\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 331
+ },
+ {
+  "route": "PATCH /api/v1/merchant/products/{product_id}/support-contact",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/support\\-contact\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 349
+ },
+ {
+  "route": "PUT /api/v1/merchant/products/{product_id}",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 409
+ },
+ {
+  "route": "DELETE /api/v1/merchant/products/{product_id}",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 420
+ },
+ {
+  "route": "POST /api/v1/merchant/guides",
+  "regex": "^/api/v1/merchant/guides\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 430
+ },
+ {
+  "route": "PUT /api/v1/merchant/guides/{guide_id}",
+  "regex": "^/api/v1/merchant/guides/(?P<guide_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 440
+ },
+ {
+  "route": "POST /api/v1/merchant/guides/{guide_id}/authorize",
+  "regex": "^/api/v1/merchant/guides/(?P<guide_id>[^/]+)/authorize\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 451
+ },
+ {
+  "route": "PATCH /api/v1/merchant/guides/{guide_id}/status",
+  "regex": "^/api/v1/merchant/guides/(?P<guide_id>[^/]+)/status\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 466
+ },
+ {
+  "route": "DELETE /api/v1/merchant/guides/{guide_id}",
+  "regex": "^/api/v1/merchant/guides/(?P<guide_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 477
+ },
+ {
+  "route": "PUT /api/v1/merchant/channels/{channel_id}",
+  "regex": "^/api/v1/merchant/channels/(?P<channel_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 487
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/guides/{guide_id}/materials",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guides/(?P<guide_id>[^/]+)/materials\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 525
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/guides/{guide_id}/materials/{category}",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guides/(?P<guide_id>[^/]+)/materials/(?P<category>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 530
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/guides/{guide_id}/materials/{category}/{material_id}",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guides/(?P<guide_id>[^/]+)/materials/(?P<category>[^/]+)/(?P<material_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 547
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/guides/{guide_id}/materials/{category}/{material_id}/import",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guides/(?P<guide_id>[^/]+)/materials/(?P<category>[^/]+)/(?P<material_id>[^/]+)/import\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 562
+ },
+ {
+  "route": "DELETE /api/v1/merchant/products/{product_id}/guides/{guide_id}/materials/{category}/{material_id}",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/guides/(?P<guide_id>[^/]+)/materials/(?P<category>[^/]+)/(?P<material_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 582
+ },
+ {
+  "route": "POST /api/v1/merchant/sources",
+  "regex": "^/api/v1/merchant/sources\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 618
+ },
+ {
+  "route": "GET /api/v1/merchant/sources",
+  "regex": "^/api/v1/merchant/sources\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 665
+ },
+ {
+  "route": "GET /api/v1/merchant/sources/receipts/{receipt_key}",
+  "regex": "^/api/v1/merchant/sources/receipts/(?P<receipt_key>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 684
+ },
+ {
+  "route": "POST /api/v1/merchant/sources/{source_id}/bindings",
+  "regex": "^/api/v1/merchant/sources/(?P<source_id>[^/]+)/bindings\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 694
+ },
+ {
+  "route": "GET /api/v1/merchant/sources/{source_version_id}/download",
+  "regex": "^/api/v1/merchant/sources/(?P<source_version_id>[^/]+)/download\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 728
+ },
+ {
+  "route": "GET /api/v1/merchant/entries",
+  "regex": "^/api/v1/merchant/entries\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 758
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/entries",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/entries\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 769
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/work",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/work\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 803
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/changes",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/changes\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 823
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/impact",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/impact\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 842
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/decisions",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/decisions\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 864
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/tasks/{task_id}/preview",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/tasks/(?P<task_id>[^/]+)/preview\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 882
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/candidates",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/candidates\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 959
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/candidates",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/candidates\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 970
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/candidates/{snapshot_id}/preview",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/candidates/(?P<snapshot_id>[^/]+)/preview\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 992
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/candidates/{snapshot_id}/media/{item_id}",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/candidates/(?P<snapshot_id>[^/]+)/media/(?P<item_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1007
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/candidates/{snapshot_id}/trial-sessions",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/candidates/(?P<snapshot_id>[^/]+)/trial\\-sessions\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1036
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/candidates/{snapshot_id}/trial-sessions/{session_id}/events",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/candidates/(?P<snapshot_id>[^/]+)/trial\\-sessions/(?P<session_id>[^/]+)/events\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1058
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/candidates/{snapshot_id}/checks",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/candidates/(?P<snapshot_id>[^/]+)/checks\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1080
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/publications",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/publications\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1106
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/publications",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/publications\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1116
+ },
+ {
+  "route": "GET /api/v1/merchant/products/{product_id}/publications/receipts/{request_key}",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/publications/receipts/(?P<request_key>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1140
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/suspensions",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/suspensions\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1153
+ },
+ {
+  "route": "POST /api/v1/merchant/products/{product_id}/restorations",
+  "regex": "^/api/v1/merchant/products/(?P<product_id>[^/]+)/restorations\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1172
+ },
+ {
+  "route": "GET /api/v1/merchant/extractions",
+  "regex": "^/api/v1/merchant/extractions\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1219
+ },
+ {
+  "route": "POST /api/v1/merchant/extractions",
+  "regex": "^/api/v1/merchant/extractions\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1232
+ },
+ {
+  "route": "GET /api/v1/merchant/extractions/{run_id}",
+  "regex": "^/api/v1/merchant/extractions/(?P<run_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1255
+ },
+ {
+  "route": "POST /api/v1/merchant/extractions/{run_id}/continue",
+  "regex": "^/api/v1/merchant/extractions/(?P<run_id>[^/]+)/continue\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1269
+ },
+ {
+  "route": "POST /api/v1/merchant/extractions/{run_id}/answers",
+  "regex": "^/api/v1/merchant/extractions/(?P<run_id>[^/]+)/answers\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1294
+ },
+ {
+  "route": "POST /api/v1/merchant/extractions/{run_id}/adopt",
+  "regex": "^/api/v1/merchant/extractions/(?P<run_id>[^/]+)/adopt\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1306
+ },
+ {
+  "route": "POST /api/v1/merchant/media/upload",
+  "regex": "^/api/v1/merchant/media/upload\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1327
+ },
+ {
+  "route": "POST /api/v1/merchant/media/video",
+  "regex": "^/api/v1/merchant/media/video\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1337
+ },
+ {
+  "route": "GET /api/v1/merchant/backup/status",
+  "regex": "^/api/v1/merchant/backup/status\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1353
+ },
+ {
+  "route": "GET /api/v1/merchant/users",
+  "regex": "^/api/v1/merchant/users\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1372
+ },
+ {
+  "route": "POST /api/v1/merchant/users",
+  "regex": "^/api/v1/merchant/users\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1381
+ },
+ {
+  "route": "PATCH /api/v1/merchant/users/{user_id}",
+  "regex": "^/api/v1/merchant/users/(?P<user_id>[^/]+)\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1396
+ },
+ {
+  "route": "POST /api/v1/merchant/report/push-weekly",
+  "regex": "^/api/v1/merchant/report/push\\-weekly\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1414
+ },
+ {
+  "route": "GET /api/v1/merchant/backup/offline.zip",
+  "regex": "^/api/v1/merchant/backup/offline\\.zip\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1423
+ },
+ {
+  "route": "PUT /api/v1/merchant/compliance",
+  "regex": "^/api/v1/merchant/compliance\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1441
+ },
+ {
+  "route": "PUT /api/v1/merchant/settings",
+  "regex": "^/api/v1/merchant/settings\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1451
+ },
+ {
+  "route": "POST /api/v1/merchant/ai/parse-manual",
+  "regex": "^/api/v1/merchant/ai/parse\\-manual\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1478
+ },
+ {
+  "route": "POST /api/v1/merchant/ai/polish-content",
+  "regex": "^/api/v1/merchant/ai/polish\\-content\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1503
+ },
+ {
+  "route": "POST /api/v1/merchant/ai/generate-fault",
+  "regex": "^/api/v1/merchant/ai/generate\\-fault\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1521
+ },
+ {
+  "route": "POST /api/v1/merchant/ai/recommend-parts",
+  "regex": "^/api/v1/merchant/ai/recommend\\-parts\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1539
+ },
+ {
+  "route": "POST /api/v1/merchant/webhook/test",
+  "regex": "^/api/v1/merchant/webhook/test\\Z",
+  "source": "app/api/v1/merchant_routes.py",
+  "line": 1554
+ }
+]

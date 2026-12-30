@@ -1,0 +1,9 @@
+TEST moreregistry
+PASS 格式、重名和重填限制。提交后丢一次响应，按已有清单核实，写入一次
+PASS 登记后原主入口未改，后台试问和买家原入口共享同一版 3
+HTTP 409 /api/v1/merchant/products/g-3b1ed45857cc436d95c8/entries
+PASS 冲突后原位核对到停发事件，旧确认按钮消失
+PASS 停发后旧窗 409，买家 423，新窗口不能登记
+PASS 受限商家只在同渠道登记，入口清单无外发链接
+PASS moreregistry
+PASS 79 browser requests, no page errors or 5xx

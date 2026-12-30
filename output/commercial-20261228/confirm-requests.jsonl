@@ -1,0 +1,8 @@
+{"role":"buyer","path":"/api/merchant/support/follow-ups","status":200,"method":"GET","time":1798439035661}
+{"role":"buyer","path":"/api/merchant/support/products","status":200,"method":"GET","time":1798439035662}
+{"role":"buyer","path":"/api/merchant/claims/lookup","status":200,"method":"GET","time":1798439035811}
+{"role":"buyer","path":"/api/merchant/claims/B725/verify","status":200,"method":"POST","time":1798439035887}
+{"role":"buyer","path":"/api/merchant/claims/B725/outcome","status":200,"method":"PATCH","time":1798439037415}
+{"role":"buyer","path":"/api/merchant/claims/models","status":200,"method":"GET","time":1798439037694}
+{"role":"buyer","path":"/api/merchant/dashboard","status":200,"method":"GET","time":1798439037698}
+{"role":"buyer","path":"/api/merchant/claims","status":200,"method":"GET","time":1798439037760}

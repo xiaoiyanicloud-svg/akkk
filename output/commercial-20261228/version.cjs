@@ -1,0 +1,50 @@
+const assert=require('node:assert/strict')
+module.exports=async({browser,views,page,tap,sc,shot,wait,text,H,openOps})=>{
+ const p=await page(browser,390)
+ const entry=H+'/g/'+views.L2.entry
+ const open=async()=>{await p.goto(entry);await p.locator('.chapter').first().waitFor()}
+ await open();await tap(p,'使用教程')
+ await p.locator('.ling-row').filter({hasText:'切换开关'}).first().click()
+ await tap(p,'稍后继续')
+ await p.locator('.bookmark').waitFor()
+ await p.goto(H+'/g/'+views.T8.entry)
+ await p.locator('.chapter').first().waitFor()
+ assert.equal(await p.locator('.bookmark').count(),0)
+ await open()
+ assert.equal(await p.locator('.bookmark').getByText('继续',{exact:true}).count(),1)
+ const ops=await page(browser,900)
+ await openOps(ops)
+ let resumeQueue,gotQueue
+ const hold=new Promise(resolve=>resumeQueue=resolve)
+ const captured=new Promise(resolve=>gotQueue=resolve)
+ await ops.route('**/internal/api/queue',async r=>{
+   const response=await r.fetch()
+   gotQueue()
+   await hold
+   await r.fulfill({response})
+ },{times:1})
+ await ops.locator('[data-product="'+views.L2.pid+'"] button[data-go=pilot]').click()
+ await captured
+ const {spawnSync}=require('node:child_process')
+ const ret=spawnSync(process.env.LAB_TEST_PY,['-u','../http_l4.py','add'],{encoding:'utf8',timeout:130000})
+ console.log(ret.stdout,ret.stderr)
+ resumeQueue()
+ assert.equal(ret.status,0)
+ await ops.getByText(/读取期间正式版本已变化/).waitFor()
+ assert.equal(await ops.locator('main form').count(),0)
+ await shot(ops,'pilot-changed',[600,900])
+ await tap(ops,'重新核对')
+ await ops.getByRole('heading',{name:'试点复核'}).waitFor()
+ await ops.getByText(/L2 · 第 2 版/).waitFor()
+ assert.equal(await ops.locator('[name=evidence]').inputValue(),'')
+ console.log('PASS 65 delayed real queue response across new publication, stale form blocked and recovered to 2')
+
+ await open()
+ await sc(p,'指南或适用范围已变，请重新选择。').waitFor()
+ assert.equal(await p.locator('.bookmark').getByText('继续',{exact:true}).count(),0)
+ await shot(p,'stale-bookmark',[390])
+ await tap(p,'使用教程')
+ await p.locator('.ling-row').filter({hasText:'调节亮度'}).first().click()
+ await p.getByText(/低、中、高三档/).first().waitFor()
+ console.log('PASS V05 same entry updated, isolated bookmarks, stale context rejected by desk, new guide visible')
+}

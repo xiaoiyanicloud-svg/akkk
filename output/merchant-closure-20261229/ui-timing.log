@@ -1,0 +1,65 @@
+本轮入口修复后，旧脚本固定等待 350ms。保留这三处首轮未通过和原脚本直接串行重跑的断言，排除会话与回包。
+首次 31 组并行检查
+TEST consumer/weak
+TEST quality/Q7
+TEST l4/editor
+TEST consumer/fault
+AssertionError [ERR_ASSERTION]: library missing 机身图解
+TEST business/sticker
+TEST consumer/ask
+TEST inspection/walk
+TEST consumer/manual
+TEST ops/create
+TEST consumer/lamp
+TEST ops/pilot
+TEST follow/walk
+TEST quality/check
+TEST l4/prepare
+AssertionError [ERR_ASSERTION]: missing 先确认使用条件
+TEST merchant
+TEST consumer/use
+AssertionError [ERR_ASSERTION]: arrange missing 专业交付
+TEST desk/answer
+TEST l4/result
+TEST desk/gap
+TEST l4/care
+TEST consumer/revisit
+TEST commerce/ledger
+TEST edges/walk
+TEST commerce/claim
+TEST commerce/lost
+TEST version/verify
+TEST coach/switch
+TEST official/publish
+TEST confirm/ledger/B725
+TEST quality/M4
+TEST quality/L2
+AssertionError: ['consumer/fault', 'l4/prepare', 'consumer/use']
+exit=1
+原脚本，仅串行重跑前次未通过的三组
+PASS ten targets, scoped preparation, stop condition, care, other actions unchanged
+TEST consumer/fault
+PASS library 机身图解
+PASS tap 短线指向接水键/查看接水
+PASS trouble 没有出水/提示还亮
+PASS lights 按说明试过/还没试过/说不准
+PASS dry 还没试过，查看接水
+PASS fault 查过了，还是亮/还没有查过
+PASS fault events only [ 'SCAN', 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+TEST l4/prepare
+PASS 04 individual preparation, contact, revoke readiness resets acceptance, explicit delivery then prerequisite
+PASS no false success/claim [ 'SCAN', 'SCAN' ]
+TEST consumer/use
+PASS tray 装好托盘/对准卡槽/配件一致/实物不一样或有缺件
+PASS step-ai 你正在看/装好托盘
+PASS assembly-help 轻推托盘至水平
+PASS assembly-check 符合预期/还没试/无法确定/接手
+PASS arrange 专业交付/还没交付/已确认交付/向店铺咨询预约
+PASS first 先确认使用条件/已由专业人员交付
+PASS usage 首次用水/日常保养/接水
+PASS care-menu 日常保养/专业人员处理/内部维护
+PASS care-service 请由专业人员处理/向店铺咨询预约
+PASS care 擦净后放回
+PASS result 符合预期/还没试/无法确定/接手/出水异常或无法停止/停止操作
+PASS use events only [ 'SCAN', 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+exit=0

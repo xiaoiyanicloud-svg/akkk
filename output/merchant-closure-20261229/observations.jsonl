@@ -1,0 +1,301 @@
+{"mode":"bootstrap","who":"owner","step":"landing","data":["/guides","一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n从已有产品资料开始\n\n上传说明书、图片或清单，按原文核对机型和第一版指南。\n\n当前可保存私稿、登记核准。新版指南的试用与签发尚未开放。\n\n标准收件箱\n手动建档\n发布新产品"]}
+{"mode":"bootstrap","who":"owner","step":"empty","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n从已有产品资料开始\n\n上传说明书、图片或清单，按原文核对机型和第一版指南。\n\n当前可保存私稿、登记核准。新版指南的试用与签发尚未开放。\n\n标准收件箱\n手动建档\n发布新产品"}
+{"mode":"bootstrap","who":"owner","step":"mixed","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n本次暂存 · 仅本店可见\n清除续办位置\n发布新产品\n从已有资料开始\n1\n交资料\n2\n看初稿\n3\n试一遍\n4\n发布\n\n当前可整理资料、保存私稿和登记核准。新版指南试用与签发尚未开放。\n\n把现成资料交给小灵\n不用手填产品表。小灵先看资料，只请你确认关键差异。\n产品资料\n原件仅供本店核对\n选择文件\n从本店收件箱选择\n文档 PDF、DOCX、TXT ≤ 30 MiB　图片 JPG、PNG、WebP ≤ 10 MiB　视频 MP4、MOV、WebM ≤ 15 MiB\n适配表.xlsx · 请将表头和对应的行一起复制到下方原文框，或另存为 PDF。\n重新选文件\n忽略本件\n损坏.png · 图片无法读取，请检查格式或重新导出\n重新选文件\n忽略本件\n1 件已收，未加入本轮\n\n说明书副本.pdf · 与 原生说明书.pdf · v1 内容相同，未重复加入。\n\n本次整理 3/16 件\n移除只改变本次选择\n原生说明书.pdf\n已收 · 23 KiB · v1 · 内部核对 · 用途：全部栏目\n用途\n预览\n替换\n移除\n整机.png\n已收 · 29 KiB · v1 · 内部核对 · 用途：全部栏目\n用途\n预览\n替换\n移除\n允许制作图片副本，用于买家指南展示\n可编辑说明书.docx\n已收 · 37 KiB · v1 · 内部核对 · 用途：全部栏目\n用途\n预览\n替换\n移除\n也可以粘贴说明书原文\n加入本次资料\n小灵会帮你做什么？\n\n识别产品与型号 → 生成可预览的指南 → 标出依据和缺口。\n\n哪些内容能在本地整理？\n仅允许本次在本地读取所选资料，整理私有初稿。不会自动对外发布。\n生成产品初稿\n收件和读取分开。未同意时可暂存，或自行标注原件位置。此处使用本地规则，不会发送给外部模型。\n先存起来，稍后继续\n关闭整理，手动建稿"}
+{"mode":"bootstrap","who":"owner","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["整机.png","image",0,"图片只供人核对，未自动识别图中事实"],["原生说明书.pdf","read",7,""],["可编辑说明书.docx","read",7,""]],"targets":["开箱清单","查看换芯提示","换过了灯还亮"],"conflicts":0,"notices":["整机.png · 图片未提取技术事实"],"detail":""}}
+{"mode":"bootstrap","who":"owner","step":"initial","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n本次暂存 · 仅本店可见\n清除续办位置\n发布新产品\n合成澄泉 · CQ-07A · 中文\n交资料\n2\n看初稿\n3\n试一遍\n4\n发布\n另行核实 · 2 行\n\n原生说明书.pdf · 第 4 行　AU-7 · 需核对配件与本机的适配依据\n\n可编辑说明书.docx · 第 4 行　AU-7 · 需核对配件与本机的适配依据\n\n这些行不进入指南。可以先保存独立内容，再按机型、面板和完整盒标核实。只保留随已采用原件的待核提示。\n\n整机.png · 图片未提取技术事实\n\n已整理好 CQ-07A 的产品初稿\n已定位文字 2 / 3 份。3 项内容，未核实的事实暂不公开。\n核对整理结果\n调整资料\n本次私稿\n仅本店可见\nCQ-07A 演练用净水机\n合成澄泉 · 中文\n开箱清单\n主机\n安装教程 · 原件第 5 行 · 仅内部核对\n查看换芯提示\n找到标有滤芯字样的区域。\n使用教程 · 原件第 6 行 · 仅内部核对\n换过了灯还亮\n核对外包装滤芯代号是否与机身标识相同。\n故障排查 · 原件第 7 行 · 仅内部核对\n\n本稿只供内部核对，可先保存，之后逐项调整用途。\n\n产品说明书 · 未提供　暂无本栏内容，可补充资料\n手动补一项\n需要你确认的内容\n\n机型依据 · 原生说明书.pdf · 第 3 行 · 型号：CQ-07A\n\n逐项选择用途\n默认仅供内部核对。只选买家查看时，小灵不能引用。原件不会对外发送。\n全部设为买家查看 + 小灵引用\n全部仅内部核对\n开箱清单 · 仅内部核对\n安装教程 · 原件第 5 行\n配图与细节\n本轮暂缓\n允许买家查看\n允许小灵引用已核准内容\n查看换芯提示 · 仅内部核对\n使用教程 · 原件第 6 行\n配图与细节\n本轮暂缓\n允许买家查看\n允许小灵引用已核准内容\n换过了灯还亮 · 仅内部核对\n故障排查 · 原件第 7 行\n配图与细节\n本轮暂缓\n允许买家查看\n允许小灵引用已核准内容\n保存为产品私稿\n暂存原件，稍后建档"}
+{"mode":"draft","who":"owner","step":"new-tab","data":{"selected":3,"failed":0}}
+{"mode":"draft","who":"owner","step":"new-tab","data":{"selected":3,"failed":0}}
+{"mode":"draft","who":"owner","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["整机.png","image",0,"图片只供人核对，未自动识别图中事实"],["原生说明书.pdf","read",7,""],["可编辑说明书.docx","read",7,""]],"targets":["开箱清单","查看换芯提示","换过了灯还亮"],"conflicts":0,"notices":["整机.png · 图片未提取技术事实"],"detail":""}}
+{"mode":"draft","who":"owner","step":"adopt","data":{"status":200,"targets":[["换过了灯还亮",1,true],["查看换芯提示",1,true],["开箱清单",1,true]],"can_trial":false}}
+{"mode":"draft","who":"owner","step":"desk","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n指南目录\n产品总览\n产品说明书\n安装指南\n日常操作与保养\n故障排查\n资料\n发布\n版本\n产品工作台\n继续建档\n\n可以保存和核准。当前环境暂未开放新版指南试用与签发。\n\n合成澄泉\n未发布\nCQ-07A 演练用净水机\nCQ-07A · 演练用净水机\n＋ 新建机型\n国内直销　·　简体中文　·　机身码与客服入口\n上传资料\n版本记录\n小灵 · 指南工作台\n选取资料，核对后生成可编辑的指南草稿。\n用小灵整理资料\n模拟买家提问\n产品指南\n原始资料\n产品说明书\n暂无本栏内容，可补充资料\n未提供\n安装指南\n开箱清单\n待核准\n日常操作与保养\n查看换芯提示\n待核准\n故障排查\n换过了灯还亮\n已核准\n官方服务联系（买家“服务”页）\n编辑\n暂未设置官方服务电话、邮箱或服务时间。\n维护本款指南\n手动建档\n辅导整理\n编辑买家任务\n其他任务发布"}
+{"mode":"intake","who":"intake","step":"lost-ack","data":400}
+{"mode":"intake","who":"intake","step":"lost-ack","data":200}
+{"mode":"intake","who":"intake","step":"retry-replay","data":{"status":200,"replayed":true}}
+{"mode":"intake","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["随箱使用说明.txt","read",7,""],["可编辑说明书.docx","read",7,""],["图文混排.pdf","unread",0,"第 2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。"],["随箱说明.pdf","read",7,""],["无文字层.pdf","unread",0,"第 1、2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。"]],"targets":["怎么看是否提示换芯","换过了灯还亮","开箱清单","查看换芯提示","换过了灯还亮"],"conflicts":1,"notices":["图文混排.pdf · 第 2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。","无文字层.pdf · 第 1、2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。"],"detail":""}}
+{"mode":"intake","who":"intake","step":"lost-ack","data":200}
+{"mode":"intake","who":"intake","step":"retry-replay","data":{"status":200,"replayed":true}}
+{"mode":"intake","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["无文字层.pdf","unread",0,"第 1、2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。"],["随箱说明.pdf","read",7,""],["图文混排.pdf","unread",0,"第 2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。"],["可编辑说明书.docx","read",7,""],["随箱使用说明.txt","read",7,""]],"targets":["怎么看是否提示换芯","换过了灯还亮","开箱清单","查看换芯提示","换过了灯还亮"],"conflicts":1,"notices":["无文字层.pdf · 第 1、2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。","图文混排.pdf · 第 2 页没有完整文字层。请核对并补交完整文字，整件暂不采用。"],"detail":""}}
+{"mode":"intake","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["过长行.txt","unread",0,"第 1 行超过 1800 字符，请在句末换行后再读。整件暂不采用。"],["标注资料.txt","read",7,""],["多页手册.pdf","unread",0,"本件共 201 页，超过 200 页，请按章节分件后再整理。"],["十六万字.txt","unread",0,"本件共 180000 字符，超过 160000，请按章节拆分。"]],"targets":["开箱清单","查看换芯提示","换过了灯还亮"],"conflicts":0,"notices":["过长行.txt · 第 1 行超过 1800 字符，请在句末换行后再读。整件暂不采用。","多页手册.pdf · 本件共 201 页，超过 200 页，请按章节分件后再整理。","十六万字.txt · 本件共 180000 字符，超过 160000，请按章节拆分。"],"detail":""}}
+{"mode":"intake","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["分件5.txt","read",2,""],["分件8.txt","read",2,""],["分件15.txt","read",2,""],["分件1.txt","read",2,""],["分件6.txt","read",2,""],["分件14.txt","read",2,""],["分件16.txt","read",2,""],["分件2.txt","read",2,""],["分件10.txt","read",2,""],["分件9.txt","read",2,""],["分件7.txt","read",2,""],["分件11.txt","read",2,""],["分件12.txt","read",2,""],["分件3.txt","read",2,""],["分件13.txt","read",2,""],["分件4.txt","read",2,""]],"targets":["标识5","标识8","标识15","标识1","标识6","标识14","标识16","标识2","标识10","标识9","标识7","标识11","标识12","标识3","标识13","标识4"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"intake","who":"intake","step":"seventeen","data":{"received":17,"selected":16,"targets":16}}
+{"mode":"intake","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["分件5.txt","read",2,""],["分件8.txt","read",2,""],["分件15.txt","read",2,""],["分件6.txt","read",2,""],["分件14.txt","read",2,""],["分件16.txt","read",2,""],["分件2.txt","read",2,""],["分件10.txt","read",2,""],["分件9.txt","read",2,""],["分件7.txt","read",2,""],["分件17.txt","read",2,""],["分件11.txt","read",2,""],["分件12.txt","read",2,""],["分件3.txt","read",2,""],["分件13.txt","read",2,""],["分件4.txt","read",2,""]],"targets":["标识5","标识8","标识15","标识6","标识14","标识16","标识2","标识10","标识9","标识7","标识17","标识11","标识12","标识3","标识13","标识4"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"intake","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A","CQ-07B"],"files":[["机型补充.txt","read",2,""],["标注资料.txt","read",7,""],["多份说明.txt","read",2,""]],"targets":[],"conflicts":0,"notices":["请选择原件中明确记载的完整型号，或手工指定依据。"],"detail":""}}
+{"mode":"intake","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["ZS-77"],"files":[["粘贴资料.txt","read",4,""]],"targets":["查找提示"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"intake","who":"intake","step":"attachment","data":{"alias":true,"title":"查找提示","valid":true,"rev":1}}
+{"mode":"publish","who":"owner","step":"review","data":{"picked":3,"canSign":true}}
+{"mode":"publish","who":"owner","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"publish","who":"owner","step":"trials","data":["查看并核对 · 换过了灯还亮\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 换过了灯还亮\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 还没尝试，换过了灯还亮\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 查看换芯提示\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看换芯提示\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看换芯提示\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 开箱清单\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 开箱清单\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 开箱清单\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":1,"name":"查看并核对 · 换过了灯还亮 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 换过了灯还亮 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":3,"name":"试问 · 还没尝试，换过了灯还亮 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"manual","who":"manual","step":"inspect","data":{"status":200,"mode":"manual","models":[],"files":[["随箱使用说明.txt","read",7,""]],"targets":[],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":4,"name":"查看并核对 · 查看换芯提示 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"manual","who":"manual","step":"manual-adopt","data":{"name":"标有滤芯字样","status":200,"targets":["提示图标"]}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":5,"name":"未解决，交给店铺 · 查看换芯提示 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":6,"name":"试问 · 查看换芯提示 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"manual","who":"manual","step":"review","data":{"picked":1,"canSign":true}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":7,"name":"查看并核对 · 开箱清单 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"manual","who":"manual","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":8,"name":"未解决，交给店铺 · 开箱清单 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":9,"name":"试问 · 开箱清单 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"manual","who":"manual","step":"trials","data":["查看并核对 · 提示图标\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 提示图标\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"publish","who":"owner","step":"trial","data":{"count":10,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"publish","who":"owner","step":"passed","data":{"count":10,"seconds":9.56}}
+{"mode":"manual","who":"manual","step":"trial","data":{"count":1,"name":"查看并核对 · 提示图标 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"manual","who":"manual","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 提示图标 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"publish","who":"owner","step":"publish","data":{"status":200,"event":"pub_5a3b7c85a62d4964","version":1,"keys":["publication","idempotent_replay"]}}
+{"mode":"manual","who":"manual","step":"trial","data":{"count":3,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"manual","who":"manual","step":"passed","data":{"count":3,"seconds":2.731}}
+{"mode":"manual","who":"manual","step":"publish","data":{"status":200,"event":"pub_02c807b958834ee0","version":1,"keys":["publication","idempotent_replay"]}}
+{"mode":"publish","who":"owner","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-d4ec89c22fd44cabb69d","code":"CQ-07A","event":"pub_5a3b7c85a62d4964","version":1,"targets":3,"text":"合成澄泉\n找客服\nCQ-07A\n演练用净水机\n型号不符\n看图解\n安装教程\n开箱与安装准备\n使用教程\n查看换芯提示\n故障排查\n按现象找原因\n问小灵\nCQ-07A 专属 AI\n换过了灯还亮\n开箱清单\n查看换芯提示\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"manual","who":"manual","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-897d89a325d5446e8d31","code":"CQ-07A","event":"pub_02c807b958834ee0","version":1,"targets":1,"text":"合成澄泉\n找客服\nCQ-07A\n演练用净水机\n型号不符\n\n暂无可用实物图\n请核对产品型号\n\n产品说明书\n查看产品说明\n问小灵\nCQ-07A 专属 AI\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"manual","who":"manual","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · CQ-07A · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-897d89a325d5446e8d31 · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"publish","who":"owner","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · CQ-07A · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-d4ec89c22fd44cabb69d · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"amazon","who":"amazon","step":"paste-ack","data":200}
+{"mode":"amazon","who":"amazon","step":"paste-retry","data":{"idempotent":true,"name":"粘贴资料.txt"}}
+{"mode":"amazon","who":"amazon","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["粘贴资料.txt","read",4,""]],"targets":["查看包装标识"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"amazon","who":"amazon","step":"amazon-draft","data":{"channel":"AMAZON_PURE_SUPPORT","count":1}}
+{"mode":"amazon","who":"amazon","step":"review","data":{"picked":1,"canSign":true}}
+{"mode":"amazon","who":"amazon","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"amazon","who":"amazon","step":"trials","data":["查看并核对 · 查看包装标识\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看包装标识\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看包装标识\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"amazon","who":"amazon","step":"trial","data":{"count":1,"name":"查看并核对 · 查看包装标识 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"amazon","who":"amazon","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 查看包装标识 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"amazon","who":"amazon","step":"trial","data":{"count":3,"name":"试问 · 查看包装标识 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"amazon","who":"amazon","step":"trial","data":{"count":4,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"amazon","who":"amazon","step":"passed","data":{"count":4,"seconds":3.567}}
+{"mode":"amazon","who":"amazon","step":"publish","data":{"status":200,"event":"pub_8bb5fd7d04014d96","version":1,"keys":["publication","idempotent_replay"]}}
+{"mode":"amazon","who":"amazon","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-7e2f311f09294bd782fb","code":"CQ-07A","event":"pub_8bb5fd7d04014d96","version":1,"targets":1,"text":"合成澄泉\n找客服\nCQ-07A\n产品指南\n型号不符\n\n暂无可用实物图\n请核对产品型号\n\n产品说明书\n查看产品说明\n问小灵\nCQ-07A 专属 AI\n查看包装标识\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"amazon","who":"amazon","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · CQ-07A · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-7e2f311f09294bd782fb · AMAZON_PURE_SUPPORT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"amazon","who":"amazon","step":"amazon-service","data":{"text":"合成澄泉\nCQ-07A\n店铺服务\n联系购买店铺\n\n在购买平台打开订单，进入与卖家的会话。\n\n官方服务信息\n合成澄泉演练店\n\n请在亚马逊原订单消息内联系卖家，切勿使用站外联系方式。\n\n找到购买 CQ-07A 的订单\n\n在亚马逊订单消息内联系卖家\n\n找不到订单，或是别人送的？\n给客服的话\n清空\n附上当前指南信息，方便客服核对版本和步骤\n复制摘要\n选中整段，方便复制\n\n只在这里编辑，不会自动发送。\n\n指南\nAI助手\n补件\n服务","links":0}}
+{"mode":"amazon","who":"amazon","step":"amazon-answer","data":{"answer":"请在亚马逊原订单消息内联系卖家获取官方支持。本渠道不提供站外联系方式。","result":"answer"}}
+{"mode":"first","who":"natural","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["自然随箱说明.docx","read",7,""]],"targets":["怎么看是否提示换芯","换过了灯还亮"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"first","who":"natural","step":"adopt","data":{"source":"Word 原件","targets":2,"version":1,"canTrial":true}}
+{"mode":"first","who":"natural","step":"review","data":{"picked":2,"canSign":true}}
+{"mode":"first","who":"natural","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"first","who":"natural","step":"trials","data":["查看并核对 · 怎么看是否提示换芯\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 怎么看是否提示换芯\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 怎么看是否提示换芯\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 换过了灯还亮\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 换过了灯还亮\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 换过了灯还亮\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"first","who":"natural","step":"trial","data":{"count":1,"name":"查看并核对 · 怎么看是否提示换芯 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"first","who":"natural","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 怎么看是否提示换芯 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"first","who":"natural","step":"trial","data":{"count":3,"name":"试问 · 怎么看是否提示换芯 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"first","who":"natural","step":"trial","data":{"count":4,"name":"查看并核对 · 换过了灯还亮 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"first","who":"natural","step":"trial","data":{"count":5,"name":"未解决，交给店铺 · 换过了灯还亮 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"first","who":"natural","step":"trial","data":{"count":6,"name":"试问 · 换过了灯还亮 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"first","who":"natural","step":"trial","data":{"count":7,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"first","who":"natural","step":"passed","data":{"count":7,"seconds":5.159}}
+{"mode":"first","who":"natural","step":"lost-publish","data":{"event":"pub_aa47f7f756bf46d6","same":true,"status":200}}
+{"mode":"first","who":"natural","step":"publish","data":{"status":200,"event":"pub_aa47f7f756bf46d6","version":1,"keys":["publication"]}}
+{"mode":"first","who":"natural","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-921888c785df43f1a4a8","code":"CQ-07A","event":"pub_aa47f7f756bf46d6","version":1,"targets":2,"text":"合成澄泉\n找客服\nCQ-07A\n演练用净水机\n型号不符\n\n暂无可用实物图\n请核对产品型号\n\n产品说明书\n查看产品说明\n问小灵\nCQ-07A 专属 AI\n怎么看是否提示换芯\n换过了灯还亮\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"first","who":"natural","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · CQ-07A · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-921888c785df43f1a4a8 · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"first","who":"natural","step":"release-source","data":{"event":"pub_aa47f7f756bf46d6","items":[["怎么看是否提示换芯","厂家资料 · 正文第 5 段 · 段内第 1 行"],["换过了灯还亮","厂家资料 · 正文第 7 段 · 段内第 1 行"]]}}
+{"mode":"first","who":"revise","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["四项原文.txt","read",7,""],["整机.png","image",0,"图片只供人核对，未自动识别图中事实"]],"targets":["查看滤芯位置","开箱清单","查看换芯提示","换过了灯还亮"],"conflicts":0,"notices":["整机.png · 图片未提取技术事实"],"detail":""}}
+{"mode":"first","who":"revise","step":"adopt","data":{"source":"四栏资料","targets":4,"version":1,"canTrial":true}}
+{"mode":"first","who":"revise","step":"review","data":{"picked":4,"canSign":true}}
+{"mode":"first","who":"revise","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"first","who":"revise","step":"trials","data":["查看并核对 · 查看滤芯位置\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看滤芯位置\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看滤芯位置\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 换过了灯还亮\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 换过了灯还亮\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 还没尝试，换过了灯还亮\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 开箱清单\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 开箱清单\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 开箱清单\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 查看换芯提示\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看换芯提示\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看换芯提示\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"first","who":"revise","step":"trial","data":{"count":1,"name":"查看并核对 · 查看滤芯位置 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 查看滤芯位置 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":3,"name":"试问 · 查看滤芯位置 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":4,"name":"查看并核对 · 换过了灯还亮 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":5,"name":"未解决，交给店铺 · 换过了灯还亮 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":6,"name":"试问 · 还没尝试，换过了灯还亮 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":7,"name":"查看并核对 · 开箱清单 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":8,"name":"未解决，交给店铺 · 开箱清单 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":9,"name":"试问 · 开箱清单 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":10,"name":"查看并核对 · 查看换芯提示 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":11,"name":"未解决，交给店铺 · 查看换芯提示 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":12,"name":"试问 · 查看换芯提示 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"first","who":"revise","step":"trial","data":{"count":13,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"first","who":"revise","step":"passed","data":{"count":13,"seconds":11.595}}
+{"mode":"first","who":"revise","step":"publish","data":{"status":200,"event":"pub_487391065e684da9","version":1,"keys":["publication","idempotent_replay"]}}
+{"mode":"first","who":"revise","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-3b1ed45857cc436d95c8","code":"CQ-07A","event":"pub_487391065e684da9","version":1,"targets":4,"text":"合成澄泉\n找客服\nCQ-07A\n演练用净水机\n型号不符\n看图解\n安装教程\n开箱与安装准备\n使用教程\n查看换芯提示\n产品说明书\n查看产品说明\n故障排查\n按现象找原因\n问小灵\nCQ-07A 专属 AI\n换过了灯还亮\n开箱清单\n查看换芯提示\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"first","who":"revise","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · CQ-07A · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-3b1ed45857cc436d95c8 · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"first","who":"revise","step":"release-source","data":{"event":"pub_487391065e684da9","items":[["查看滤芯位置","厂家资料 · 第 4 行"],["换过了灯还亮","厂家资料 · 第 7 行"],["开箱清单","厂家资料 · 第 5 行"],["查看换芯提示","厂家资料 · 第 6 行"]]}}
+{"mode":"delivery","who":"revise","step":"open","data":{"start":true,"bulk":false,"confirm":false,"pass":false}}
+{"mode":"delivery","who":"revise","step":"unchecked-bulk","data":{"disabled":true,"direct":409,"explanation":"请先试扫当前版样贴并确认通过：CQ-07A-STD"}}
+{"mode":"delivery","who":"revise","step":"download","data":"label.svg"}
+{"mode":"delivery","who":"revise","step":"download","data":"label.png"}
+{"mode":"delivery","who":"revise","step":"bulk-precheck","data":{"buttonEnabled":false}}
+{"mode":"delivery","who":"revise","step":"download","data":"bulk.zip"}
+{"mode":"delivery","who":"revise","step":"bulk","data":{"event":"pub_487391065e684da9","size":"60x40","passed":true,"simulation":true}}
+{"mode":"delivery","who":"revise","step":"download","data":"offline1.zip"}
+{"mode":"delivery","who":"revise","step":"dashboard","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n省钱看板\n筛选与报表 · 全部\n按实际处理结果入账\n补件处理\n待核销 0 单。仅核销不会登记发货或拦退。\n已核销 0 单\n退货结果\n确认拦截 0 单，仍退货 0 单，自行解决未补件 0 单。\n待核 0 单\n可确认的拦退收益\n不把核销、自报、浏览或失联折算为拦退。\n¥ 0\n实际成本与净额\n费用或结果尚未核实，暂不报净额。\n待核\n本期工单明细\n按当前时间与机型筛选。核销看处理日期，结果看确认日期。周报使用全店近七天。\n按核销查看\n按最终结果查看\n试点记录\n\n客服发出、买家打开、得到答案和实际接手分开观察。全店累计有据拦截 0 单，仅统计有凭据的结果。\n\n看工单队列查看产品"}
+{"mode":"delivery","who":"revise","step":"download","data":"finance.csv"}
+{"mode":"offline","who":"revise","step":"local-view","data":{"name":"offline1","titles":["查看滤芯位置","换过了灯还亮","开箱清单","查看换芯提示"],"missing":[],"images":[true,true],"event":"pub_487391065e684da9","bytes":677,"remote":[]}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":1,"key":"manual","rev":1,"pages":1,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":1,"key":"operation","rev":1,"pages":3,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":1,"key":"manual","rev":1,"pages":1,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":1,"key":"operation","rev":1,"pages":3,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":1,"key":"installation","rev":1,"pages":1,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":1,"key":"troubleshooting","rev":1,"pages":3,"images":0}}
+{"mode":"sections","who":"revise","step":"preview-events","data":0}
+{"mode":"rerelease","who":"revise","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["新版包装.txt","read",2,""]],"targets":["查看滤芯位置"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"rerelease","who":"revise","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["另份更新.txt","read",2,""]],"targets":["查看滤芯位置"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"rerelease","who":"revise","step":"replace","data":{"status":200,"expected":200,"revision":2,"items":[["查看滤芯位置",2,false,false],["换过了灯还亮",1,true,true],["开箱清单",1,true,true],["查看换芯提示",1,true,true]]}}
+{"mode":"rerelease","who":"revise","step":"replace","data":{"status":409,"expected":409,"detail":"草稿已更新，请保留输入并对照最新稿"}}
+{"mode":"rerelease","who":"revise","step":"before-sign","data":{"version":1,"event":"pub_487391065e684da9","threeUnchanged":true,"conflictRetained":true}}
+{"mode":"rerelease","who":"revise","step":"review","data":{"picked":1,"canSign":true}}
+{"mode":"rerelease","who":"revise","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"rerelease","who":"revise","step":"trials","data":["查看并核对 · 查看滤芯位置\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看滤芯位置\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看滤芯位置\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 换过了灯还亮\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 换过了灯还亮\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 还没尝试，换过了灯还亮\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 开箱清单\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 开箱清单\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 开箱清单\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 查看换芯提示\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看换芯提示\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看换芯提示\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":1,"name":"查看并核对 · 查看滤芯位置 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 查看滤芯位置 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":3,"name":"试问 · 查看滤芯位置 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":4,"name":"查看并核对 · 换过了灯还亮 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":5,"name":"未解决，交给店铺 · 换过了灯还亮 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":6,"name":"试问 · 还没尝试，换过了灯还亮 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":7,"name":"查看并核对 · 开箱清单 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":8,"name":"未解决，交给店铺 · 开箱清单 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":9,"name":"试问 · 开箱清单 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":10,"name":"查看并核对 · 查看换芯提示 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":11,"name":"未解决，交给店铺 · 查看换芯提示 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":12,"name":"试问 · 查看换芯提示 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"rerelease","who":"revise","step":"trial","data":{"count":13,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"rerelease","who":"revise","step":"passed","data":{"count":13,"seconds":11.603}}
+{"mode":"rerelease","who":"revise","step":"publish","data":{"status":200,"event":"pub_84d53f33f87f49dd","version":2,"keys":["publication","idempotent_replay"]}}
+{"mode":"rerelease","who":"revise","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-3b1ed45857cc436d95c8","code":"CQ-07A","event":"pub_84d53f33f87f49dd","version":2,"targets":4,"text":"合成澄泉\n找客服\nCQ-07A\n演练用净水机\n型号不符\n看图解\n安装教程\n开箱与安装准备\n使用教程\n查看换芯提示\n产品说明书\n查看产品说明\n故障排查\n按现象找原因\n问小灵\nCQ-07A 专属 AI\n换过了灯还亮\n开箱清单\n查看换芯提示\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"rerelease","who":"revise","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · CQ-07A · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-3b1ed45857cc436d95c8 · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"rerelease","who":"revise","step":"after-sign","data":{"version":2,"event":"pub_84d53f33f87f49dd","sameCode":true,"retained":3,"updated":1}}
+{"mode":"package","who":"revise","step":"version-sample","data":{"sameDesign":true,"version":2,"buttonDisabled":true,"oldPrint":409}}
+{"mode":"package","who":"revise","step":"package","data":{"name":"offline2","status":"published","version":2,"scopes":[["STANDARD_DIRECT",4,true]]}}
+{"mode":"offline","who":"revise","step":"local-view","data":{"name":"offline2","titles":["查看滤芯位置","换过了灯还亮","开箱清单","查看换芯提示"],"missing":[],"images":[true,true],"event":"pub_84d53f33f87f49dd","bytes":677,"remote":[]}}
+{"mode":"package","who":"amazon","step":"package","data":{"name":"amazon","status":"published","version":1,"scopes":[["AMAZON_PURE_SUPPORT",1,false]]}}
+{"mode":"offline","who":"amazon","step":"local-view","data":{"name":"amazon","titles":["查看包装标识"],"missing":[],"images":[true,true],"event":"pub_8bb5fd7d04014d96","bytes":368,"remote":[]}}
+{"mode":"paging","who":"intake","step":"paging","data":{"received":43,"selected":16,"remainder":27}}
+{"mode":"paging","who":"intake","step":"older","data":{"returned":40,"exists":true}}
+{"mode":"resume","who":"intake","step":"pinned","data":{"target":"查找提示","needed":1,"found":true,"model":"ZS-77"}}
+{"mode":"resume","who":"intake","step":"review","data":{"picked":1,"canSign":true}}
+{"mode":"resume","who":"intake","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"resume","who":"intake","step":"trials","data":["查看并核对 · 查找提示\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查找提示\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查找提示\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"resume","who":"intake","step":"trial","data":{"count":1,"name":"查看并核对 · 查找提示 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"resume","who":"intake","step":"cross-browser","data":{"sameCandidate":true,"retained":1,"total":4,"bytes":{"complete":33817,"compact":10681},"ms":4507}}
+{"mode":"resume","who":"intake","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 查找提示 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"resume","who":"intake","step":"trial","data":{"count":3,"name":"试问 · 查找提示 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"resume","who":"intake","step":"trial","data":{"count":4,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"resume","who":"intake","step":"passed","data":{"count":4,"seconds":7.788}}
+{"mode":"resume","who":"intake","step":"publish","data":{"status":200,"event":"pub_e9f8489dbe9747b7","version":1,"keys":["publication","idempotent_replay"]}}
+{"mode":"resume","who":"intake","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-19f420057abd40abb185","code":"ZS-77","event":"pub_e9f8489dbe9747b7","version":1,"targets":1,"text":"合成澄泉\n找客服\nZS-77\n合成测试机\n型号不符\n\n暂无可用实物图\n请核对产品型号\n\n使用教程\n查找提示\n问小灵\nZS-77 专属 AI\n查找提示\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"resume","who":"intake","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · ZS-77 · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-19f420057abd40abb185 · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"staff","who":"revise","step":"create-cs","data":200}
+{"mode":"staff","who":"revise","step":"cs-landing","data":"/"}
+{"mode":"staff","who":"revise","step":"support-proof","data":{"status":200,"event":"pub_84d53f33f87f49dd","match":true,"keys":["event_id","release_no","entry_code","locked_channel","lang","variant","pack","spec","scope_matched","audience_key","product_id","context_ref","step_id","lookup_ref","restricted","panels","link","brand","lookup_title","targets","reply"]}}
+{"mode":"staff","who":"revise","step":"staff-reply","data":{"event":"pub_84d53f33f87f49dd","reason":"tried","citation":null,"action":"handoff"}}
+{"mode":"staff","who":"revise","step":"cs-suggest","data":"A\n接待 01 · CQ-07A\n开始下一单\n未核实 · 仅文字\n国内直销 · 可发入口\n仅站内支持 · 仅文字\n小灵 · 接待辅助\n接待 01\n粘贴已脱敏的本次提问\n查看滤芯位置\n换过了灯还亮\n开箱清单\n查看换芯提示\n提取本单情况\n不用辅助，手动选择问题\n核对小灵的理解\n● 渠道未核实\n已试过，无需重复\n已尝试\n没查过\n已尝试\n不确定\n参考　没有当前可用依据\n\n待发送文字\n\n您已经按说明试过了，不用再重复操作。我会在这里接着核实。\n选中回复\n复制回复\n重新核实\n不会自动发给买家。\n\n在原会话记录已核实的情况和接手人，确认接手后再结束跟进。\n\n待跟进问题 \n已试仍未解决\n实物与指南不同\n需要人工核实\n登记待跟进\n仅本店可见。请在原会话备注跟进编号，不保存买家原话。\n记录匿名知识缺口"}
+{"mode":"staff","who":"revise","step":"cs-close","data":"合成接待仅本机登记复核与结束，未对外发送"}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"机身能用湿巾擦拭吗","event":"pub_84d53f33f87f49dd","actual":[["handoff","no_match",null,null],["handoff","no_match",null,null],["handoff","no_match",null,null]],"staffStatus":200,"actions":[],"answer":"目前没有可核实的对应说明，请在原会话联系店铺核实。"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"我家的猫是什么颜色","event":"pub_84d53f33f87f49dd","actual":[["handoff","no_match",null,null],["handoff","no_match",null,null],["handoff","no_match",null,null]],"staffStatus":200,"actions":[],"answer":"目前没有可核实的对应说明，请在原会话联系店铺核实。"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"换过了灯还亮","event":"pub_84d53f33f87f49dd","actual":[["clarify","ask_attempted","gi_38f010086b1bcd8e3f67653bd5793849",null],["clarify","ask_attempted","gi_38f010086b1bcd8e3f67653bd5793849",null],["clarify","ask_attempted","gi_38f010086b1bcd8e3f67653bd5793849",null]],"staffStatus":200,"actions":[],"answer":"已经按说明检查过，还是尚未尝试？"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"能免费补发吗","event":"pub_84d53f33f87f49dd","actual":[["handoff","no_match",null,null],["handoff","no_match",null,null],["handoff","no_match",null,null]],"staffStatus":200,"actions":[],"answer":"目前没有可核实的对应说明，请在原会话联系店铺核实。"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"查看换芯提示","event":"pub_84d53f33f87f49dd","actual":[["answer","guide","gi_cea2b58eddf6eb12d15b443b13c75442","厂家资料 · 第 6 行"],["answer","guide","gi_cea2b58eddf6eb12d15b443b13c75442","厂家资料 · 第 6 行"],["answer","guide","gi_cea2b58eddf6eb12d15b443b13c75442","厂家资料 · 第 6 行"]],"staffStatus":200,"actions":[["open_target","gi_cea2b58eddf6eb12d15b443b13c75442"]],"answer":"①找到标有滤芯字样的区域。②观察该处的提示图标。"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"我已经试过了灯还亮","event":"pub_84d53f33f87f49dd","actual":[["handoff","tried",null,null],["handoff","tried",null,null],["handoff","tried",null,null]],"staffStatus":200,"actions":[],"answer":"已经按说明试过仍未解决，请不用重复操作。请把已试过的情况告诉原店铺，由人工接手。"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"查看滤芯位置","event":"pub_84d53f33f87f49dd","actual":[["answer","guide","gi_18532a6a9af79730dc5da9b06cbad11e","厂家资料 · 第 2 行"],["answer","guide","gi_18532a6a9af79730dc5da9b06cbad11e","厂家资料 · 第 2 行"],["answer","guide","gi_18532a6a9af79730dc5da9b06cbad11e","厂家资料 · 第 2 行"]],"staffStatus":200,"actions":[["open_target","gi_18532a6a9af79730dc5da9b06cbad11e"]],"answer":"包装上的滤芯标识在正面左下角。"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"少一张说明卡怎么办","event":"pub_84d53f33f87f49dd","actual":[["answer","guide","gi_ba31bd6dd15fae003acc077eea8b7518","厂家资料 · 第 5 行"],["answer","guide","gi_ba31bd6dd15fae003acc077eea8b7518","厂家资料 · 第 5 行"],["answer","guide","gi_ba31bd6dd15fae003acc077eea8b7518","厂家资料 · 第 5 行"]],"staffStatus":200,"actions":[["open_target","gi_ba31bd6dd15fae003acc077eea8b7518"],["open_parts",null]],"answer":"主机、说明卡、定位片"}}
+{"mode":"compare","who":"revise","step":"same-question","data":{"q":"机身冒烟了","event":"pub_84d53f33f87f49dd","actual":[["hazard","risk",null,null],["hazard","risk",null,null],["hazard","risk",null,null]],"staffStatus":200,"actions":[]}}
+{"mode":"contact","who":"revise","step":"contact","data":{"invalid":422,"saved":200,"stale":409,"version":2,"correctService":true,"oldInputKept":true}}
+{"mode":"cancel","who":"labcase","step":"cancel","data":{"cancelled":true,"othersReceived":1,"afterRetry":2}}
+{"mode":"cancel","who":"labcase","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CP-39"],"files":[["选择时取消.txt","read",2,""],["下一份.txt","read",2,""],["回执未达.txt","read",2,""]],"targets":["说明卡","序列号","贴纸"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"cancel","who":"labcase","step":"reconcile","data":{"confirmed":200,"recovered":1,"selectedAfterReload":2,"explicitlyAdded":1,"parsed":3}}
+{"mode":"buyer","who":"revise","step":"40-manual","data":"返回\n查看滤芯位置\n找客服\n查看滤芯位置\n\n包装上的滤芯标识在正面左下角。\n\n厂家资料 · 第 2 行\n返回目录\n这一步怎么做？\n当前页面 · 查看滤芯位置\n问小灵"}
+{"mode":"buyer","who":"revise","step":"41-unbox","data":"返回\n开箱清单\n找客服\n已确认结果\n\n开箱清单\n\n返回指南\n这一步怎么做？\n当前页面 · 开箱清单\n问小灵"}
+{"mode":"buyer","who":"revise","step":"height","data":56}
+{"mode":"buyer","who":"revise","step":"offline","data":"返回\n查看换芯提示\n找客服\n\n网络暂不可用，无法确认当前版本是否仍然有效，请恢复联网后重试。\n\n01 / 03　操作说明\n查看换芯提示\n\n找到标有滤芯字样的区域。\n\n已核对，下一步\n做不到，请店铺协助\n稍后继续\n这一步怎么做？\n当前页面 · 查看换芯提示\n问小灵"}
+{"mode":"buyer","who":"revise","step":"42-use","data":"返回\n查看换芯提示\n找客服\n已确认结果\n\n查看换芯提示\n\n返回指南\n这一步怎么做？\n当前页面 · 查看换芯提示\n问小灵"}
+{"mode":"buyer","who":"revise","step":"43-failed","data":"返回\n联系店铺\n指南\n回原订单找客服\n\n不用重复检查，直接把情况告诉客服。\n\n官方售后技术支持\n合成澄泉演练店\n\n服务渠道：原购买平台官方客服\n\n邮箱：desk@example.test\n复制\n\n服务时间：工作日 9:00-18:00\n\n请在原订单内咨询\n\n找到购买 CQ-07A 的订单\n\n点「联系卖家」，发给店铺客服\n\n找不到订单，或是别人送的？\n刚才选错了，我还没检查\n给客服的话\n清空\n附上当前指南信息，方便客服核对版本和步骤\n按句删减\n复制摘要\n选中整段，方便复制\n\n只在这里编辑，不会自动发送。"}
+{"mode":"buyer","who":"revise","step":"44-parts","data":"返回\n联系店铺\n指南\n回原订单找客服\n\n在购买平台打开订单，进入与卖家的会话。\n\n官方售后技术支持\n合成澄泉演练店\n\n服务渠道：原购买平台官方客服\n\n邮箱：desk@example.test\n复制\n\n服务时间：工作日 9:00-18:00\n\n请在原订单内咨询\n\n找到购买 CQ-07A 的订单\n\n点「联系卖家」，发给店铺客服\n\n找不到订单，或是别人送的？\n给客服的话\n清空\n附上当前指南信息，方便客服核对版本和步骤\n其他补件 / 不在清单里：没有找到。请帮我核实。\n加入我刚才的情况\n复制摘要\n选中整段，方便复制\n\n只在这里编辑，不会自动发送。"}
+{"mode":"buyer","who":"revise","step":"45-service","data":"合成澄泉\nCQ-07A\n店铺服务\n联系购买店铺\n\n在购买平台打开订单，进入与卖家的会话。\n\n官方售后技术支持\n合成澄泉演练店\n\n服务渠道：原购买平台官方客服\n\n邮箱：desk@example.test\n复制\n\n服务时间：工作日 9:00-18:00\n\n请在原订单内咨询\n\n找到购买 CQ-07A 的订单\n\n点「联系卖家」，发给店铺客服\n\n找不到订单，或是别人送的？\n给客服的话\n清空\n附上当前指南信息，方便客服核对版本和步骤\n复制摘要\n选中整段，方便复制\n\n只在这里编辑，不会自动发送。\n\n指南\nAI助手\n补件\n服务"}
+{"mode":"buyer","who":"revise","step":"ask","data":{"q":"查看换芯提示","status":200,"result":"answer","reason":"guide","actions":["open_target"],"citation":"厂家资料 · 第 6 行","answer":"①找到标有滤芯字样的区域。②观察该处的提示图标。"}}
+{"mode":"buyer","who":"revise","step":"46-ai0","data":"返回\n小灵答疑\n找客服\n\n查看换芯提示\n\n修改描述\n小灵\nCQ-07A · 第 2 版\n查看换芯提示\n\n①找到标有滤芯字样的区域。②观察该处的提示图标。\n\n开始「查看换芯提示」\n查看依据 · 厂家资料 · 第 6 行 第 2 版\n返回刚才的页面\n查看换芯提示\n不确定，请店铺帮我看\n本次由本地规则核对正式指南。"}
+{"mode":"buyer","who":"revise","step":"ask","data":{"q":"我已经试过了灯还亮","status":200,"result":"handoff","reason":"tried","actions":[],"answer":"已经按说明试过仍未解决，请不用重复操作。请把已试过的情况告诉原店铺，由人工接手。"}}
+{"mode":"buyer","who":"revise","step":"46-ai1","data":"返回\n核对你的描述\n找客服\n\n我已经试过了灯还亮\n\n修改描述\n小灵\nCQ-07A · 第 2 版\n请店铺接手\n\n已经按说明试过仍未解决，请不用重复操作。请把已试过的情况告诉原店铺，由人工接手。\n\n整理给客服\n本次由本地规则核对正式指南。"}
+{"mode":"buyer","who":"revise","step":"ask","data":{"q":"机身能用湿巾擦拭吗","status":200,"result":"handoff","reason":"no_match","actions":[],"answer":"目前没有可核实的对应说明，请在原会话联系店铺核实。"}}
+{"mode":"buyer","who":"revise","step":"46-ai2","data":"返回\n核对你的描述\n找客服\n\n机身能用湿巾擦拭吗\n\n修改描述\n小灵\nCQ-07A · 第 2 版\n这款目前没有可靠答案\n\n目前没有可核实的对应说明，请在原会话联系店铺核实。\n\n整理给客服\n本次由本地规则核对正式指南。"}
+{"mode":"buyer","who":"revise","step":"ask","data":{"q":"少一张说明卡怎么办","status":200,"result":"answer","reason":"guide","actions":["open_target","open_parts"],"citation":"厂家资料 · 第 5 行","answer":"主机、说明卡、定位片"}}
+{"mode":"buyer","who":"revise","step":"46-ai3","data":"返回\n小灵答疑\n找客服\n\n少一张说明卡怎么办\n\n修改描述\n小灵\nCQ-07A · 第 2 版\n开箱清单\n\n主机、说明卡、定位片\n\n开始「开箱清单」\n前往随箱核对与补件\n查看依据 · 厂家资料 · 第 5 行 第 2 版\n返回刚才的页面\n查看开箱清单\n不确定，请店铺帮我看\n本次由本地规则核对正式指南。"}
+{"mode":"buyer","who":"revise","step":"ask","data":{"q":"能免费补发吗","status":200,"result":"handoff","reason":"no_match","actions":[],"answer":"目前没有可核实的对应说明，请在原会话联系店铺核实。"}}
+{"mode":"buyer","who":"revise","step":"46-ai4","data":"返回\n核对你的描述\n找客服\n\n能免费补发吗\n\n修改描述\n小灵\nCQ-07A · 第 2 版\n这款目前没有可靠答案\n\n目前没有可核实的对应说明，请在原会话联系店铺核实。\n\n整理给客服\n本次由本地规则核对正式指南。"}
+{"mode":"buyer","who":"revise","step":"ask","data":{"q":"客服电话是多少","status":200,"result":"answer","reason":"channel_service","actions":["open_service"],"answer":"合成澄泉演练店 官方服务支持；服务时间：工作日 9:00-18:00；邮箱：desk@example.test；请在原订单内咨询。"}}
+{"mode":"buyer","who":"revise","step":"46-ai5","data":"返回\n小灵答疑\n找客服\n\n客服电话是多少\n\n修改描述\n小灵\nCQ-07A · 第 2 版\n正式指南\n\n合成澄泉演练店 官方服务支持；服务时间：工作日 9:00-18:00；邮箱：desk@example.test；请在原订单内咨询。\n\n打开官方服务页\n返回刚才的页面\n不确定，请店铺帮我看\n本次由本地规则核对正式指南。"}
+{"mode":"buyer","who":"revise","step":"ask","data":{"q":"开箱清单","status":200,"result":"answer","reason":"guide","actions":["open_target","open_parts"],"citation":"厂家资料 · 第 5 行","answer":"主机、说明卡、定位片"}}
+{"mode":"buyer","who":"revise","step":"46-ai6","data":"返回\n小灵答疑\n找客服\n\n开箱清单\n\n修改描述\n小灵\nCQ-07A · 第 2 版\n开箱清单\n\n主机、说明卡、定位片\n\n开始「开箱清单」\n前往随箱核对与补件\n查看依据 · 厂家资料 · 第 5 行 第 2 版\n返回刚才的页面\n查看开箱清单\n不确定，请店铺帮我看\n本次由本地规则核对正式指南。"}
+{"mode":"buyer","who":"revise","step":"46-ai7","data":"合成澄泉\n找客服\n请先停止操作\n\n刚才描述了异常情况，暂时不要继续按指南操作。\n\n刚才描述有误\n联系购买店铺"}
+{"mode":"buyer","who":"revise","step":"buyer","data":{"events":["SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN","SCAN"],"errors":[]}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":2,"key":"manual","rev":2,"pages":1,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":2,"key":"operation","rev":1,"pages":3,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":2,"key":"installation","rev":1,"pages":1,"images":0}}
+{"mode":"sections","who":"revise","step":"official-section","data":{"version":2,"key":"troubleshooting","rev":1,"pages":3,"images":0}}
+{"mode":"sections","who":"revise","step":"preview-events","data":0}
+{"mode":"stale","who":"revise","step":"pause-category","data":{"requests":[["existing","published",423]],"text":"CQ-07A\n该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到购买平台联系店铺客服。没有订单时可请下单人代问。\n重新核验"}}
+{"mode":"stale","who":"revise","step":"pause-open","data":{"requests":[["category","verify-action",423]],"text":"CQ-07A\n该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到购买平台联系店铺客服。没有订单时可请下单人代问。\n重新核验"}}
+{"mode":"stale","who":"revise","step":"pause-next","data":{"requests":[["midstep","verify-action",423]],"text":"CQ-07A\n该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到购买平台联系店铺客服。没有订单时可请下单人代问。\n重新核验"}}
+{"mode":"stale","who":"revise","step":"pause-service","data":{"requests":[["service-before","published",423]],"text":"CQ-07A\n该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到购买平台联系店铺客服。没有订单时可请下单人代问。\n重新核验"}}
+{"mode":"stale","who":"revise","step":"pause-parts","data":{"requests":[["parts-before","published",423]],"text":"CQ-07A\n该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到购买平台联系店铺客服。没有订单时可请下单人代问。\n重新核验"}}
+{"mode":"stale","who":"revise","step":"pause-ask","data":{"requests":[["assistant-before","published",423]],"text":"CQ-07A\n该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到购买平台联系店铺客服。没有订单时可请下单人代问。\n重新核验"}}
+{"mode":"stale","who":"revise","step":"stopped","data":{"statuses":[["category",true],["open",true],["next",true],["service",true],["parts",true],["ask",true]],"ownerClosed":true,"newReader":"该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到原购买平台联系店铺客服。没有原订单，可请下单人代问。\n\n重新加载"}}
+{"mode":"package","who":"stopped","step":"package","data":{"name":"stopped","status":"unavailable","version":null,"scopes":[]}}
+{"mode":"reactivate","who":"revise","step":"review","data":{"picked":4,"canSign":true}}
+{"mode":"reactivate","who":"revise","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"reactivate","who":"revise","step":"trials","data":["查看并核对 · 查看滤芯位置\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看滤芯位置\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看滤芯位置\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 换过了灯还亮\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 换过了灯还亮\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 还没尝试，换过了灯还亮\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 开箱清单\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 开箱清单\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 开箱清单\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 查看换芯提示\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 查看换芯提示\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 查看换芯提示\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":1,"name":"查看并核对 · 查看滤芯位置 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 查看滤芯位置 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":3,"name":"试问 · 查看滤芯位置 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":4,"name":"查看并核对 · 换过了灯还亮 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":5,"name":"未解决，交给店铺 · 换过了灯还亮 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":6,"name":"试问 · 还没尝试，换过了灯还亮 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":7,"name":"查看并核对 · 开箱清单 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":8,"name":"未解决，交给店铺 · 开箱清单 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":9,"name":"试问 · 开箱清单 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":10,"name":"查看并核对 · 查看换芯提示 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":11,"name":"未解决，交给店铺 · 查看换芯提示 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":12,"name":"试问 · 查看换芯提示 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"reactivate","who":"revise","step":"trial","data":{"count":13,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"reactivate","who":"revise","step":"passed","data":{"count":13,"seconds":11.3}}
+{"mode":"reactivate","who":"revise","step":"publish","data":{"status":200,"event":"pub_f11a18479d5546b5","version":3,"keys":["publication","idempotent_replay"]}}
+{"mode":"reactivate","who":"revise","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-3b1ed45857cc436d95c8","code":"CQ-07A","event":"pub_f11a18479d5546b5","version":3,"targets":4,"text":"合成澄泉\n找客服\nCQ-07A\n演练用净水机\n型号不符\n看图解\n安装教程\n开箱与安装准备\n使用教程\n查看换芯提示\n产品说明书\n查看产品说明\n故障排查\n按现象找原因\n问小灵\nCQ-07A 专属 AI\n换过了灯还亮\n开箱清单\n查看换芯提示\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"reactivate","who":"revise","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成澄泉 · CQ-07A · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-3b1ed45857cc436d95c8 · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"reactivate","who":"revise","step":"reactivate","data":{"version":3,"event":"pub_f11a18479d5546b5","sameEntry":true,"trials":13}}
+{"mode":"pause","who":"manual","step":"suspend","data":{"status":200,"event":"pub_02c807b958834ee0"}}
+{"mode":"pause","who":"manual","step":"existing-screen","data":"CQ-07A\n该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到购买平台联系店铺客服。没有订单时可请下单人代问。\n重新核验"}
+{"mode":"pause","who":"manual","step":"paused-buyer","data":{"responses":[["/g/*",302],["/api/h5/models/*",423]],"text":"该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到原购买平台联系店铺客服。没有原订单，可请下单人代问。\n\n重新加载"}}
+{"mode":"pause","who":"manual","step":"restore","data":{"status":200,"keys":["product_id","model_code","state_event_id","contact_version","live_contact","can_trial","pending_trial","revision","channel","audience_keys","name","brand","image_sources","pending_codes_total","targets","applicability","pending_codes"]}}
+{"mode":"pause","who":"manual","step":"restored-buyer","data":"该产品指南已暂停分发\n\n该产品指南已暂停分发，请联系商家客服\n\n请回到原购买平台联系店铺客服。没有原订单，可请下单人代问。\n\n重新加载"}
+{"mode":"pause","who":"manual","step":"after-copy","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品总览\n小灵建档\n模拟买家提问\n指南内容\n产品说明书\n安装指南\n日常操作与保养\n故障排查\n版本管理\n资料与核准\n试走与发布\n版本记录\n产品工作台\n核对差异\n合成澄泉\n已停发\nCQ-07A 演练用净水机\nCQ-07A · 演练用净水机\n＋ 新建机型\n国内直销　·　简体中文　·　机身码与客服入口\n上传资料\n版本记录\n小灵 · 指南工作台\n选取资料，核对后生成可编辑的指南草稿。\n用小灵整理资料\n模拟买家提问\n产品指南\n原始资料\n产品说明书\n提示图标\n已暂停\n安装指南\n安装步骤、接口与注意事项\n已暂停\n日常操作与保养\n按键操作、耗材与保养\n已暂停\n故障排查\n异常现象与处理方法\n已暂停\n官方服务联系（买家“服务”页）\n编辑\n暂未设置官方服务电话、邮箱或服务时间。\n维护本款指南\n发布新产品\n手动建档\n辅导整理\n编辑买家任务\n其他任务发布"}
+{"mode":"pause","who":"manual","step":"restored-draft","data":{"revision":2,"items":1,"private":true,"approval":false,"online":false}}
+{"mode":"pause","who":"manual","step":"after-copy-edit","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n本次暂存 · 仅本店可见\n整理本款资料\n合成澄泉 · CQ-07A · 中文\n交资料\n2\n看初稿\n3\n试一遍\n4\n发布\nCQ-07A 的产品私稿\n1 项内容，未核实的事实暂不公开。\n新增资料\n本次私稿\n仅本店可见\nCQ-07A 演练用净水机\n合成澄泉 · 中文\n提示图标\n请看面板上标有滤芯字样的区域，观察这里的提示图标。\n产品说明书 · 原件第 5 行 · 仅内部核对\n\n本稿只供内部核对，可先保存，之后逐项调整用途。\n\n安装教程 · 未提供　暂无本栏内容，可补充资料\n使用教程 · 未提供　暂无本栏内容，可补充资料\n故障排查 · 未提供　暂无本栏内容，可补充资料\n刷新授权和稿件\n逐项核准\n待登记 0 项 · 可试用 0 项\nCQ-07A · 直销 · 中文\n提示图标\n产品说明书 · 第 2 稿\n仅内部核对\n待核准\n仅登记勾选项。内部项不会进入试用。改稿、暂缓或取消勾选均不会下线现有正式版。\n请先展开核对每项原文并勾选同意确认，且至少保留一项允许买家查看的内容。\n进入试用\n官方服务联系（展示在买家“服务”页，可选）"}
+{"mode":"more","who":"intake","step":"M01","data":{"bytes":19925346,"status":[200,400],"reselect":true}}
+{"mode":"more","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["CQ-07A"],"files":[["合成大文档.txt","unread",0,"本件共 19925346 字符，超过 160000，请按章节拆分。"],["随箱说明.pdf","read",7,""],["面板.png","image",0,"图片只供人核对，未自动识别图中事实"]],"targets":["怎么看是否提示换芯","换过了灯还亮"],"conflicts":0,"notices":["合成大文档.txt · 本件共 19925346 字符，超过 160000，请按章节拆分。","面板.png · 图片未提取技术事实"],"detail":""}}
+{"mode":"more","who":"intake","step":"M01-reselected","data":{"status":[200,400,200,200],"good":2,"limited":1}}
+{"mode":"more","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["BR-01","BR-02","BR-03","BR-04","BR-05","BR-06"],"files":[["机型2.txt","read",2,""],["机型6.txt","read",2,""],["机型3.txt","read",2,""],["机型5.txt","read",2,""],["机型1.txt","read",2,""],["机型4.txt","read",2,""]],"targets":[],"conflicts":0,"notices":["请选择原件中明确记载的完整型号，或手工指定依据。"],"detail":""}}
+{"mode":"more","who":"intake","step":"M07","data":{"selected":"BR-02","targets":["外壳上的图案为方形。"]}}
+{"mode":"layout","who":"intake","step":"M05-group","data":{"previous":true,"next":true}}
+{"mode":"layout","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["PT-37"],"files":[["面板.png","image",0,"图片只供人核对，未自动识别图中事实"],["面板二.png","image",0,"图片只供人核对，未自动识别图中事实"],["图文反序.pdf","read",40,""]],"targets":["核对外观"],"conflicts":0,"notices":["面板.png · 图片未提取技术事实","面板二.png · 图片未提取技术事实"],"detail":""}}
+{"mode":"layout","who":"intake","step":"M02-inconsistent","data":{"located":[37],"downloadBytes":31008,"disabled":true,"rejected":[422,422]}}
+{"mode":"layout","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["PW-08"],"files":[["C版.txt","read",3,""],["整机.txt","read",3,""],["B版.txt","read",3,""]],"targets":["随箱清单"],"conflicts":0,"notices":["C版.txt · 第 1 行起 · 存在单独的包装、硬件或替换件范围，不能按整机通用。请分开核实，补交明确适用本款的原文。","整机.txt · 第 3 行起 · 存在单独的包装、硬件或替换件范围，不能按整机通用。请分开核实，补交明确适用本款的原文。","B版.txt · 第 2 行起 · 存在单独的包装、硬件或替换件范围，不能按整机通用。请分开核实，补交明确适用本款的原文。"],"detail":""}}
+{"mode":"layout","who":"intake","step":"M03-M06","data":{"held":3,"kept":["主体组件（进水管、接头出厂已接好）","说明卡"]}}
+{"mode":"layout","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["PT-37"],"files":[["图文已核.pdf","read",40,""]],"targets":["核对外观"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"layout","who":"intake","step":"M02-consistent","data":{"checked":[37],"approved":false,"trial":true}}
+{"mode":"measure","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["QP-6"],"files":[["中文说明.txt","read",5,""],["DE.txt","read",2,""],["EN.txt","read",2,""]],"targets":["容量","铭牌"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"measure","who":"intake","step":"inspect","data":{"status":200,"mode":"local_rule","models":["QP-6"],"files":[["中文说明.txt","read",5,""],["DE.txt","read",2,""],["EN第二版.txt","read",2,""],["EN.txt","read",2,""]],"targets":["铭牌"],"conflicts":0,"notices":[],"detail":""}}
+{"mode":"measure","who":"intake","step":"M11","data":{"same":3,"first":["容量","铭牌"],"different":4,"kept":["铭牌"],"digestChanged":true}}
+{"mode":"older","who":"labcase","step":"M12-blank","data":{"wrongTemplate":true,"blank":true,"freeByDefault":false}}
+{"mode":"older","who":"labcase","step":"legacy-import","data":{"chosen":1,"automatic":0,"commercial":0,"photos":0,"status":403}}
+{"mode":"boxing","who":"boxing","step":"inspect","data":{"status":200,"mode":"local_rule","models":["PH-57"],"files":[["出厂原文.txt","read",7,""],["包装待核.txt","read",3,""],["管长德文.txt","read",2,""],["管长英文.txt","read",2,""]],"targets":["开箱清单","管长","核对定位卡"],"conflicts":0,"notices":["出厂原文.txt · 第 7 行起 · 存在单独的包装、硬件或替换件范围，不能按整机通用。请分开核实，补交明确适用本款的原文。","包装待核.txt · 第 2 行起 · 存在单独的包装、硬件或替换件范围，不能按整机通用。请分开核实，补交明确适用本款的原文。"],"detail":""}}
+{"mode":"boxing","who":"boxing","step":"quantities","data":{"kept":["管长","开箱清单","核对定位卡"],"held":2,"conflicts":0,"repeatLengths":3}}
+{"mode":"boxing","who":"boxing","step":"review","data":{"picked":3,"canSign":true}}
+{"mode":"boxing","who":"boxing","step":"freeze","data":{"status":200,"keys":["snapshot","idempotent_replay"]}}
+{"mode":"boxing","who":"boxing","step":"trials","data":["查看并核对 · 管长\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 管长\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 管长\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 开箱清单\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 开箱清单\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 开箱清单\n验证小灵按本版依据准确答复\n去试走","查看并核对 · 核对定位卡\n核对正文步骤与完成结果\n去试走","未解决，交给店铺 · 核对定位卡\n验证未解决时能否顺畅交给店铺\n去试走","试问 · 核对定位卡\n验证小灵按本版依据准确答复\n去试走","试问 · 请试问一项本版没有依据的问题\n验证缺少依据时只交由店铺核实\n去试走"]}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":1,"name":"查看并核对 · 管长 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":2,"name":"未解决，交给店铺 · 管长 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":3,"name":"试问 · 管长 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":4,"name":"查看并核对 · 开箱清单 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":5,"name":"未解决，交给店铺 · 开箱清单 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":6,"name":"试问 · 开箱清单 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":7,"name":"查看并核对 · 核对定位卡 核对正文步骤与完成结果","end":"已确认查看结果"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":8,"name":"未解决，交给店铺 · 核对定位卡 验证未解决时能否顺畅交给店铺","end":"已到人工核实"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":9,"name":"试问 · 核对定位卡 验证小灵按本版依据准确答复","end":"已得到有依据的答复"}}
+{"mode":"boxing","who":"boxing","step":"trial","data":{"count":10,"name":"试问 · 请试问一项本版没有依据的问题 验证缺少依据时只交由店铺核实","end":"已到人工核实"}}
+{"mode":"boxing","who":"boxing","step":"passed","data":{"count":10,"seconds":9.144}}
+{"mode":"boxing","who":"boxing","step":"publish","data":{"status":200,"event":"pub_fdbd814d3e8c433c","version":1,"keys":["publication","idempotent_replay"]}}
+{"mode":"boxing","who":"boxing","step":"live","data":{"status":200,"href":"http://127.0.0.1:15630/g/g-407607d81b5d42ad98ab","code":"PH-57","event":"pub_fdbd814d3e8c433c","version":1,"targets":3,"text":"合成演练\n找客服\nPH-57\n桌面教具\n型号不符\n\n暂无可用实物图\n请核对产品型号\n\n安装教程\n开箱与安装准备\n使用教程\n核对定位卡\n产品说明书\n查看产品说明\n问小灵\nPH-57 专属 AI\n开箱清单\n核对定位卡\n管长\n遇到异常，联系店铺\n指南\nAI助手\n补件\n服务"}}
+{"mode":"boxing","who":"boxing","step":"probe","data":"一物一灵\n产品指南\n客服核销台\n省钱看板\n贴纸部署\n合成澄泉演练店\nA\n产品工作台\n仅根据当前正式版答复\n模拟买家提问\n合成演练 · PH-57 · 中文\n只看买家可见的内容\n公开试问不记录试走，也不能用于签发。\n查看回执\n选择正式入口\ng-407607d81b5d42ad98ab · STANDARD_DIRECT\n选择语言\n中文\nEnglish\nDeutsch\n换个说法试问\n问小灵"}
+{"mode":"boxing","who":"boxing","step":"M04-M06-h5","data":{"event":"pub_fdbd814d3e8c433c","items":3,"bundled":5,"used":4,"inch":60,"preassembled":true,"extraLooseItems":0,"guessedReserve":false}}
+{"mode":"reclosed","who":"revise","step":"default-write","data":{"status":422,"detail":"该指南仍为私稿，当前版本尚不支持新版指南试走与签发"}}
+{"mode":"reclosed","who":"revise","step":"default-write","data":{"status":422,"detail":"该指南仍为私稿，当前版本尚不支持新版指南试走与签发"}}
+{"mode":"reclosed","who":"revise","step":"default-write","data":{"status":422,"detail":"该指南仍为私稿，当前版本尚不支持新版指南试走与签发"}}
+{"mode":"reclosed","who":"revise","step":"reclosed","data":{"can_trial":false,"pending":false,"version":3,"event":"pub_f11a18479d5546b5","targets":4,"scan":"bot_ua"}}

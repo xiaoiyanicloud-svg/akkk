@@ -1,0 +1,12 @@
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/merchant/login","method":"POST","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/workspace","method":"GET","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/sources","method":"GET","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/products/draftprint/guides/guide_947e954e63f44b80/materials","method":"GET","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/products/draftprint/guide-draft","method":"GET","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/products/draftprint/lookups","method":"GET","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/workspace","method":"GET","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/media/upload","method":"POST","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/cdn/merchant/org_a55a9c31715882ce5d6fdf8039a6458f/d2f2fa28d3e548.webp","method":"GET","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/api/v1/merchant/media/video","method":"POST","status":200}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/cdn/merchant/org_a55a9c31715882ce5d6fdf8039a6458f/vid_923459b4466f.mp4","method":"GET","status":206}
+{"role":"labcase","mode":"compat-moreassetbefore","path":"/cdn/merchant/org_a55a9c31715882ce5d6fdf8039a6458f/vid_923459b4466f.mp4","method":"GET","status":206}

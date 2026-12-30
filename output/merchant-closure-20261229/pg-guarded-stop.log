@@ -1,0 +1,7 @@
+ Container akkk_closure_1229guarded-proxy-1  Stopping
+ Container akkk_closure_1229guarded-proxy-1  Stopped
+ Container akkk_closure_1229guarded-api-1  Stopping
+ Container akkk_closure_1229guarded-api-1  Stopped
+ Container akkk_closure_1229guarded-pgcheck-1  Stopping
+ Container akkk_closure_1229guarded-pgcheck-1  Stopped
+PASS 专用项目已停，无运行中服务

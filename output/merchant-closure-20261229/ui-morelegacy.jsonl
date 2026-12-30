@@ -1,0 +1,16 @@
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/merchant/login","method":"POST","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/workspace","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/workspace","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/sources","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/lookups","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/guide-draft","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/guides/guide_1841a21641e84a80/materials","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/guides/guide_1841a21641e84a80/materials/manual/6895cd6ebf3c5c99856ee36164d6d857d4eff8e532e47a8f2335c392b4b2587d","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/guides/guide_1841a21641e84a80/materials/manual/769712cd025e8b121ee7bac4cf589ac4b89955fcea7fb8f0221ad67079fac1bb","method":"DELETE","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/guides/guide_1841a21641e84a80/materials/manual/6895cd6ebf3c5c99856ee36164d6d857d4eff8e532e47a8f2335c392b4b2587d/import","method":"POST","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/workspace","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/guides/guide_1841a21641e84a80/materials","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/sources","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/guide-draft","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/products/draftwater/lookups","method":"GET","status":200}
+{"role":"legacy-setup","mode":"compat-morelegacy","path":"/api/v1/merchant/sources/sv_1fee1967b1ee474a948a/download","method":"GET","status":200}

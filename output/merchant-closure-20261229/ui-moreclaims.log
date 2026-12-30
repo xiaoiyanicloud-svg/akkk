@@ -1,0 +1,26 @@
+TEST moreclaims
+工单汇总 total,pending,verified,still_returned,effective_verified,intercepted_return,self_fixed_no_part [
+  5, 0, 5, 0,
+  0, 0, 0
+]
+工单汇总 total,pending,verified,still_returned,effective_verified,intercepted_return,self_fixed_no_part [
+  5, 0, 5, 0,
+  0, 0, 0
+]
+同一工单刷新仍有备注，未新增核销
+负责人设置单台退损后刷新读回 237
+Back · 水龙头在台盆左侧（短管走线）
+ · 水龙头在台盆右侧（长管绕后）
+ · 一键标记全部已齐 · Toggle check · Toggle check · 缺损核实 · Toggle check · 缺损核实 · Toggle check · 缺损核实 · 查看安装步骤
+(共 3 步)
+Back · 目录 · 水龙头在台盆左侧（短管走线） · 水龙头在台盆右侧（长管绕后） · 语音带读 · 01 · 旧角阀生锈拧不动怎么办？ · 装完三通有微弱渗水怎么办？ · 问本步 AI · 遇到异常去排查 · 已装好，下一步
+Back · 目录 · 水龙头在台盆左侧（短管走线） · 水龙头在台盆右侧（长管绕后） · 语音带读 · 01 · 旧角阀生锈拧不动怎么办？ · 装完三通有微弱渗水怎么办？ · 问本步 AI · 遇到异常去排查 · 已装好，下一步 · Close · 1
+关闭冷水角阀，顺时针缠生料 · 2
+白色PE管狠插到底（18m · 3
+通水排空气冲洗3分钟（别被
+Back · 目录 · 水龙头在台盆左侧（短管走线） · 水龙头在台盆右侧（长管绕后） · 语音带读 · 01 · 正确示例 · ×
+常见错误 · 拍照核验接口 · 感觉插不动了，怎么判断有没有到 · 插错了怎么把PE管拔出来？ · 问本步 AI · 遇到异常去排查 · 上一步 · 已装好，下一步 · Close · 请先上传现场实拍图后再提交
+关闭模型的本地核验 MANUAL_EVIDENCE manual_fallback
+新机开箱安装 2 / 3 第 2 步 / 共 3 步 目录 水龙头在台盆左侧（短管走线） 水龙头在台盆右侧（长管绕后） 语音带读 INLET PORT 18mm SEATED · BLUE CLIP LOCKED 01 01 必须卡进蓝色C型防漏扣 放大 白色PE管狠插到底（18mm），必须卡入蓝色C型锁扣 把管口垂直顶入主机“进水口”约18mm直到完全越过卡簧线，随后把蓝色C型防漏卡扣塞入缝隙。 高频退货第1名：很多用户只插了第一道胶圈，通水泵加压后直接崩管漏水！请拍一张接口照帮您核验。 本步
+PASS moreclaims
+PASS 38 browser requests, no page errors or 5xx

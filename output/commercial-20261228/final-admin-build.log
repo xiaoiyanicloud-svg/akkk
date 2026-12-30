@@ -1,0 +1,38 @@
+
+> akkk-merchant-admin@1.0.0 build
+> vue-tsc --noEmit && vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 4537 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                    0.81 kB │ gzip:   0.55 kB
+dist/assets/StickerAndBackupView-CCcHvwiq.css      0.15 kB │ gzip:   0.14 kB
+dist/assets/GuideWizard-SeHknI2t.css               0.84 kB │ gzip:   0.44 kB
+dist/assets/DashboardSavingsView-Ra7Nr902.css      2.76 kB │ gzip:   0.92 kB
+dist/assets/ReleaseCenterDrawer-BZnGHcZ-.css       5.50 kB │ gzip:   1.42 kB
+dist/assets/SourceInboxDrawer-C5o3T_a3.css         6.50 kB │ gzip:   1.62 kB
+dist/assets/ExtractionCoachDrawer-YR3N_7i5.css     6.89 kB │ gzip:   1.64 kB
+dist/assets/KnowledgeArchiveDrawer-CH07eKr-.css    7.39 kB │ gzip:   1.77 kB
+dist/assets/VoucherVerifyView-C6EQdpEK.css        14.49 kB │ gzip:   3.20 kB
+dist/assets/GuideBuilderForm-eiLKx9zc.css         69.16 kB │ gzip:  11.94 kB
+dist/assets/index-DDcrQ02m.css                    91.76 kB │ gzip:  17.16 kB
+dist/assets/copy-DjVHtVu6.js                       0.40 kB │ gzip:   0.31 kB
+dist/assets/send-CeMJ9vui.js                       0.46 kB │ gzip:   0.33 kB
+dist/assets/refresh-cw-DV4uZAlS.js                 0.86 kB │ gzip:   0.43 kB
+dist/assets/download-_iiQqwwQ.js                   1.14 kB │ gzip:   0.39 kB
+dist/assets/triangle-alert-C_j2FaKD.js             1.44 kB │ gzip:   0.53 kB
+dist/assets/guideSafety-B5AgDbGr.js                2.24 kB │ gzip:   1.53 kB
+dist/assets/SourceInboxDrawer-MdAuAYfu.js         16.47 kB │ gzip:   6.47 kB
+dist/assets/ExtractionCoachDrawer-BG-wk9ct.js     18.38 kB │ gzip:   7.03 kB
+dist/assets/ReleaseCenterDrawer-Be7OMiT3.js       18.61 kB │ gzip:   7.13 kB
+dist/assets/KnowledgeArchiveDrawer-BS1E9ZNZ.js    35.99 kB │ gzip:  11.83 kB
+dist/assets/DashboardSavingsView-CJtfxyYZ.js      45.08 kB │ gzip:  12.69 kB
+dist/assets/VoucherVerifyView-3_urxcQv.js         58.60 kB │ gzip:  21.24 kB
+dist/assets/StickerAndBackupView-6dppbYmS.js      66.56 kB │ gzip:  19.53 kB
+dist/assets/GuideWizard-B84eYTBQ.js               74.47 kB │ gzip:  26.01 kB
+dist/assets/index-FQQEdXpg.js                    232.41 kB │ gzip:  81.62 kB
+dist/assets/GuideBuilderForm-Ca8CF30F.js         469.74 kB │ gzip: 137.31 kB
+✓ built in 28.75s
+exit=0

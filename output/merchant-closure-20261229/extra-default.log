@@ -1,0 +1,18 @@
+POST /api/merchant/login 200 演练账号登录
+POST /api/merchant/login 200 演练账号登录
+POST /api/merchant/login 200 演练账号登录
+POST /api/merchant/login 200 演练账号登录
+GET /internal/ 404 运营静态页面或脚本
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\extras.py", line 75, in <module>
+    extra()
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\extras.py", line 38, in extra
+    assert r.status_code==200 and len(r.content)>90
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\compat.py", line 64, in <module>
+    subprocess.run([sys.executable,'-B',root/'extras.py','--copy',url(api)],check=True,timeout=125)
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['D:\\java_demo\\akkk\\output\\platform-l3-20261228\\lab\\backend\\.venv\\Scripts\\python.exe', '-B', WindowsPath('D:/java_demo/akkk/output/merchant-closure-20261229/extras.py'), '--copy', 'http://127.0.0.1:18639']' returned non-zero exit status 1.

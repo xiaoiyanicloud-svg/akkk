@@ -1,0 +1,5 @@
+stores 8 models scans queries peak_bytes median_ms response_bytes
+1 0 7 171475 5.77 2395
+5 0 19 197516 16.44 7907
+20 0 63 283931 52.96 28559
+20 100000 63 28527618 256.26 28599

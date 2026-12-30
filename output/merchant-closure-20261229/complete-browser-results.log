@@ -1,0 +1,150 @@
+当前代码独立回归，分离缓存，完整日志中只摘录用例顺序与断言。
+PASS T8
+PASS private applicability, nothing public
+PASS L2
+PASS M4
+PASS ten targets, scoped preparation, stop condition, care, other actions unchanged
+GROUP consumer/weak+quality/Q7
+TEST consumer/weak
+PASS R05 two slow real reads blocked, recovery advanced one step, no result event
+PASS weak events only [ 'SCAN' ]
+TEST quality/Q7
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses Q7 16
+GROUP l4/editor+consumer/fault
+TEST l4/editor
+PASS 37 only one target in HTTP and stored draft, second consent retained NV522189
+PASS 37 second adopt independently, one edit, remaining row stable, evidence bound, private
+PASS no false success/claim []
+TEST consumer/fault
+PASS library 机身图解
+PASS tap 短线指向接水键/查看接水
+PASS trouble 没有出水/提示还亮
+PASS lights 按说明试过/还没试过/说不准
+PASS dry 还没试过，查看接水
+PASS fault 查过了，还是亮/还没有查过
+PASS fault events only [ 'SCAN', 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+GROUP business/sticker+consumer/ask
+TEST business/sticker
+PASS draft cannot validate or download in bulk
+PASS changed label locks UI, direct bulk blocked 409
+PASS scan from /g and owner reports match, batch downloadable in synthetic fixture
+TEST consumer/ask
+PASS ai Q7/小灵
+PASS clarify 还差一个面板特征/Q7-B
+PASS readback Q7-B/圆环/对，按这个核对
+PASS citation Q7-A/回到核对结果
+PASS help 清空
+PASS ask events only [ 'SCAN' ]
+GROUP inspection/walk+consumer/manual
+TEST inspection/walk
+PASS 64 T8 manufacturer recheck -> locked until platform confirmation -> bulk 200, unchanged publication
+TEST consumer/manual
+PASS panel 圆环/横条/看不清
+PASS box Q7-B/先别拆封/面板选错了
+PASS parts 核对随箱物品/补件条件由购买店铺核实/上层纸板下
+PASS service 联系购买店铺/订单
+PASS manual events only [ 'SCAN', 'SCAN', 'SCAN' ]
+GROUP ops/create+consumer/lamp
+TEST ops/create
+PASS 63 new request key rejects name and channel changes 409, exact re-entry 200 returns stored company
+PASS 61/63 queue and same name tenant, conflict rejected, new owner authenticated, empty workspace and logout
+TEST consumer/lamp
+PASS lamp-gap 没有可靠答案/整理给客服
+PASS lamp-use 轻触底座开关
+PASS lamp-manual 短线指向底座开关
+PASS lamp events only [ 'SCAN', 'SCAN', 'SCAN' ]
+GROUP ops/pilot+follow/walk
+TEST ops/pilot
+PASS 65 topic change clears all previous counts, reference and verification
+PASS 61/65 queue scope, invalid totals refused, saved separate channels, reload and no synthetic gains
+TEST follow/walk
+PASS 59 two real handoffs, only selected closed, checked reply survives tab switch, queue after reload
+GROUP quality/check+l4/prepare
+TEST quality/check
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses T8 9
+TEST l4/prepare
+PASS 04 individual preparation, contact, revoke readiness resets acceptance, explicit delivery then prerequisite
+PASS no false success/claim [ 'SCAN', 'SCAN' ]
+GROUP merchant+consumer/use
+TEST merchant
+PASS F87912 4
+TEST consumer/use
+PASS tray 装好托盘/对准卡槽/配件一致/实物不一样或有缺件
+PASS step-ai 你正在看/装好托盘
+PASS assembly-help 轻推托盘至水平
+PASS assembly-check 符合预期/还没试/无法确定/接手
+PASS arrange 专业交付/还没交付/已确认交付/向店铺咨询预约
+PASS first 先确认使用条件/已由专业人员交付
+PASS usage 首次用水/日常保养/接水
+PASS care-menu 日常保养/专业人员处理/内部维护
+PASS care-service 请由专业人员处理/向店铺咨询预约
+PASS care 擦净后放回
+PASS result 符合预期/还没试/无法确定/接手/出水异常或无法停止/停止操作
+PASS use events only [ 'SCAN', 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+GROUP desk/answer+l4/result
+TEST desk/answer
+PASS confirmed only, same edition, no send, next case empty
+TEST l4/result
+PASS 08 Q7 出水异常或无法停止 safety survives reload
+PASS 08 L2 开关失灵 safety survives reload
+PASS 08 M4 支板无法固定 safety survives reload
+PASS 08 T8 出现异常或危险 safety survives reload
+PASS no false success/claim [
+GROUP desk/gap+l4/care
+TEST desk/gap
+PASS no repeat, no unauthorized answer, restricted links and manually selected anonymous summary
+TEST l4/care
+PASS 09 personal, professional, unknown, not applicable
+PASS no false success/claim [ 'SCAN', 'SCAN', 'SCAN', 'SCAN' ]
+GROUP consumer/revisit+commerce/ledger
+TEST consumer/revisit
+PASS failed task not repeated on reload, manual correction restores it
+PASS offline step blocked without completion
+PASS revisit events only [ 'SCAN', 'SCAN', 'SCAN' ]
+TEST commerce/ledger
+PASS S03 verified, entered owner evidence and negative net in detail
+GROUP edges/walk+commerce/claim
+TEST edges/walk
+PASS zoom panel and packaging return to selected edition
+PASS hotspot preserved, no completion
+TEST commerce/claim
+PASS 两个批次先核对，保留选中的卡扣款和配件编号
+PASS S04 consent before submission, real upload, 201 and original receipt after reload
+GROUP commerce/lost+version/verify
+TEST commerce/lost
+PASS 两个批次先核对，保留选中的卡扣款和配件编号
+PASS S04 response lost after 201, pending lock survives reload, no second POST
+TEST version/verify
+PASS 65 delayed real queue response across new publication, stale form blocked and recovered to 2
+PASS V05 same entry updated, isolated bookmarks, stale context rejected by desk, new guide visible
+GROUP coach/switch+official/publish
+TEST coach/switch
+PASS unassigned sources require explicit selection
+PASS S01 local extraction, switched T8 to L2, old run and binding absent
+TEST official/publish
+PASS V1 real trials and publication, allowed clip, same release
+PASS S04 scoped part, 201 same event, receipt from original entry
+GROUP confirm/ledger/B725
+TEST confirm/ledger/B725
+PASS S03 owner confirmation 18px, primary button >=44px, posted 200 net -20
+GROUP quality/M4+quality/L2
+TEST quality/M4
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses M4 9
+TEST quality/L2
+PASS 62 real scoped checks, expected and actual boundaries, redacted responses L2 9
+exit=0
+
+默认模式补测，截取核销、适配与撤权的结果。
+C11 多码粘贴未请求，选码查询，改输入撤旧单，错误回焦全选；Enter 未核销。
+C11 A → B → A；回包顺序 [ 3, 2, 1 ] 最终为 A309。
+PASS 两位客服并发 [ 200, 409 ] 登记结果需再次确认，只检查界面回复，不写系统剪贴板
+C12 从看板进入本店工单，明细验证，切页后旧单清空。
+C11、C12 完成。
+客服答复 200 Q7 横条款对应的完整标记是 Q7-B。请核对包装上的完整标记，不同或看不清时先别拆封。更换方式还需另行核实。
+客服答复 200 Q7 横条款对应的完整标记是 Q7-B。请核对包装上的完整标记，不同或看不清时先别拆封。请由专业人员更换。
+基线 [ [ '圆环', 2, 'Q7-A', false ], [ '横条', 3, 'Q7-B', true ] ] [ [ '圆环', 2, true, false ], [ '横条', 3, true, true ] ]
+另一登录会话收窄横条图片 200
+撤权后商家读到的正式款式 [ '圆环' ]
+撤权后 横条 客服 409 买家 200
+撤权后 圆环 客服 200 买家 200
+exit=0

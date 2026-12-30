@@ -1,0 +1,81 @@
+POST /api/merchant/login 200 演练账号登录
+POST /api/merchant/login 200 演练账号登录
+POST /api/merchant/login 200 演练账号登录
+POST /api/merchant/login 200 演练账号登录
+POST /api/merchant/login 200 演练账号登录
+POST /api/v1/merchant/sources 200 文字有效样本
+文字有效样本 {'bytes': 31457280, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+GET /api/v1/merchant/sources/{source_version_id}/download 200 文字原样取回
+POST /api/v1/merchant/guide-intake/inspect 200 文字收件后整理
+文字收件后整理 {'status': 200, 'targets': 0, 'files': [('unread', '本件共 31457280 字符，超过 160000，请按章节拆分。')], 'message': ''}
+POST /api/v1/merchant/sources 413 文字比上限多一个字节
+文字比上限多一个字节 {'bytes': 31457281, 'status': 413, 'replay': None, 'redaction': None, 'version': None, 'message': '上传文件体积不能超过 30MB'}
+POST /api/v1/merchant/sources 200 图片有效样本
+图片有效样本 {'bytes': 10485760, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+GET /api/v1/merchant/sources/{source_version_id}/download 200 图片原样取回
+POST /api/v1/merchant/guide-intake/inspect 200 图片收件后整理
+图片收件后整理 {'status': 200, 'targets': 0, 'files': [('image', '图片只供人核对，未自动识别图中事实')], 'message': ''}
+POST /api/v1/merchant/sources 413 图片比上限多一个字节
+图片比上限多一个字节 {'bytes': 10485761, 'status': 413, 'replay': None, 'redaction': None, 'version': None, 'message': '上传文件体积不能超过 10MB'}
+POST /api/v1/merchant/sources 200 视频有效样本
+视频有效样本 {'bytes': 15728640, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+GET /api/v1/merchant/sources/{source_version_id}/download 200 视频原样取回
+POST /api/v1/merchant/guide-intake/inspect 200 视频收件后整理
+视频收件后整理 {'status': 200, 'targets': 0, 'files': [('unread', '短片已收，未自动识别画面。请粘贴核实过的文字并注明时间。')], 'message': ''}
+POST /api/v1/merchant/sources 413 视频比上限多一个字节
+视频比上限多一个字节 {'bytes': 15728641, 'status': 413, 'replay': None, 'redaction': None, 'version': None, 'message': '上传文件体积不能超过 15MB'}
+POST /api/v1/merchant/sources 200 单独收件
+单独收件 {'bytes': 497, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/sources 200 原样重放
+原样重放 {'bytes': 497, 'status': 200, 'replay': True, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/sources 409 同键变更脱敏状态
+同键变更脱敏状态 {'bytes': 497, 'status': 409, 'replay': None, 'redaction': None, 'version': None, 'message': '同一 receipt_key 已用于不同文件、脱敏状态或参数，请更换请求键重试'}
+POST /api/v1/merchant/sources 409 同键改内容
+同键改内容 {'bytes': 498, 'status': 409, 'replay': None, 'redaction': None, 'version': None, 'message': '同一 receipt_key 已用于不同文件、脱敏状态或参数，请更换请求键重试'}
+POST /api/v1/merchant/sources 200 脱敏待核
+脱敏待核 {'bytes': 497, 'status': 200, 'replay': False, 'redaction': 'pending', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 422 待核脱敏资料整理
+待核脱敏资料整理 {'status': 422, 'targets': 0, 'files': [], 'message': '含未确认脱敏的敏感信息，禁止进入提取或外送 AI'}
+POST /api/v1/merchant/sources 422 未知脱敏状态
+未知脱敏状态 {'bytes': 497, 'status': 422, 'replay': None, 'redaction': None, 'version': None, 'message': '请核对原件脱敏状态'}
+POST /api/v1/merchant/sources 200 版本升级
+版本升级 {'bytes': 498, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 2, 'message': ''}
+POST /api/v1/merchant/sources 409 过期基线重试
+过期基线重试 {'bytes': 498, 'status': 409, 'replay': None, 'redaction': None, 'version': None, 'message': '原件版本冲突：当前最新版本为 v2，预期 v1'}
+POST /api/v1/merchant/sources 200 恰好160000字符
+恰好160000字符 {'bytes': 160000, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 恰好160000字符整理
+恰好160000字符整理 {'status': 200, 'targets': 0, 'files': [('read', '')], 'message': ''}
+POST /api/v1/merchant/sources 200 160001字符
+160001字符 {'bytes': 160001, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 160001字符整理
+160001字符整理 {'status': 200, 'targets': 0, 'files': [('unread', '本件共 160001 字符，超过 160000，请按章节拆分。')], 'message': ''}
+POST /api/v1/merchant/sources 200 10000行
+10000行 {'bytes': 70000, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 10000行整理
+10000行整理 {'status': 200, 'targets': 0, 'files': [('read', '')], 'message': ''}
+POST /api/v1/merchant/sources 200 10001行
+10001行 {'bytes': 70007, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 10001行整理
+10001行整理 {'status': 200, 'targets': 0, 'files': [('unread', '超过 10000 行，请按章节拆分后再读。')], 'message': ''}
+POST /api/v1/merchant/sources 200 160000字符但40000行
+160000字符但40000行 {'bytes': 160000, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 160000字符但40000行整理
+160000字符但40000行整理 {'status': 200, 'targets': 0, 'files': [('unread', '超过 10000 行，请按章节拆分后再读。')], 'message': ''}
+POST /api/v1/merchant/sources 200 单行1800字符
+单行1800字符 {'bytes': 1800, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 单行1800字符整理
+单行1800字符整理 {'status': 200, 'targets': 0, 'files': [('read', '')], 'message': ''}
+POST /api/v1/merchant/sources 200 单行1801字符
+单行1801字符 {'bytes': 1801, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 单行1801字符整理
+单行1801字符整理 {'status': 200, 'targets': 0, 'files': [('unread', '第 1 行超过 1800 字符，请在句末换行后再读。整件暂不采用。')], 'message': ''}
+POST /api/v1/merchant/sources 200 含型号标题的自然文档
+含型号标题的自然文档 {'bytes': 374, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 含型号标题的自然文档整理
+含型号标题的自然文档整理 {'status': 200, 'targets': 2, 'files': [('read', '')], 'message': ''}
+POST /api/v1/merchant/sources 200 自然文档增加型号独立行
+自然文档增加型号独立行 {'bytes': 390, 'status': 200, 'replay': False, 'redaction': 'not_applicable', 'version': 1, 'message': ''}
+POST /api/v1/merchant/guide-intake/inspect 200 自然文档增加型号独立行整理
+自然文档增加型号独立行整理 {'status': 200, 'targets': 2, 'files': [('read', '')], 'message': ''}
+文件取回核对 {'sha256_verified': ['txt', 'mov', 'png']}

@@ -1,0 +1,7 @@
+admin/src/views/GuideBuilderForm.vue(921,18): error TS2304: Cannot find name 'specKeys'.
+admin/src/views/GuideBuilderForm.vue(922,22): error TS2304: Cannot find name 'n'.
+admin/src/views/GuideBuilderForm.vue(922,28): error TS2304: Cannot find name 'isCare'.
+admin/src/views/GuideBuilderForm.vue(922,72): error TS2304: Cannot find name 'n'.
+admin/src/views/GuideBuilderForm.vue(922,78): error TS2304: Cannot find name 'isCare'.
+admin/src/views/GuideBuilderForm.vue(926,17): error TS2304: Cannot find name 'defaultPoster'.
+exit=2

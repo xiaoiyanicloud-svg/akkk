@@ -1,0 +1,80 @@
+ Container akkk_audit_1229-proxy-1  Stopping
+ Container akkk_audit_1229-proxy-1  Stopped
+ Container akkk_audit_1229-api-1  Stopping
+ Container akkk_audit_1229-api-1  Stopped
+ akkk_audit_1229-pgcheck-1 copy D:\java_demo\akkk\deploy\acceptance\archive.sh to akkk_audit_1229-pgcheck-1:/tmp/acceptance.sh Copying
+ akkk_audit_1229-pgcheck-1 copy D:\java_demo\akkk\deploy\acceptance\archive.sh to akkk_audit_1229-pgcheck-1:/tmp/acceptance.sh Copied
+claim_tickets|0|d41d8cd98f00b204e9800998ecf8427e
+evidence_links|26|6c2d26bd0d997db9c7715ceb45072e54
+extraction_chunks|0|d41d8cd98f00b204e9800998ecf8427e
+item_revisions|29|3298c9c8cc2516ea2e739f0af275a6f3
+merchant_users|6|ae85128779d814b26e28f0e7fd197523
+merchants|3|aaaf81eab9c6662e089b6edcc2cfafdc
+product_entries|4|76868dee41f811d3d0b18f22748e8d0e
+product_models|4|e8cddba8266dc820ae8f7c0871fb36fd
+profile_items|23|ef681e9f6c890e2fb76f6a9f5f33bee8
+publications|3|60967443afbced6a4bbe91be69aface2
+release_checks|21|2dd877a215125d73787f7d66881cf3fa
+release_members|12|d307b7773699b87e5f78d372b75c48b2
+release_snapshots|3|0036e48833c8c0096939583ae6cbcbb9
+review_decisions|25|4ad2d37e6b50e4cea2bb8c5da52fb655
+revision_refs|26|a97f5fd19ca3f2f798544c2d6608efec
+source_bindings|26|00e21138cfc833cedc4834fd57672920
+source_versions|13|72c64eeeb96f1cc766b3522af4fe780d
+telemetry_events|5|2beb14d014bd4bbc5be35ebe0290b34c
+PASS pg_dump + restore, 18/18 table counts and ordered JSON digests match
+ akkk_audit_1229-pgcheck-1 copy akkk_audit_1229-pgcheck-1:/var/lib/postgresql/acceptance-backup to D:\java_demo\akkk\output\merchant-audit-20261229\lab\pg\private\archive Copying
+ akkk_audit_1229-pgcheck-1 copy akkk_audit_1229-pgcheck-1:/var/lib/postgresql/acceptance-backup to D:\java_demo\akkk\output\merchant-audit-20261229\lab\pg\private\archive Copied
+ Volume "akkk_audit_1229_recovery"  Creating
+ Volume "akkk_audit_1229_recovery"  Created
+已校验文件数 71
+已校验文件数 71
+ Container akkk_audit_1229-restored-1  Creating
+ Container akkk_audit_1229-restored-1  Created
+ Container akkk_audit_1229-restored-1  Starting
+ Container akkk_audit_1229-restored-1  Started
+ Container akkk_audit_1229-restored-1  Waiting
+ Container akkk_audit_1229-restored-1  Healthy
+ Container akkk_audit_1229-proxy-1  Recreate
+ Container akkk_audit_1229-proxy-1  Recreated
+ Container akkk_audit_1229-proxy-1  Starting
+ Container akkk_audit_1229-proxy-1  Started
+PASS TLS, two SPA assets, role/tenant routes, private paths and health
+PASS 20/35 MiB proxy boundaries
+PASS secure cookie, origin, CSRF and 16 parallel session reads
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_87408d22b3ae422a
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_c401c18b0d2c445a
+PASS runtime cookie excluded, restored queue, new login and logout
+ akkk_audit_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\limits.py to akkk_audit_1229-restored-1:/tmp/limits.py Copying
+ akkk_audit_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\limits.py to akkk_audit_1229-restored-1:/tmp/limits.py Copied
+PASS 4 processes, same volume: 20/60 allowed, exhausted in parent, separate identity unaffected [(47, 5), (48, 5), (46, 5), (49, 5)]
+ akkk_audit_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\migration.py to akkk_audit_1229-restored-1:/tmp/migration.py Copying
+ akkk_audit_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\migration.py to akkk_audit_1229-restored-1:/tmp/migration.py Copied
+PASS akkk_legacy_e0daeeea 5->18 twice, column parity, retained scan, ticket, one primary and one historical alias, scoped uniqueness
+ Container akkk_audit_1229-proxy-1  Stopping
+ Container akkk_audit_1229-restored-1  Stopping
+ Container akkk_audit_1229-proxy-1  Stopped
+ Container akkk_audit_1229-restored-1  Stopped
+ Container akkk_audit_1229-pgcheck-1  Running
+ Container akkk_audit_1229-proxy-1  Recreate
+ Container akkk_audit_1229-proxy-1  Recreated
+ Container akkk_audit_1229-pgcheck-1  Waiting
+ Container akkk_audit_1229-pgcheck-1  Healthy
+ Container akkk_audit_1229-api-1  Starting
+ Container akkk_audit_1229-api-1  Started
+ Container akkk_audit_1229-api-1  Waiting
+ Container akkk_audit_1229-api-1  Healthy
+ Container akkk_audit_1229-proxy-1  Starting
+ Container akkk_audit_1229-proxy-1  Started
+ Container akkk_audit_1229-api-1  Waiting
+ Container akkk_audit_1229-proxy-1  Waiting
+ Container akkk_audit_1229-pgcheck-1  Waiting
+ Container akkk_audit_1229-api-1  Healthy
+ Container akkk_audit_1229-pgcheck-1  Healthy
+ Container akkk_audit_1229-proxy-1  Healthy
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_87408d22b3ae422a
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_c401c18b0d2c445a

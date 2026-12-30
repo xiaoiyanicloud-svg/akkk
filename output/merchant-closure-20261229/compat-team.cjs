@@ -1,0 +1,32 @@
+module.exports=async({A,B,d,page,login,net,wait,el,click,seen,assert})=>{
+ const p=await login('revise',d.seller,600)
+ await p.getByLabel('账号与快捷菜单').click();await click(p,'团队客服与改密')
+ await seen(p,'重置密码')
+ const value=require('node:crypto').randomBytes(20).toString('hex')
+ const change=async title=>{
+  const req=p.waitForResponse(r=>r.url().includes('/merchant/users/')&&r.request().method()==='PATCH')
+  await click(p,title)
+  assert.equal((await req).status(),200)
+ }
+ await change('停用');await seen(p,'启用')
+ await change('启用');await seen(p,'停用')
+ await click(p,'重置密码');await p.getByPlaceholder('输入新密码（至少 6 位）').fill(value)
+ await change('保存新密码')
+ const c=await login('cs',value,600)
+ await c.goto(B+'/guides');await c.waitForURL(u=>u.pathname==='/')
+ await click(p,'修改当前密码')
+ const next=require('node:crypto').randomBytes(20).toString('hex')
+ await p.getByPlaceholder('输入当前登录密码').fill(d.seller)
+ await p.getByPlaceholder('输入新密码',{exact:true}).fill(next)
+ await p.getByPlaceholder('再次输入新密码').fill(next)
+ const ack=net(p,'/me/password');await click(p,'确认修改密码')
+ const ok=await ack
+ assert.equal(ok.status(),200)
+ assert((await ok.json()).access_token)
+ await wait(p)
+ const fresh=net(p,'/merchant/workspace','GET')
+ await p.goto(B+'/guides')
+ assert.equal((await fresh).status(),200)
+ await login('revise',next,900)
+ console.log('PASS 客服停用、恢复、改密后登录，负责人修改本账号密码、刷新后读工作台并重登')
+}

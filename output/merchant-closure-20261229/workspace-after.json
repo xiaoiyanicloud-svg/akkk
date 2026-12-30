@@ -1,0 +1,83 @@
+{
+  "source": "aea4fcedf7c3a41c1a735c8147fc60438cfb06a0fba4fb1dd79a94ccf58aed40",
+  "stores": [
+    {
+      "bytes": 2395,
+      "sha256": "3e8f9e2e26f3e4b6ff6a01c9185f734f19f2060f7aae70e4cfed4173c532738f"
+    },
+    {
+      "bytes": 2395,
+      "sha256": "64f80ff23d7e0a01223df41ac79cd7fa2f99186749d3ffc4be5e77b090989510"
+    },
+    {
+      "bytes": 2398,
+      "sha256": "daa4a1a5c0f5c2295787f60affe8a6d35f2960f00e4381cc30a566e7df4e100f"
+    },
+    {
+      "bytes": 4179,
+      "sha256": "3d192e19ca8b2022be498310561f3131a3f603f10a8b767705ef7887e95abacd"
+    },
+    {
+      "bytes": 2868,
+      "sha256": "69435a43940426bd35846a6bdcde89c2c5b39f683b493fcbe8a2cf4483bb4c12"
+    },
+    {
+      "bytes": 4582,
+      "sha256": "9bd93e44bcfdffec653da7b18ab4b325583e975047116ff2ea79c579047a9cab"
+    },
+    {
+      "bytes": 2385,
+      "sha256": "1f67fa078c191a3b4664229541a0faec3a06a9da52c84df785a1743191a7f455"
+    },
+    {
+      "bytes": 2896,
+      "sha256": "4a9ae8d321609070197740f954264e4f63e80e8601a4888bcb9e776ae48fad10"
+    }
+  ],
+  "measurements": [
+    {
+      "models": 1,
+      "scans": 0,
+      "queries": 4,
+      "peak_bytes": 202970,
+      "median_ms": 4.52,
+      "response": {
+        "bytes": 2395,
+        "sha256": "3e8f9e2e26f3e4b6ff6a01c9185f734f19f2060f7aae70e4cfed4173c532738f"
+      }
+    },
+    {
+      "models": 5,
+      "scans": 0,
+      "queries": 4,
+      "peak_bytes": 218600,
+      "median_ms": 5.5,
+      "response": {
+        "bytes": 7907,
+        "sha256": "b53a1633532edcba2e0329297de17c3ad7603c5b11983da69bd6e65c7c782ba5"
+      }
+    },
+    {
+      "models": 20,
+      "scans": 0,
+      "queries": 4,
+      "peak_bytes": 282479,
+      "median_ms": 6.72,
+      "response": {
+        "bytes": 28559,
+        "sha256": "ec00323a4f0649e757947c4faea7b163e6c379ba145c463669e3ef8f1e9b9fab"
+      }
+    },
+    {
+      "models": 20,
+      "scans": 100000,
+      "queries": 4,
+      "peak_bytes": 281730,
+      "median_ms": 255.98,
+      "response": {
+        "bytes": 28599,
+        "sha256": "e2bfadc6c38f064ad2b05e7e6b464b042820989115b5394396a1a0af6ce2e4a8"
+      }
+    }
+  ]
+}

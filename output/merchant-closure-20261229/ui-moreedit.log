@@ -1,0 +1,6 @@
+TEST moreedit
+PASS 取消无写入；只采用故障码，灯态和人工备注未变
+PASS 译文保留；行业参考零预选，重复编号与负成本拒绝，0 元可录，示例图片、政策和规格无写入
+PASS 发布回读两张卡，一张无灯态，另一张常亮；成本不公开
+PASS moreedit
+PASS 18 browser requests, no page errors or 5xx

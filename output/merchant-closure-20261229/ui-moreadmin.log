@@ -1,0 +1,9 @@
+TEST moreadmin
+POST 创建并上传资料 200
+PASS 创建后刷新仍在新机型
+POST 复制结构并新建 200
+DELETE 确认删除 200
+DELETE 确认删除 200
+PASS 删除后回产品总览，刷新不再引用被删机型
+PASS moreadmin
+PASS 34 browser requests, no page errors or 5xx

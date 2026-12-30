@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:; script-src 'unsafe-inline'">
+<title>一物一灵 · 扩展场景图册</title>
+<style>
+:root{color:#111827;background:#f5f6f8;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;--line:1px solid #eaecf0;--blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0}button,input,select{font:inherit;color:inherit;border:1px solid #d2d7df;border-radius:8px;padding:9px 13px;background:white;min-width:0}
+button,select{cursor:pointer}button:hover{border-color:var(--blue);color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{color:#fff;background:#111827;border-color:#111827}
+header,main,footer{max-width:1320px;margin:auto;padding:0 clamp(14px,3vw,38px)}
+header{padding-top:24px}h1{font-size:clamp(23px,3vw,34px);margin:12px 0 4px;letter-spacing:-.04em}h2{font-size:19px;margin:0 0 8px}
+small,p,footer{color:#526175}p{margin:4px 0 14px}b{color:var(--blue)}
+.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}
+a{color:#164ebf;text-underline-offset:4px;font-size:14px}nav{margin-top:20px}
+#filters{margin:18px 0 8px}#filters input{flex:auto}#filters>*{max-width:100%}
+article,.tile,.compare{background:white;border:var(--line);border-radius:12px;min-width:0;overflow:hidden;text-align:left}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.compare{padding:18px;margin:14px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{padding:0;display:flex;flex-direction:column;width:100%;gap:0}
+.tile:focus-visible{outline-offset:-3px}.tile span{display:block;padding:12px;overflow-wrap:anywhere}
+.tile small{display:block;font-size:12px;overflow-wrap:anywhere}
+.tile img{width:100%;object-fit:contain;height:320px;display:block;background:#f5f6f8;object-position:top;border-top:var(--line)}
+.pair img{height:auto;max-height:620px}.pair small{font-size:13px}
+dialog{color:inherit;background:#fff;border:none;border-radius:12px;width:min(98vw,1480px);max-width:98vw;max-height:98dvh;padding:12px}
+dialog::backdrop{background:rgba(17,24,39,.82)}
+dialog img{display:block;margin:0 auto;max-width:100%;max-height:76dvh;object-fit:contain}#title{font-size:15px;overflow-wrap:anywhere}
+#tools{margin-bottom:12px;gap:6px}#stats{margin:15px 0}#more{margin:20px auto;display:block}
+footer{font-size:13px;padding-top:22px;padding-bottom:36px}
+[hidden]{display:none!important}
+@media(max-width:560px){.pair{grid-template-columns:1fr}header{padding-top:16px}.compare{padding:12px}.flex{gap:7px}button,select,input{padding:8px 10px}dialog button{font-size:14px}.tile img{height:305px}.pair img{height:auto}dialog img{max-height:68dvh}}
+</style>
+<header>
+<div class="flex between"><strong>一物一灵　/　验收记录</strong><div class="flex"><a href="gallery.html">主图册</a><a href="README.md">验收报告</a><a href="functional-matrix.md">功能矩阵</a><a href="../merchant-audit-20261229/gallery.html">原始图册</a></div></div>
+<h1>资料、发布与存量维护</h1>
+<p>2026 年 12 月 29 日　·　合成数据　·　整改前场景单独标明　·　本机浏览器实拍</p>
+<nav class="flex" aria-label="图册视图"><button hidden id="pairTab" aria-pressed="true">前后对照</button><button id="allTab" aria-pressed="false">全部截图</button></nav>
+</header>
+<main>
+<section id="pairs">
+<p id="note"></p>
+<div id="pairList"></div>
+</section>
+<section id="library" hidden>
+<div class="flex" id="filters">
+<select id="area" aria-label="业务模块"><option value="">全部模块</option></select>
+<select id="size" aria-label="屏幕宽度"><option value="">全部宽度</option></select>
+<input id="query" type="search" placeholder="搜索步骤、序号或脚本名" aria-label="搜索">
+<button id="reset">重置</button>
+</div>
+<p id="stats" aria-live="polite"></p>
+<div id="cards"></div>
+<button id="more" hidden>显示更多</button>
+</section>
+</main>
+<footer>仅记录本地演练时的界面。点击截图可放大，用左右键翻页，Esc 关闭。业务结果以回执、接口和数据库为准。请将两个证据目录一起保留。</footer>
+<dialog id="viewer" aria-labelledby="title">
+<div class="flex between" id="tools"><strong id="title"></strong><div class="flex"><a id="original" target="_blank" rel="noopener">原图</a><button id="prev">上一张</button><button id="next">下一张</button><button id="close">关闭</button></div></div>
+<img id="large" alt="">
+</dialog>
+<script>
+const data=[["coachfile",600,"Word 进入辅导，逐段核查原文","资料整理","本机演练","more","details/coachfile-600.png"],["coachfile",900,"Word 进入辅导，逐段核查原文","资料整理","本机演练","more","details/coachfile-900.png"],["coachwork",600,"采用后查看私稿","资料整理","本机演练","more","details/coachwork-600.png"],["coachwork",900,"采用后查看私稿","资料整理","本机演练","more","details/coachwork-900.png"],["sixmodels",600,"六款分开选择","资料整理","本机演练","more","details/sixmodels-600.png"],["sixmodels",900,"六款分开选择","资料整理","本机演练","more","details/sixmodels-900.png"],["chunk",600,"长文分段与重叠范围","资料整理","本机演练","more","details/chunk-600.png"],["chunk",900,"长文分段与重叠范围","资料整理","本机演练","more","details/chunk-900.png"],["impact",600,"来源与受影响内容","资料整理","本机演练","more","details/impact-600.png"],["impact",900,"来源与受影响内容","资料整理","本机演练","more","details/impact-900.png"],["taskpreview",600,"预览本次任务","资料整理","本机演练","more","details/taskpreview-600.png"],["taskpreview",900,"预览本次任务","资料整理","本机演练","more","details/taskpreview-900.png"],["table",600,"按适配原文逐行核对","混合发布","本机演练","more","details/table-600.png"],["table",900,"按适配原文逐行核对","混合发布","本机演练","more","details/table-900.png"],["bill",600,"核实售后和交接范围","混合发布","本机演练","more","details/bill-600.png"],["bill",900,"核实售后和交接范围","混合发布","本机演练","more","details/bill-900.png"],["pickscope",600,"选择适用范围","混合发布","本机演练","more","details/pickscope-600.png"],["pickscope",900,"选择适用范围","混合发布","本机演练","more","details/pickscope-900.png"],["mixblocked",600,"默认关闭时保留回执","混合发布","本机演练","more","details/mixblocked-600.png"],["mixblocked",900,"默认关闭时保留回执","混合发布","本机演练","more","details/mixblocked-900.png"],["mixedlist",600,"选择保留的指南和新增适配","混合发布","本机演练","more","details/mixedlist-600.png"],["mixedlist",900,"选择保留的指南和新增适配","混合发布","本机演练","more","details/mixedlist-900.png"],["mixscope",600,"逐项确认适用款式","混合发布","本机演练","more","details/mixscope-600.png"],["mixscope",900,"逐项确认适用款式","混合发布","本机演练","more","details/mixscope-900.png"],["mixedreceipt",600,"完成试走后签发第二版","混合发布","本机演练","more","details/mixedreceipt-600.png"],["mixedreceipt",900,"完成试走后签发第二版","混合发布","本机演练","more","details/mixedreceipt-900.png"],["mixedbuyer",320,"原码读取原指南和新增查询","混合发布","本机演练","more","details/mixedbuyer-320.png"],["mixedbuyer",390,"原码读取原指南和新增查询","混合发布","本机演练","more","details/mixedbuyer-390.png"],["mixedanswer",320,"按横条标记查 AU-7","混合发布","本机演练","more","details/mixedanswer-320.png"],["mixedanswer",390,"按横条标记查 AU-7","混合发布","本机演练","more","details/mixedanswer-390.png"],["newmodel",600,"空白建款","旧版维护","本机演练","more","details/newmodel-600.png"],["newmodel",900,"空白建款","旧版维护","本机演练","more","details/newmodel-900.png"],["batchmgmt",600,"维护批次","旧版维护","本机演练","more","details/batchmgmt-600.png"],["batchmgmt",900,"维护批次","旧版维护","本机演练","more","details/batchmgmt-900.png"],["suggestions",600,"无依据时不添加猜测","旧版维护","本机演练","more","details/suggestions-600.png"],["suggestions",900,"无依据时不添加猜测","旧版维护","本机演练","more","details/suggestions-900.png"],["translations",600,"保留人工译文","旧版维护","本机演练","more","details/translations-600.png"],["translations",900,"保留人工译文","旧版维护","本机演练","more","details/translations-900.png"],["partscheck",600,"核对实际配件","旧版维护","本机演练","more","details/partscheck-600.png"],["partscheck",900,"核对实际配件","旧版维护","本机演练","more","details/partscheck-900.png"],["nolight",320,"无相关依据时的买家页","旧版维护","本机演练","more","details/nolight-320.png"],["nolight",390,"无相关依据时的买家页","旧版维护","本机演练","more","details/nolight-390.png"],["mediaprivate",600,"未发布素材只供负责人预览","媒体与渠道","本机演练","more","details/mediaprivate-600.png"],["mediaprivate",900,"未发布素材只供负责人预览","媒体与渠道","本机演练","more","details/mediaprivate-900.png"],["mediacancel",600,"取消上传后重新选择","媒体与渠道","本机演练","more","details/mediacancel-600.png"],["mediacancel",900,"取消上传后重新选择","媒体与渠道","本机演练","more","details/mediacancel-900.png"],["badtag",600,"拒绝不合规贴纸","媒体与渠道","本机演练","more","details/badtag-600.png"],["badtag",900,"拒绝不合规贴纸","媒体与渠道","本机演练","more","details/badtag-900.png"],["config",600,"贴纸设置","媒体与渠道","本机演练","more","details/config-600.png"],["config",900,"贴纸设置","媒体与渠道","本机演练","more","details/config-900.png"],["crossborder",600,"跨境渠道预览","媒体与渠道","本机演练","more","details/crossborder-600.png"],["crossborder",900,"跨境渠道预览","媒体与渠道","本机演练","more","details/crossborder-900.png"],["claimnote",600,"五单汇总与备注重新读取","工单与核验","本机演练","more","details/claimnote-600.png"],["claimnote",900,"五单汇总与备注重新读取","工单与核验","本机演练","more","details/claimnote-900.png"],["defaultcost",600,"负责人刷新核实单台退损","工单与核验","本机演练","more","details/defaultcost-600.png"],["defaultcost",900,"负责人刷新核实单台退损","工单与核验","本机演练","more","details/defaultcost-900.png"],["inspect",320,"实拍需要人工核对，未给出合格结论","工单与核验","本机演练","more","details/inspect-320.png"],["inspect",390,"实拍需要人工核对，未给出合格结论","工单与核验","本机演练","more","details/inspect-390.png"],["oldfiles",600,"旧批次两份原件","旧件与通知","本机演练","more","details/oldfiles-600.png"],["oldfiles",900,"旧批次两份原件","旧件与通知","本机演练","more","details/oldfiles-900.png"],["newfiles",600,"迁入后内部读取，刷新无重复","旧件与通知","本机演练","more","details/newfiles-600.png"],["newfiles",900,"迁入后内部读取，刷新无重复","旧件与通知","本机演练","more","details/newfiles-900.png"],["hookfail",600,"本机模拟未送达","旧件与通知","本机演练","more","details/hookfail-600.png"],["hookfail",900,"本机模拟未送达","旧件与通知","本机演练","more","details/hookfail-900.png"],["hookok",600,"本机模拟重试成功","旧件与通知","本机演练","more","details/hookok-600.png"],["hookok",900,"本机模拟重试成功","旧件与通知","本机演练","more","details/hookok-900.png"],["entryform",600,"确认客服入口短码","正式入口","本机演练","more","details/entryform-600.png"],["entryform",900,"确认客服入口短码","正式入口","本机演练","more","details/entryform-900.png"],["entryfound",600,"丢失响应后只读核对","正式入口","本机演练","more","details/entryfound-600.png"],["entryfound",900,"丢失响应后只读核对","正式入口","本机演练","more","details/entryfound-900.png"],["entryconflict",600,"另一窗口暂停分发","正式入口","本机演练","more","details/entryconflict-600.png"],["entryconflict",900,"另一窗口暂停分发","正式入口","本机演练","more","details/entryconflict-900.png"],["entryrecheck",600,"重查版本后旧登记入口关闭","正式入口","本机演练","more","details/entryrecheck-600.png"],["entryrecheck",900,"重查版本后旧登记入口关闭","正式入口","本机演练","more","details/entryrecheck-900.png"],["entryinternal",600,"站内渠道保留限制","正式入口","本机演练","more","details/entryinternal-600.png"],["entryinternal",900,"站内渠道保留限制","正式入口","本机演练","more","details/entryinternal-900.png"],["mediaearly",900,"整改前 · 提前可访问的媒体","整改前记录","早期复现","more","details/mediaearly-900.png"],["old-invention",600,"整改前 · 缺少依据的示例建议","整改前记录","早期复现","more","details/old-invention-600.png"],["old-invention",900,"整改前 · 缺少依据的示例建议","整改前记录","早期复现","more","details/old-invention-900.png"]],pairs=[],count={"screens":79,"scenes":40,"viewport":{"600":35,"900":36,"320":4,"390":4}},areas=["资料整理","混合发布","旧版维护","媒体与渠道","工单与核验","旧件与通知","正式入口","整改前记录"]
+const $=id=>document.getElementById(id),el=(tag,title)=>{const x=document.createElement(tag);if(title)x.textContent=title;return x}
+let active=[],index=0,filtered=[],shown=0
+const dialog=$('viewer')
+function show(n){
+ index=(n+active.length)%active.length
+ const [file,name]=active[index]
+ $('large').src=file;$('large').alt=name
+ $('title').textContent=(index+1)+' / '+active.length+'　'+name
+ $('original').href=file
+ if(!dialog.open)dialog.showModal()
+}
+$('close').onclick=()=>dialog.close()
+$('prev').onclick=()=>show(index-1)
+$('next').onclick=()=>show(index+1)
+dialog.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1)})
+dialog.addEventListener('click',e=>{if(e.target===dialog&&e.clientY<dialog.getBoundingClientRect().top)dialog.close()})
+function tile(title,note,file,i){
+ const t=el('button'),s=el('span',title),p=el('img')
+ s.append(el('small',note));p.alt=title;p.loading='lazy';p.decoding='async';p.src=file
+ t.className='tile';t.append(s,p);t.onclick=()=>show(i);return t
+}
+const compareImages=[]
+for(const [title,note,before,after,w] of pairs){
+ const row=el('article'),duo=el('div')
+ duo.className='pair';row.className='compare'
+ for(const [file,when] of [[before,'整改前'],[after,'整改后']]){
+  const n=compareImages.push([file,title+' · '+when])-1
+  duo.append(tile(when,w+' px · '+file.split('/').pop(),file,n))
+ }
+ row.append(el('h2',title),el('p',note),duo);$('pairList').append(row)
+}
+$('note').textContent=pairs.length+' 组同宽对照，选取相同任务阶段。不同店铺的样本、滚动位置和版本可能不同。'
+$('allTab').textContent='全部截图 · '+count.screens
+for(const v of areas)$('area').add(new Option(v,v))
+for(const v of Object.keys(count.viewport))$('size').add(new Option(v+' px',v))
+function more(){
+ for(const [k,w,label,group,who,mode,file] of filtered.slice(shown,shown+24)){
+  $('cards').append(tile(label+' · '+w+' px',group+' / '+who+' · '+k,file,shown++))
+ }
+ $('more').hidden=shown>=filtered.length
+}
+function render(){
+ const q=$('query').value.trim().toLowerCase(),area=$('area').value,width=$('size').value
+ const exact=data.some(r=>r[0]===q)
+ filtered=data.filter(r=>(!area||area===r[3])&&(!width||+width===r[1])&&(exact?r[0]===q:r.join(' ').toLowerCase().includes(q)))
+ active=filtered.map(r=>[r[6],r[2]+' · '+r[1]+' px'])
+ $('stats').textContent=filtered.length?'共 '+filtered.length+' 张，涉及 '+new Set(filtered.map(r=>r[0])).size+' 个场景。点击图片查看原图。':'无匹配截图，请修改筛选或重置。'
+ $('cards').replaceChildren();shown=0;more()
+}
+function reset(){$('area').value='';$('size').value='';$('query').value='';render()}
+function toggle(all){
+ $('pairTab').setAttribute('aria-pressed',String(!all));$('allTab').setAttribute('aria-pressed',String(all))
+ $('library').hidden=!all;$('pairs').hidden=all
+ if(all)render();else active=compareImages
+}
+$('more').onclick=more;$('reset').onclick=reset
+$('query').oninput=render;$('area').onchange=render;$('size').onchange=render
+$('pairTab').onclick=()=>toggle(false);$('allTab').onclick=()=>toggle(true)
+if(location.hash.length>1){$('query').value=decodeURIComponent(location.hash.slice(1));toggle(true)}else toggle(true)
+</script>
+</html>

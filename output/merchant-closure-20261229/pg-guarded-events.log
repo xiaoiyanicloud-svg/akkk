@@ -1,0 +1,33 @@
+0 {201: 12}
+1 {201: 12}
+2 {201: 12}
+3 {201: 12}
+4 {201: 12}
+PASS 60 parallel scans, five event IDs, replay IDs stable, obsolete version 409
+PASS secure cookie, origin, CSRF and 16 parallel session reads
+status {409: 5, 200: 1}
+PASS concurrent onboarding, single organization and identical replay
+status {409: 5, 200: 1}
+PASS competing releases, single event, receipt and buyer read pub_0163b38601a2458c
+ akkk_closure_1229guarded-api-1 copy akkk_closure_1229guarded-api-1:/tmp/synthetic.mov to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-guarded\lab\synthetic.mov Copying
+ akkk_closure_1229guarded-api-1 copy akkk_closure_1229guarded-api-1:/tmp/synthetic.mov to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-guarded\lab\synthetic.mov Copied
+PASS synthetic MOV -> MP4 H.264, owner 200, CS upload 403, private on both domains 404, owner byte range 206
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-guarded\verify.py", line 233, in <module>
+    {"restart":restarted,"edge":edge,"pair":pair,"traffic":traffic,"recovered":recovered,"read":verify_saved}[action]()
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-guarded\verify.py", line 215, in traffic
+    r=code(c.get(url),200)
+      ^^^^^^^^^^^^^^^^^^^^
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-guarded\verify.py", line 40, in code
+    assert r.status_code==expected, (r.request.url.path, r.status_code, expected)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('/uploads/claim_d014a0d4cc304dc2.jpg', 404, 200)
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\pg.py", line 82, in <module>
+    call(sys.executable,'-u',pg/'verify.py','traffic')
+  File "D:\java_demo\akkk\output\merchant-closure-20261229\pg.py", line 16, in call
+    def call(*args,**kw):subprocess.run(args,check=True,**kw)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Administrator\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\Lib\subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '('D:\\java_demo\\akkk\\output\\platform-l3-20261228\\lab\\backend\\.venv\\Scripts\\python.exe', '-u', WindowsPath('D:/java_demo/akkk/output/merchant-closure-20261229/lab/pg-guarded/verify.py'), 'traffic')' returned non-zero exit status 1.

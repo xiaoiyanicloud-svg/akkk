@@ -1,0 +1,58 @@
+prepared isolated backend, TLS and proxy
+PASS 已核对本轮运行源码 202
+
+(!) outDir D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-guarded\lab\admin\dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+
+(!) outDir D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-guarded\lab\frontend\dist is not inside project root and will not be emptied.
+Use --emptyOutDir to override.
+
+PASS 独立合成配置，TLS、静态站与当前后端代码就绪
+ Network akkk_closure_1229guarded_edge  Creating
+ Network akkk_closure_1229guarded_edge  Created
+ Network akkk_closure_1229guarded_isolated  Creating
+ Network akkk_closure_1229guarded_isolated  Created
+ Volume "akkk_closure_1229guarded_scratch_db"  Creating
+ Volume "akkk_closure_1229guarded_scratch_db"  Created
+ Volume "akkk_closure_1229guarded_scratch_data"  Creating
+ Volume "akkk_closure_1229guarded_scratch_data"  Created
+ Container akkk_closure_1229guarded-pgcheck-1  Creating
+ Container akkk_closure_1229guarded-pgcheck-1  Created
+ Container akkk_closure_1229guarded-api-1  Creating
+ Container akkk_closure_1229guarded-api-1  Created
+ Container akkk_closure_1229guarded-proxy-1  Creating
+ Container akkk_closure_1229guarded-proxy-1  Created
+ Container akkk_closure_1229guarded-pgcheck-1  Starting
+ Container akkk_closure_1229guarded-pgcheck-1  Started
+ Container akkk_closure_1229guarded-pgcheck-1  Waiting
+ Container akkk_closure_1229guarded-pgcheck-1  Healthy
+ Container akkk_closure_1229guarded-api-1  Starting
+ Container akkk_closure_1229guarded-api-1  Started
+ Container akkk_closure_1229guarded-api-1  Waiting
+ Container akkk_closure_1229guarded-api-1  Healthy
+ Container akkk_closure_1229guarded-proxy-1  Starting
+ Container akkk_closure_1229guarded-proxy-1  Started
+ Container akkk_closure_1229guarded-api-1  Waiting
+ Container akkk_closure_1229guarded-proxy-1  Waiting
+ Container akkk_closure_1229guarded-pgcheck-1  Waiting
+ Container akkk_closure_1229guarded-pgcheck-1  Healthy
+ Container akkk_closure_1229guarded-api-1  Healthy
+ Container akkk_closure_1229guarded-proxy-1  Healthy
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+PASS TLS, two SPA assets, role/tenant routes, private paths and health
+PASS 20/35 MiB proxy boundaries
+PASS secure cookie, origin, CSRF and 16 parallel session reads
+PASS two synthetic organizations, duplicate receipts and 409 conflict
+T8 该指南仍为私稿，当前版本尚不支持新版指南试走与签发
+PASS T8 approved, protected protocol 422, no release
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_01397c3ba66c4d26
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media B73-A pub_7877d6e976d8420d
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_7877d6e976d8420d
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_01397c3ba66c4d26
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_7877d6e976d8420d

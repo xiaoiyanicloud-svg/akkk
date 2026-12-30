@@ -1,0 +1,21 @@
+{
+  "main": 737,
+  "release": 21,
+  "legacy": 34,
+  "screens": 792,
+  "scenes": 290,
+  "samples": 774,
+  "viewport": {
+    "320": 32,
+    "390": 65,
+    "430": 30,
+    "600": 223,
+    "768": 101,
+    "899": 102,
+    "900": 137,
+    "1440": 102
+  },
+  "overflows": 0,
+  "comparisons": 10,
+  "browser_errors": 0
+}

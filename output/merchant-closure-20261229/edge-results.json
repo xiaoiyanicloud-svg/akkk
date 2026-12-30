@@ -1,0 +1,368 @@
+[
+  {
+    "name": "文字有效样本",
+    "bytes": 31457280,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "文字收件后整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "本件共 31457280 字符，超过 160000，请按章节拆分。"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "文字比上限多一个字节",
+    "bytes": 31457281,
+    "status": 413,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "上传文件体积不能超过 30MB"
+  },
+  {
+    "name": "图片有效样本",
+    "bytes": 10485760,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "图片收件后整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "image",
+        "图片只供人核对，未自动识别图中事实"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "图片比上限多一个字节",
+    "bytes": 10485761,
+    "status": 413,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "上传文件体积不能超过 10MB"
+  },
+  {
+    "name": "视频有效样本",
+    "bytes": 15728640,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "视频收件后整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "短片已收，未自动识别画面。请粘贴核实过的文字并注明时间。"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "视频比上限多一个字节",
+    "bytes": 15728641,
+    "status": 413,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "上传文件体积不能超过 15MB"
+  },
+  {
+    "name": "单独收件",
+    "bytes": 497,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "原样重放",
+    "bytes": 497,
+    "status": 200,
+    "replay": true,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "同键变更脱敏状态",
+    "bytes": 497,
+    "status": 409,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "同一 receipt_key 已用于不同文件、脱敏状态或参数，请更换请求键重试"
+  },
+  {
+    "name": "同键改内容",
+    "bytes": 498,
+    "status": 409,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "同一 receipt_key 已用于不同文件、脱敏状态或参数，请更换请求键重试"
+  },
+  {
+    "name": "脱敏待核",
+    "bytes": 497,
+    "status": 200,
+    "replay": false,
+    "redaction": "pending",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "待核脱敏资料整理",
+    "status": 422,
+    "targets": 0,
+    "files": [],
+    "message": "含未确认脱敏的敏感信息，禁止进入提取或外送 AI"
+  },
+  {
+    "name": "未知脱敏状态",
+    "bytes": 497,
+    "status": 422,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "请核对原件脱敏状态"
+  },
+  {
+    "name": "版本升级",
+    "bytes": 498,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 2,
+    "message": ""
+  },
+  {
+    "name": "过期基线重试",
+    "bytes": 498,
+    "status": 409,
+    "replay": null,
+    "redaction": null,
+    "version": null,
+    "message": "原件版本冲突：当前最新版本为 v2，预期 v1"
+  },
+  {
+    "name": "恰好160000字符",
+    "bytes": 160000,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "恰好160000字符整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "160001字符",
+    "bytes": 160001,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "160001字符整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "本件共 160001 字符，超过 160000，请按章节拆分。"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "10000行",
+    "bytes": 70000,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "10000行整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "10001行",
+    "bytes": 70007,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "10001行整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "超过 10000 行，请按章节拆分后再读。"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "160000字符但40000行",
+    "bytes": 160000,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "160000字符但40000行整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "超过 10000 行，请按章节拆分后再读。"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "单行1800字符",
+    "bytes": 1800,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "单行1800字符整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "单行1801字符",
+    "bytes": 1801,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "单行1801字符整理",
+    "status": 200,
+    "targets": 0,
+    "files": [
+      [
+        "unread",
+        "第 1 行超过 1800 字符，请在句末换行后再读。整件暂不采用。"
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "含型号标题的自然文档",
+    "bytes": 374,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "含型号标题的自然文档整理",
+    "status": 200,
+    "targets": 2,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "自然文档增加型号独立行",
+    "bytes": 390,
+    "status": 200,
+    "replay": false,
+    "redaction": "not_applicable",
+    "version": 1,
+    "message": ""
+  },
+  {
+    "name": "自然文档增加型号独立行整理",
+    "status": 200,
+    "targets": 2,
+    "files": [
+      [
+        "read",
+        ""
+      ]
+    ],
+    "message": ""
+  },
+  {
+    "name": "文件取回核对",
+    "sha256_verified": [
+      "txt",
+      "mov",
+      "png"
+    ]
+  }
+]

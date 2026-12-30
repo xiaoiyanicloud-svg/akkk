@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' file:; script-src 'unsafe-inline'">
+<title>一物一灵 · 商家发布验收图册</title>
+<style>
+:root{color:#111827;background:#f5f6f8;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif;--line:1px solid #eaecf0;--blue:#2563eb}
+*{box-sizing:border-box}
+body{margin:0}button,input,select{font:inherit;color:inherit;border:1px solid #d2d7df;border-radius:8px;padding:9px 13px;background:white;min-width:0}
+button,select{cursor:pointer}button:hover{border-color:var(--blue);color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button[aria-pressed=true]{color:#fff;background:#111827;border-color:#111827}
+header,main,footer{max-width:1320px;margin:auto;padding:0 clamp(14px,3vw,38px)}
+header{padding-top:24px}h1{font-size:clamp(23px,3vw,34px);margin:12px 0 4px;letter-spacing:-.04em}h2{font-size:19px;margin:0 0 8px}
+small,p,footer{color:#526175}p{margin:4px 0 14px}b{color:var(--blue)}
+.flex{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.between{justify-content:space-between}
+a{color:#164ebf;text-underline-offset:4px;font-size:14px}nav{margin-top:20px}
+#filters{margin:18px 0 8px}#filters input{flex:auto}#filters>*{max-width:100%}
+article,.tile,.compare{background:white;border:var(--line);border-radius:12px;min-width:0;overflow:hidden;text-align:left}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.compare{padding:18px;margin:14px 0}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{padding:0;display:flex;flex-direction:column;width:100%;gap:0}
+.tile:focus-visible{outline-offset:-3px}.tile span{display:block;padding:12px;overflow-wrap:anywhere}
+.tile small{display:block;font-size:12px;overflow-wrap:anywhere}
+.tile img{width:100%;object-fit:contain;height:320px;display:block;background:#f5f6f8;object-position:top;border-top:var(--line)}
+.pair img{height:auto;max-height:620px}.pair small{font-size:13px}
+dialog{color:inherit;background:#fff;border:none;border-radius:12px;width:min(98vw,1480px);max-width:98vw;max-height:98dvh;padding:12px}
+dialog::backdrop{background:rgba(17,24,39,.82)}
+dialog img{display:block;margin:0 auto;max-width:100%;max-height:76dvh;object-fit:contain}#title{font-size:15px;overflow-wrap:anywhere}
+#tools{margin-bottom:12px;gap:6px}#stats{margin:15px 0}#more{margin:20px auto;display:block}
+footer{font-size:13px;padding-top:22px;padding-bottom:36px}
+[hidden]{display:none!important}
+@media(max-width:560px){.pair{grid-template-columns:1fr}header{padding-top:16px}.compare{padding:12px}.flex{gap:7px}button,select,input{padding:8px 10px}dialog button{font-size:14px}.tile img{height:305px}.pair img{height:auto}dialog img{max-height:68dvh}}
+</style>
+<header>
+<div class="flex between"><strong>一物一灵　/　验收记录</strong><div class="flex"><a href="extension.html">扩展图册</a><a href="README.md">验收报告</a><a href="functional-matrix.md">功能矩阵</a><a href="../merchant-audit-20261229/gallery.html">原始图册</a></div></div>
+<h1>商家从空店到签发</h1>
+<p>2026 年 12 月 29 日　·　8 家合成店铺　·　本机浏览器实拍</p>
+<nav class="flex" aria-label="图册视图"><button id="pairTab" aria-pressed="true">前后对照</button><button id="allTab" aria-pressed="false">全部截图</button></nav>
+</header>
+<main>
+<section id="pairs">
+<p id="note"></p>
+<div id="pairList"></div>
+</section>
+<section id="library" hidden>
+<div class="flex" id="filters">
+<select id="area" aria-label="业务模块"><option value="">全部模块</option></select>
+<select id="size" aria-label="屏幕宽度"><option value="">全部宽度</option></select>
+<input id="query" type="search" placeholder="搜索步骤、序号或脚本名" aria-label="搜索">
+<button id="reset">重置</button>
+</div>
+<p id="stats" aria-live="polite"></p>
+<div id="cards"></div>
+<button id="more" hidden>显示更多</button>
+</section>
+</main>
+<footer>仅记录本地演练时的界面。点击截图可放大，用左右键翻页，Esc 关闭。业务结果以回执、接口和数据库为准。请将两个证据目录一起保留。</footer>
+<dialog id="viewer" aria-labelledby="title">
+<div class="flex between" id="tools"><strong id="title"></strong><div class="flex"><a id="original" target="_blank" rel="noopener">原图</a><button id="prev">上一张</button><button id="next">下一张</button><button id="close">关闭</button></div></div>
+<img id="large" alt="">
+</dialog>
+<script>
+const data=__DATA__,pairs=__PAIRS__,count=__COUNT__,areas=__AREAS__
+const $=id=>document.getElementById(id),el=(tag,title)=>{const x=document.createElement(tag);if(title)x.textContent=title;return x}
+let active=[],index=0,filtered=[],shown=0
+const dialog=$('viewer')
+function show(n){
+ index=(n+active.length)%active.length
+ const [file,name]=active[index]
+ $('large').src=file;$('large').alt=name
+ $('title').textContent=(index+1)+' / '+active.length+'　'+name
+ $('original').href=file
+ if(!dialog.open)dialog.showModal()
+}
+$('close').onclick=()=>dialog.close()
+$('prev').onclick=()=>show(index-1)
+$('next').onclick=()=>show(index+1)
+dialog.addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(index+1);if(e.key==='ArrowLeft')show(index-1)})
+dialog.addEventListener('click',e=>{if(e.target===dialog&&e.clientY<dialog.getBoundingClientRect().top)dialog.close()})
+function tile(title,note,file,i){
+ const t=el('button'),s=el('span',title),p=el('img')
+ s.append(el('small',note));p.alt=title;p.loading='lazy';p.decoding='async';p.src=file
+ t.className='tile';t.append(s,p);t.onclick=()=>show(i);return t
+}
+const compareImages=[]
+for(const [title,note,before,after,w] of pairs){
+ const row=el('article'),duo=el('div')
+ duo.className='pair';row.className='compare'
+ for(const [file,when] of [[before,'整改前'],[after,'整改后']]){
+  const n=compareImages.push([file,title+' · '+when])-1
+  duo.append(tile(when,w+' px · '+file.split('/').pop(),file,n))
+ }
+ row.append(el('h2',title),el('p',note),duo);$('pairList').append(row)
+}
+$('note').textContent=pairs.length+' 组同宽对照，选取相同任务阶段。不同店铺的样本、滚动位置和版本可能不同。'
+$('allTab').textContent='全部截图 · '+count.screens
+for(const v of areas)$('area').add(new Option(v,v))
+for(const v of Object.keys(count.viewport))$('size').add(new Option(v+' px',v))
+function more(){
+ for(const [k,w,label,group,who,mode,file] of filtered.slice(shown,shown+24)){
+  $('cards').append(tile(label+' · '+w+' px',group+' / '+who+' · '+k,file,shown++))
+ }
+ $('more').hidden=shown>=filtered.length
+}
+function render(){
+ const q=$('query').value.trim().toLowerCase(),area=$('area').value,width=$('size').value
+ const exact=data.some(r=>r[0]===q)
+ filtered=data.filter(r=>(!area||area===r[3])&&(!width||+width===r[1])&&(exact?r[0]===q:r.join(' ').toLowerCase().includes(q)))
+ active=filtered.map(r=>[r[6],r[2]+' · '+r[1]+' px'])
+ $('stats').textContent=filtered.length?'共 '+filtered.length+' 张，涉及 '+new Set(filtered.map(r=>r[0])).size+' 个场景。点击图片查看原图。':'无匹配截图，请修改筛选或重置。'
+ $('cards').replaceChildren();shown=0;more()
+}
+function reset(){$('area').value='';$('size').value='';$('query').value='';render()}
+function toggle(all){
+ $('pairTab').setAttribute('aria-pressed',String(!all));$('allTab').setAttribute('aria-pressed',String(all))
+ $('library').hidden=!all;$('pairs').hidden=all
+ if(all)render();else active=compareImages
+}
+$('more').onclick=more;$('reset').onclick=reset
+$('query').oninput=render;$('area').onchange=render;$('size').onchange=render
+$('pairTab').onclick=()=>toggle(false);$('allTab').onclick=()=>toggle(true)
+if(location.hash.length>1){$('query').value=decodeURIComponent(location.hash.slice(1));toggle(true)}else toggle(false)
+</script>
+</html>

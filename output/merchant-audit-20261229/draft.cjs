@@ -1,0 +1,41 @@
+module.exports=async({A,B,H,d,who,file,store,say,txt,wait,el,click,seen,net,save,page,shot,desk,guides,put,inspect,assert})=>{
+ const p=await page(who,600);await guides(p);await click(p,'发布新产品');await seen(p,'选择文件')
+ say('new-tab',{selected:await p.locator('.lcell').count(),failed:await p.locator('.warn').count()})
+ await click(p,'从本店收件箱选择');await wait(p,400);const inbox=p.locator('.lreading button')
+ say('inbox',await inbox.allInnerTexts());await shot(p,'07-new-tab',[600])
+ for(const f of ['原生说明书.pdf','整机.png'])await inbox.filter({hasText:f}).first().click()
+ await click(p,'收起收件箱')
+ await p.getByRole('checkbox',{name:/允许制作图片副本/}).click();await p.getByText(/有展示许可/).first().waitFor()
+ await click(p,'先存起来，稍后继续');await wait(p,500);say('continue-entry',(await txt(p)).slice(-240))
+ await p.getByRole('button',{name:/发布新产品|继续.*建档|继续.*资料/}).first().click()
+ await seen(p,'选择文件');await wait(p,250)
+ say('same-tab',{selected:await p.locator('.lcell').count()})
+ await inspect(p)
+ const submit=async()=>{
+   await p.getByLabel('整机图').selectOption({index:1})
+   await click(p,'全部设为买家查看 + 小灵引用')
+   const req=net(p,'/guide-intake/adopt')
+   await click(p,'保存为产品私稿')
+   const res=await req,a=await res.json()
+   say('adopt',{status:res.status(),error:a.detail?.toString().slice(0,120),targets:a.targets?.map(r=>[r.title,r.rev,r.valid]),can_trial:a.can_trial})
+   await wait(p);return a
+ }
+ let a=await submit()
+ if(!a.product_id){
+   await shot(p,'08-code-rejected',desk)
+   await click(p,'调整资料')
+   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),p.locator('.lcell').filter({hasText:'原生说明书.pdf'}).getByText('替换').click()])
+   const source=require('node:fs').readFileSync(file('标注资料.txt'),'utf-8')
+   await chooser.setFiles({name:'仅核对位置.txt',mimeType:'text/plain',buffer:Buffer.from(source.replace('查看滤芯型号｜核对未拆封包装上的标识，适用代号为 AU-7。','查看滤芯位置｜包装上的滤芯标识在正面右上角。'))})
+   await seen(p,'仅核对位置.txt');await shot(p,'09-replace',[600]);await inspect(p)
+   a=await submit()
+ }
+ assert(a.product_id);store('draft',a);await seen(p,'逐项核准')
+ await shot(p,'10-gate',desk)
+ const r=p.locator('.check-item').first();await r.locator('button.lcell').click()
+ await r.getByRole('checkbox').first().check();await wait(p,300)
+ await shot(p,'11-review-disabled',[600]);say('disabled',(await txt(p)).slice(-370))
+ await click(p,'只登记核准');await p.getByText('已按职责登记本次核准。').waitFor()
+ await click(p,'产品工作台');await wait(p,1200);await shot(p,'12-desk',desk)
+ say('desk',(await txt(p)).slice(-670));await save(p)
+}

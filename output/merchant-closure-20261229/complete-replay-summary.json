@@ -1,0 +1,270 @@
+{
+  "source": "fb4875810796dd8004f8beb471c581c737b2ca822270daab2e86aead3aa85387",
+  "bundles": 49,
+  "steps": [
+    "bootstrap.owner",
+    "draft.owner",
+    "intake.intake",
+    "publish.owner",
+    "manual.manual",
+    "amazon.amazon",
+    "first.natural",
+    "first.revise",
+    "delivery.revise",
+    "offline.revise",
+    "sections.revise",
+    "rerelease.revise",
+    "package.revise",
+    "offline.revise",
+    "package.amazon",
+    "offline.amazon",
+    "paging.intake",
+    "resume.intake",
+    "staff.revise",
+    "compare.revise",
+    "contact.revise",
+    "cancel.labcase",
+    "buyer.revise",
+    "stale.revise",
+    "package.stopped",
+    "offline.stopped",
+    "reactivate.revise",
+    "pause.manual",
+    "more.intake",
+    "layout.intake",
+    "measure.intake",
+    "older.labcase",
+    "boxing.boxing",
+    "reclosed.revise",
+    "ledger.read"
+  ],
+  "viewports": 709,
+  "captures": 709,
+  "responses": {
+    "200": 1247,
+    "401": 2,
+    "400": 3,
+    "302": 52,
+    "201": 49,
+    "409": 2,
+    "422": 1,
+    "423": 11
+  },
+  "integrity": "ok",
+  "tables": {
+    "merchants": 8,
+    "merchant_users": 9,
+    "product_models": 10,
+    "source_versions": 112,
+    "telemetry_events": 1,
+    "claim_tickets": 0,
+    "product_entries": 10,
+    "source_bindings": 138,
+    "profile_items": 74,
+    "release_snapshots": 9,
+    "publications": 11,
+    "extraction_chunks": 0,
+    "item_revisions": 79,
+    "release_checks": 167,
+    "revision_refs": 62,
+    "evidence_links": 79,
+    "review_decisions": 82,
+    "release_members": 112
+  },
+  "product_groups": {
+    "CQ-07A": [
+      "owner",
+      "manual",
+      "amazon",
+      "natural",
+      "revise"
+    ],
+    "ZS-77": [
+      "intake"
+    ],
+    "PH-57": [
+      "boxing"
+    ]
+  },
+  "ledger": [
+    {
+      "shop": "owner",
+      "action": "publish",
+      "version": 1,
+      "event": "pub_9a2e18e8407545c3",
+      "previous": null,
+      "checks": 10
+    },
+    {
+      "shop": "manual",
+      "action": "publish",
+      "version": 1,
+      "event": "pub_c0e3b12c898e41eb",
+      "previous": null,
+      "checks": 3
+    },
+    {
+      "shop": "amazon",
+      "action": "publish",
+      "version": 1,
+      "event": "pub_2cb8cea68b6e4a5c",
+      "previous": null,
+      "checks": 4
+    },
+    {
+      "shop": "natural",
+      "action": "publish",
+      "version": 1,
+      "event": "pub_737edf1d5fdf43fa",
+      "previous": null,
+      "checks": 7
+    },
+    {
+      "shop": "revise",
+      "action": "publish",
+      "version": 1,
+      "event": "pub_00af7a8f1390455d",
+      "previous": null,
+      "checks": 13
+    },
+    {
+      "shop": "revise",
+      "action": "publish",
+      "version": 2,
+      "event": "pub_a5f98d91993345ad",
+      "previous": "pub_00af7a8f1390455d",
+      "checks": 13
+    },
+    {
+      "shop": "intake",
+      "action": "publish",
+      "version": 1,
+      "event": "pub_32cef0cbf3e9456f",
+      "previous": null,
+      "checks": 4
+    },
+    {
+      "shop": "revise",
+      "action": "suspend",
+      "version": null,
+      "event": "sus_6aafea0e8b0240ba",
+      "previous": "pub_a5f98d91993345ad",
+      "checks": 0
+    },
+    {
+      "shop": "revise",
+      "action": "publish",
+      "version": 3,
+      "event": "pub_cfde20ef69574970",
+      "previous": "sus_6aafea0e8b0240ba",
+      "checks": 13
+    },
+    {
+      "shop": "manual",
+      "action": "suspend",
+      "version": null,
+      "event": "sus_eee9987609d34e3e",
+      "previous": "pub_c0e3b12c898e41eb",
+      "checks": 0
+    },
+    {
+      "shop": "boxing",
+      "action": "publish",
+      "version": 1,
+      "event": "pub_b05ca732c64f453a",
+      "previous": null,
+      "checks": 10
+    }
+  ],
+  "linked_human_checks": 77,
+  "check_counts": [
+    {
+      "executor_kind": "human_trial",
+      "result": "pass",
+      "n": 77
+    },
+    {
+      "executor_kind": "sample_sticker",
+      "result": "blocked",
+      "n": 2
+    },
+    {
+      "executor_kind": "sample_sticker",
+      "result": "fail",
+      "n": 1
+    },
+    {
+      "executor_kind": "sample_sticker",
+      "result": "pass",
+      "n": 1
+    },
+    {
+      "executor_kind": "system_auto",
+      "result": "pass",
+      "n": 9
+    },
+    {
+      "executor_kind": "trial_session",
+      "result": "completed",
+      "n": 77
+    }
+  ],
+  "distinct_primary_entries": 7,
+  "active_guides": 6,
+  "offline": {
+    "offline1": {
+      "titles": 4,
+      "svg": 2,
+      "availability": "published",
+      "version": 1,
+      "sha256": "e7023445a2e8d6c504fedc023ab9f924542c3c1d8620b8bce0742f345b903010"
+    },
+    "offline2": {
+      "titles": 4,
+      "svg": 2,
+      "availability": "published",
+      "version": 2,
+      "sha256": "d0691c0358adfe994b7ca81952b69e9f8fadaa63d29decfd20cf120bfab9464c"
+    },
+    "amazon": {
+      "titles": 1,
+      "svg": 2,
+      "availability": "published",
+      "version": 1,
+      "sha256": "3aa508fb0e9d51ab16a14f78a8b011aac5bd737fbb12c6de3776ce881a9c4787"
+    },
+    "stopped": {
+      "titles": 0,
+      "svg": 0,
+      "availability": "unavailable",
+      "version": null,
+      "sha256": "defa308681bf305e9bb459b8be0fab99ca993d08fcb8c03c3ccf1675f744a85f"
+    }
+  },
+  "bulk": [
+    "001-CQ-07A-STD-60x40.svg"
+  ],
+  "png": [
+    591,
+    354
+  ],
+  "csv_columns": [
+    "核销口令",
+    "机型编号",
+    "机型名称",
+    "申请配件",
+    "故障追踪",
+    "核销状态",
+    "核销结果(拦截/仍退货)",
+    "配件成本",
+    "净省金额",
+    "核销客服",
+    "备注/物流单号",
+    "现场实拍图",
+    "AI视觉初审",
+    "核销时间(UTC)",
+    "创建时间(UTC)",
+    "结果时间(UTC)"
+  ],
+  "csv_rows": 0
+}

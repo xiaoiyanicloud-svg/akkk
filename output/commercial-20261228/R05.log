@@ -1,0 +1,206 @@
+T8 g-0c7798e9a8334b13890c signed 1
+same release, no unsupported reply, denied other tenant/scope: 打开杯盖
+PASS T8
+L2 g-598c2490e0534b63b8e2 signed 1
+PASS private applicability, nothing public
+same release, no unsupported reply, denied other tenant/scope: 切换开关
+PASS L2
+M4 g-ea799b7347324217aa61 signed 1
+same release, no unsupported reply, denied other tenant/scope: 展开支板
+PASS M4
+Q7 rr-f48465b6d5-a signed 1
+Q7 rr-f48465b6d5-a signed 2
+B73 rr-f48465b6d5-b signed 1
+trial lookup_answer answer
+trial lookup_unknown handoff
+trial lookup_failed handoff
+trial lookup_answer answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_success completed
+trial guide_handoff handoff
+trial guide_question answer
+trial guide_question handoff
+trial unknown_variant variant_picker
+Q7 rr-f48465b6d5-a signed 3
+PASS ten targets, scoped preparation, stop condition, care, other actions unchanged
+same release, no unsupported reply, denied other tenant/scope: 接水
+GROUP consumer/weak+consumer/revisit
+TEST consumer/weak
+open 返回
+接水
+找客服
+02 / 03　操作说明
+接水
+
+轻触接水键。
+
+我试过了，核对结果
+做不到，请店铺协助
+上一步
+稍后继续
+这一步怎么做？
+当前页面 · 接水
+问小灵
+locator.waitFor: Timeout 19000ms exceeded.
+Call log:
+[2m  - waiting for getByText(/网络暂不可用/).first() to be visible[22m
+
+    at module.exports (D:\java_demo\akkk\output\commercial-20261228\consumer.cjs:51:40)
+    at async D:\java_demo\akkk\output\commercial-20261228\journey.cjs:193:7 {
+  log: [ '  - waiting for getByText(/网络暂不可用/).first() to be visible' ],
+  name: 'TimeoutError'
+}
+
+TEST consumer/revisit
+revisit 390 {"outer":390,"inner":390,"problems":[]}
+PASS failed task not repeated on reload, manual correction restores it
+PASS offline step blocked without completion
+PASS revisit events only [ 'SCAN', 'SCAN', 'SCAN' ]
+
+GROUP explore
+TEST explore
+Q7 redirect 302
+Q7 合成品牌
+找客服
+Q7
+合成净水机
+型号不符
+看图解
+安装教程
+开箱与安装准备
+使用教程
+操作与日常使用
+产品说明书
+查部件与图解
+故障排查
+按现象找原因
+问小灵
+Q7 专属 AI
+查滤芯型号
+核对外盒
+换后仍亮
+指南
+AI助手
+补件
+服务
+Q7-home 320 {"outer":320,"inner":320,"problems":[]}
+Q7-home 390 {"outer":390,"inner":390,"problems":[]}
+Q7-home 430 {"outer":430,"inner":430,"problems":[]}
+L2 redirect 302
+L2 合成木白
+找客服
+L2
+非联网阅读灯
+型号不符
+看图解
+使用教程
+切换开关
+产品说明书
+查部件与图解
+问小灵
+L2 专属 AI
+切换开关
+开关位置
+遇到异常，联系店铺
+指南
+AI助手
+补件
+服务
+L2-home 320 {"outer":320,"inner":320,"problems":[]}
+L2-home 390 {"outer":390,"inner":390,"problems":[]}
+L2-home 430 {"outer":430,"inner":430,"problems":[]}
+M4 redirect 302
+M4 合成纸岸
+找客服
+M4
+折叠文件架
+型号不符
+
+暂无可用实物图
+请核对产品型号
+
+使用教程
+操作与日常使用
+产品说明书
+查部件与图解
+问小灵
+M4 专属 AI
+合起收纳
+展开支板
+遇到异常，联系店铺
+指南
+AI助手
+补件
+服务
+M4-home 320 {"outer":320,"inner":320,"problems":[]}
+M4-home 390 {"outer":390,"inner":390,"problems":[]}
+M4-home 430 {"outer":430,"inner":430,"problems":[]}
+T8 redirect 302
+T8 合成澄川
+找客服
+T8
+随行杯
+型号不符
+看图解
+使用教程
+操作与日常使用
+产品说明书
+查部件与图解
+问小灵
+T8 专属 AI
+打开杯盖（第 2 页）
+合上杯盖
+遇到异常，联系店铺
+指南
+AI助手
+补件
+服务
+T8-home 320 {"outer":320,"inner":320,"problems":[]}
+T8-home 390 {"outer":390,"inner":390,"problems":[]}
+T8-home 430 {"outer":430,"inner":430,"problems":[]}
+service 一物一灵
+当前接待
+查口令
+待跟进
+合成同名店
+F
+接待 01
+开始下一单
+买家原指南
+请买家在原指南的求助页勾选附带指南信息。只核对该行，不提交会话原文。
+核对原指南
+
+没有指南信息时，请买家从原二维码重新打开指南，核对款式后进入「找客服」，勾选「附上当前指南信息」再复制摘要。无法取得时请在原会话转交负责人核实。
+
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\commercial-20261228\walk.py", line 44, in <module>
+    assert not failures,failures
+           ^^^^^^^^^^^^
+AssertionError: ['consumer/weak']
+exit=1

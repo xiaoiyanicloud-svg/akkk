@@ -1,0 +1,12 @@
+TEST morereport
+POST 保存并发送测试消息 200
+测试回执 false wecom 40014
+POST 保存并发送测试消息 200
+测试回执 true wecom 0
+POST 操作 200
+模拟生成周报 2026-W53 投递器为进程内桩
+PUT 仅保存配置 200
+已清除演练地址，刷新后仍为空
+PASS morereport
+PASS 23 browser requests, no page errors or 5xx
+PASS 内存回执 [('test', False), ('test', True), ('weekly', True)] 外发 0

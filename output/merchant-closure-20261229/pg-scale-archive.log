@@ -1,0 +1,84 @@
+ Container akkk_closure_1229scale-proxy-1  Stopping
+ Container akkk_closure_1229scale-proxy-1  Stopped
+ Container akkk_closure_1229scale-api-1  Stopping
+ Container akkk_closure_1229scale-api-1  Stopped
+ akkk_closure_1229scale-pgcheck-1 copy D:\java_demo\akkk\deploy\acceptance\archive.sh to akkk_closure_1229scale-pgcheck-1:/tmp/acceptance.sh Copying
+ akkk_closure_1229scale-pgcheck-1 copy D:\java_demo\akkk\deploy\acceptance\archive.sh to akkk_closure_1229scale-pgcheck-1:/tmp/acceptance.sh Copied
+claim_tickets|0|d41d8cd98f00b204e9800998ecf8427e
+evidence_links|26|02a9c764328fd574304cb40b21238382
+extraction_chunks|0|d41d8cd98f00b204e9800998ecf8427e
+item_revisions|29|eef8ca4ac408ac018feb936d84377511
+merchant_users|6|e9da90de60ede297f793965698c34d6c
+merchants|3|fb65e174b31e2d87916a9496b549d867
+product_entries|5|bbb5ab15467ea7aa46fe02afab2b5ad6
+product_models|4|e83130028c778b234649bc183b4e92ea
+profile_items|23|6aa6481a831b823bc6d71edb63ae3716
+publications|3|71357f2bc3cc55dc6267334927f6c91a
+release_checks|21|a526b91f4de1012f5015213d7096dbb5
+release_members|12|4fb11104adb08604ff8eed1717b015b1
+release_snapshots|3|bbf10bac1fe14dc26b7111bdb9115366
+review_decisions|25|06bdc7e241be3be6938d65e858889f93
+revision_refs|26|13f24ea136d10c67f217afc3ae9dad7d
+source_bindings|26|6cbf9bfb9fb4115ee704c7ad2510052b
+source_versions|13|1b6ac5f7fc851fe56ebd3b96c45a1cfe
+telemetry_events|5|0bfe88663952135c604de3efb29f2490
+PASS pg_dump + restore, 18/18 table counts and ordered JSON digests match
+ akkk_closure_1229scale-pgcheck-1 copy akkk_closure_1229scale-pgcheck-1:/var/lib/postgresql/acceptance-backup to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-scale\private\archive Copying
+ akkk_closure_1229scale-pgcheck-1 copy akkk_closure_1229scale-pgcheck-1:/var/lib/postgresql/acceptance-backup to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg-scale\private\archive Copied
+ Volume "akkk_closure_1229scale_recovery"  Creating
+ Volume "akkk_closure_1229scale_recovery"  Created
+已校验文件数 71
+已校验文件数 71
+ Container akkk_closure_1229scale-restored-1  Creating
+ Container akkk_closure_1229scale-restored-1  Created
+ Container akkk_closure_1229scale-restored-1  Starting
+ Container akkk_closure_1229scale-restored-1  Started
+ Container akkk_closure_1229scale-restored-1  Waiting
+ Container akkk_closure_1229scale-restored-1  Healthy
+ Container akkk_closure_1229scale-proxy-1  Recreate
+ Container akkk_closure_1229scale-proxy-1  Recreated
+ Container akkk_closure_1229scale-proxy-1  Starting
+ Container akkk_closure_1229scale-proxy-1  Started
+PASS TLS, two SPA assets, role/tenant routes, private paths and health
+PASS 20/35 MiB proxy boundaries
+PASS secure cookie, origin, CSRF and 16 parallel session reads
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_512ffe9263f94c69
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_27527af23bf34797
+PASS runtime cookie excluded, restored queue, new login and logout
+PASS 只有一个主码和一条新增记录，两个入口经过 302 回到同一版并查到 Q7-A
+PASS 合成环境逐款对照 4 当前可读新版 3
+PASS 空店、26 款跨批、10 万次扫码及 50003 台次，末款 1 次，查询 4 次，耗时 115.6 ms
+PASS 已回滚临时店、机型和 100002 条测试事件，未使用业务自增序列
+ akkk_closure_1229scale-restored-1 copy D:\java_demo\akkk\deploy\acceptance\limits.py to akkk_closure_1229scale-restored-1:/tmp/limits.py Copying
+ akkk_closure_1229scale-restored-1 copy D:\java_demo\akkk\deploy\acceptance\limits.py to akkk_closure_1229scale-restored-1:/tmp/limits.py Copied
+PASS 4 processes, same volume: 20/60 allowed, exhausted in parent, separate identity unaffected [(74, 5), (75, 5), (76, 5), (77, 5)]
+ akkk_closure_1229scale-restored-1 copy D:\java_demo\akkk\deploy\acceptance\migration.py to akkk_closure_1229scale-restored-1:/tmp/migration.py Copying
+ akkk_closure_1229scale-restored-1 copy D:\java_demo\akkk\deploy\acceptance\migration.py to akkk_closure_1229scale-restored-1:/tmp/migration.py Copied
+PASS akkk_legacy_6f179875 5->18 twice, column parity, retained scan, ticket, one primary and one historical alias, scoped uniqueness
+ Container akkk_closure_1229scale-restored-1  Stopping
+ Container akkk_closure_1229scale-proxy-1  Stopping
+ Container akkk_closure_1229scale-proxy-1  Stopped
+ Container akkk_closure_1229scale-restored-1  Stopped
+ Container akkk_closure_1229scale-pgcheck-1  Running
+ Container akkk_closure_1229scale-proxy-1  Recreate
+ Container akkk_closure_1229scale-proxy-1  Recreated
+ Container akkk_closure_1229scale-pgcheck-1  Waiting
+ Container akkk_closure_1229scale-pgcheck-1  Healthy
+ Container akkk_closure_1229scale-api-1  Starting
+ Container akkk_closure_1229scale-api-1  Started
+ Container akkk_closure_1229scale-api-1  Waiting
+ Container akkk_closure_1229scale-api-1  Healthy
+ Container akkk_closure_1229scale-proxy-1  Starting
+ Container akkk_closure_1229scale-proxy-1  Started
+ Container akkk_closure_1229scale-proxy-1  Waiting
+ Container akkk_closure_1229scale-pgcheck-1  Waiting
+ Container akkk_closure_1229scale-api-1  Waiting
+ Container akkk_closure_1229scale-pgcheck-1  Healthy
+ Container akkk_closure_1229scale-proxy-1  Healthy
+ Container akkk_closure_1229scale-api-1  Healthy
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_512ffe9263f94c69
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_27527af23bf34797

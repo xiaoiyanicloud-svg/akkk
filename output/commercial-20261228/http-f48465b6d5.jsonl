@@ -1,0 +1,764 @@
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_19f086f295364c14/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_6b54e149dcd24c77/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_4bba29f23a1e43d6/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/guide-draft", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "cs", "method": "GET", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/guide-draft", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-0c7798e9a8334b13890c/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c", "shop": "test_f48465b6d5a", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/guide-edit", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/guide-edit", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/guide-review", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/guide-review", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_c5b733e8d5b7430e/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_c5b733e8d5b7430e/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:a56a19c5c518e11e245d0aa68b024c2bc9509d8a2d45014c659763557581ce0d", "check": "chk_d523cd40fa9d4307", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_c5b733e8d5b7430e", "snapshot": "snp_d5aebc5878314305", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_4a9051668cd64649/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_4a9051668cd64649/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:3f48c146ad2fa93d58cd63dde67984638fdb2a2284309511a54739dc99c36c55", "check": "chk_8395572b6bac4f02", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_4a9051668cd64649", "snapshot": "snp_d5aebc5878314305", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_ad9ae258a2d5497e/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:d6c4f7ff066a044dcf812a3519a05d6a5cb6246f483ee50a17c808e60bc682a5", "check": "chk_ba00d7f1c8444972", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_ad9ae258a2d5497e", "snapshot": "snp_d5aebc5878314305", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_c85e3f8f7a624ae3/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_c85e3f8f7a624ae3/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:522406b74a32f783809082221930c5fdbdb275b794b77d9eaa8fe73ef1590e4c", "check": "chk_5ff3f7c031dd4c27", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_c85e3f8f7a624ae3", "snapshot": "snp_d5aebc5878314305", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_57b497eecf1e4cea/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_57b497eecf1e4cea/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:02202f7875e7b8b2e877e539682512e3d397f0128f730a76d012a1d9ca418213", "check": "chk_6de87c28b4a94eab", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_57b497eecf1e4cea", "snapshot": "snp_d5aebc5878314305", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_7804e73965ef482d/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:3910aba4432e1a2ccdb9617f0fde160c2a07eb283e0a41f4c07fbc5d8e85765f", "check": "chk_d12a44a4170c482f", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_7804e73965ef482d", "snapshot": "snp_d5aebc5878314305", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_9808fe236d274a74/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_9808fe236d274a74/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:f83062563e62f3ce6d73111aa53ca041dfd4601cf9ed5a1de63599bf37dbd096", "check": "chk_23901e5748a64e85", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_9808fe236d274a74", "snapshot": "snp_d5aebc5878314305", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_ec0c343e41944b59/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_ec0c343e41944b59/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:b6b01cb7dca3d5104803e75ee509d45343cb5d10a4739d13bd2d12404b1594d3", "check": "chk_e932ef14b63b4c4c", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_ec0c343e41944b59", "snapshot": "snp_d5aebc5878314305", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_2d57df453eeb4c02/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:4608c5593cdb5420df4b31cb991162afa2fbbbd6e2e1695af4f72f7ba690a09a", "check": "chk_b75197bb8caf464f", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_2d57df453eeb4c02", "snapshot": "snp_d5aebc5878314305", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/trial-sessions/trs_2590072de4ae42cf/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:00fae283583887482448a035ad18d6aac0293bd51a9be63b7cd1439e3de59c48", "check": "chk_87d967bdda9c4123", "manifest_digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "session": "trs_2590072de4ae42cf", "snapshot": "snp_d5aebc5878314305", "terminal": "handoff"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/candidates/snp_d5aebc5878314305/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-0c7798e9a8334b13890c/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c", "shop": "test_f48465b6d5a", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications/receipts/b5c65b28b5244f578757d0a5b795d444", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-0c7798e9a8334b13890c/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-0c7798e9a8334b13890c/published", "shop": null, "status": 200}
+{"checks": ["chk_d523cd40fa9d4307", "chk_8395572b6bac4f02", "chk_ba00d7f1c8444972", "chk_5ff3f7c031dd4c27", "chk_6de87c28b4a94eab", "chk_d12a44a4170c482f", "chk_23901e5748a64e85", "chk_e932ef14b63b4c4c", "chk_b75197bb8caf464f", "chk_87d967bdda9c4123"], "digest": "859a092046e67c5a169a2e38a3a396a66d4457abcf1626854009bea00b040872", "entry": "g-0c7798e9a8334b13890c", "event": "pub_702d34377c2243ca", "product": "g-0c7798e9a8334b13890c", "snapshot": "snp_d5aebc5878314305"}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c/assist", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-0c7798e9a8334b13890c/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_77e219a227b14dce/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_cc3c225cdfed4c47/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_a8fab528a22a44b6/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-draft", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "cs", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-draft", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-598c2490e0534b63b8e2/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2", "shop": "test_f48465b6d5a", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-review", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-review", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_244fe19cd8194d2c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_244fe19cd8194d2c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:97e86d68eadc8f08dbead31965c5752bd7e631f170a74e990104123af5a31c17", "check": "chk_819a8909315b4329", "manifest_digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "session": "trs_244fe19cd8194d2c", "snapshot": "snp_f8c25d4c856d46e8", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_15b9bb38d55b452b/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_15b9bb38d55b452b/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:db6718ac7e7b03e5459f1a52ab7a69a040865905f46064da4db7c9ba423817cf", "check": "chk_698c2ac8eca6454f", "manifest_digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "session": "trs_15b9bb38d55b452b", "snapshot": "snp_f8c25d4c856d46e8", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_4c818d507f664932/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:de9d84d086627bb9bc9b45bb934b08399cb7e8bb3e8836c5b3c227eb7048f2d8", "check": "chk_39067546903245c7", "manifest_digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "session": "trs_4c818d507f664932", "snapshot": "snp_f8c25d4c856d46e8", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_f6f30c39f29e4986/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_f6f30c39f29e4986/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:81ab7e9e8274dfed9b9392448229e250b84e116430ca18548dada88a3ed1a521", "check": "chk_b42129e771be4d7f", "manifest_digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "session": "trs_f6f30c39f29e4986", "snapshot": "snp_f8c25d4c856d46e8", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_8c3d141a702c4889/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_8c3d141a702c4889/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:a75483766b70d97387698833a1a479c83ef0ab604c17f4c7c2db2f70a596c0d8", "check": "chk_8deecc6e5bd44379", "manifest_digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "session": "trs_8c3d141a702c4889", "snapshot": "snp_f8c25d4c856d46e8", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_a6cddcbc7c034ad8/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:4d85f71d99562830c6cecbfe84a80035e1faa69b12767afb2105025888a478ac", "check": "chk_4057f0736b82428f", "manifest_digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "session": "trs_a6cddcbc7c034ad8", "snapshot": "snp_f8c25d4c856d46e8", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/trial-sessions/trs_b1752500f37749e8/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:128f19e885fba8a55d668de02d6441ea10898c65799569deca57d300a511c186", "check": "chk_2cbb21d6d1d64815", "manifest_digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "session": "trs_b1752500f37749e8", "snapshot": "snp_f8c25d4c856d46e8", "terminal": "handoff"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_f8c25d4c856d46e8/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-598c2490e0534b63b8e2/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2", "shop": "test_f48465b6d5a", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications/receipts/a6596a73fedc406398afb37d8b11190a", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-598c2490e0534b63b8e2/published", "shop": null, "status": 200}
+{"checks": ["chk_819a8909315b4329", "chk_698c2ac8eca6454f", "chk_39067546903245c7", "chk_b42129e771be4d7f", "chk_8deecc6e5bd44379", "chk_4057f0736b82428f", "chk_2cbb21d6d1d64815"], "digest": "f51d81b35d82ab850fc6bdd51765ca5e276b403f0c46184d37b9c60180140350", "entry": "g-598c2490e0534b63b8e2", "event": "pub_d094c44838a24601", "product": "g-598c2490e0534b63b8e2", "snapshot": "snp_f8c25d4c856d46e8"}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_79ea5b836d754ade/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/guide-draft", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "cs", "method": "GET", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/guide-draft", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-ea799b7347324217aa61/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/g-ea799b7347324217aa61", "shop": "test_f48465b6d5a", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/guide-review", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/guide-review", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_7017ec99720149a1/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_7017ec99720149a1/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:514fa0fd8758c785a6bb7877c458ddd5927b92a6ed7aab6ae9f03bf3dc2884c0", "check": "chk_ca9e67c4f0104662", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_7017ec99720149a1", "snapshot": "snp_ff94a63b674746f1", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_5219a5c537d7475f/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_5219a5c537d7475f/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:98a754a282f591041523b471dea9cdd649598b9ff437fe1a2eee53b323fe989c", "check": "chk_775c0c97b5c24a26", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_5219a5c537d7475f", "snapshot": "snp_ff94a63b674746f1", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_dd10383ea7744b72/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:3c0aa904d291e6bf4c188a0af89c5705a475ffc97de1d136f720193e23ec88b9", "check": "chk_29d197ed570044e3", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_dd10383ea7744b72", "snapshot": "snp_ff94a63b674746f1", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_2968a9cbdbe14440/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_2968a9cbdbe14440/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:462336833ce7997200601fd0be16df9bb6833f37307a16bc1792b54a331eaee7", "check": "chk_bf507b801b83488f", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_2968a9cbdbe14440", "snapshot": "snp_ff94a63b674746f1", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_17f8f257ad91424c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_17f8f257ad91424c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:11935247d6d511b7c5d04ed2fdc5460ac885bc20cfdff06116c70ad51f862c84", "check": "chk_ef9bb142d1ea450c", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_17f8f257ad91424c", "snapshot": "snp_ff94a63b674746f1", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_5c0b50bb7f1948f5/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:782e9a423131c7e099b65a72c3c77510284fdc409c4c096db650dedf82ec0626", "check": "chk_285988b41dc64506", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_5c0b50bb7f1948f5", "snapshot": "snp_ff94a63b674746f1", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_14300f5600ad4e36/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_14300f5600ad4e36/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:ada500c9ca9217aabedb4d7ece258053af7f83f86840377f2ef46fde2e6eb655", "check": "chk_e3845b5137cb4763", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_14300f5600ad4e36", "snapshot": "snp_ff94a63b674746f1", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_1a1e680ac8994b45/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_1a1e680ac8994b45/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:58a692b77c91309df2d12eba4f00e93c233132bd60e6d761250dbbdce243bf99", "check": "chk_1146e84832264a49", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_1a1e680ac8994b45", "snapshot": "snp_ff94a63b674746f1", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_615bc773a8524bd9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:406b42bb36178193fadba25b1dc92beaa323240601c791a3e99d99ceb547bb2b", "check": "chk_21b97ef773f24666", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_615bc773a8524bd9", "snapshot": "snp_ff94a63b674746f1", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/trial-sessions/trs_1ad88da842ae467c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:52ae56914b0a516d77f9b0bb82d6f228dcbf0a80e666b7009aa556907e18e619", "check": "chk_7fdedbf0509a412c", "manifest_digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "session": "trs_1ad88da842ae467c", "snapshot": "snp_ff94a63b674746f1", "terminal": "handoff"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/candidates/snp_ff94a63b674746f1/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-ea799b7347324217aa61/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/g-ea799b7347324217aa61", "shop": "test_f48465b6d5a", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications/receipts/89124705c07f4ff9a60c6fcd5d3019ef", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-ea799b7347324217aa61/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-ea799b7347324217aa61/published", "shop": null, "status": 200}
+{"checks": ["chk_ca9e67c4f0104662", "chk_775c0c97b5c24a26", "chk_29d197ed570044e3", "chk_bf507b801b83488f", "chk_ef9bb142d1ea450c", "chk_285988b41dc64506", "chk_e3845b5137cb4763", "chk_1146e84832264a49", "chk_21b97ef773f24666", "chk_7fdedbf0509a412c"], "digest": "886a2775d8b9d706b67808fe5bec93509090d5715294dda1ea5800306571c46c", "entry": "g-ea799b7347324217aa61", "event": "pub_2c4eac893c474edb", "product": "g-ea799b7347324217aa61", "snapshot": "snp_ff94a63b674746f1"}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-ea799b7347324217aa61/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-ea799b7347324217aa61/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-ea799b7347324217aa61/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-ea799b7347324217aa61/assist", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-ea799b7347324217aa61/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-ea799b7347324217aa61/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-ea799b7347324217aa61/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_fff61a061866442d/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_63f6a7d6e25548d1/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_2a82df31cb58448c/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/lookups", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/lookups/itm_32abc8567cc64939/review", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/checks", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions/trs_16e5df52a67248c3/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions/trs_16e5df52a67248c3/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:answer", "check": "chk_4281a8570b3645df", "manifest_digest": "c4db025f0a68ad52152c8b39da68299b7aa2a03571981931484d36551169c22b", "session": "trs_16e5df52a67248c3", "snapshot": "snp_60399d13ea894e92", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions/trs_27a868b7ddd6477f/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions/trs_27a868b7ddd6477f/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:unknown", "check": "chk_c3772ee888da442c", "manifest_digest": "c4db025f0a68ad52152c8b39da68299b7aa2a03571981931484d36551169c22b", "session": "trs_27a868b7ddd6477f", "snapshot": "snp_60399d13ea894e92", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions/trs_daf5a48598f14b65/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/trial-sessions/trs_daf5a48598f14b65/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:failed", "check": "chk_ce92fb1d7c574e1d", "manifest_digest": "c4db025f0a68ad52152c8b39da68299b7aa2a03571981931484d36551169c22b", "session": "trs_daf5a48598f14b65", "snapshot": "snp_60399d13ea894e92", "terminal": "handoff"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_60399d13ea894e92/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/rr-f48465b6d5-a", "shop": "test_f48465b6d5a", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications/receipts/9d04d13ae31b40b79da670be0da9c609", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"checks": ["chk_4281a8570b3645df", "chk_c3772ee888da442c", "chk_ce92fb1d7c574e1d"], "digest": "c4db025f0a68ad52152c8b39da68299b7aa2a03571981931484d36551169c22b", "entry": "rr-f48465b6d5-a", "event": "pub_c3b69499337c46a1", "product": "rr-f48465b6d5-a", "snapshot": "snp_60399d13ea894e92"}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/lookups", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/lookups/itm_76a9de7f3edc436c/review", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/checks", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_9a8e9c58b9864320/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_9a8e9c58b9864320/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:answer", "check": "chk_f437967606494102", "manifest_digest": "43d75a8ae8f857b394859190ea17e433eddf4c7bc2da85905178192fe6dde97b", "session": "trs_9a8e9c58b9864320", "snapshot": "snp_7cbdd4b6a45f4751", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_e31c7061435b4efd/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_e31c7061435b4efd/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:unknown", "check": "chk_1a8d30c6a62b4551", "manifest_digest": "43d75a8ae8f857b394859190ea17e433eddf4c7bc2da85905178192fe6dde97b", "session": "trs_e31c7061435b4efd", "snapshot": "snp_7cbdd4b6a45f4751", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_9511722ffe6b45f0/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_9511722ffe6b45f0/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:failed", "check": "chk_0b7e724e5db340ed", "manifest_digest": "43d75a8ae8f857b394859190ea17e433eddf4c7bc2da85905178192fe6dde97b", "session": "trs_9511722ffe6b45f0", "snapshot": "snp_7cbdd4b6a45f4751", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_d4392bff450b4cdf/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/trial-sessions/trs_d4392bff450b4cdf/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|横条|default|default", "case_key": "lookup:itm_76a9de7f3edc436c:2:answer", "check": "chk_ad4f5a2522d1476f", "manifest_digest": "43d75a8ae8f857b394859190ea17e433eddf4c7bc2da85905178192fe6dde97b", "session": "trs_d4392bff450b4cdf", "snapshot": "snp_7cbdd4b6a45f4751", "terminal": "answer"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_7cbdd4b6a45f4751/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications/receipts/4c9aa405dd8e4764900fbc6586c33789", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"checks": ["chk_f437967606494102", "chk_1a8d30c6a62b4551", "chk_0b7e724e5db340ed", "chk_ad4f5a2522d1476f"], "digest": "43d75a8ae8f857b394859190ea17e433eddf4c7bc2da85905178192fe6dde97b", "entry": "rr-f48465b6d5-a", "event": "pub_e39f56c6500442b9", "product": "rr-f48465b6d5-a", "snapshot": "snp_7cbdd4b6a45f4751"}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_6dbda6e2223d44b8/bindings", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_57520103b4c14835/bindings", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_2bf2013da46b4ce0/bindings", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/lookups", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/lookups/itm_0b8c9b87456141d5/review", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/preview", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications", "shop": "test_f48465b6d5b", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/checks", "shop": "test_f48465b6d5b", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions/trs_a072d8145a39436c/events", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions/trs_a072d8145a39436c/events", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/checks", "shop": "test_f48465b6d5b", "status": 200}
+{"audience_key": "AMAZON_PURE_SUPPORT|zh|圆环|default|default", "case_key": "lookup:itm_0b8c9b87456141d5:2:answer", "check": "chk_2a8e169882914f28", "manifest_digest": "a4604e5c10018a3be6d0ffb4827eae37d905c103ca952b105bfedcdfcef9aea1", "session": "trs_a072d8145a39436c", "snapshot": "snp_db9d6754e5004243", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions/trs_fc7f3cab3afc44b7/events", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions/trs_fc7f3cab3afc44b7/events", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/checks", "shop": "test_f48465b6d5b", "status": 200}
+{"audience_key": "AMAZON_PURE_SUPPORT|zh|圆环|default|default", "case_key": "lookup:itm_0b8c9b87456141d5:2:unknown", "check": "chk_fff3f8c693024229", "manifest_digest": "a4604e5c10018a3be6d0ffb4827eae37d905c103ca952b105bfedcdfcef9aea1", "session": "trs_fc7f3cab3afc44b7", "snapshot": "snp_db9d6754e5004243", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions/trs_00730ccd82be414e/events", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/trial-sessions/trs_00730ccd82be414e/events", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/checks", "shop": "test_f48465b6d5b", "status": 200}
+{"audience_key": "AMAZON_PURE_SUPPORT|zh|圆环|default|default", "case_key": "lookup:itm_0b8c9b87456141d5:2:failed", "check": "chk_bac84ec76fab4d27", "manifest_digest": "a4604e5c10018a3be6d0ffb4827eae37d905c103ca952b105bfedcdfcef9aea1", "session": "trs_00730ccd82be414e", "snapshot": "snp_db9d6754e5004243", "terminal": "handoff"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/candidates/snp_db9d6754e5004243/preview", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-b/published", "shop": null, "status": 403}
+{"actor": "cs", "method": "GET", "path": "/api/merchant/support/products/rr-f48465b6d5-b", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications", "shop": "test_f48465b6d5b", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications", "shop": "test_f48465b6d5b", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications", "shop": "test_f48465b6d5b", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications/receipts/e84f02ba72ca4b74843f06805349c2a6", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-b/publications", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5b", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-b/published", "shop": null, "status": 200}
+{"checks": ["chk_2a8e169882914f28", "chk_fff3f8c693024229", "chk_bac84ec76fab4d27"], "digest": "a4604e5c10018a3be6d0ffb4827eae37d905c103ca952b105bfedcdfcef9aea1", "entry": "rr-f48465b6d5-b", "event": "pub_d402cd125ab84ab8", "product": "rr-f48465b6d5-b", "snapshot": "snp_db9d6754e5004243"}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-b/published", "shop": null, "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-draft", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_a0e1b748457e48f6/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_c94e484cf933431c/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_9570bd61ebc542ea/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_35283964bf1e4a18/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_0f46235a5a124832/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_561f9ea137224218/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-draft", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-draft", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "cs", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-draft", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-review", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-review", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_1b39228878f14dbc/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_1b39228878f14dbc/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:answer", "check": "chk_4b5301eb4e3344a4", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_1b39228878f14dbc", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_3a1f30dd3f9a4ef8/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_3a1f30dd3f9a4ef8/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:unknown", "check": "chk_0e1d9b56edb842e9", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_3a1f30dd3f9a4ef8", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_28f916067c634c29/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_28f916067c634c29/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|圆环|default|default", "case_key": "lookup:itm_32abc8567cc64939:2:failed", "check": "chk_97f8447e9608416b", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_28f916067c634c29", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_467e1391e7c14cc9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_467e1391e7c14cc9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|横条|default|default", "case_key": "lookup:itm_76a9de7f3edc436c:2:answer", "check": "chk_2272585fc35e4c5c", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_467e1391e7c14cc9", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_ed5c7ceace8945f5/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_ed5c7ceace8945f5/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:f8c220c45b2fac2e0009a44348c2a1bf99844e8b130e85993e907bee5e373ec2", "check": "chk_ef193361e65849a7", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_ed5c7ceace8945f5", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_7626f5483b584a91/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_7626f5483b584a91/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:2674cc00424c1fe13d6d190d02ebd9548fed55718bf72d5fe91c92ea4d049d25", "check": "chk_efbf48803ef74b6a", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_7626f5483b584a91", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_2fbd639d1e9c4fcf/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:64feca6787342cfb76997016d15928dc721cabba3c9c8e1779601615558384c7", "check": "chk_2a7cf9ecc36c4f6d", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_2fbd639d1e9c4fcf", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_2eac2ef68ecb4eb9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_2eac2ef68ecb4eb9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:bea766f7587ff216e73156a2ca440ac5811d2895f79af643ca0a5f03b739c0c8", "check": "chk_9d822e5d36a24f44", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_2eac2ef68ecb4eb9", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_be2026d4f3be4e2c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_be2026d4f3be4e2c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:9a48003db4a490e403cc5a63cacdc755c3fb22fb788c56e3e5540489b2708613", "check": "chk_18c9d5bbde254b5e", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_be2026d4f3be4e2c", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_42f88d9793394526/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:223bce6fe10a93f348ba333aea2848761a0c934f37bac70d0aff4f793a2c578f", "check": "chk_8c0aa0de0fa84725", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_42f88d9793394526", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_45501f2641794a31/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_45501f2641794a31/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_45501f2641794a31/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:a5622914e4e6f53b7421c33d8921b962fbd04770cdd535d43ac5421d83f77708", "check": "chk_2163826327b4478b", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_45501f2641794a31", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_74e37bdbf43741fc/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_74e37bdbf43741fc/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:77ed2a27a5a71c40729f86c7111a54cc1770ffef372d6f72c97882081e3fc506", "check": "chk_a39c61bc6151474e", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_74e37bdbf43741fc", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_0c818d56cc1e4dd9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:ca302b56ce0893bcd1246d409d72ddee57c901501a9475c8208f3284fd9dbe7a", "check": "chk_e2d27ef2ed0c40b2", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_0c818d56cc1e4dd9", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_c931e78720024ab9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_c931e78720024ab9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_c931e78720024ab9/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:0dc694cff997c9a20b3f4b87f57e38ec85d651c4c582d4d0db1e1fda07b6393c", "check": "chk_a92d2c0621c7440e", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_c931e78720024ab9", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_c15cb08397b549de/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_c15cb08397b549de/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:888ad49595088c8bffac11626938b0efefb7c799bc6295bced256c8719b3abc2", "check": "chk_5428aa14d38a4223", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_c15cb08397b549de", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_9d389a1e96af48c0/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:e7bfee7f5ee24d183115bea606010b71cd642b3e3b6fe1b927a397fc38bdd6bc", "check": "chk_c561e7da0d8d4070", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_9d389a1e96af48c0", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_35c7633a325c46e1/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_35c7633a325c46e1/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_35c7633a325c46e1/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:5d7a8619cf7737a2be4430b1ab74ba0b6f1cabd389418c983356d9a68de21e80", "check": "chk_83315a971bfa4f00", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_35c7633a325c46e1", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_e9ff3087a56d43f5/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_e9ff3087a56d43f5/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_e9ff3087a56d43f5/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:aca3cdbfcae260cc8af0cec4f7ca6b9f973ba8badc43b39fa49c9ff47f07e87b", "check": "chk_793db67b05534f08", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_e9ff3087a56d43f5", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_1c30b19f649043ad/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:f5101be546aa80bc8f21644a9bd35a52beb7dfb2f9810b5478c2ceb29333944d", "check": "chk_d39f90bbc76e48a9", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_1c30b19f649043ad", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_42b75c3b2bba4353/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_42b75c3b2bba4353/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_42b75c3b2bba4353/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:0f3117a3f5a73b5f3b6f758ec4370f166fe613a16e9d90a2604744237b975d69", "check": "chk_8f89b40a78f64cd4", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_42b75c3b2bba4353", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_d6b9f99921df4e84/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_d6b9f99921df4e84/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:b4bcbea7e7dc3f6861672b4dfd7a7843f4cfcd6745bcb3e1fa4f0348b1c2dda1", "check": "chk_93382234d5544a0e", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_d6b9f99921df4e84", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_8f2d49ece2f14403/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:92845331bd671e22c89614cf61ceab7792b9978f6a6b70617e6aa0d18dcb8dd9", "check": "chk_ae97ea8b2ff84301", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_8f2d49ece2f14403", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_8488959e168d416d/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_8488959e168d416d/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:6eb474fc4620b4fd191d70e69ea6ed9cfeec9d617df120a2410002a96ca16109", "check": "chk_2759d6915b30497a", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_8488959e168d416d", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_19de4cfe0fc143b0/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_19de4cfe0fc143b0/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:3f9131ff544c8138591814b24f227213a5b098b3d5adcb4334c3e9f78f844508", "check": "chk_8737bffcfe0a4d60", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_19de4cfe0fc143b0", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_3f08217cacde46af/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:046bab6fb80ab66d672731ad4a2cc02913c1acc02497a11f737580a491f783f2", "check": "chk_c4ab87b5291d41b0", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_3f08217cacde46af", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_d1a01c0029534d79/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_d1a01c0029534d79/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:b1ebc7d8e797995f738b1d8a7ed3c86780b422c04c697f370da73fd4f55bd97f", "check": "chk_d5aa1a91579a496f", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_d1a01c0029534d79", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_36e85efc0e3e48d8/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_36e85efc0e3e48d8/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:c7bde3848b804416b1afcacac2147df2ebcf27ce7851d0a8e10efa4cf35de887", "check": "chk_4bec43ba8f9e4be6", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_36e85efc0e3e48d8", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_eb3fe7dd10694a38/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:6981b0430232c6ec8d622c5e82c68fc889f4464ce54c89d7a4626bfb7e4259a4", "check": "chk_3b77dca8c27f42c5", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_eb3fe7dd10694a38", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_2b6f4fb2e3bb4b12/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_2b6f4fb2e3bb4b12/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:597abcb8bb5a39c545eed89f71ec1ea789652764a388c0f52ea0dddefa03aaea", "check": "chk_2a17b59afcc040f9", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_2b6f4fb2e3bb4b12", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_056a83b960c94a78/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_056a83b960c94a78/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:506f44d9408e9324472b5bf4795e3e7d00b227feb508e10bd37c991d79efaf16", "check": "chk_31a8edce243048fe", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_056a83b960c94a78", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_00195d4094ad4960/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:3538c857408fd3b2d3b6d0446d68ec982b9a1ef0665dcb7ea20760d71ab29021", "check": "chk_9e78fb1beae04038", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_00195d4094ad4960", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_467e7b7bf3774183/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_467e7b7bf3774183/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:7d0d96e64c395897392f63c5e6276ea75290ee90739b1d7a7b90c1433a85602a", "check": "chk_af99a1b6e0ff42b4", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_467e7b7bf3774183", "snapshot": "snp_2954673429bb4e24", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_012e35399de44fc2/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_012e35399de44fc2/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:6ad35e556129ba6eb2478260338deb9357cba1386977fa6513fa723f0f7f0e47", "check": "chk_a66f68916803495d", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_012e35399de44fc2", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_c53dbf4c9406437a/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:9e079230d630f7bca65c0fe85341cacfaace9c9c9105e609d9e22666a0aa1ee2", "check": "chk_5e0df374fe8448e9", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_c53dbf4c9406437a", "snapshot": "snp_2954673429bb4e24", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_0833822c3ea04325/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:2942a39292a24020f2be9213568bdcc6db1e8e3e1706f8413c6a13abc12c9cfd", "check": "chk_c5dcfdbbada042c7", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_0833822c3ea04325", "snapshot": "snp_2954673429bb4e24", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_573d4587800b4174/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/trial-sessions/trs_573d4587800b4174/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "variant:unknown", "check": "chk_0e131bcd003a497c", "manifest_digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "session": "trs_573d4587800b4174", "snapshot": "snp_2954673429bb4e24", "terminal": "variant_picker"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/candidates/snp_2954673429bb4e24/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications/receipts/483a49e2483746e99b7006c3df22a705", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"checks": ["chk_4b5301eb4e3344a4", "chk_0e1d9b56edb842e9", "chk_97f8447e9608416b", "chk_2272585fc35e4c5c", "chk_ef193361e65849a7", "chk_efbf48803ef74b6a", "chk_2a7cf9ecc36c4f6d", "chk_9d822e5d36a24f44", "chk_18c9d5bbde254b5e", "chk_8c0aa0de0fa84725", "chk_2163826327b4478b", "chk_a39c61bc6151474e", "chk_e2d27ef2ed0c40b2", "chk_a92d2c0621c7440e", "chk_5428aa14d38a4223", "chk_c561e7da0d8d4070", "chk_83315a971bfa4f00", "chk_793db67b05534f08", "chk_d39f90bbc76e48a9", "chk_8f89b40a78f64cd4", "chk_93382234d5544a0e", "chk_ae97ea8b2ff84301", "chk_2759d6915b30497a", "chk_8737bffcfe0a4d60", "chk_c4ab87b5291d41b0", "chk_d5aa1a91579a496f", "chk_4bec43ba8f9e4be6", "chk_3b77dca8c27f42c5", "chk_2a17b59afcc040f9", "chk_31a8edce243048fe", "chk_9e78fb1beae04038", "chk_af99a1b6e0ff42b4", "chk_a66f68916803495d", "chk_5e0df374fe8448e9", "chk_c5dcfdbbada042c7", "chk_0e131bcd003a497c"], "digest": "831e209bb080bc840de5c4f0a78e92988ed18218ba24678887386f207b0ea0c6", "entry": "rr-f48465b6d5-a", "event": "pub_3eca14edfe094d12", "product": "rr-f48465b6d5-a", "snapshot": "snp_2954673429bb4e24"}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-draft", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/rr-f48465b6d5-a/guide-draft", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/rr-f48465b6d5-a/published", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/rr-f48465b6d5-a/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/merchant/login", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-598c2490e0534b63b8e2/published", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/sources/src_ad59331567134381/bindings", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/inspect", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-draft", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/guide-intake/adopt", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-draft", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "cs", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-draft", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-review", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/guide-review", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_18320626d65b400c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_18320626d65b400c/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:2b6c4c331ed9b175bb4a53eaaccb2587069717946e5d68db208662d742363d42", "check": "chk_c3d1f70b5eb64752", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_18320626d65b400c", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_72734548687841e2/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_72734548687841e2/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:2bba6de9998c711d790ee52f04019235817bb18ad05556a2e46b92af35086f98", "check": "chk_52eef75ce8fd433e", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_72734548687841e2", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_2bd7ca3f129f4fa3/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:0b9737cda52dde726b522ee1d84b213317b4d945ec580b5f8b3d254f2832004b", "check": "chk_241fe4b0483f4aea", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_2bd7ca3f129f4fa3", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_ebfcea68c93b424e/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_ebfcea68c93b424e/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:1ce7ce5de48ae2d1208311577d4c9245a25e0f48e83ef32922a1335e1c5d5d2d", "check": "chk_ac0b836a08404ca2", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_ebfcea68c93b424e", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_3cdeebff35604f80/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_3cdeebff35604f80/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:c9c489f2223a1384f7b1d391819dd6de987e29d7f7653b330b4586843a87c63d", "check": "chk_4b319f7b9ff04fcf", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_3cdeebff35604f80", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_d48187296f3d4e08/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:66ac9c5afc6959de9b36028a4a85c42b1721ab482e02c7908d96b332ad19a54c", "check": "chk_bd029f1a73dc4cf9", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_d48187296f3d4e08", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_4029ede4914b4632/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_4029ede4914b4632/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:9197d933f2115e9d616a6c2eee01dc1af6dab608c39f4d0e3182ffb986199847", "check": "chk_c86fe00c338645f8", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_4029ede4914b4632", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "completed"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_abdd12d555e74742/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_abdd12d555e74742/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:94577c0bea83cba4d3c6e1a1ae2aeab64fbb4367f8445efde92cc436bd77e720", "check": "chk_e27c768734e04461", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_abdd12d555e74742", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "handoff"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_8cd62e8320e64cca/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:282dbbe29859d8a293f81400ae5fc1b0e62601595dc6176ad7351bbaa805feec", "check": "chk_f4242bc1cfd04b34", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_8cd62e8320e64cca", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "answer"}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/trial-sessions/trs_fa2c0a02914c4077/events", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/checks", "shop": "test_f48465b6d5a", "status": 200}
+{"audience_key": "STANDARD_DIRECT|zh|default|default|default", "case_key": "guide:beb9ca9f5e562d1b1742dd7601dd815f91aa76561b204cbf6359f74f450a2bcf", "check": "chk_0bce0590ae9a46f1", "manifest_digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "session": "trs_fa2c0a02914c4077", "snapshot": "snp_3a4d2d04ff4d4b13", "terminal": "handoff"}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/candidates/snp_3a4d2d04ff4d4b13/preview", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 403}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 422}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications/receipts/4d3ff43f906345dca34008abd60fe809", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "POST", "path": "/api/v1/merchant/products/g-598c2490e0534b63b8e2/publications", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "owner", "method": "GET", "path": "/api/v1/merchant/entries", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "GET", "path": "/api/h5/models/g-598c2490e0534b63b8e2/published", "shop": null, "status": 200}
+{"checks": ["chk_c3d1f70b5eb64752", "chk_52eef75ce8fd433e", "chk_241fe4b0483f4aea", "chk_ac0b836a08404ca2", "chk_4b319f7b9ff04fcf", "chk_bd029f1a73dc4cf9", "chk_c86fe00c338645f8", "chk_e27c768734e04461", "chk_f4242bc1cfd04b34", "chk_0bce0590ae9a46f1"], "digest": "e78052dfdf7a04761813a783f14a3a27e6d7aa033e3cc001647a004a87c669fa", "entry": "g-598c2490e0534b63b8e2", "event": "pub_400ad2d81cd84be3", "product": "g-598c2490e0534b63b8e2", "snapshot": "snp_3a4d2d04ff4d4b13"}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 409}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5b", "status": 404}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "anonymous", "method": "POST", "path": "/api/h5/ai-assist", "shop": null, "status": 200}
+{"actor": "cs", "method": "POST", "path": "/api/merchant/support/products/g-598c2490e0534b63b8e2/assist", "shop": "test_f48465b6d5a", "status": 409}

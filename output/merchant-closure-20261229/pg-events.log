@@ -1,0 +1,15 @@
+0 {201: 12}
+1 {201: 12}
+2 {201: 12}
+3 {201: 12}
+4 {201: 12}
+PASS 60 parallel scans, five event IDs, replay IDs stable, obsolete version 409
+PASS secure cookie, origin, CSRF and 16 parallel session reads
+status {409: 5, 200: 1}
+PASS concurrent onboarding, single organization and identical replay
+status {200: 1, 409: 5}
+PASS competing releases, single event, receipt and buyer read pub_184f11ed16974b61
+ akkk_closure_1229-api-1 copy akkk_closure_1229-api-1:/tmp/synthetic.mov to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg\lab\synthetic.mov Copying
+ akkk_closure_1229-api-1 copy akkk_closure_1229-api-1:/tmp/synthetic.mov to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg\lab\synthetic.mov Copied
+PASS synthetic MOV -> MP4 H.264, owner 200, CS 403, same media on both domains, byte range 206
+PASS 40 parallel uploads, 30 accepted, 10 throttled, forged headers ignored, single CORS header

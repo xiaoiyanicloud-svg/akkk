@@ -1,0 +1,16 @@
+PASS journey /sys-admin/merchant/list 8 rows read, search, reset
+PASS journey /sys-admin/merchant-user/list 9 rows read, search, reset
+PASS journey /sys-admin/product-model/list 10 rows read, search, reset
+PASS journey /sys-admin/telemetry-event/list 1 rows read only
+PASS journey /sys-admin/claim-ticket/list 0 rows read, search, reset
+PASS journey /sys-admin/release-check/list 4 rows read, search, reset
+PASS journey 登录、六个只读视图、五个搜索入口，退出后返回登录页
+PASS journey 站点已停止，独立验收端口已关闭
+PASS commerce /sys-admin/merchant/list 5 rows read, search, reset
+PASS commerce /sys-admin/merchant-user/list 10 rows read, search, reset
+PASS commerce /sys-admin/product-model/list 10 rows read, search, reset
+PASS commerce /sys-admin/telemetry-event/list 0 rows read only
+PASS commerce /sys-admin/claim-ticket/list 8 rows read, search, reset
+PASS commerce /sys-admin/release-check/list 6 rows read, search, reset
+PASS commerce 登录、六个只读视图、五个搜索入口，退出后返回登录页
+PASS commerce 站点已停止，独立验收端口已关闭

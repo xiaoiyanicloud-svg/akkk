@@ -1,0 +1,15 @@
+TEST morecoach
+[
+  '请选择原件及版本',
+  '可编辑说明书.docx v1 (未归属 · 仅本地)',
+  '说明书副本.pdf v1 (未归属 · 仅本地)',
+  '整机.png v1 (未归属 · 仅本地)',
+  '原生说明书.pdf v1 (未归属 · 仅本地)'
+]
+POST 创建并处理首段 200
+创建并处理首段 丢回执重试同键 200，200
+POST 采用选中（1） 200
+采用选中（1） 丢回执重试同键 200，200
+草稿采用前后公开版本和目录相同
+PASS morecoach
+PASS 20 browser requests, no page errors or 5xx

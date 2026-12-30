@@ -1,0 +1,4 @@
+TEST moreassetbefore
+未保存的合成图片、视频，无登录读取 200 200
+PASS moreassetbefore
+PASS 12 browser requests, no page errors or 5xx

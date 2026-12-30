@@ -1,0 +1,11 @@
+PASS no demo users or workspace, login A read B
+PASS B onboarding -> A queue, logout B invalidates A
+Traceback (most recent call last):
+  File "D:\java_demo\akkk\output\commercial-20261228\workers.py", line 72, in <module>
+    b=start(18359)
+      ^^^^^^^^^^^^
+  File "D:\java_demo\akkk\output\commercial-20261228\workers.py", line 30, in start
+    with socket.socket() as s:s.bind(("127.0.0.1",port))
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [WinError 10048] 通常每个套接字地址(协议/网络地址/端口)只允许使用一次。
+exit=1

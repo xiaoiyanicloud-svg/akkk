@@ -1,0 +1,80 @@
+ Container akkk_closure_1229-proxy-1  Stopping
+ Container akkk_closure_1229-proxy-1  Stopped
+ Container akkk_closure_1229-api-1  Stopping
+ Container akkk_closure_1229-api-1  Stopped
+ akkk_closure_1229-pgcheck-1 copy D:\java_demo\akkk\deploy\acceptance\archive.sh to akkk_closure_1229-pgcheck-1:/tmp/acceptance.sh Copying
+ akkk_closure_1229-pgcheck-1 copy D:\java_demo\akkk\deploy\acceptance\archive.sh to akkk_closure_1229-pgcheck-1:/tmp/acceptance.sh Copied
+claim_tickets|0|d41d8cd98f00b204e9800998ecf8427e
+evidence_links|26|a2ec16768afb5b3553d66157bde9ff56
+extraction_chunks|0|d41d8cd98f00b204e9800998ecf8427e
+item_revisions|29|20d104d8801103c410025f58eb3ded4a
+merchant_users|6|7ba7ddd76ef79309f694ccf8538be425
+merchants|3|0dc717cc7ec169b94425c783a21c40c7
+product_entries|4|39e95b35e15c73a14935fcc1e25d22ff
+product_models|4|34ec0fd0f4cae841969a4616a0bc9aa1
+profile_items|23|717596833dbab8e510063aa0a329bcd8
+publications|3|8ad2abf92ee89d7119f1b439f2b39aac
+release_checks|21|5838c8d82a0f0bdc82d387aab8fe89f4
+release_members|12|d54588550dd8cc2679a372a6deeff792
+release_snapshots|3|b6488727e91c42965ffee185a87b0cd1
+review_decisions|25|ee083510c51cd3a0033e7b4e817f690b
+revision_refs|26|728fce53159acb4a12a13ccb7f9f5783
+source_bindings|26|2e708a0c7e29b09b1bd307e363190fba
+source_versions|13|57855a244a0da076f03e31c850b5a1eb
+telemetry_events|5|e5237ee890ba2432ce6b3fb725e72678
+PASS pg_dump + restore, 18/18 table counts and ordered JSON digests match
+ akkk_closure_1229-pgcheck-1 copy akkk_closure_1229-pgcheck-1:/var/lib/postgresql/acceptance-backup to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg\private\archive Copying
+ akkk_closure_1229-pgcheck-1 copy akkk_closure_1229-pgcheck-1:/var/lib/postgresql/acceptance-backup to D:\java_demo\akkk\output\merchant-closure-20261229\lab\pg\private\archive Copied
+ Volume "akkk_closure_1229_recovery"  Creating
+ Volume "akkk_closure_1229_recovery"  Created
+已校验文件数 71
+已校验文件数 71
+ Container akkk_closure_1229-restored-1  Creating
+ Container akkk_closure_1229-restored-1  Created
+ Container akkk_closure_1229-restored-1  Starting
+ Container akkk_closure_1229-restored-1  Started
+ Container akkk_closure_1229-restored-1  Waiting
+ Container akkk_closure_1229-restored-1  Healthy
+ Container akkk_closure_1229-proxy-1  Recreate
+ Container akkk_closure_1229-proxy-1  Recreated
+ Container akkk_closure_1229-proxy-1  Starting
+ Container akkk_closure_1229-proxy-1  Started
+PASS TLS, two SPA assets, role/tenant routes, private paths and health
+PASS 20/35 MiB proxy boundaries
+PASS secure cookie, origin, CSRF and 16 parallel session reads
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_8cb8fdfe38984a5e
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_cb418987e25b4a4d
+PASS runtime cookie excluded, restored queue, new login and logout
+ akkk_closure_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\limits.py to akkk_closure_1229-restored-1:/tmp/limits.py Copying
+ akkk_closure_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\limits.py to akkk_closure_1229-restored-1:/tmp/limits.py Copied
+PASS 4 processes, same volume: 20/60 allowed, exhausted in parent, separate identity unaffected [(49, 5), (50, 5), (48, 5), (47, 5)]
+ akkk_closure_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\migration.py to akkk_closure_1229-restored-1:/tmp/migration.py Copying
+ akkk_closure_1229-restored-1 copy D:\java_demo\akkk\deploy\acceptance\migration.py to akkk_closure_1229-restored-1:/tmp/migration.py Copied
+PASS akkk_legacy_59880705 5->18 twice, column parity, retained scan, ticket, one primary and one historical alias, scoped uniqueness
+ Container akkk_closure_1229-proxy-1  Stopping
+ Container akkk_closure_1229-restored-1  Stopping
+ Container akkk_closure_1229-proxy-1  Stopped
+ Container akkk_closure_1229-restored-1  Stopped
+ Container akkk_closure_1229-pgcheck-1  Running
+ Container akkk_closure_1229-proxy-1  Recreate
+ Container akkk_closure_1229-proxy-1  Recreated
+ Container akkk_closure_1229-pgcheck-1  Waiting
+ Container akkk_closure_1229-pgcheck-1  Healthy
+ Container akkk_closure_1229-api-1  Starting
+ Container akkk_closure_1229-api-1  Started
+ Container akkk_closure_1229-api-1  Waiting
+ Container akkk_closure_1229-api-1  Healthy
+ Container akkk_closure_1229-proxy-1  Starting
+ Container akkk_closure_1229-proxy-1  Started
+ Container akkk_closure_1229-proxy-1  Waiting
+ Container akkk_closure_1229-pgcheck-1  Waiting
+ Container akkk_closure_1229-api-1  Waiting
+ Container akkk_closure_1229-api-1  Healthy
+ Container akkk_closure_1229-pgcheck-1  Healthy
+ Container akkk_closure_1229-proxy-1  Healthy
+PASS sticker SVG size and destination, 50x30 and 60x40
+PASS publication, scoped support, sticker 302 and media Q7-A pub_8cb8fdfe38984a5e
+PASS 24 parallel reads same event
+PASS former support proof refused, withdrawn image 403 and no revoked answer pub_cb418987e25b4a4d
