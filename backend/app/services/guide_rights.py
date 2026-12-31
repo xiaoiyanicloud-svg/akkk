@@ -96,7 +96,7 @@ async def _load(db, mid, pid, item_ids, pairs, bids, lock):
     return rows
 
 
-def _history(rows, pin, *, pid, channel, category, display, derived, anchor, now, allow_manual_fallback=False):
+def _history(rows, pin, *, pid, channel, category, display, derived, anchor, now, allow_manual_fallback=False, lang="zh"):
     """从采用时的精确授权开始检查每次交替，不允许以最新授权覆盖历史断档。"""
     pair = _pin(pin)
     sv = rows.versions[pair]
@@ -142,9 +142,9 @@ def _history(rows, pin, *, pid, channel, category, display, derived, anchor, now
         )}, valid_from=None, valid_until=None)
         check_rights(projected, sv, pid=pid, channel=channel, category=category,
                      display=display, internal=derived,
-                     allow_manual_fallback=(allow_manual_fallback and not derived))
+                     allow_manual_fallback=(allow_manual_fallback and not derived), lang=lang)
         if derived:
-            require(not b.ai_allowed and b.allowed_channels == [channel] and b.allowed_locales == ["zh"]
+            require(not b.ai_allowed and b.allowed_channels == [channel] and b.allowed_locales == [lang]
                     and b.purpose_tags == [TAG[category]]
                     and set(b.rights) == (DISPLAY if display else {"internal_read"}),
                     "产品派生许可超出原用途")
@@ -153,7 +153,7 @@ def _history(rows, pin, *, pid, channel, category, display, derived, anchor, now
     return original
 
 
-def _bindings(rows, pid, root, meta, channel, now):
+def _bindings(rows, pid, root, meta, channel, now, lang="zh"):
     target = meta["target"]
     category = target["category"]
     expected = [(None, target["binding_id"])]
@@ -173,7 +173,7 @@ def _bindings(rows, pid, root, meta, channel, now):
                 and _pin(parent) == _pin(child) and parent["digest"] == child["digest"]
                 and parent["epoch"] == child["epoch"], "原件和产品许可不同源")
         args = dict(channel=channel, category=category, display=display,
-                    anchor=official._ensure_aware(root.created_at), now=now)
+                    anchor=official._ensure_aware(root.created_at), now=now, lang=lang)
         direct = parent == child
         _history(rows, parent, pid=pid if direct else None, derived=False, allow_manual_fallback=is_device, **args)
         if not direct:
@@ -233,8 +233,9 @@ def _approval(rows, m, ir, kind, pin, frozen_at):
 
 
 def _check_group(rows, pm, snap, audience, root_id, group, now):
-    channel = official.parse_audience_key(audience)["channel"]
-    require(channel in official.VALID_CHANNELS and audience == scope(channel), "向导不支持该发布范围")
+    parsed_aud = official.parse_audience_key(audience)
+    channel, lang = parsed_aud["channel"], parsed_aud["lang"]
+    require(channel in official.VALID_CHANNELS and lang in ("zh", "en") and audience == scope(channel, lang), "向导不支持该发布范围")
     by_id = {m.item_id: ir for m, ir in group}
     root = by_id[root_id]
     meta = root.field_state["gi1"]
@@ -242,7 +243,7 @@ def _check_group(rows, pm, snap, audience, root_id, group, now):
     require(len(by_id) == len(group) and root.payload["audience_key"] == audience
             and target["key"] == root_id and root.payload["category"] == target["category"],
             "目标或冻结范围不符")
-    pins = _bindings(rows, pm.id, root, meta, channel, now)
+    pins = _bindings(rows, pm.id, root, meta, channel, now, lang=lang)
     require(all(iid in by_id for iid in pins if iid is not None), "缺少已核准的展示图")
     signatures, duties, replies = set(), set(), []
     docs = set()
@@ -259,7 +260,7 @@ def _check_group(rows, pm, snap, audience, root_id, group, now):
                     "向导成员不属于本目标")
         require(info["schema"] == 1 and info["scope"] == audience and info["root"] == root_id
                 and info["request"] == meta["request"] and ir.change_id == root.change_id
-                and ir.source_locale == "zh" and ir.payload["guide_kind"] == ("root" if is_root else kind)
+                and ir.source_locale == lang and ir.payload["guide_kind"] == ("root" if is_root else kind)
                 and (kind == "media") == (m.item_id in pins), "向导成员的冻结范围或修订不符")
         signature, evidence = _approval(rows, m, ir, kind, pins.get(m.item_id, pins[None]), frozen_at)
         signatures.add(signature)

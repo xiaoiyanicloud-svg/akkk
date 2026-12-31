@@ -3,37 +3,46 @@
     <div class="w-full max-w-[400px] my-auto">
       <!-- Main White Panel -->
       <div class="ak-panel p-6 sm:p-8">
-        <div class="flex items-center gap-3 mb-6">
-          <div
-            class="w-9 h-9 rounded-[8px] bg-[#111827] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0"
+        <div class="flex items-center justify-between gap-3 mb-6">
+          <div class="flex items-center gap-3 min-w-0">
+            <div
+              class="w-9 h-9 rounded-[8px] bg-[#111827] text-white font-mono font-bold text-xs flex items-center justify-center shrink-0"
+            >
+              AK
+            </div>
+            <div class="min-w-0">
+              <h1 class="text-base font-bold text-[#111827] leading-tight m-0">{{ loc.bi('AKKK 商家工作台', 'AKKK Merchant Workbench') }}</h1>
+              <p class="text-xs text-[#6B7280] mt-0.5 m-0">{{ loc.bi('客服核销与售后止损看板', 'Claims Verification & Savings Ledger') }}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="h-7 min-w-[34px] px-2.5 rounded-full border border-[#E5E7EB] bg-[#F8FAFC] hover:border-[#CBD5E1] text-[12px] font-semibold text-[#374151] shrink-0 cursor-pointer"
+            @click="loc.toggleLocale()"
           >
-            AK
-          </div>
-          <div>
-            <h1 class="text-base font-bold text-[#111827] leading-tight m-0">AKKK 商家工作台</h1>
-            <p class="text-xs text-[#6B7280] mt-0.5 m-0">客服核销与售后止损看板</p>
-          </div>
+            {{ loc.isEn ? '中' : 'EN' }}
+          </button>
         </div>
 
         <form class="space-y-4" @submit.prevent="handleLogin">
           <div>
-            <label class="block text-xs font-medium text-[#374151] mb-1.5">商家账号</label>
+            <label class="block text-xs font-medium text-[#374151] mb-1.5">{{ loc.bi('商家账号', 'Account') }}</label>
             <input
               v-model="username"
               type="text"
               autocomplete="username"
-              placeholder="请输入账号"
+              :placeholder="loc.bi('请输入账号', 'Enter username')"
               class="w-full h-11 min-[600px]:h-10 px-3 rounded-[8px] border border-[#E5E7EB] bg-white text-[16px] min-[600px]:text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition"
             />
           </div>
 
           <div>
-            <label class="block text-xs font-medium text-[#374151] mb-1.5">登录密码</label>
+            <label class="block text-xs font-medium text-[#374151] mb-1.5">{{ loc.bi('登录密码', 'Password') }}</label>
             <input
               v-model="password"
               type="password"
               autocomplete="current-password"
-              placeholder="请输入密码"
+              :placeholder="loc.bi('请输入密码', 'Enter password')"
               class="w-full h-11 min-[600px]:h-10 px-3 rounded-[8px] border border-[#E5E7EB] bg-white text-[16px] min-[600px]:text-sm text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#2563EB] transition"
             />
           </div>
@@ -57,35 +66,35 @@
             :disabled="loading"
             class="w-full h-11 min-[600px]:h-10 rounded-[8px] bg-[#111827] hover:bg-[#1f2937] disabled:opacity-50 text-white text-sm font-semibold transition cursor-pointer"
           >
-            {{ loading ? '登录中...' : '登录工作台' }}
+            {{ loading ? loc.bi('登录中...', 'Signing in...') : loc.bi('登录工作台', 'Sign In') }}
           </button>
         </form>
       </div>
 
       <!-- Discreet Demo Quick-Fill Row -->
       <div v-if="localDemo" class="mt-4 px-2 text-center">
-        <div class="text-[11px] text-[#9CA3AF] mb-2">一键填入演示账号</div>
+        <div class="text-[11px] text-[#9CA3AF] mb-2">{{ loc.bi('一键填入演示账号', 'Quick-fill demo account') }}</div>
         <div class="flex flex-wrap items-center justify-center gap-1.5">
           <button
             type="button"
             @click="fillDemo('purespring_boss')"
             class="min-h-[36px] min-[600px]:min-h-0 px-3 py-1.5 min-[600px]:px-2.5 min-[600px]:py-1 rounded-[6px] bg-white hover:bg-[#F9FAFB] border border-[#E5E7EB] text-[11px] text-[#6B7280] hover:text-[#111827] transition cursor-pointer"
           >
-            净泉老板
+            {{ loc.bi('净泉老板', 'PureSpring Owner') }}
           </button>
           <button
             type="button"
             @click="fillDemo('purespring_cs')"
             class="min-h-[36px] min-[600px]:min-h-0 px-3 py-1.5 min-[600px]:px-2.5 min-[600px]:py-1 rounded-[6px] bg-white hover:bg-[#F9FAFB] border border-[#E5E7EB] text-[11px] text-[#6B7280] hover:text-[#111827] transition cursor-pointer"
           >
-            净泉客服
+            {{ loc.bi('净泉客服', 'PureSpring CS') }}
           </button>
           <button
             type="button"
             @click="fillDemo('nordheat_boss')"
             class="min-h-[36px] min-[600px]:min-h-0 px-3 py-1.5 min-[600px]:px-2.5 min-[600px]:py-1 rounded-[6px] bg-white hover:bg-[#F9FAFB] border border-[#E5E7EB] text-[11px] text-[#6B7280] hover:text-[#111827] transition cursor-pointer"
           >
-            北境老板
+            {{ loc.bi('北境老板', 'NordHeat Owner') }}
           </button>
         </div>
       </div>
@@ -97,11 +106,13 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/useAuthStore'
+import { useLocaleStore } from '../stores/useLocaleStore'
 import { apiLogin } from '../utils/api'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const loc = useLocaleStore()
 
 const sessionReason = computed(() =>
   typeof route.query.reason === 'string' && route.query.reason.trim() ? route.query.reason.trim() : '',
@@ -130,7 +141,7 @@ function fillDemo(account: string) {
 async function handleLogin() {
   errorMsg.value = ''
   if (!username.value.trim() || !password.value) {
-    errorMsg.value = '请输入账号和密码'
+    errorMsg.value = loc.bi('请输入账号和密码', 'Please enter username and password')
     return
   }
   loading.value = true
@@ -144,7 +155,7 @@ async function handleLogin() {
       router.replace({ name: auth.isOwner ? 'guides' : 'claims' })
     }
   } catch (err: any) {
-    errorMsg.value = err?.message || '账号或密码错误'
+    errorMsg.value = err?.message || loc.bi('账号或密码错误', 'Invalid username or password')
   } finally {
     loading.value = false
   }

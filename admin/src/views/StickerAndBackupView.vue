@@ -11,7 +11,7 @@
         :class="activeTab === 'sticker' ? 'text-[#1D2129] font-semibold' : 'text-[#86909C] font-medium'"
         @click="activeTab = 'sticker'"
       >
-        <span>热敏贴纸</span>
+        <span>{{ loc.bi('热敏贴纸', 'Stickers') }}</span>
         <span
           v-if="activeTab === 'sticker'"
           class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-[#111827]"
@@ -23,7 +23,7 @@
         :class="activeTab === 'alert_compliance' ? 'text-[#1D2129] font-semibold' : 'text-[#86909C] font-medium'"
         @click="activeTab = 'alert_compliance'"
       >
-        <span>告警合规</span>
+        <span>{{ loc.bi('告警合规', 'Compliance') }}</span>
         <span
           v-if="complianceMode === 'AMAZON_PURE_SUPPORT' && amazonWarnCount > 0"
           class="ak-num inline-flex items-center justify-center min-w-[15px] h-[15px] px-1 rounded-full bg-[#D97706] text-white text-[10px] font-bold leading-none"
@@ -41,7 +41,7 @@
         :class="activeTab === 'backup' ? 'text-[#1D2129] font-semibold' : 'text-[#86909C] font-medium'"
         @click="activeTab = 'backup'"
       >
-        <span>离线包</span>
+        <span>{{ loc.bi('离线包', 'Offline') }}</span>
         <span
           v-if="activeTab === 'backup'"
           class="absolute bottom-0 left-1/2 -translate-x-1/2 w-8 h-[2px] bg-[#111827]"
@@ -50,7 +50,7 @@
     </nav>
 
     <!-- Desktop & Half-Screen Segmented Pill Navigation (>= 600px) -->
-    <nav class="hidden min-[600px]:inline-flex items-center bg-[#EAECEF]/85 p-1 rounded-[12px] gap-1 max-w-full overflow-x-auto ak-no-scrollbar" aria-label="部署子菜单">
+    <nav class="hidden min-[600px]:inline-flex items-center bg-[#EAECEF]/85 p-1 rounded-[12px] gap-1 max-w-full overflow-x-auto ak-no-scrollbar" :aria-label="loc.bi('部署子菜单', 'Deploy menu')">
       <button
         type="button"
         class="px-3.5 py-1.5 rounded-[9px] text-xs transition cursor-pointer whitespace-nowrap"
@@ -61,7 +61,7 @@
         "
         @click="activeTab = 'sticker'"
       >
-        热敏贴纸打印
+        {{ loc.bi('热敏贴纸打印', 'Thermal Stickers') }}
       </button>
       <button
         type="button"
@@ -73,7 +73,7 @@
         "
         @click="activeTab = 'alert_compliance'"
       >
-        <span>群告警与合规</span>
+        <span>{{ loc.bi('群告警与合规', 'Alerts & Compliance') }}</span>
         <span
           v-if="complianceMode === 'AMAZON_PURE_SUPPORT' && amazonWarnCount > 0"
           class="ak-num inline-flex items-center justify-center min-w-[16px] h-[16px] px-1 rounded-full bg-[#D97706] text-white text-[10px] font-semibold"
@@ -91,18 +91,18 @@
         "
         @click="activeTab = 'backup'"
       >
-        离线手册
+        {{ loc.bi('离线手册', 'Offline Manual') }}
       </button>
     </nav>
 
     <div v-if="loading && !workspace" class="ak-panel p-10 text-center text-xs text-[#6B7280]">
-      正在加载数据...
+      {{ loc.bi('正在加载数据...', 'Loading data...') }}
     </div>
 
     <!-- TAB 1: Thermal Sticker Print (Preview Pinned First on Mobile, Flat Parameter Card Below) -->
     <section v-else-if="workspace && activeTab === 'sticker'">
       <div v-if="!selectedProduct || !selectedChannel" class="ak-panel py-12 px-5 text-center text-xs text-[#6B7280]">
-        当前商户暂无机型，请先在「产品指南」创建产品
+        {{ loc.bi('当前商户暂无机型，请先在「产品指南」创建产品', 'No products yet. Create one in Product Guides first.') }}
       </div>
 
       <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-2.5 min-[600px]:gap-4 items-start">
@@ -110,10 +110,10 @@
         <div class="order-2 lg:order-1 lg:col-span-5 ak-panel divide-y divide-[#F2F3F5] overflow-hidden min-w-0">
           <!-- Group 1: Model & Batch (Single-Line .ak-select + Single ChevronDown) -->
           <div class="p-3.5 min-[600px]:p-5 space-y-3">
-            <div class="text-[11px] font-semibold text-[#86909C] tracking-wide">产品与批次</div>
+            <div class="text-[11px] font-semibold text-[#86909C] tracking-wide">{{ loc.bi('产品与批次', 'Model & Batch') }}</div>
 
             <div>
-              <label class="block text-xs font-medium text-[#4E5969] mb-1.5">选择机型</label>
+              <label class="block text-xs font-medium text-[#4E5969] mb-1.5">{{ loc.bi('选择机型', 'Select Model') }}</label>
               <div class="relative flex items-center w-full h-10 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#111827] transition">
                 <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] font-medium text-[#1D2129] pointer-events-none select-none">
                   {{ selectedProductDisplayLabel }}
@@ -133,7 +133,7 @@
             </div>
 
             <div>
-              <label class="block text-xs font-medium text-[#4E5969] mb-1.5">硬件批次</label>
+              <label class="block text-xs font-medium text-[#4E5969] mb-1.5">{{ loc.bi('硬件批次', 'Hardware Batch') }}</label>
               <div class="relative flex items-center w-full h-10 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus-within:bg-white focus-within:border-[#111827] transition">
                 <span class="flex-1 min-w-0 truncate whitespace-nowrap pl-3 pr-8 text-[13.5px] font-medium text-[#1D2129] pointer-events-none select-none">
                   {{ selectedBatchDisplayLabel }}
@@ -141,7 +141,7 @@
                 <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" />
                 <select
                   v-model="selectedBatchCode"
-                  aria-label="硬件批次"
+                  :aria-label="loc.bi('硬件批次', 'Hardware Batch')"
                   class="ak-select appearance-none absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                 >
                   <option v-for="g in selectedProduct.guides" :key="g.id" :value="g.batch_code">
@@ -154,7 +154,7 @@
 
           <!-- Group 2: Sticker Dimensions (Compact 2-Column Side-by-Side Capsules) -->
           <div class="p-3.5 min-[600px]:p-5 space-y-2.5">
-            <div class="text-[11px] font-semibold text-[#86909C] tracking-wide">贴纸规格</div>
+            <div class="text-[11px] font-semibold text-[#86909C] tracking-wide">{{ loc.bi('贴纸规格', 'Sticker Size') }}</div>
             <div class="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -166,7 +166,7 @@
                 "
                 @click="stickerSize = '50x30'"
               >
-                50×30mm 机身
+                {{ loc.bi('50×30mm 机身', '50×30mm Device') }}
               </button>
               <button
                 type="button"
@@ -178,7 +178,7 @@
                 "
                 @click="stickerSize = '60x40'"
               >
-                60×40mm 外箱
+                {{ loc.bi('60×40mm 外箱', '60×40mm Box') }}
               </button>
             </div>
           </div>
@@ -188,13 +188,13 @@
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-1.5 min-w-0">
                 <label for="ak-sticker-tagline-input" class="text-[12.5px] font-semibold text-[#1D2129]">
-                  引导短句
+                  {{ loc.bi('引导短句', 'Tagline') }}
                 </label>
                 <span
                   v-if="enableTagline && isTaglineDirty"
                   class="inline-flex items-center px-1.5 py-0.5 rounded bg-[#FFF7E8] text-[10px] font-semibold text-[#D46B08]"
                 >
-                  未保存
+                  {{ loc.bi('未保存', 'Unsaved') }}
                 </span>
               </div>
 
@@ -211,12 +211,12 @@
                   "
                   @click="saveDefaultTagline"
                 >
-                  {{ savingTagline ? '保存中...' : '设为默认' }}
+                  {{ savingTagline ? loc.bi('保存中...', 'Saving...') : loc.bi('设为默认', 'Set Default') }}
                 </button>
                 <button
                   type="button"
                   role="switch"
-                  aria-label="自定义引导短句"
+                  :aria-label="loc.bi('自定义引导短句', 'Custom tagline')"
                   :aria-checked="enableTagline"
                   class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                   :class="enableTagline ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -238,24 +238,24 @@
               type="text"
               maxlength="42"
               :aria-invalid="!!labelIssue"
-              placeholder="如：扫码查看官方产品使用指南"
+              :placeholder="loc.bi('如：扫码查看官方产品使用指南', 'e.g. Scan for official product guide')"
               class="w-full h-10 min-[600px]:h-9.5 px-3 rounded-[8px] border bg-[#F7F8FA] focus:bg-white text-[14px] min-[600px]:text-[13px] text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
               :class="isTaglineDirty ? 'border-[#F59E0B]' : 'border-[#E5E6EB]'"
             />
 
             <p v-if="labelIssue" role="alert" class="text-xs leading-5 text-[#9A3412]">{{ labelIssue }}</p>
-            <p v-else-if="!enableTagline" class="text-xs text-[#4B5563]">使用本机型已保存的默认短句。</p>
+            <p v-else-if="!enableTagline" class="text-xs text-[#4B5563]">{{ loc.bi('使用本机型已保存的默认短句。', 'Using saved default tagline for this model.') }}</p>
             <div class="flex items-center justify-between gap-3 pt-1 border-t border-[#F2F3F5]">
               <div class="min-w-0">
-                <span class="text-[12.5px] font-medium text-[#1D2129]">附带批次号</span>
+                <span class="text-[12.5px] font-medium text-[#1D2129]">{{ loc.bi('附带批次号', 'Show Batch Code') }}</span>
                 <span class="ml-1.5 ak-num text-[11px] text-[#86909C]">
-                  {{ selectedBatchCode || '无' }}
+                  {{ selectedBatchCode || loc.bi('无', 'None') }}
                 </span>
               </div>
               <button
                 type="button"
                 role="switch"
-                aria-label="贴纸附带批次号"
+                :aria-label="loc.bi('贴纸附带批次号', 'Show batch code on sticker')"
                 :aria-checked="showBatchOnSticker"
                 class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                 :class="showBatchOnSticker ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -278,7 +278,7 @@
             >
               <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D2129]">
                 <ShieldCheck class="w-4 h-4 text-[#2563EB]" />
-                <span>产线贴标规格参考</span>
+                <span>{{ loc.bi('产线贴标规格参考', 'Production Label Specs') }}</span>
               </span>
               <ChevronUp v-if="showSpecGuide" class="w-4 h-4 text-[#86909C] shrink-0" />
               <ChevronDown v-else class="w-4 h-4 text-[#86909C] shrink-0" />
@@ -287,24 +287,24 @@
             <div v-if="showSpecGuide" class="px-3.5 min-[600px]:px-5 pb-4 pt-0.5 text-[11px] text-[#4E5969] space-y-2 leading-5">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                 <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
-                  <span class="text-[#86909C]">标准规格：</span>
-                  <span class="font-medium text-[#1D2129] ak-num">50×30mm</span>（机身主贴）
+                  <span class="text-[#86909C]">{{ loc.bi('标准规格：', 'Standard size: ') }}</span>
+                  <span class="font-medium text-[#1D2129] ak-num">50×30mm</span>{{ loc.bi('（机身主贴）', ' (body label)') }}
                 </div>
                 <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
-                  <span class="text-[#86909C]">工业材质：</span>
-                  <span class="font-medium text-[#1D2129]">耐 -30℃~120℃ 哑银 PET</span>
+                  <span class="text-[#86909C]">{{ loc.bi('工业材质：', 'Material: ') }}</span>
+                  <span class="font-medium text-[#1D2129]">{{ loc.bi('耐 -30℃~120℃ 哑银 PET', 'Matte silver PET (-30°C to 120°C)') }}</span>
                 </div>
                 <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
-                  <span class="text-[#86909C]">卷筒芯径：</span>
-                  <span class="font-medium text-[#1D2129] ak-num">40mm / 76mm 卷芯</span>
+                  <span class="text-[#86909C]">{{ loc.bi('卷筒芯径：', 'Core size: ') }}</span>
+                  <span class="font-medium text-[#1D2129] ak-num">{{ loc.bi('40mm / 76mm 卷芯', '40mm / 76mm core') }}</span>
                 </div>
                 <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-2.5 py-1.5">
-                  <span class="text-[#86909C]">碳带要求：</span>
-                  <span class="font-medium text-[#1D2129]">全树脂耐油抗刮碳带</span>
+                  <span class="text-[#86909C]">{{ loc.bi('碳带要求：', 'Ribbon: ') }}</span>
+                  <span class="font-medium text-[#1D2129]">{{ loc.bi('全树脂耐油抗刮碳带', 'Full resin, oil & scratch resistant') }}</span>
                 </div>
               </div>
               <div class="rounded-[8px] border border-[#FDE68A] bg-[#FFFBEB] px-2.5 py-1.5 text-[#92400E]">
-                <strong>产线铁律：</strong>1 台机器只贴 1 张，<strong>仅贴永久刚性平面</strong>（主机正面/侧板/电气门内侧），严禁贴在出厂保护撕膜或定期更换滤芯上。
+                <strong>{{ loc.bi('产线铁律：', 'Placement rule: ') }}</strong>{{ loc.bi('1 台机器只贴 1 张，仅贴永久刚性平面（主机正面/侧板/电气门内侧），严禁贴在出厂保护撕膜或定期更换滤芯上。', '1 sticker per unit on a permanent flat surface only. Never place on protective film or replaceable parts.') }}
               </div>
             </div>
           </div>
@@ -316,24 +316,24 @@
           <div class="hidden min-[600px]:flex px-5 py-3 border-b border-[#ECEEF2] items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="text-xs font-semibold text-[#1D2129] truncate ak-num">
-                1:1 打样预览 · {{ stickerSize === '60x40' ? '60×40mm' : '50×30mm' }}
+                {{ loc.bi('1:1 打样预览', '1:1 Proof Preview') }} · {{ stickerSize === '60x40' ? '60×40mm' : '50×30mm' }}
               </span>
               <span class="text-[11px] text-[#86909C]">
-                302 短链换域不报废
+                {{ loc.bi('302 短链换域不报废', 'Permanent 302 short link') }}
               </span>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                :title="`复制 302 短链：${entryShortUrl}`"
+                :title="loc.bi(`复制 302 短链：${entryShortUrl}`, `Copy 302 link: ${entryShortUrl}`)"
                 class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E6EB] bg-white hover:bg-[#F7F8FA] text-[11px] font-medium text-[#4E5969] inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
                 :disabled="!entryShortUrl"
                 @click="copyEntryUrl"
               >
                 <Check v-if="copiedShortUrl" class="w-3 h-3 text-[#059669]" />
                 <Copy v-else class="w-3 h-3 text-[#86909C]" />
-                <span>{{ copiedShortUrl ? '已复制' : '复制短链' }}</span>
+                <span>{{ copiedShortUrl ? loc.bi('已复制', 'Copied') : loc.bi('复制短链', 'Copy Link') }}</span>
               </button>
               <a
                 :href="entryShortUrl || undefined"
@@ -342,7 +342,7 @@
                 class="h-7.5 px-2.5 rounded-[8px] border border-[#E5E6EB] bg-white hover:bg-[#F7F8FA] text-[11px] font-medium text-[#2563EB] inline-flex items-center gap-1 no-underline transition whitespace-nowrap"
               >
                 <ExternalLink class="w-3 h-3" />
-                <span>扫码预览</span>
+                <span>{{ loc.bi('扫码预览', 'Preview') }}</span>
               </a>
             </div>
           </div>
@@ -354,10 +354,10 @@
               class="relative w-full max-w-[290px] min-[600px]:max-w-[390px] bg-white rounded-[8px] border border-[#D1D5DB] p-2 min-[600px]:p-3 flex items-center justify-center"
               :class="stickerSize === '60x40' ? 'aspect-[3/2]' : 'aspect-[5/3]'"
             >
-              <div v-if="labelIssue" class="p-3 text-xs text-[#4B5563]">请先修改引导短句后再预览和印刷。</div>
+              <div v-if="labelIssue" class="p-3 text-xs text-[#4B5563]">{{ loc.bi('请先修改引导短句后再预览和印刷。', 'Fix the tagline before previewing or printing.') }}</div>
               <img v-else
                 :src="liveStickerPreviewUrl"
-                :alt="`${stickerSize} 实时热敏贴纸`"
+                :alt="`${stickerSize} ${loc.bi('实时热敏贴纸', 'live thermal sticker')}`"
                 class="w-full h-full object-contain transition-opacity duration-150"
                 :class="previewLoading ? 'opacity-65' : 'opacity-100'"
                 @load="previewLoading = false"
@@ -367,7 +367,7 @@
                 v-if="previewLoading"
                 class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/70 text-white text-[10px]"
               >
-                渲染中...
+                {{ loc.bi('渲染中...', 'Rendering...') }}
               </span>
             </div>
           </div>
@@ -375,10 +375,10 @@
           <!-- Mobile Single-Row 302 Short Link + Copy Strip (< 600px) -->
           <div class="min-[600px]:hidden px-3 py-2 bg-[#F7F8FA] border-t border-[#ECEEF2] flex items-center justify-between gap-2 min-w-0">
             <span class="ak-num text-[10px] font-semibold text-[#86909C] bg-white border border-[#ECEEF2] px-1.5 py-0.5 rounded shrink-0">
-              302 短链
+              {{ loc.bi('302 短链', '302 Link') }}
             </span>
             <span class="ak-num text-[11.5px] text-[#1D2129] truncate min-w-0 flex-1">
-              {{ entryShortUrl || '入口缺失，请重新加载产品' }}
+              {{ entryShortUrl || loc.bi('入口缺失，请重新加载产品', 'Missing entry — reload product') }}
             </span>
             <button
               type="button"
@@ -388,13 +388,13 @@
             >
               <Check v-if="copiedShortUrl" class="w-3 h-3 text-[#059669]" />
               <Copy v-else class="w-3 h-3" />
-              <span>{{ copiedShortUrl ? '已复制' : '一键复制' }}</span>
+              <span>{{ copiedShortUrl ? loc.bi('已复制', 'Copied') : loc.bi('一键复制', 'Copy') }}</span>
             </button>
             <a
               :href="entryShortUrl || undefined"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="扫码预览"
+              :aria-label="loc.bi('扫码预览', 'Preview')"
               class="w-7 h-7 rounded-[6px] border border-[#E5E6EB] bg-white text-[#4E5969] inline-flex items-center justify-center shrink-0"
             >
               <ExternalLink class="w-3.5 h-3.5" />
@@ -402,40 +402,40 @@
           </div>
 
           <div class="border-t border-[#ECEEF2] px-3 min-[600px]:px-5 py-3 space-y-2">
-            <h3 class="text-xs font-semibold m-0">实扫样贴 · {{ sampleLabels[sampleState] }}</h3>
+            <h3 class="text-xs font-semibold m-0">{{ loc.bi('实扫样贴', 'Sample Sticker Check') }} · {{ sampleLabels[sampleState] }}</h3>
             <div v-if="sampleReview?.review" class="rounded-lg bg-[#F5F6F8] p-3 text-xs leading-5 break-words" role="status">
-              <strong v-if="sampleReview.review === 'flagged'">平台退回核对 · {{ sampleReview.reason }}</strong>
-              <strong v-else-if="sampleReview.review === 'ready'">商家已登记重验，等平台复核</strong>
-              <strong v-else>平台已复核本次样贴</strong>
-              <div>{{ selectedChannel.short_code }} · {{ selectedBatchCode }} · 当前发布 {{ selectedProduct.state_event_id }}</div>
+              <strong v-if="sampleReview.review === 'flagged'">{{ loc.bi('平台退回核对 · ', 'Returned for review · ') }}{{ sampleReview.reason }}</strong>
+              <strong v-else-if="sampleReview.review === 'ready'">{{ loc.bi('商家已登记重验，等平台复核', 'Re-check logged, awaiting platform review') }}</strong>
+              <strong v-else>{{ loc.bi('平台已复核本次样贴', 'Platform verified this sample sticker') }}</strong>
+              <div>{{ selectedChannel.short_code }} · {{ selectedBatchCode }} · {{ loc.bi('当前发布 ', 'Edition ') }}{{ selectedProduct.state_event_id }}</div>
               <div v-if="sampleReview.size && !sampleReview.same_design">
-                上次登记为 {{ sampleReview.size }} mm {{ sampleReview.lang }}，与当前版式不同。请先核对后再操作。
+                {{ loc.bi(`上次登记为 ${sampleReview.size} mm ${sampleReview.lang}，与当前版式不同。请先核对后再操作。`, `Last check used ${sampleReview.size} mm (${sampleReview.lang}). Re-verify current layout.`) }}
               </div>
-              <div v-if="sampleReview.review === 'flagged'">请核对机身码、批次和版式，重新验样。若已投放的入口会误导买家，请先暂停分发。</div>
-              <div v-if="sampleLocked">本批次完成平台复核前，禁止批量下载。</div>
+              <div v-if="sampleReview.review === 'flagged'">{{ loc.bi('请核对机身码、批次和版式，重新验样。若已投放的入口会误导买家，请先暂停分发。', 'Check model code, batch, and layout and re-test. Pause distribution if needed.') }}</div>
+              <div v-if="sampleLocked">{{ loc.bi('本批次完成平台复核前，禁止批量下载。', 'Batch download locked until platform review completes.') }}</div>
             </div>
             <div class="flex flex-wrap gap-2 items-center text-xs">
               <button type="button" class="rounded-md px-3 py-2 bg-[#111827] text-white disabled:opacity-50"
-                :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('start')">{{ sampleState === 'missing' ? '开始验样' : '重新验样' }}</button>
-              <button type="button" :disabled="!sampleCanCheck || sampleSaving" @click="refreshSample">刷新记录</button>
+                :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('start')">{{ sampleState === 'missing' ? loc.bi('开始验样', 'Start Check') : loc.bi('重新验样', 'Re-check') }}</button>
+              <button type="button" :disabled="!sampleCanCheck || sampleSaving" @click="refreshSample">{{ loc.bi('刷新记录', 'Refresh') }}</button>
             </div>
             <p v-if="!sampleCanCheck" class="text-xs text-[#667085]">
               {{ selectedProduct.official_status !== 'v1_published' || !selectedProduct.state_event_id
-                ? '本款还没有可验样的正式版本。请先完成签发，或选择已有正式版本的机型。'
-                : '请选定硬件批次，并打开贴纸上的批次号显示。' }}
+                ? loc.bi('本款还没有可验样的正式版本。请先完成签发，或选择已有正式版本的机型。', 'No published edition yet. Publish first or pick a live model.')
+                : loc.bi('请选定硬件批次，并打开贴纸上的批次号显示。', 'Select a hardware batch and enable batch code on sticker.') }}
             </p>
-            <p v-if="sampleState === 'fail'" class="text-xs text-amber-800">已退回，批量下载已锁定。请核对入口和版式，重印单张样贴并重新验样。</p>
-            <label v-if="sampleState === 'waiting'" class="block text-xs">10 分钟内扫本批样贴，填入手机顶部复核码
+            <p v-if="sampleState === 'fail'" class="text-xs text-amber-800">{{ loc.bi('已退回，批量下载已锁定。请核对入口和版式，重印单张样贴并重新验样。', 'Failed — batch download locked. Reprint one sample and re-check.') }}</p>
+            <label v-if="sampleState === 'waiting'" class="block text-xs">{{ loc.bi('10 分钟内扫本批样贴，填入手机顶部复核码', 'Scan sample within 10 min and enter verification code') }}
               <input v-model.trim="sampleReceipt" maxlength="10" autocomplete="off" class="w-full border rounded-md p-2 mt-1 uppercase"/>
             </label>
-            <p class="text-xs text-[#667085] m-0">打开批次号显示，打印本批次样贴。用手机扫码核对机型、批次和正式版。每个批次通过后开放批量下载。</p>
+            <p class="text-xs text-[#667085] m-0">{{ loc.bi('打开批次号显示，打印本批次样贴。用手机扫码核对机型、批次和正式版。每个批次通过后开放批量下载。', 'Enable batch code, print a sample, and scan on phone to unlock batch download.') }}</p>
             <label class="flex items-center gap-2 text-xs">
               <input type="checkbox" v-model="sampleConfirmed" :disabled="!sampleCanCheck || sampleSaving || !validReceipt" />
-              已用手机实扫，入口与当前产品核对一致
+              {{ loc.bi('已用手机实扫，入口与当前产品核对一致', 'Scanned on phone; entry matches this product') }}
             </label>
             <div class="flex flex-wrap gap-2 text-xs">
-              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || !sampleConfirmed || !validReceipt || sampleSaving" @click="saveSample('pass')">记录通过</button>
-              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('fail')">记录失败，退回复核</button>
+              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || !sampleConfirmed || !validReceipt || sampleSaving" @click="saveSample('pass')">{{ loc.bi('记录通过', 'Pass Check') }}</button>
+              <button type="button" class="border rounded-md px-3 py-2 disabled:opacity-50" :disabled="!sampleCanCheck || sampleSaving" @click="saveSample('fail')">{{ loc.bi('记录失败，退回复核', 'Fail & Return') }}</button>
             </div>
           </div>
           <!-- Docked Export Action Bar (Tight 3 Actions Below) -->
@@ -446,8 +446,8 @@
                 :disabled="!!labelIssue" @click="downloadStickerSvg"
               >
                 <Download class="w-3.5 h-3.5 shrink-0" />
-                <span class="hidden min-[600px]:inline">下载 SVG 样贴</span>
-                <span class="min-[600px]:hidden">下载 SVG</span>
+                <span class="hidden min-[600px]:inline">{{ loc.bi('下载 SVG 样贴', 'Download SVG') }}</span>
+                <span class="min-[600px]:hidden">SVG</span>
               </button>
 
               <button
@@ -457,8 +457,8 @@
                 @click="downloadStickerPng300Dpi"
               >
                 <ImageDown class="w-3.5 h-3.5 text-[#86909C] shrink-0" />
-                <span class="hidden min-[600px]:inline">{{ exportingPng ? '生成中...' : '下载高清 PNG (300DPI)' }}</span>
-                <span class="min-[600px]:hidden">{{ exportingPng ? '生成中' : 'PNG 300DPI' }}</span>
+                <span class="hidden min-[600px]:inline">{{ exportingPng ? loc.bi('生成中...', 'Exporting...') : loc.bi('下载高清 PNG (300DPI)', 'PNG 300DPI') }}</span>
+                <span class="min-[600px]:hidden">{{ exportingPng ? '...' : 'PNG' }}</span>
               </button>
 
               <button
@@ -467,8 +467,8 @@
                 :disabled="!!labelIssue" @click="printThermalSticker"
               >
                 <Printer class="w-3.5 h-3.5 text-[#86909C] shrink-0" />
-                <span class="hidden min-[600px]:inline">直接打印（热敏机）</span>
-                <span class="min-[600px]:hidden">打印</span>
+                <span class="hidden min-[600px]:inline">{{ loc.bi('直接打印（热敏机）', 'Print Label') }}</span>
+                <span class="min-[600px]:hidden">{{ loc.bi('打印', 'Print') }}</span>
               </button>
 
               <button
@@ -484,12 +484,12 @@
                   {{
                     batchDownloading
                       ? batchProgressText
-                      : `下载批量印刷包 (${selectedProduct.guides.length})`
+                      : loc.bi(`下载批量印刷包 (${selectedProduct.guides.length})`, `Download Print Pack (${selectedProduct.guides.length})`)
                   }}
                 </span>
               </button>
               <p v-if="selectedProduct.guides.length" id="batch-status" role="status" class="col-span-3 text-xs leading-5 text-[#667085] m-0 break-words">
-                {{ batchBlock || '本版所有批次已核对，下载前将再次确认。' }}
+                {{ batchBlock || loc.bi('本版所有批次已核对，下载前将再次确认。', 'All batches verified; re-checked before download.') }}
               </p>
           </div>
         </div>
@@ -503,12 +503,12 @@
         <div class="ak-panel overflow-hidden flex flex-col justify-between">
           <div>
             <div class="px-3.5 min-[600px]:px-5 py-3 border-b border-[#ECEEF2]">
-              <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">企微 / 飞书群机器人告警</h2>
+              <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">{{ loc.bi('企微 / 飞书群机器人告警', 'WeCom / Feishu Webhook Alerts') }}</h2>
             </div>
 
             <div class="p-3.5 min-[600px]:p-5 space-y-3.5">
               <div>
-                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">机器人平台</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">{{ loc.bi('机器人平台', 'Platform') }}</label>
                 <div class="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -520,7 +520,7 @@
                     "
                     @click="webhookPlatform = 'wecom'"
                   >
-                    企业微信
+                    {{ loc.bi('企业微信', 'WeCom') }}
                   </button>
                   <button
                     type="button"
@@ -532,20 +532,20 @@
                     "
                     @click="webhookPlatform = 'feishu'"
                   >
-                    飞书
+                    {{ loc.bi('飞书', 'Feishu') }}
                   </button>
                 </div>
               </div>
 
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <label class="text-xs font-medium text-[#4E5969]">Webhook 地址</label>
+                  <label class="text-xs font-medium text-[#4E5969]">{{ loc.bi('Webhook 地址', 'Webhook URL') }}</label>
                   <button
                     type="button"
                     class="text-[11px] font-medium text-[#2563EB] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                     @click="showWebhookGuide = !showWebhookGuide"
                   >
-                    <span>3 步获取{{ webhookPlatform === 'feishu' ? '飞书' : '企微' }}群机器人地址</span>
+                    <span>{{ loc.bi(`3 步获取${webhookPlatform === 'feishu' ? '飞书' : '企微'}群机器人地址`, `3-step ${webhookPlatform === 'feishu' ? 'Feishu' : 'WeCom'} setup`) }}</span>
                     <ChevronUp v-if="showWebhookGuide" class="w-3 h-3" />
                     <ChevronDown v-else class="w-3 h-3" />
                   </button>
@@ -566,29 +566,29 @@
                   class="rounded-[8px] border border-[#ECEEF2] bg-[#F7F8FA] px-3.5 py-2.5 text-[11px] text-[#4E5969] leading-5 space-y-1"
                 >
                   <template v-if="webhookPlatform === 'wecom'">
-                    <div class="font-semibold text-[#1D2129]">企业微信群机器人配置 3 步：</div>
-                    <div>1. 打开售后/仓库群聊右上角「…」→ 点击「添加群机器人」；</div>
-                    <div>2. 新建机器人并命名为「AKKK 补件核销告警」；</div>
-                    <div>3. 复制生成的 <code class="ak-num text-[#1D2129]">qyapi.weixin.qq.com/...key=xxx</code> 粘贴至上方输入框，点击「保存并发送测试消息」。</div>
+                    <div class="font-semibold text-[#1D2129]">{{ loc.bi('企业微信群机器人配置 3 步：', 'WeCom Bot Setup (3 steps):') }}</div>
+                    <div>{{ loc.bi('1. 打开售后/仓库群聊右上角「…」→ 点击「添加群机器人」；', '1. Open group menu (…) → Add Group Bot;') }}</div>
+                    <div>{{ loc.bi('2. 新建机器人并命名为「AKKK 补件核销告警」；', '2. Create a bot named "AKKK Support Alerts";') }}</div>
+                    <div>{{ loc.bi('3. 复制生成的 qyapi.weixin.qq.com/...key=xxx 粘贴至上方输入框，点击「保存并发送测试消息」。', '3. Copy the webhook URL above and click Save & Test.') }}</div>
                   </template>
                   <template v-else>
-                    <div class="font-semibold text-[#1D2129]">飞书群机器人配置 3 步：</div>
-                    <div>1. 打开飞书群右上角「设置」→「群机器人」→「添加机器人」；</div>
-                    <div>2. 选择「自定义机器人」，命名为「AKKK 售后告警」；</div>
-                    <div>3. 复制 Webhook 地址 <code class="ak-num text-[#1D2129]">open.feishu.cn/open-apis/bot/v2/hook/...</code> 粘贴至上方并测试发送（若启用签名校验请保持关键词白名单包含「AKKK」）。</div>
+                    <div class="font-semibold text-[#1D2129]">{{ loc.bi('飞书群机器人配置 3 步：', 'Feishu Bot Setup (3 steps):') }}</div>
+                    <div>{{ loc.bi('1. 打开飞书群右上角「设置」→「群机器人」→「添加机器人」；', '1. Open group Settings → Bots → Add Bot;') }}</div>
+                    <div>{{ loc.bi('2. 选择「自定义机器人」，命名为「AKKK 售后告警」；', '2. Pick Custom Bot and name it "AKKK Support Alerts";') }}</div>
+                    <div>{{ loc.bi('3. 复制 Webhook 地址 open.feishu.cn/open-apis/bot/v2/hook/... 粘贴至上方并测试发送（若启用签名校验请保持关键词白名单包含「AKKK」）。', '3. Paste the webhook URL above and send a test (include keyword "AKKK" if enabled).') }}</div>
                   </template>
                 </div>
               </div>
 
               <div>
-                <div class="text-xs font-medium text-[#4E5969] mb-1">触发时机</div>
+                <div class="text-xs font-medium text-[#4E5969] mb-1">{{ loc.bi('触发时机', 'Triggers') }}</div>
                 <div class="divide-y divide-[#F2F3F5] border-t border-b border-[#F2F3F5]">
                   <div class="flex items-center justify-between gap-3 py-2.5">
-                    <span class="text-xs text-[#1D2129]">买家提交补件申请时推送</span>
+                    <span class="text-xs text-[#1D2129]">{{ loc.bi('买家提交补件申请时推送', 'Notify when a claim is submitted') }}</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-label="买家提交补件申请时推送"
+                      :aria-label="loc.bi('买家提交补件申请时推送', 'Notify on claim submitted')"
                       :aria-checked="triggerClaimCreated"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                       :class="triggerClaimCreated ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -601,11 +601,11 @@
                     </button>
                   </div>
                   <div class="flex items-center justify-between gap-3 py-2.5">
-                    <span class="text-xs text-[#1D2129]">出现高频高危操作报错熔断时推送</span>
+                    <span class="text-xs text-[#1D2129]">{{ loc.bi('出现高频高危操作报错熔断时推送', 'Notify on high-risk hazard alerts') }}</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-label="出现高频高危操作报错熔断时推送"
+                      :aria-label="loc.bi('出现高频高危操作报错熔断时推送', 'Notify on hazard alerts')"
                       :aria-checked="triggerHighRiskFault"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                       :class="triggerHighRiskFault ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -621,11 +621,11 @@
               </div>
 
               <div>
-                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">值班主管微信号（选填）</label>
+                <label class="block text-xs font-medium text-[#4E5969] mb-1.5">{{ loc.bi('值班主管微信号（选填）', 'On-call WeChat ID (optional)') }}</label>
                 <input
                   v-model="contactWechat"
                   type="text"
-                  placeholder="留档备用"
+                  :placeholder="loc.bi('留档备用', 'For reference')"
                   class="w-full h-10 min-[600px]:h-9.5 px-3 rounded-[8px] border border-[#E5E6EB] bg-[#F7F8FA] focus:bg-white text-xs text-[#1D2129] focus:outline-none focus:border-[#111827] transition"
                 />
               </div>
@@ -641,7 +641,7 @@
                 "
               >
                 <div class="font-semibold flex flex-wrap items-center justify-between gap-2">
-                  <span>{{ webhookFeedback.ok ? '推送成功' : '推送失败（真实回执）' }}</span>
+                  <span>{{ webhookFeedback.ok ? loc.bi('推送成功', 'Sent') : loc.bi('推送失败（真实回执）', 'Send Failed (Receipt)') }}</span>
                   <div class="flex items-center gap-2">
                     <span class="ak-num text-[11px]">
                       HTTP {{ webhookFeedback.http_status ?? 'ERR' }} · code={{ webhookFeedback.provider_code }}
@@ -653,7 +653,7 @@
                     >
                       <Check v-if="copiedReceipt" class="w-3 h-3" />
                       <Copy v-else class="w-3 h-3" />
-                      <span>{{ copiedReceipt ? '已复制' : '复制回执详情' }}</span>
+                      <span>{{ copiedReceipt ? loc.bi('已复制', 'Copied') : loc.bi('复制回执详情', 'Copy Receipt') }}</span>
                     </button>
                   </div>
                 </div>
@@ -674,7 +674,7 @@
               @click="saveAndTestWebhook"
             >
               <Send class="w-3.5 h-3.5" />
-              <span>{{ testingHook ? '发送中...' : '保存并发送测试消息' }}</span>
+              <span>{{ testingHook ? loc.bi('发送中...', 'Sending...') : loc.bi('保存并发送测试消息', 'Save & Send Test') }}</span>
             </button>
             <button
               type="button"
@@ -682,7 +682,7 @@
               class="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#F2F3F5] border border-[#E5E6EB] disabled:opacity-50 text-[#1D2129] text-xs font-medium transition cursor-pointer"
               @click="saveWebhookOnly"
             >
-              {{ savingWebhook ? '保存中...' : '仅保存配置' }}
+              {{ savingWebhook ? loc.bi('保存中...', 'Saving...') : loc.bi('仅保存配置', 'Save Only') }}
             </button>
           </div>
         </div>
@@ -691,7 +691,7 @@
         <div class="ak-panel overflow-hidden flex flex-col justify-between">
           <div>
             <div class="px-3.5 min-[600px]:px-5 py-3 border-b border-[#ECEEF2]">
-              <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">渠道合规策略（实时联动手机 H5）</h2>
+              <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">{{ loc.bi('渠道合规策略（实时联动手机 H5）', 'Channel Compliance Policy') }}</h2>
             </div>
 
             <div class="p-3.5 min-[600px]:p-5 space-y-3.5">
@@ -707,8 +707,8 @@
                   @click="selectComplianceMode('STANDARD_DIRECT')"
                 >
                   <div class="min-w-0">
-                    <div class="text-xs font-semibold text-[#1D2129]">国内电商模式</div>
-                    <div class="text-[11px] text-[#86909C] mt-0.5">保留原厂耗材复购链接与国内下单引导，默认中文优先</div>
+                    <div class="text-xs font-semibold text-[#1D2129]">{{ loc.bi('国内电商模式', 'Direct Store Mode') }}</div>
+                    <div class="text-[11px] text-[#86909C] mt-0.5">{{ loc.bi('保留原厂耗材复购链接与国内下单引导，默认中文优先', 'Keep official reorder links and direct store support') }}</div>
                   </div>
                   <span
                     class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
@@ -729,8 +729,8 @@
                   @click="selectComplianceMode('AMAZON_PURE_SUPPORT')"
                 >
                   <div class="min-w-0">
-                    <div class="text-xs font-semibold text-[#1D2129]">跨境平台模式（亚马逊纯净支持）</div>
-                    <div class="text-[11px] text-[#86909C] mt-0.5">剥离外链与引流入口，贴纸禁用好评/返现词，强制英文兜底</div>
+                    <div class="text-xs font-semibold text-[#1D2129]">{{ loc.bi('跨境平台模式（亚马逊纯净支持）', 'Amazon Pure Support Mode') }}</div>
+                    <div class="text-[11px] text-[#86909C] mt-0.5">{{ loc.bi('剥离外链与引流入口，贴纸禁用好评/返现词，强制英文兜底', 'Zero external links, forbidden-word scan, English fallback') }}</div>
                   </div>
                   <span
                     class="mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center shrink-0"
@@ -742,14 +742,14 @@
               </div>
 
               <div>
-                <div class="text-xs font-medium text-[#4E5969] mb-1">细项联动开关</div>
+                <div class="text-xs font-medium text-[#4E5969] mb-1">{{ loc.bi('细项联动开关', 'Policy Options') }}</div>
                 <div class="divide-y divide-[#F2F3F5] border-t border-b border-[#F2F3F5]">
                   <div class="flex items-center justify-between gap-3 py-2.5">
-                    <span class="text-xs text-[#1D2129]">隐藏私人微信与商城外链引导</span>
+                    <span class="text-xs text-[#1D2129]">{{ loc.bi('隐藏私人微信与商城外链引导', 'Hide external links & private contacts') }}</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-label="隐藏私人微信与商城外链引导"
+                      :aria-label="loc.bi('隐藏私人微信与商城外链引导', 'Hide external links')"
                       :aria-checked="hideExternalLinks"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                       :class="hideExternalLinks ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -762,11 +762,11 @@
                     </button>
                   </div>
                   <div class="flex items-center justify-between gap-3 py-2.5">
-                    <span class="text-xs text-[#1D2129]">强制开启多语言切换（中 / 英 / 德）</span>
+                    <span class="text-xs text-[#1D2129]">{{ loc.bi('强制开启多语言切换（中 / 英 / 德）', 'Force multi-language toggle (ZH / EN / DE)') }}</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-label="强制开启多语言切换"
+                      :aria-label="loc.bi('强制开启多语言切换', 'Force multi-language')"
                       :aria-checked="forceMultilang"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                       :class="forceMultilang ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -779,11 +779,11 @@
                     </button>
                   </div>
                   <div class="flex items-center justify-between gap-3 py-2.5">
-                    <span class="text-xs text-[#1D2129]">提示买家由店铺核实补发及费用</span>
+                    <span class="text-xs text-[#1D2129]">{{ loc.bi('提示买家由店铺核实补发及费用', 'Note store verifies replacement terms') }}</span>
                     <button
                       type="button"
                       role="switch"
-                      aria-label="提示买家由店铺核实补发及费用"
+                      :aria-label="loc.bi('提示买家由店铺核实补发及费用', 'Note store verifies terms')"
                       :aria-checked="showNoReturnNotice"
                       class="relative inline-flex items-center w-10 h-[22px] rounded-full transition-colors cursor-pointer shrink-0 p-0.5"
                       :class="showNoReturnNotice ? 'bg-[#111827]' : 'bg-[#D1D5DB]'"
@@ -807,11 +807,11 @@
               class="h-9 px-4 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-50 text-white text-xs font-semibold transition cursor-pointer"
               @click="saveCompliancePolicy"
             >
-              {{ savingCompliance ? '保存中...' : '保存合规策略并即时生效' }}
+              {{ savingCompliance ? loc.bi('保存中...', 'Saving...') : loc.bi('保存合规策略并即时生效', 'Save Compliance Policy') }}
             </button>
 
             <span v-if="complianceMode !== 'AMAZON_PURE_SUPPORT'" class="text-[11px] text-[#86909C]">
-              切至「跨境平台模式」将自动开启亚马逊合规全量体检
+              {{ loc.bi('切至「跨境平台模式」将自动开启亚马逊合规全量体检', 'Switching to Amazon mode runs full compliance checks') }}
             </span>
           </div>
         </div>
@@ -900,19 +900,19 @@
       <!-- Integrated 3-Column Hairline Metric Strip -->
       <div class="grid grid-cols-3 divide-x divide-[#ECEEF2] border-b border-[#ECEEF2]">
         <div class="px-3 sm:px-5 py-3 sm:py-4">
-          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">登记机型</div>
+          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">{{ loc.bi('登记机型', 'Models') }}</div>
           <div class="mt-1 ak-num text-[15px] sm:text-xl font-bold text-[#1D2129]">
-            {{ backupModelsCount }} 款
+            {{ backupModelsCount }}{{ loc.bi(' 款', '') }}
           </div>
         </div>
         <div class="px-3 sm:px-5 py-3 sm:py-4">
-          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">上次打包</div>
+          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">{{ loc.bi('上次打包', 'Last Export') }}</div>
           <div class="mt-1 ak-num text-[12px] sm:text-sm font-semibold text-[#1D2129] truncate">
-            {{ lastBackup ? formatDateTime(lastBackup.generated_at) : '尚未打包' }}
+            {{ lastBackup ? formatDateTime(lastBackup.generated_at) : loc.bi('尚未打包', 'Never') }}
           </div>
         </div>
         <div class="px-3 sm:px-5 py-3 sm:py-4">
-          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">文件大小</div>
+          <div class="text-[11px] min-[600px]:text-xs text-[#86909C] truncate">{{ loc.bi('文件大小', 'Size') }}</div>
           <div class="mt-1 ak-num text-[12px] sm:text-sm font-semibold text-[#1D2129] truncate">
             {{ lastBackup ? formatBytes(lastBackup.size_bytes) : '—' }}
           </div>
@@ -920,28 +920,28 @@
       </div>
 
       <div class="divide-y divide-[#EAECF0] text-xs">
-        <p class="px-4 pt-3 pb-3 m-0 text-[#475467]">当前显示打开页面时的状态。每次导出都会重新核实入口、发布版本和授权。</p>
+        <p class="px-4 pt-3 pb-3 m-0 text-[#475467]">{{ loc.bi('当前显示打开页面时的状态。每次导出都会重新核实入口、发布版本和授权。', 'Snapshot as of page load. Every export re-verifies entries, editions, and permissions.') }}</p>
         <article v-for="{ product, entry } in backupRows" :key="product.id" class="px-4 py-3 break-words [overflow-wrap:anywhere]">
           <div class="flex items-center justify-between flex-wrap gap-2">
-            <strong>{{ product.model_code }} · {{ product.name_i18n.zh || product.name_i18n.en }}</strong>
+            <strong>{{ product.model_code }} · {{ (loc.isEn ? product.name_i18n.en : product.name_i18n.zh) || product.name_i18n.zh || product.name_i18n.en }}</strong>
             <span>{{ currentEdition(product) }}</span>
           </div>
           <div class="mt-2 leading-relaxed text-[#475467]">
-            <span v-if="!entry">{{ lastBackup ? '上次没有本款打包明细，请重新导出。' : '尚未导出。' }}</span>
-            <span v-else-if="entry.availability === 'unavailable'">上次导出时没有可读的正式内容，仅保留机型编号。</span>
+            <span v-if="!entry">{{ lastBackup ? loc.bi('上次没有本款打包明细，请重新导出。', 'Missing from last export — re-export.') : loc.bi('尚未导出。', 'Not exported yet.') }}</span>
+            <span v-else-if="entry.availability === 'unavailable'">{{ loc.bi('上次导出时没有可读的正式内容，仅保留机型编号。', 'No published content in last export.') }}</span>
             <template v-else-if="entry.availability === 'published'">
-              上次导出 · 第 {{ entry.release_no }} 版 · {{ entry.slices.length }} 个范围
-              <span v-if="entry.event_id !== product.state_event_id" class="text-[#B45309]"> · 当前发布记录已变，请停用旧文件。</span>
+              {{ loc.bi(`上次导出 · 第 ${entry.release_no} 版 · ${entry.slices.length} 个范围`, `Last export · v${entry.release_no} · ${entry.slices.length} scope(s)`) }}
+              <span v-if="entry.event_id !== product.state_event_id" class="text-[#B45309]">{{ loc.bi(' · 当前发布记录已变，请停用旧文件。', ' · Edition changed — retire old file.') }}</span>
               <div v-for="(s, i) in entry.slices" :key="i">
-                {{ s.channel === 'AMAZON_PURE_SUPPORT' ? '亚马逊站内' : '直销' }} · {{ s.lang }}
-                · {{ [s.variant,s.pack,s.spec].filter(v => v && v !== 'default').join(' / ') || '整机通用' }}
-                · {{ s.count }} 项{{ s.requires_online_media ? ' · 图片须联网' : '' }}{{ s.requires_online_lookup ? ' · 适配须联网' : '' }}
+                {{ s.channel === 'AMAZON_PURE_SUPPORT' ? loc.bi('亚马逊站内', 'Amazon') : loc.bi('直销', 'Direct') }} · {{ s.lang }}
+                · {{ [s.variant,s.pack,s.spec].filter(v => v && v !== 'default').join(' / ') || loc.bi('整机通用', 'All units') }}
+                · {{ s.count }} {{ loc.bi('项', 'item(s)') }}{{ s.requires_online_media ? loc.bi(' · 图片须联网', ' · Media online') : '' }}{{ s.requires_online_lookup ? loc.bi(' · 适配须联网', ' · Lookup online') : '' }}
               </div>
             </template>
             <template v-else>
-              上次导出 · 已授权旧版
-              <span v-if="product.official_status !== 'legacy_published'" class="text-[#B45309]"> · 当前发布状态已变，请停用旧文件。</span>
-              <div v-for="b in entry.batches" :key="b.code">{{ b.code }} · 第 {{ b.version }} 版 · {{ b.steps }} 个步骤 · {{ b.faults }} 个故障</div>
+              {{ loc.bi('上次导出 · 已授权旧版', 'Last export · Legacy edition') }}
+              <span v-if="product.official_status !== 'legacy_published'" class="text-[#B45309]">{{ loc.bi(' · 当前发布状态已变，请停用旧文件。', ' · Status changed — retire old file.') }}</span>
+              <div v-for="b in entry.batches" :key="b.code">{{ b.code }} · v{{ b.version }} · {{ b.steps }} {{ loc.bi('个步骤', 'steps') }} · {{ b.faults }} {{ loc.bi('个故障', 'faults') }}</div>
             </template>
           </div>
         </article>
@@ -949,27 +949,27 @@
 
       <!-- 3-Step Offline Usage Instructions Strip -->
       <div class="border-t border-[#ECEEF2] bg-[#F7F8FA]/60 px-3.5 min-[600px]:px-5 py-3.5">
-        <div class="text-[11px] font-semibold text-[#86909C] mb-2">断网应急使用 3 步指引</div>
+        <div class="text-[11px] font-semibold text-[#86909C] mb-2">{{ loc.bi('断网应急使用 3 步指引', '3-Step Offline Guide') }}</div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
           <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
             <span class="ak-num font-bold text-[#1D2129]">01.</span>
-            <span class="font-medium text-[#1D2129] ml-1">下载并解压离线包</span>
+            <span class="font-medium text-[#1D2129] ml-1">{{ loc.bi('下载并解压离线包', 'Download & extract ZIP') }}</span>
             <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
-              先核对导出时间。停发、换版或撤权后请立即停用旧副本。
+              {{ loc.bi('先核对导出时间。停发、换版或撤权后请立即停用旧副本。', 'Check export date. Retire old copies after updates or pauses.') }}
             </p>
           </div>
           <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
             <span class="ak-num font-bold text-[#1D2129]">02.</span>
-            <span class="font-medium text-[#1D2129] ml-1">双击 <code class="ak-num">index.html</code></span>
+            <span class="font-medium text-[#1D2129] ml-1">{{ loc.bi('双击 ', 'Open ') }}<code class="ak-num">index.html</code></span>
             <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
-              按机型和适用范围查阅。实际操作前仍要扫码核对版本与安全要求。
+              {{ loc.bi('按机型和适用范围查阅。实际操作前仍要扫码核对版本与安全要求。', 'Browse by model and scope. Scan QR before acting.') }}
             </p>
           </div>
           <div class="rounded-[8px] border border-[#ECEEF2] bg-white px-3 py-2">
             <span class="ak-num font-bold text-[#1D2129]">03.</span>
-            <span class="font-medium text-[#1D2129] ml-1">核对样贴版式</span>
+            <span class="font-medium text-[#1D2129] ml-1">{{ loc.bi('核对样贴版式', 'Verify sticker proof') }}</span>
             <p class="text-[11px] text-[#86909C] mt-0.5 m-0">
-              样贴仅供核对，批量印刷请回贴纸页逐批实扫并完成复核。
+              {{ loc.bi('样贴仅供核对，批量印刷请回贴纸页逐批实扫并完成复核。', 'Complete live scan checks on the Stickers tab before bulk print.') }}
             </p>
           </div>
         </div>
@@ -981,7 +981,7 @@
             {{ backupStatusHint }}
           </p>
           <p class="text-[11px] text-[#86909C] m-0">
-            不含私有原件、工作稿、买家举证或核销数据。已下载的文件无法远程收回。
+            {{ loc.bi('不含私有原件、工作稿、买家举证或核销数据。已下载的文件无法远程收回。', 'Excludes private sources, drafts, buyer photos, and claims.') }}
           </p>
         </div>
 
@@ -993,7 +993,7 @@
         >
           <Loader2 v-if="downloadingZip" class="w-3.5 h-3.5 animate-spin" />
           <Download v-else class="w-3.5 h-3.5" />
-          <span>{{ downloadingZip ? backupProgressText : '生成并下载最新离线手册 (.zip)' }}</span>
+          <span>{{ downloadingZip ? backupProgressText : loc.bi('生成并下载最新离线手册 (.zip)', 'Generate Offline Manual (.zip)') }}</span>
         </button>
       </div>
     </section>
@@ -1022,6 +1022,7 @@ import { useMessage } from 'naive-ui'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/useAuthStore'
+import { useLocaleStore } from '../stores/useLocaleStore'
 import type {
   BackupMetadata,
   ChannelComplianceProfile,
@@ -1048,6 +1049,7 @@ const DOMESTIC_CONTACT_REGEX =
 
 const message = useMessage()
 const auth = useAuthStore()
+const loc = useLocaleStore()
 const route = useRoute()
 const router = useRouter()
 
@@ -1072,8 +1074,17 @@ const batchDownloading = ref(false)
 const batchProgressText = ref('')
 const sampleSaving = ref(false)
 const sampleConfirmed = ref(false)
-const sampleLabels = { missing: '尚未验样', waiting: '等待实扫', fail: '退回待重验', pass: '本版已确认', expired: '已超时，请重验', unavailable: '待核实', loading: '读取中' }
-const sampleState = ref<keyof typeof sampleLabels>('unavailable')
+type SampleState = 'missing' | 'waiting' | 'fail' | 'pass' | 'expired' | 'unavailable' | 'loading'
+const sampleLabels = computed<Record<SampleState, string>>(() => ({
+  missing: loc.bi('尚未验样', 'Not Checked'),
+  waiting: loc.bi('等待实扫', 'Awaiting Scan'),
+  fail: loc.bi('退回待重验', 'Needs Re-check'),
+  pass: loc.bi('本版已确认', 'Verified'),
+  expired: loc.bi('已超时，请重验', 'Expired'),
+  unavailable: loc.bi('待核实', 'Pending'),
+  loading: loc.bi('读取中', 'Loading'),
+}))
+const sampleState = ref<SampleState>('unavailable')
 const sampleReview = ref<Awaited<ReturnType<typeof apiSampleStatus>>>()
 const sampleLocked = computed(() => ['flagged', 'ready'].includes(sampleReview.value?.review || ''))
 const sampleReceipt = ref('')
@@ -1212,9 +1223,9 @@ const liveStickerPreviewUrl = computed(() => buildStickerSvgUrl(debouncedTagline
 
 const backupStatusHint = computed(() => {
   if (downloadingZip.value) {
-    return `${backupProgressText.value} 请勿关闭当前页面。`
+    return loc.bi(`${backupProgressText.value} 请勿关闭当前页面。`, `${backupProgressText.value} Keep this page open.`)
   }
-  return '新版手册保留正式文字。受控图片、适配、补件和费用请联网核实。'
+  return loc.bi('新版手册保留正式文字。受控图片、适配、补件和费用请联网核实。', 'Offline manual keeps approved text. Verify media, fit, claims, and terms online.')
 })
 
 // Amazon Pre-Flight Checks across all workspace.products
@@ -1551,27 +1562,31 @@ const sampleCanCheck = computed(() => Boolean(
 
 const batchBlock = computed(()=>{
   if(labelIssue.value)return labelIssue.value
-  if(batchDownloading.value)return '正在核对本版全部批次。'
-  if(sampleSaving.value)return '正在保存样贴核验记录。'
-  if(!showBatchOnSticker.value)return '批量印刷需先显示批次号。'
-  if(!sampleCanCheck.value)return '请先正式签发本款并选择出厂批次。'
-  if((selectedProduct.value?.guides.length||0)>100)return '超过单次 100 批的印刷上限，请分批核对。'
-  if(sampleLocked.value)return sampleReview.value?.review==='ready'?'已重验，等待平台复核。':'样贴已退回，请重新验样并完成平台复核。'
+  if(batchDownloading.value)return loc.bi('正在核对本版全部批次。', 'Checking all batches for this edition.')
+  if(sampleSaving.value)return loc.bi('正在保存样贴核验记录。', 'Saving sample check.')
+  if(!showBatchOnSticker.value)return loc.bi('批量印刷需先显示批次号。', 'Enable batch code to download print pack.')
+  if(!sampleCanCheck.value)return loc.bi('请先正式签发本款并选择出厂批次。', 'Publish this model and select a batch first.')
+  if((selectedProduct.value?.guides.length||0)>100)return loc.bi('超过单次 100 批的印刷上限，请分批核对。', 'Exceeds 100-batch limit. Verify in groups.')
+  if(sampleLocked.value)return sampleReview.value?.review==='ready'
+    ? loc.bi('已重验，等待平台复核。', 'Re-checked, awaiting platform review.')
+    : loc.bi('样贴已退回，请重新验样并完成平台复核。', 'Sample returned. Re-check and await platform review.')
   switch(sampleState.value){
-    case 'loading':return '正在读取样贴记录。'
-    case 'unavailable':return '无法核实当前版，请刷新记录后重试。'
-    case 'waiting':return '请扫本批样贴并填写手机上显示的复核码。'
-    case 'expired':return '本次复核码已超时，请重新验样。'
-    case 'fail':return '验样未通过，请更正入口或版式后重验。'
+    case 'loading':return loc.bi('正在读取样贴记录。', 'Loading sample status.')
+    case 'unavailable':return loc.bi('无法核实当前版，请刷新记录后重试。', 'Unable to verify edition. Refresh and retry.')
+    case 'waiting':return loc.bi('请扫本批样贴并填写手机上显示的复核码。', 'Scan sample and enter the code shown on phone.')
+    case 'expired':return loc.bi('本次复核码已超时，请重新验样。', 'Verification code expired. Restart check.')
+    case 'fail':return loc.bi('验样未通过，请更正入口或版式后重验。', 'Check failed. Fix layout and re-verify.')
     case 'pass':{
       const state=sampleReview.value
       if(!state?.same_design||!state.printable){
-        const missing=state?.pending_batches?.join('、')
-        return missing?'还有批次需要验样或平台复核　'+missing:'请重新核对本版样贴。'
+        const missing=state?.pending_batches?.join(loc.isEn ? ', ' : '、')
+        return missing
+          ? loc.bi('还有批次需要验样或平台复核　'+missing, 'Pending batches: '+missing)
+          : loc.bi('请重新核对本版样贴。', 'Please re-verify the sample sticker.')
       }
       return ''
     }
-    default:return '请先按当前入口、版式及语言试扫单张样贴。'
+    default:return loc.bi('请先按当前入口、版式及语言试扫单张样贴。', 'Scan one sample sticker for the current layout first.')
   }
 })
 watch([selectedProductId, selectedBatchCode, stickerSize, taglineInput, enableTagline, showBatchOnSticker,
@@ -1857,11 +1872,11 @@ async function saveCompliancePolicy() {
 }
 
 function currentEdition(p: WorkspaceProduct) {
-  if (p.official_status === 'v1_published') return '当前 · 第 ' + p.release_no + ' 版'
-  if (p.official_status === 'legacy_published') return '当前 · 已授权旧版'
-  if (p.official_status === 'v1_suspended') return '当前 · 已停发'
-  if (p.official_status === 'v1_corrupted') return '当前 · 需核实授权'
-  return '当前 · 未发布'
+  if (p.official_status === 'v1_published') return loc.bi('当前 · 第 ' + p.release_no + ' 版', 'Live · v' + p.release_no)
+  if (p.official_status === 'legacy_published') return loc.bi('当前 · 已授权旧版', 'Live · Legacy')
+  if (p.official_status === 'v1_suspended') return loc.bi('当前 · 已停发', 'Paused')
+  if (p.official_status === 'v1_corrupted') return loc.bi('当前 · 需核实授权', 'Needs Review')
+  return loc.bi('当前 · 未发布', 'Draft')
 }
 
 async function handleDownloadBackup() {

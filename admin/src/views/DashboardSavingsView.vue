@@ -1,43 +1,43 @@
 <template>
   <div class="ledger">
     <header class="topline">
-      <h1>省钱看板</h1>
+      <h1>{{ loc.bi('省钱看板', 'Savings Ledger') }}</h1>
       <button class="toggle" :aria-expanded="reportOpen" @click="reportOpen = !reportOpen">
-        {{ reportOpen ? '返回经营记录' : '筛选与报表' }} · {{ rangeOptions.find(r => r.value === selectedRange)?.label }}
+        {{ reportOpen ? loc.bi('返回经营记录', 'Back to Ledger') : loc.bi('筛选与报表', 'Filters & Reports') }} · {{ rangeOptions.find(r => r.value === selectedRange)?.label }}
       </button>
     </header>
     <template v-if="!reportOpen">
-      <div v-if="loading" class="summary-card"><h2>正在读取经营记录…</h2></div>
-      <div v-else-if="!dashboard" class="summary-card"><h2>暂时无法读取经营记录　<button @click="fetchDashboard">重试</button></h2></div>
+      <div v-if="loading" class="summary-card"><h2>{{ loc.bi('正在读取经营记录…', 'Loading ledger…') }}</h2></div>
+      <div v-else-if="!dashboard" class="summary-card"><h2>{{ loc.bi('暂时无法读取经营记录', 'Unable to load ledger') }}　<button @click="fetchDashboard">{{ loc.bi('重试', 'Retry') }}</button></h2></div>
       <template v-else>
         <section class="summary-card">
-          <h2>按实际处理结果入账 <small v-if="selectedModelId"> · {{ selectedModelLabel }}</small></h2>
+          <h2>{{ loc.bi('按实际处理结果入账', 'Accounted by Actual Outcomes') }} <small v-if="selectedModelId"> · {{ selectedModelLabel }}</small></h2>
           <div class="ledger-row">
-            <div><b>补件处理</b><small>待核销 {{ dashboard.pending_claims_count }} 单。仅核销不会登记发货或拦退。</small></div>
-            <span class="state">已核销 {{ dashboard.verified_claims_count }} 单</span>
+            <div><b>{{ loc.bi('补件处理', 'Parts Claims') }}</b><small>{{ loc.bi(`待核销 ${dashboard.pending_claims_count} 单。仅核销不会登记发货或拦退。`, `${dashboard.pending_claims_count} pending. Verification alone does not record shipment or interception.`) }}</small></div>
+            <span class="state">{{ loc.bi(`已核销 ${dashboard.verified_claims_count} 单`, `${dashboard.verified_claims_count} verified`) }}</span>
           </div>
           <div class="ledger-row">
-            <div><b>退货结果</b><small>确认拦截 {{ dashboard.intercepted_return_count }} 单，仍退货 {{ stillReturnedCount }} 单，自行解决未补件 {{ dashboard.self_fixed_count }} 单。<span v-if="dashboard.legacy_review_count">历史待复核 {{ dashboard.legacy_review_count }} 单。</span></small></div>
-            <span class="state">待核 {{ dashboard.unconfirmed_count }} 单</span>
+            <div><b>{{ loc.bi('退货结果', 'Return Outcomes') }}</b><small>{{ loc.bi(`确认拦截 ${dashboard.intercepted_return_count} 单，仍退货 ${stillReturnedCount} 单，自行解决未补件 ${dashboard.self_fixed_count} 单。`, `${dashboard.intercepted_return_count} intercepted, ${stillReturnedCount} returned, ${dashboard.self_fixed_count} self-fixed.`) }}<span v-if="dashboard.legacy_review_count">{{ loc.bi(`历史待复核 ${dashboard.legacy_review_count} 单。`, ` ${dashboard.legacy_review_count} legacy pending review.`) }}</span></small></div>
+            <span class="state">{{ loc.bi(`待核 ${dashboard.unconfirmed_count} 单`, `${dashboard.unconfirmed_count} unconfirmed`) }}</span>
           </div>
           <div class="ledger-row">
-            <div><b>可确认的拦退收益</b><small>不把核销、自报、浏览或失联折算为拦退。</small></div>
+            <div><b>{{ loc.bi('可确认的拦退收益', 'Verified Return Savings') }}</b><small>{{ loc.bi('不把核销、自报、浏览或失联折算为拦退。', 'Does not count views, self-reports, or verification alone as savings.') }}</small></div>
             <span>{{ money(dashboard.verified_claims_saved) }}</span>
           </div>
           <div class="ledger-row">
-            <div><b>实际成本与净额</b><small>{{ hardNetSaved == null ? '费用或结果尚未核实，暂不报净额。' : '已扣除实际配件成本 ' + money(totalSpareCost) + '。' }}</small></div>
+            <div><b>{{ loc.bi('实际成本与净额', 'Actual Cost & Net') }}</b><small>{{ hardNetSaved == null ? loc.bi('费用或结果尚未核实，暂不报净额。', 'Costs or outcomes unverified — net hidden.') : loc.bi('已扣除实际配件成本 ' + money(totalSpareCost) + '。', 'After deducting part cost ' + money(totalSpareCost) + '.') }}</small></div>
             <span>{{ money(hardNetSaved) }}</span>
           </div>
         </section>
         <ClaimLedger v-if="auth.isOwner" :key="JSON.stringify([selectedModelId,selectedRange])"
           :range="selectedRange" :model="selectedModelId" :currency="auth.merchant?.currency || ''" />
         <section class="summary-card">
-          <h2>试点记录</h2>
+          <h2>{{ loc.bi('试点记录', 'Pilot Record') }}</h2>
           <div class="pilot">
-            <p>客服发出、买家打开、得到答案和实际接手分开观察。{{ milestoneSummaryText }}。</p>
+            <p>{{ loc.bi(`客服发出、买家打开、得到答案和实际接手分开观察。${milestoneSummaryText}。`, `Sent, opened, answered, and escalated tracked separately. ${milestoneSummaryText}`) }}</p>
             <div>
-              <button @click="router.push({path:'/',query:{status:'ALL', model_id:selectedModelId || undefined}})">看工单队列</button>
-              <button @click="router.push({path:'/guides',query:{product:selectedModelId || undefined}})">查看产品</button>
+              <button @click="router.push({path:'/',query:{status:'ALL', model_id:selectedModelId || undefined}})">{{ loc.bi('看工单队列', 'View Claims') }}</button>
+              <button @click="router.push({path:'/guides',query:{product:selectedModelId || undefined}})">{{ loc.bi('查看产品', 'View Product') }}</button>
             </div>
           </div>
         </section>
@@ -50,8 +50,8 @@
         <button
           type="button"
           :disabled="loading"
-          aria-label="刷新看板"
-          title="刷新看板"
+          :aria-label="loc.bi('刷新看板', 'Refresh')"
+          :title="loc.bi('刷新看板', 'Refresh')"
           class="w-8 h-8 rounded-[8px] border border-[#ECEEF2] bg-white active:bg-[#F4F5F7] disabled:opacity-50 text-[#1D2129] inline-flex items-center justify-center transition cursor-pointer shrink-0"
           @click="fetchDashboard"
         >
@@ -60,8 +60,8 @@
         <button
           type="button"
           :disabled="exportLoading"
-          aria-label="导出对账 CSV"
-          title="导出对账 CSV"
+          :aria-label="loc.bi('导出对账 CSV', 'Export CSV')"
+          :title="loc.bi('导出对账 CSV', 'Export CSV')"
           class="w-8 h-8 rounded-[8px] border border-[#ECEEF2] bg-white active:bg-[#F4F5F7] disabled:opacity-50 text-[#1D2129] inline-flex items-center justify-center transition cursor-pointer shrink-0"
           @click="handleExportCsv"
         >
@@ -75,7 +75,7 @@
       <div
         class="inline-flex items-center bg-[#EAECEF] p-0.5 rounded-[8px] text-[12px] shrink-0"
         role="group"
-        aria-label="统计时间范围"
+        :aria-label="loc.bi('统计时间范围', 'Time range')"
       >
         <button
           v-for="opt in rangeOptions"
@@ -98,11 +98,11 @@
         <ChevronDown class="w-3.5 h-3.5 text-[#86909C] pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
         <select
           v-model="selectedModelId"
-          aria-label="按机型筛选看板"
+          :aria-label="loc.bi('按机型筛选看板', 'Filter by model')"
           class="ak-select opacity-0 absolute inset-0 w-full h-full cursor-pointer"
           @change="fetchDashboard"
         >
-          <option value="">全部机型</option>
+          <option value="">{{ loc.bi('全部机型', 'All Models') }}</option>
           <option v-for="m in modelOptions" :key="m.id" :value="m.id">
             {{ m.code }} · {{ m.name }}
           </option>
@@ -117,7 +117,7 @@
         <div
           class="inline-flex items-center bg-[#F4F5F7] p-0.5 rounded-[8px] border border-[#ECEEF2] shrink-0"
           role="group"
-          aria-label="统计时间范围"
+          :aria-label="loc.bi('统计时间范围', 'Time range')"
         >
           <button
             v-for="opt in rangeOptions"
@@ -161,7 +161,7 @@
           @click="fetchDashboard"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': loading }" />
-          <span>刷新</span>
+          <span>{{ loc.bi('刷新', 'Refresh') }}</span>
         </button>
 
         <button
@@ -172,35 +172,35 @@
         >
           <Check v-if="copiedReport" class="w-3.5 h-3.5 text-[#059669]" />
           <Copy v-else class="w-3.5 h-3.5 text-[#86909C]" />
-          <span>{{ copiedReport ? '已复制战报' : '复制老板战报' }}</span>
+          <span>{{ copiedReport ? loc.bi('已复制战报', 'Copied') : loc.bi('复制老板战报', 'Copy Report') }}</span>
         </button>
 
         <button
           type="button"
           :disabled="!dashboard || pushingWeekly"
-          title="立即推送固定近 7 天全厂战报与续费里程碑提示到企微/飞书群（不受当前页面时间/机型筛选影响）"
+          :title="loc.bi('立即推送固定近 7 天全厂战报与续费里程碑提示到企微/飞书群（不受当前页面时间/机型筛选影响）', 'Send fixed 7-day summary to webhook group')"
           class="h-8.5 px-3 rounded-[8px] border border-[#BFDBFE] bg-[#EFF6FF] hover:bg-[#DBEAFE] disabled:opacity-50 text-xs font-semibold text-[#2563EB] inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           @click="handlePushWeekly"
         >
           <Send class="w-3.5 h-3.5" />
-          <span>{{ pushingWeekly ? '推送中...' : '推送周报到群' }}</span>
+          <span>{{ pushingWeekly ? loc.bi('推送中...', 'Sending...') : loc.bi('推送周报到群', 'Push Weekly') }}</span>
         </button>
 
         <button
           type="button"
           :disabled="exportLoading"
-          title="按当前时间与机型导出对账 CSV（UTF-8 BOM 格式）"
+          :title="loc.bi('按当前时间与机型导出对账 CSV（UTF-8 BOM 格式）', 'Export filtered CSV ledger')"
           class="h-8.5 px-3.5 rounded-[8px] bg-[#14171F] hover:bg-[#1F2937] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5 transition cursor-pointer whitespace-nowrap"
           @click="handleExportCsv"
         >
           <Download class="w-3.5 h-3.5" />
-          <span>{{ exportLoading ? '导出中...' : '导出对账 CSV' }}</span>
+          <span>{{ exportLoading ? loc.bi('导出中...', 'Exporting...') : loc.bi('导出对账 CSV', 'Export CSV') }}</span>
         </button>
       </div>
     </section>
 
     <div v-if="loading && !dashboard" class="ak-panel p-10 text-center text-xs text-[#86909C]">
-      正在加载省钱账本数据...
+      {{ loc.bi('正在加载省钱账本数据...', 'Loading savings ledger...') }}
     </div>
 
     <template v-else-if="dashboard">
@@ -210,9 +210,9 @@
         <!-- Row 1: Title + Financial Badge + Inline Cost Ruler -->
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="text-[12px] text-white/70 font-medium truncate">可核实退货净额</span>
+            <span class="text-[12px] text-white/70 font-medium truncate">{{ loc.bi('可核实退货净额', 'Verified Net Savings') }}</span>
             <span class="text-[10px] text-emerald-300 bg-emerald-400/15 px-1.5 py-0.5 rounded font-medium shrink-0">
-              {{ hardNetSaved == null ? '待复核' : '已核实' }}
+              {{ hardNetSaved == null ? loc.bi('待复核', 'Pending') : loc.bi('已核实', 'Verified') }}
             </span>
           </div>
 
@@ -223,7 +223,7 @@
               class="h-6 px-2 rounded-full bg-white/10 active:bg-white/15 text-[11px] text-white/90 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               @click="startEditCost"
             >
-              <span>退损</span>
+              <span>{{ loc.bi('退损', 'Loss') }}</span>
               <span class="ak-num font-semibold">{{ currencySymbol }}{{ formatNumber(dashboard.unit_save_cost) }}</span>
               <Pencil class="w-2.5 h-2.5 text-white/70" />
             </button>
@@ -263,7 +263,7 @@
               class="h-6 px-2 rounded-full bg-white/10 active:bg-white/15 text-[11px] text-white/90 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
               @click="goToProductSettings(selectedModelId)"
             >
-              <span>退损</span>
+              <span>{{ loc.bi('退损', 'Loss') }}</span>
               <span class="ak-num font-semibold">{{ currencySymbol }}{{ formatNumber(dashboard.unit_save_cost) }}</span>
               <span class="text-white/60">· 改</span>
             </button>
@@ -281,7 +281,7 @@
             class="text-[11px] text-white/60 active:text-white inline-flex items-center gap-0.5 cursor-pointer shrink-0"
             @click="showFormulaDetail = !showFormulaDetail"
           >
-            <span>核算明细</span>
+            <span>{{ loc.bi('核算明细', 'Formula') }}</span>
             <ChevronDown
               class="w-3 h-3 transition-transform duration-150"
               :class="showFormulaDetail ? 'rotate-180 text-white' : ''"
@@ -308,24 +308,24 @@
         <!-- Row 3: 3-Column Sub-Metrics (Absorbs Self-Solved Count cleanly) -->
         <div class="mt-3.5 pt-3 border-t border-white/10 grid grid-cols-3 divide-x divide-white/10">
           <div class="pr-2 min-w-0">
-            <div class="text-[11px] text-white/55 truncate">有效拦截</div>
+            <div class="text-[11px] text-white/55 truncate">{{ loc.bi('有效拦截', 'Saved Returns') }}</div>
             <div class="mt-0.5 ak-num text-[14px] font-semibold text-white whitespace-nowrap">
-              {{ dashboard.intercepted_return_count }} 单
+              {{ dashboard.intercepted_return_count }} {{ loc.bi('单', '') }}
             </div>
           </div>
           <div class="px-2.5 min-w-0">
-            <div class="text-[11px] text-white/55 truncate">配件成本</div>
+            <div class="text-[11px] text-white/55 truncate">{{ loc.bi('配件成本', 'Part Cost') }}</div>
             <div class="mt-0.5 ak-num text-[14px] font-semibold text-white whitespace-nowrap">
               {{ money(totalSpareCost) }}
             </div>
           </div>
           <div class="pl-2.5 min-w-0">
             <div class="flex items-center gap-1 text-[11px] text-white/55 min-w-0">
-              <span class="truncate">自报解决</span>
-              <span class="text-[9px] text-white/40 shrink-0">独立</span>
+              <span class="truncate">{{ loc.bi('自报解决', 'Self-Solved') }}</span>
+              <span class="text-[9px] text-white/40 shrink-0">{{ loc.bi('独立', 'Sep.') }}</span>
             </div>
             <div class="mt-0.5 ak-num text-[14px] font-semibold text-white whitespace-nowrap">
-              {{ formatNumber(dashboard.fault_solved_count) }} 次
+              {{ formatNumber(dashboard.fault_solved_count) }}{{ loc.bi(' 次', '') }}
             </div>
           </div>
         </div>
@@ -340,7 +340,7 @@
           >
             <Check v-if="copiedReport" class="w-3.5 h-3.5 text-emerald-300" />
             <Copy v-else class="w-3.5 h-3.5 text-white/80" />
-            <span>{{ copiedReport ? '已复制战报' : '复制战报' }}</span>
+            <span>{{ copiedReport ? loc.bi('已复制战报', 'Copied') : loc.bi('复制战报', 'Copy Report') }}</span>
           </button>
 
           <button
@@ -350,7 +350,7 @@
             @click="handlePushWeekly"
           >
             <Send class="w-3.5 h-3.5" />
-            <span>{{ pushingWeekly ? '推送中...' : '推周报到群' }}</span>
+            <span>{{ pushingWeekly ? loc.bi('推送中...', 'Sending...') : loc.bi('推周报到群', 'Push Weekly') }}</span>
           </button>
         </div>
       </section>
@@ -358,9 +358,9 @@
       <!-- Module 2: Mobile Pilot Milestone Thin Strip -->
       <section class="min-[600px]:hidden bg-white rounded-[12px] border border-[#ECEEF2] px-3.5 py-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[12px] font-semibold text-[#1D2129]">全店累计拦截</span>
+          <span class="text-[12px] font-semibold text-[#1D2129]">{{ loc.bi('全店累计拦截', 'Pilot Saved Returns') }}</span>
           <span class="ak-num text-[12px] font-semibold text-[#1D2129] whitespace-nowrap">
-            {{ milestoneEffective }} / {{ milestoneMax }} 单
+            {{ milestoneEffective }} / {{ milestoneMax }}{{ loc.bi(' 单', '') }}
           </span>
         </div>
         <div class="mt-1.5 relative h-[4px] w-full rounded-full bg-[#ECEEF2] overflow-hidden">
@@ -381,33 +381,33 @@
 
       <!-- Module 3: Mobile Business Conversion Overview (Unified 2x2 Hairline Matrix, Zero Floating Shadow Tiles) -->
       <section class="min-[600px]:hidden pt-0.5">
-        <h2 class="text-[12px] font-semibold text-[#86909C] px-0.5 mb-1.5 m-0">经营转化概览</h2>
+        <h2 class="text-[12px] font-semibold text-[#86909C] px-0.5 mb-1.5 m-0">{{ loc.bi('经营转化概览', 'Conversion Overview') }}</h2>
         <div class="bg-white rounded-[12px] border border-[#ECEEF2] grid grid-cols-2 overflow-hidden">
           <!-- Cell 1: UV -->
           <div class="px-3.5 py-3 border-b border-r border-[#F2F3F5] min-w-0">
-            <div class="text-[11px] text-[#86909C] truncate">扫码独立设备</div>
+            <div class="text-[11px] text-[#86909C] truncate">{{ loc.bi('扫码独立设备', 'Unique Devices') }}</div>
             <div class="mt-1 ak-num text-[22px] font-bold text-[#1D2129] leading-tight whitespace-nowrap">
               {{ formatNumber(uvScanCount) }}
             </div>
             <div class="mt-0.5 ak-num text-[11px] text-[#86909C] truncate">
-              累计 {{ formatNumber(dashboard.scan_count) }} 次
+              {{ loc.bi(`累计 ${formatNumber(dashboard.scan_count)} 次`, `${formatNumber(dashboard.scan_count)} scans`) }}
             </div>
           </div>
 
           <!-- Cell 2: Install Rate -->
           <div class="px-3.5 py-3 border-b border-[#F2F3F5] min-w-0">
-            <div class="text-[11px] text-[#86909C] truncate">装机完工率</div>
+            <div class="text-[11px] text-[#86909C] truncate">{{ loc.bi('装机完工率', 'Setup Completion') }}</div>
             <div class="mt-1 ak-num text-[22px] font-bold text-[#1D2129] leading-tight whitespace-nowrap">
               {{ formatPct(funnelData.scan_to_install_rate) }}
             </div>
             <div class="mt-0.5 ak-num text-[11px] text-[#86909C] truncate">
-              完工 {{ formatNumber(dashboard.install_done_count) }} 次
+              {{ loc.bi(`完工 ${formatNumber(dashboard.install_done_count)} 次`, `${formatNumber(dashboard.install_done_count)} done`) }}
             </div>
           </div>
 
           <!-- Cell 3: Verified Claims + Pending Drill-Down -->
           <div class="px-3.5 py-3 border-r border-[#F2F3F5] min-w-0">
-            <div class="text-[11px] text-[#86909C] truncate">已核销补件</div>
+            <div class="text-[11px] text-[#86909C] truncate">{{ loc.bi('已核销补件', 'Verified Claims') }}</div>
             <div class="mt-1 ak-num text-[22px] font-bold text-[#1D2129] leading-tight whitespace-nowrap">
               {{ formatNumber(dashboard.verified_claims_count) }}
             </div>
@@ -418,21 +418,21 @@
                 class="ak-num font-medium text-[#2563EB] active:opacity-75 inline-flex items-center gap-0.5 cursor-pointer"
                 @click="goToPendingClaims"
               >
-                <span>待核销 {{ dashboard.pending_claims_count }} 单</span>
+                <span>{{ loc.bi(`待核销 ${dashboard.pending_claims_count} 单`, `${dashboard.pending_claims_count} pending`) }}</span>
                 <ChevronRight class="w-3 h-3" />
               </button>
-              <span v-else class="ak-num text-[#86909C]">待核销 0 单</span>
+              <span v-else class="ak-num text-[#86909C]">{{ loc.bi('待核销 0 单', '0 pending') }}</span>
             </div>
           </div>
 
           <!-- Cell 4: Consumable Reorder -->
           <div class="px-3.5 py-3 min-w-0">
-            <div class="text-[11px] text-[#86909C] truncate">耗材复购点击</div>
+            <div class="text-[11px] text-[#86909C] truncate">{{ loc.bi('耗材复购点击', 'Reorder Clicks') }}</div>
             <div class="mt-1 ak-num text-[22px] font-bold text-[#1D2129] leading-tight whitespace-nowrap">
               {{ formatNumber(dashboard.reorder_click_count) }}
             </div>
             <div class="mt-0.5 text-[11px] text-[#86909C] truncate">
-              {{ dashboard.merchant.cross_border_mode ? '跨境已隐藏' : '原厂引流' }}
+              {{ dashboard.merchant.cross_border_mode ? loc.bi('跨境已隐藏', 'Hidden (Cross-border)') : loc.bi('原厂引流', 'Direct store') }}
             </div>
           </div>
         </div>
@@ -444,9 +444,9 @@
         <div class="px-6 py-5 space-y-3.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-semibold text-[#1D2129]">可核实退货净额</span>
+              <span class="text-xs font-semibold text-[#1D2129]">{{ loc.bi('可核实退货净额', 'Verified Net Savings') }}</span>
               <span class="px-1.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#059669] text-[10px] font-semibold whitespace-nowrap">
-                {{ hardNetSaved == null ? '待复核' : '已核实' }}
+                {{ hardNetSaved == null ? loc.bi('待复核', 'Pending') : loc.bi('已核实', 'Verified') }}
               </span>
             </div>
 
@@ -458,7 +458,7 @@
                 class="h-7 px-2.5 rounded-[8px] border border-[#ECEEF2] bg-[#F9FAFB] hover:bg-[#F4F5F7] text-[11px] text-[#374151] inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
                 @click="startEditCost"
               >
-                <span class="text-[#86909C]">单台退损</span>
+                <span class="text-[#86909C]">{{ loc.bi('单台退损', 'Unit Return Loss') }}</span>
                 <span class="ak-num font-semibold text-[#1D2129]">
                   {{ currencySymbol }}{{ formatNumber(dashboard.unit_save_cost) }}
                 </span>
@@ -500,11 +500,11 @@
                 class="h-7 px-2.5 rounded-[8px] border border-[#ECEEF2] bg-[#F9FAFB] hover:bg-[#F4F5F7] text-[11px] text-[#374151] inline-flex items-center gap-1 transition cursor-pointer whitespace-nowrap"
                 @click="goToProductSettings(selectedModelId)"
               >
-                <span class="text-[#86909C]">当前机型单台退损</span>
+                <span class="text-[#86909C]">{{ loc.bi('当前机型单台退损', 'Model Return Loss') }}</span>
                 <span class="ak-num font-semibold text-[#1D2129]">
                   {{ currencySymbol }}{{ formatNumber(dashboard.unit_save_cost) }}
                 </span>
-                <span class="text-[#2563EB] font-medium">· 修改</span>
+                <span class="text-[#2563EB] font-medium">{{ loc.bi('· 修改', '· Edit') }}</span>
               </button>
             </div>
           </div>
@@ -517,10 +517,10 @@
           <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4E5969] ak-num">
               <span class="px-2 py-0.5 rounded-md bg-[#F4F5F7] font-medium text-[#1D2129]">
-                有效拦截 {{ dashboard.intercepted_return_count }} 单
+                {{ loc.bi(`有效拦截 ${dashboard.intercepted_return_count} 单`, `${dashboard.intercepted_return_count} saved`) }}
               </span>
               <span class="px-2 py-0.5 rounded-md bg-[#F4F5F7] font-medium">
-                配件成本 {{ money(totalSpareCost) }}
+                {{ loc.bi(`配件成本 ${money(totalSpareCost)}`, `Part cost ${money(totalSpareCost)}`) }}
               </span>
             </div>
 
@@ -529,7 +529,7 @@
               class="inline-flex items-center gap-1 text-[11px] font-medium text-[#86909C] hover:text-[#1D2129] cursor-pointer whitespace-nowrap py-0.5"
               @click="showFormulaDetail = !showFormulaDetail"
             >
-              <span>核算明细</span>
+              <span>{{ loc.bi('核算明细', 'Formula') }}</span>
               <ChevronDown
                 class="w-3.5 h-3.5 transition-transform duration-150"
                 :class="showFormulaDetail ? 'rotate-180 text-[#1D2129]' : ''"
@@ -561,10 +561,10 @@
         <!-- Card 1: Self-Solved -->
         <div class="col-span-2 lg:col-span-1 ak-kpi-tile p-4 flex flex-col justify-between min-w-0">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-medium text-[#86909C] truncate">自报解决</span>
+            <span class="text-xs font-medium text-[#86909C] truncate">{{ loc.bi('自报解决', 'Self-Solved') }}</span>
             <button
               type="button"
-              aria-label="查看自报解决口径说明"
+              :aria-label="loc.bi('查看自报解决口径说明', 'View self-solved definition')"
               class="inline-flex items-center gap-0.5 text-[11px] text-[#86909C] hover:text-[#1D2129] cursor-pointer shrink-0"
               @click="showSelfSolveNote = !showSelfSolveNote"
             >
@@ -576,55 +576,55 @@
             <span class="ak-num text-2xl font-bold text-[#1D2129] whitespace-nowrap">
               {{ formatNumber(dashboard.fault_solved_count) }}
             </span>
-            <span class="text-xs font-medium text-[#86909C]">人次</span>
+            <span class="text-xs font-medium text-[#86909C]">{{ loc.bi('人次', 'times') }}</span>
           </div>
 
           <div class="mt-1.5 ak-num text-[11px] text-[#86909C]">
-            自报占比 {{ formatPct(funnelData.fault_self_solve_rate) }}
+            {{ loc.bi(`自报占比 ${formatPct(funnelData.fault_self_solve_rate)}`, `Share ${formatPct(funnelData.fault_self_solve_rate)}`) }}
           </div>
 
           <div
             v-if="showSelfSolveNote"
             class="mt-2.5 pt-2 border-t border-[#F2F3F5] text-[11px] text-[#86909C] leading-4 space-y-1"
           >
-            <div>买家主动确认解决后计一次。占比按自报人次除以自报人次与工单数之和计算。估算不进入退货净额。</div>
+            <div>{{ loc.bi('买家主动确认解决后计一次。占比按自报人次除以自报人次与工单数之和计算。估算不进入退货净额。', 'Counted when buyer confirms resolved. Excluded from verified net savings.') }}</div>
             <div class="ak-num">
-              折算参考值：{{ currencySymbol }}{{ formatNumber(dashboard.fault_solved_saved) }}
+              {{ loc.bi('折算参考值：', 'Reference: ') }}{{ currencySymbol }}{{ formatNumber(dashboard.fault_solved_saved) }}
             </div>
           </div>
         </div>
 
         <!-- Card 2: UV -->
         <div class="ak-kpi-tile p-4 flex flex-col justify-between min-w-0">
-          <div class="text-xs font-medium text-[#86909C] truncate">扫码独立设备</div>
+          <div class="text-xs font-medium text-[#86909C] truncate">{{ loc.bi('扫码独立设备', 'Unique Devices') }}</div>
           <div class="mt-2 ak-num text-2xl font-bold text-[#1D2129] whitespace-nowrap">
             {{ formatNumber(uvScanCount) }}
           </div>
           <div class="mt-1.5 ak-num text-[11px] text-[#86909C] truncate">
-            累计 {{ formatNumber(dashboard.scan_count) }} 次
+            {{ loc.bi(`累计 ${formatNumber(dashboard.scan_count)} 次`, `${formatNumber(dashboard.scan_count)} scans`) }}
           </div>
         </div>
 
         <!-- Card 3: Install Completion Rate -->
         <div class="ak-kpi-tile p-4 flex flex-col justify-between min-w-0">
-          <div class="text-xs font-medium text-[#86909C] truncate">装机完工率</div>
+          <div class="text-xs font-medium text-[#86909C] truncate">{{ loc.bi('装机完工率', 'Setup Completion') }}</div>
           <div class="mt-2 ak-num text-2xl font-bold text-[#1D2129] whitespace-nowrap">
             {{ formatPct(funnelData.scan_to_install_rate) }}
           </div>
           <div class="mt-1.5 ak-num text-[11px] text-[#86909C] truncate">
-            完工 {{ formatNumber(dashboard.install_done_count) }} 次
+            {{ loc.bi(`完工 ${formatNumber(dashboard.install_done_count)} 次`, `${formatNumber(dashboard.install_done_count)} done`) }}
           </div>
         </div>
 
         <!-- Card 4: Verified Claims -->
         <div class="ak-kpi-tile p-4 flex flex-col justify-between min-w-0">
-          <div class="text-xs font-medium text-[#86909C] truncate">已核销补件</div>
+          <div class="text-xs font-medium text-[#86909C] truncate">{{ loc.bi('已核销补件', 'Verified Claims') }}</div>
           <div class="mt-2 ak-num text-2xl font-bold text-[#1D2129] whitespace-nowrap">
             {{ formatNumber(dashboard.verified_claims_count) }}
           </div>
           <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] ak-num">
             <span class="text-[#86909C]">
-              已确认拦截 {{ dashboard.intercepted_return_count }} 单
+              {{ loc.bi(`已确认拦截 ${dashboard.intercepted_return_count} 单`, `${dashboard.intercepted_return_count} saved`) }}
             </span>
             <button
               v-if="dashboard.pending_claims_count > 0"
@@ -632,7 +632,7 @@
               class="font-medium text-[#2563EB] hover:underline cursor-pointer inline-flex items-center gap-0.5"
               @click="goToPendingClaims"
             >
-              <span>{{ dashboard.pending_claims_count }} 待核</span>
+              <span>{{ loc.bi(`${dashboard.pending_claims_count} 待核`, `${dashboard.pending_claims_count} pending`) }}</span>
               <ChevronRight class="w-3 h-3" />
             </button>
           </div>
@@ -640,12 +640,12 @@
 
         <!-- Card 5: Reorder Clicks -->
         <div class="ak-kpi-tile p-4 flex flex-col justify-between min-w-0">
-          <div class="text-xs font-medium text-[#86909C] truncate">耗材复购点击</div>
+          <div class="text-xs font-medium text-[#86909C] truncate">{{ loc.bi('耗材复购点击', 'Reorder Clicks') }}</div>
           <div class="mt-2 ak-num text-2xl font-bold text-[#1D2129] whitespace-nowrap">
             {{ formatNumber(dashboard.reorder_click_count) }}
           </div>
           <div class="mt-1.5 text-[11px] text-[#86909C] truncate">
-            点击次数，不代表成交
+            {{ loc.bi('点击次数，不代表成交', 'Clicks only, not orders') }}
           </div>
         </div>
       </section>
@@ -659,7 +659,7 @@
         >
           <div class="flex items-center gap-2 shrink-0">
             <span class="w-2 h-2 rounded-full shrink-0" :class="milestoneDotClass" />
-            <span class="text-xs font-semibold text-[#1D2129]">全店累计拦截</span>
+            <span class="text-xs font-semibold text-[#1D2129]">{{ loc.bi('全店累计拦截', 'Pilot Saved Returns') }}</span>
           </div>
 
           <div class="flex-1 min-w-0 flex items-center gap-2.5">
@@ -670,12 +670,12 @@
                 :style="{ width: `${milestoneProgressPct}%` }"
               />
               <span
-                title="5 单人工复核门槛"
+                :title="loc.bi('5 单人工复核门槛', '5-case review threshold')"
                 class="absolute top-0 bottom-0 left-1/2 w-[1.5px] bg-white/90"
               />
             </div>
             <span class="ak-num text-xs font-semibold text-[#1D2129] whitespace-nowrap shrink-0">
-              {{ milestoneEffective }} / {{ milestoneMax }} 单
+              {{ milestoneEffective }} / {{ milestoneMax }}{{ loc.bi(' 单', '') }}
             </span>
           </div>
 
@@ -698,15 +698,15 @@
         <!-- Left (60%): Top 5 Faults with Direct Guide Drill-Down -->
         <div class="lg:col-span-3 ak-panel h-full overflow-hidden flex flex-col">
           <div class="px-3.5 min-[600px]:px-5 py-3 border-b border-[#F2F3F5] flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">高频报错 Top 5</h2>
-            <span class="hidden min-[600px]:inline text-[11px] text-[#86909C]">点击报错行直达说明书卡片</span>
+            <h2 class="text-[13px] font-semibold text-[#1D2129] m-0">{{ loc.bi('高频报错 Top 5', 'Top 5 Issues') }}</h2>
+            <span class="hidden min-[600px]:inline text-[11px] text-[#86909C]">{{ loc.bi('点击报错行直达说明书卡片', 'Click to jump to guide card') }}</span>
           </div>
 
           <div
             v-if="dashboard.top_faults.length === 0"
             class="flex-1 flex items-center justify-center py-10 px-5 text-xs text-[#86909C]"
           >
-            当前筛选下暂无故障触发记录
+            {{ loc.bi('当前筛选下暂无故障触发记录', 'No issue records for this filter') }}
           </div>
 
           <div v-else class="divide-y divide-[#F2F3F5]">
@@ -810,7 +810,7 @@
               "
               @click="rightTab = 'leaderboard'"
             >
-              客服拦退货功臣榜
+              {{ loc.bi('客服拦退货功臣榜', 'Agent Leaderboard') }}
             </button>
             <button
               type="button"
@@ -822,7 +822,7 @@
               "
               @click="rightTab = 'reorder'"
             >
-              原厂耗材复购
+              {{ loc.bi('原厂耗材复购', 'Parts Reorder') }}
             </button>
           </div>
 
@@ -832,7 +832,7 @@
               v-if="sortedLeaderboard.length === 0"
               class="flex-1 flex items-center justify-center py-10 px-5 text-xs text-[#86909C]"
             >
-              当前范围暂无核销记功记录
+              {{ loc.bi('当前范围暂无核销记功记录', 'No verified claims in this period') }}
             </div>
 
             <div v-else class="divide-y divide-[#F2F3F5]">
@@ -861,22 +861,22 @@
           <!-- Tab B: Consumable Reorder Stats & Quick Config -->
           <div v-else class="flex-1 flex flex-col justify-between">
             <div class="px-3.5 min-[600px]:px-5 py-4 min-[600px]:py-5">
-              <div class="text-xs text-[#86909C]">原厂耗材复购点击</div>
+              <div class="text-xs text-[#86909C]">{{ loc.bi('原厂耗材复购点击', 'Parts Reorder Clicks') }}</div>
               <div class="mt-1.5 ak-num text-3xl font-bold text-[#1D2129]">
                 {{ formatNumber(dashboard.reorder_click_count) }}
-                <span class="text-sm font-sans font-medium text-[#86909C]">次</span>
+                <span class="text-sm font-sans font-medium text-[#86909C]">{{ loc.bi('次', '') }}</span>
               </div>
             </div>
 
             <dl class="divide-y divide-[#F2F3F5] border-t border-[#F2F3F5] m-0">
               <div class="px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-3 text-xs">
-                <dt class="text-[#86909C]">统计口径</dt>
-                <dd class="m-0 text-[#1D2129] font-medium text-right">H5 保养与服务页复购点击</dd>
+                <dt class="text-[#86909C]">{{ loc.bi('统计口径', 'Metric') }}</dt>
+                <dd class="m-0 text-[#1D2129] font-medium text-right">{{ loc.bi('H5 保养与服务页复购点击', 'H5 Parts & Service clicks') }}</dd>
               </div>
               <div class="px-3.5 min-[600px]:px-5 py-3 flex items-center justify-between gap-3 text-xs">
-                <dt class="text-[#86909C]">渠道外链状态</dt>
+                <dt class="text-[#86909C]">{{ loc.bi('渠道外链状态', 'External Link Policy') }}</dt>
                 <dd class="m-0 text-[#4E5969] font-medium text-right">
-                  {{ dashboard.merchant.cross_border_mode ? '跨境合规模式（已隐藏外链）' : '国内直连模式（已开启引导）' }}
+                  {{ dashboard.merchant.cross_border_mode ? loc.bi('跨境合规模式（已隐藏外链）', 'Cross-border (links hidden)') : loc.bi('国内直连模式（已开启引导）', 'Direct store (links enabled)') }}
                 </dd>
               </div>
             </dl>
@@ -887,7 +887,7 @@
                 class="flex-1 min-[600px]:flex-none h-9 min-[600px]:h-8 px-3 rounded-[8px] border border-[#ECEEF2] bg-white hover:bg-[#F4F5F7] text-xs font-medium text-[#1D2129] inline-flex items-center justify-center gap-1 transition cursor-pointer whitespace-nowrap"
                 @click="goToSparesConfig"
               >
-                <span>配置耗材复购链接</span>
+                <span>{{ loc.bi('配置耗材复购链接', 'Configure Reorder Links') }}</span>
                 <ChevronRight class="w-3.5 h-3.5 text-[#86909C]" />
               </button>
               <button
@@ -895,7 +895,7 @@
                 class="flex-1 min-[600px]:flex-none h-9 min-[600px]:h-8 px-3 rounded-[8px] border border-[#ECEEF2] bg-white hover:bg-[#F4F5F7] text-xs font-medium text-[#2563EB] inline-flex items-center justify-center gap-1 transition cursor-pointer whitespace-nowrap"
                 @click="goToComplianceSettings"
               >
-                <span>切换渠道合规模式</span>
+                <span>{{ loc.bi('切换渠道合规模式', 'Compliance Settings') }}</span>
                 <ChevronRight class="w-3.5 h-3.5" />
               </button>
             </div>
@@ -903,7 +903,7 @@
         </div>
       </section>
     </template>
-    <p v-else>经营记录暂不可用，请重新刷新。</p>
+    <p v-else>{{ loc.bi('经营记录暂不可用，请重新刷新。', 'Ledger unavailable. Please refresh.') }}</p>
     </div>
   </div>
 </template>
@@ -915,6 +915,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ClaimLedger from '../components/ClaimLedger.vue'
 import { useAuthStore } from '../stores/useAuthStore'
+import { useLocaleStore } from '../stores/useLocaleStore'
 import type {
   DashboardFunnelDTO,
   DashboardRange,
@@ -932,6 +933,7 @@ import {
 
 const message = useMessage()
 const auth = useAuthStore()
+const loc = useLocaleStore()
 const router = useRouter()
 
 const contextTargetReady = ref(false)
@@ -947,9 +949,9 @@ const selectedModelId = ref('')
 const modelOptions = ref<MerchantModelOption[]>([])
 
 const selectedModelLabel = computed(() => {
-  if (!selectedModelId.value) return '全部机型'
+  if (!selectedModelId.value) return loc.bi('全部机型', 'All Models')
   const found = modelOptions.value.find((m) => m.id === selectedModelId.value)
-  return found ? `${found.code} · ${found.name}` : '全部机型'
+  return found ? `${found.code} · ${found.name}` : loc.bi('全部机型', 'All Models')
 })
 
 const editingCost = ref(false)
@@ -964,12 +966,12 @@ const showMilestoneDetail = ref(false)
 const rightTab = ref<'leaderboard' | 'reorder'>('leaderboard')
 let copyTimer: ReturnType<typeof setTimeout> | null = null
 
-const rangeOptions: Array<{ value: DashboardRange; label: string; shortLabel: string }> = [
-  { value: '7d', label: '近 7 天', shortLabel: '7天' },
-  { value: '30d', label: '近 30 天', shortLabel: '30天' },
-  { value: 'month', label: '本月', shortLabel: '本月' },
-  { value: 'all', label: '全部', shortLabel: '全部' },
-]
+const rangeOptions = computed<Array<{ value: DashboardRange; label: string; shortLabel: string }>>(() => [
+  { value: '7d', label: loc.bi('近 7 天', 'Last 7 Days'), shortLabel: loc.bi('7天', '7D') },
+  { value: '30d', label: loc.bi('近 30 天', 'Last 30 Days'), shortLabel: loc.bi('30天', '30D') },
+  { value: 'month', label: loc.bi('本月', 'This Month'), shortLabel: loc.bi('本月', 'MTD') },
+  { value: 'all', label: loc.bi('全部', 'All Time'), shortLabel: loc.bi('全部', 'All') },
+])
 
 const currencySymbol = computed(() => {
   const cur = dashboard.value?.merchant.currency || auth.merchant?.currency || 'CNY'
@@ -982,13 +984,18 @@ const stillReturnedCount = computed(() => dashboard.value?.still_returned_count 
 const reviewNote = computed(() => {
   const d = dashboard.value
   if (!d) return ''
+  if (loc.isEn) {
+    const legacy = d.legacy_review_count ? ` (${d.legacy_review_count} legacy pending)` : ''
+    const reason = d.hard_net_saved == null ? '. Insufficient verified evidence to calculate net savings.' : ''
+    return `${d.verified_claims_count} verified · ${d.unconfirmed_count} pending verification${legacy}${reason}`
+  }
   const legacy = d.legacy_review_count ? '（含历史待复核 ' + d.legacy_review_count + ' 单）' : ''
   const reason = d.hard_net_saved == null ? '。结果或金额依据不足，暂不计算净额。' : ''
   return '已核销 ' + d.verified_claims_count + ' 单 · 结果待核 ' + d.unconfirmed_count + ' 单' + legacy + reason
 })
 
 function money(amount: number | null | undefined): string {
-  return amount == null ? '待核' : currencySymbol.value + ' ' + formatNumber(amount)
+  return amount == null ? loc.bi('待核', 'TBD') : currencySymbol.value + ' ' + formatNumber(amount)
 }
 
 const uvScanCount = computed(() => {
@@ -1035,7 +1042,12 @@ const milestoneProgressPct = computed(() => {
   }
   return Math.min(100, Math.round((milestoneEffective.value / Math.max(1, milestoneMax.value)) * 100))
 })
-const milestoneSummaryText = computed(() => dashboard.value?.pilot_milestone?.label || '试跑结果待核')
+const milestoneSummaryText = computed(() =>
+  loc.bi(
+    dashboard.value?.pilot_milestone?.label || '试跑结果待核',
+    `Storewide verified saved returns: ${milestoneEffective.value} / ${milestoneMax.value} (only evidence-backed cases counted).`,
+  ),
+)
 const milestoneCompactCaption = milestoneSummaryText
 const milestoneDotClass = computed(() => {
   const st = dashboard.value?.pilot_milestone?.status
@@ -1159,7 +1171,7 @@ async function saveCost() {
 async function copyBossReport() {
   if (!dashboard.value) return
   const d = dashboard.value
-  const rangeLabel = rangeOptions.find((r) => r.value === selectedRange.value)?.label || '全部'
+  const rangeLabel = rangeOptions.value.find((r) => r.value === selectedRange.value)?.label || '全部'
   const modelLabel = selectedModelId.value
     ? (() => {
         const m = modelOptions.value.find((item) => item.id === selectedModelId.value)

@@ -11,6 +11,8 @@ KINDS = {"install": {"checklist", "professional", "action"},
          "fault": {"diagnose", "professional"}}
 SCENES = {"install": "unboxing_install", "use": "daily_operation", "fault": "fault_diagnosis"}
 EXIT = "不能确认时请保留现状，联系原店铺核实。"
+EXIT_EN = "If you cannot confirm, keep the product as is and contact the original store to verify."
+ALLOWED_EXITS = {EXIT, EXIT_EN}
 
 
 def context_of(src, code, number):

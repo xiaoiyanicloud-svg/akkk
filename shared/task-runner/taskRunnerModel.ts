@@ -1,4 +1,5 @@
 // Shared deterministic task runner types & helpers for BOTH Consumer H5 and Merchant Private Trial.
+import { gText, guideUiLang } from './guideI18n'
 
 export interface SharedRefItem {
   slot: string
@@ -25,6 +26,8 @@ export interface SharedScopeOption {
 
 export interface SharedTaskSnapshot {
   support_proof?: string
+  brand_i18n?: Record<string, string>
+  product_name_i18n?: Record<string, string>
   directory?: GuideDirectory | null
   lookup?: GuideLookupData | null
   has_scoped_tasks?: boolean
@@ -57,13 +60,24 @@ export interface SharedTaskSnapshot {
 }
 
 export type GuideCategory = 'install' | 'use' | 'manual' | 'fault'
-export function viewTitle(title: string) {
+export function viewTitle(title: string, lang?: string) {
+  if (gText('zh', 'en', lang) === 'en') {
+    return /^view\b/i.test(title) ? title : `View ${title}`
+  }
   return title.startsWith('查看') ? title : '查看' + title
 }
 
 export const categoryNames = {
   install: '安装教程', use: '使用教程', manual: '产品说明书', fault: '故障排查',
 } as const
+
+export const categoryNamesEn = {
+  install: 'Setup', use: 'Use & Care', manual: 'Manual', fault: 'Fix Issues',
+} as const
+
+export function getCategoryName(category: GuideCategory, lang?: string): string {
+  return gText(categoryNames[category], categoryNamesEn[category], lang)
+}
 
 // 只在厂家明确记载整组已接好时改变核对提示，部分预装或不确定仍展示原文。
 export function preassembled(step: GuideStep): boolean {
@@ -208,19 +222,40 @@ export function lookupSummary(
   reason: LookupReason,
   panel: GuidePanel | undefined,
   observation = '',
+  lang?: string,
 ): string {
+  const isEn = gText('zh', 'en', lang) === 'en'
   const fields = new Set(snapshot.lookup?.summary_fields || [])
   const statements: string[] = []
   if (fields.has('model') && reason !== 'wrong_model' && snapshot.model_code) {
-    statements.push(`机型是 ${snapshot.model_code}。`)
+    statements.push(isEn ? `Model: ${snapshot.model_code}.` : `机型是 ${snapshot.model_code}。`)
   }
-  if (fields.has('panel') && panel) statements.push(`面板与「${panel.label}」一致。`)
-  const note = lookupObservation(reason, observation)
+  if (fields.has('panel') && panel) {
+    statements.push(isEn ? `Panel matches “${panel.label}”.` : `面板与「${panel.label}」一致。`)
+  }
+  const note = lookupObservation(reason, observation, lang)
   if (fields.has('observation') && note) statements.push(note)
   return statements.join('\n')
 }
 
-export function lookupObservation(reason: LookupReason, observation = '') {
+export function lookupObservation(reason: LookupReason, observation = '', lang?: string) {
+  if (gText('zh', 'en', lang) === 'en') {
+    const notesEn: Record<LookupReason, string> = {
+      context: observation,
+      help: 'Please help me verify this.',
+      wrong_model: 'The model on my device does not match this page. Please help confirm.',
+      unknown: 'I have not confirmed the panel variant yet. Please help identify it.',
+      different: 'The box marking differs from the compatible marking. Please verify.',
+      unreadable: 'The box marking is unclear. Please help verify.',
+      failed: 'I checked according to the guide, but the indicator is still on. What should I do next?',
+      not_checked: 'The indicator is still on and I have not checked yet. How should I proceed?',
+      not_sure: 'The indicator is still on and I am unsure if I checked it. Please help verify.',
+      service: 'I would like to ask about replacement service.',
+      parts: observation,
+      risk: 'There may be an abnormal condition. Professional assistance is needed.',
+    }
+    return notesEn[reason]
+  }
   const notes: Record<LookupReason, string> = {
     context: observation,
     help: '请帮我核实一下。',
@@ -262,7 +297,7 @@ export function getScopeOptions(snapshot: SharedTaskSnapshot | null): SharedScop
   return list.map(option => {
     if (option.label !== 'default' || (option.value || option.variant_key) !== 'default') return option
     // 保留提交值，避免把内部范围代号展示成买家应在实物上寻找的标记。
-    return { ...option, label: '未单独标明' + getScopeDimensionLabel(option.dimension || snapshot.scope_dimension) }
+    return { ...option, label: gText('未单独标明', 'Unspecified ') + getScopeDimensionLabel(option.dimension || snapshot.scope_dimension) }
   })
 }
 
@@ -271,18 +306,20 @@ export function needsScopeSelection(snapshot: SharedTaskSnapshot | null): boolea
   return Boolean(snapshot.needs_scope_selection ?? snapshot.needs_variant_selection)
 }
 
-export function getScopeDimensionLabel(dim?: string | null): string {
-  if (dim === 'pack') return '包装'
-  if (dim === 'spec') return '规格'
-  return '款式'
+export function getScopeDimensionLabel(dim?: string | null, lang?: string): string {
+  const isEn = gText('zh', 'en', lang) === 'en'
+  if (dim === 'pack') return isEn ? 'pack' : '包装'
+  if (dim === 'spec') return isEn ? 'spec' : '规格'
+  return isEn ? 'variant' : '款式'
 }
 
-export function getScopePrompt(snapshot: SharedTaskSnapshot | null): string {
-  if (snapshot?.scope_prompt) return snapshot.scope_prompt
+export function getScopePrompt(snapshot: SharedTaskSnapshot | null, lang?: string): string {
+  const isEn = gText('zh', 'en', lang) === 'en'
+  if (!isEn && snapshot?.scope_prompt) return snapshot.scope_prompt
   const dim = snapshot?.scope_dimension || 'variant'
-  if (dim === 'pack') return '请选择你收到的出厂包装'
-  if (dim === 'spec') return '请选择你的安装规格'
-  return '请选择你手里的硬件款式'
+  if (dim === 'pack') return isEn ? 'Select the factory packaging you received' : '请选择你收到的出厂包装'
+  if (dim === 'spec') return isEn ? 'Select your installation specification' : '请选择你的安装规格'
+  return isEn ? 'Select your hardware variant' : '请选择你手里的硬件款式'
 }
 
 export function getTaskSteps(
@@ -348,14 +385,17 @@ export function resolveEventTypeFromScene(sceneRaw: unknown): 'INSTALL_DONE' | '
   return null
 }
 
-export function formatChannelLabel(snapshot: SharedTaskSnapshot | null): string {
+export function formatChannelLabel(snapshot: SharedTaskSnapshot | null, langOverride?: string): string {
   if (!snapshot) return ''
-  const ch = snapshot.locked_channel === 'AMAZON_PURE_SUPPORT' ? '亚马逊纯支持' : '官方直连'
-  const lang = snapshot.lang === 'en' ? 'English' : snapshot.lang === 'de' ? 'Deutsch' : '中文'
+  const isEn = gText('zh', 'en', langOverride) === 'en'
+  const ch = snapshot.locked_channel === 'AMAZON_PURE_SUPPORT'
+    ? (isEn ? 'Amazon Support' : '亚马逊纯支持')
+    : (isEn ? 'Official Direct' : '官方直连')
+  const lang = snapshot.lang === 'en' ? 'English' : snapshot.lang === 'de' ? 'Deutsch' : (isEn ? 'Chinese' : '中文')
   const tags: string[] = []
   if (snapshot.variant && snapshot.variant !== 'default') tags.push(snapshot.variant)
-  if (snapshot.pack && snapshot.pack !== 'default') tags.push(`包装:${snapshot.pack}`)
-  if (snapshot.spec && snapshot.spec !== 'default') tags.push(`规格:${snapshot.spec}`)
+  if (snapshot.pack && snapshot.pack !== 'default') tags.push(isEn ? `Pack:${snapshot.pack}` : `包装:${snapshot.pack}`)
+  if (snapshot.spec && snapshot.spec !== 'default') tags.push(isEn ? `Spec:${snapshot.spec}` : `规格:${snapshot.spec}`)
   return `${ch} · ${lang}${tags.length ? ` · ${tags.join(' / ')}` : ''}`
 }
 
@@ -368,14 +408,46 @@ export const fitHandoffNotes = {
   already_tried: '我已经换过耗材，指示灯仍亮，请协助判断后续处理。',
 }
 
+export const fitHandoffNotesEn = {
+  mismatch: 'The physical marking does not match compatibility specs. Installation has not started.',
+  unclear: 'The marking is unreadable. Manual compatibility verification is needed.',
+  professional: 'This task requires a qualified professional. Self-disassembly has not been attempted.',
+  already_tried: 'I already replaced the part, but the indicator is still on. Please advise.',
+}
+
+export function getFitHandoffNote(choice: keyof typeof fitHandoffNotes, lang?: string): string {
+  return gText(fitHandoffNotes[choice], fitHandoffNotesEn[choice], lang)
+}
+
 export function buildHandoffSummary(params: {
   snapshot: SharedTaskSnapshot | null
   modelCodeFallback: string
   task: SharedKnowledgeItem | null
   triedStepTitles: string[]
   reason: 'still_failing' | 'uncertain' | 'unknown'
+  lang?: string
 }): string {
+  const isEn = gText('zh', 'en', params.lang ?? guideUiLang.value) === 'en'
   const model = params.snapshot?.model_code || params.modelCodeFallback
+  if (isEn) {
+    const ver = params.snapshot?.release_no ? `v${params.snapshot.release_no}` : 'Trial'
+    const taskName = params.task?.payload?.title || 'No specific task selected'
+    const tried = params.triedStepTitles.length ? params.triedStepTitles.join(' → ') : 'No confirmed steps yet'
+    const outcomeText =
+      params.reason === 'still_failing'
+        ? 'Still unresolved after following steps'
+        : params.reason === 'uncertain'
+          ? 'Unclear or uncertain result (not marked complete)'
+          : 'Unsure about applicable version / needs human help'
+    return [
+      '[AKKK Support Handoff]',
+      `Model: ${model} (${ver})`,
+      `Task: ${taskName}`,
+      `Steps tried: ${tried}`,
+      `Result: ${outcomeText}`,
+      'Note: (Optional details — order number or photos not required)',
+    ].join('\n')
+  }
   const ver = params.snapshot?.release_no ? `第 ${params.snapshot.release_no} 版` : '候选试走'
   const taskName = params.task?.payload?.title || '未选定具体任务'
   const tried = params.triedStepTitles.length ? params.triedStepTitles.join(' → ') : '暂未确认已执行步骤'

@@ -2,10 +2,10 @@
   <div class="flex-1 min-h-0 w-full max-w-full flex flex-col bg-[var(--ak-surface-canvas)] overflow-hidden overflow-x-hidden">
     <template v-if="loading && !workspace">
       <header class="h-[52px] shrink-0 bg-white border-b border-[#E5E7EB] px-4 flex items-center">
-        <h1 class="text-[14px] font-semibold text-[#111827] m-0">产品指南</h1>
+        <h1 class="text-[14px] font-semibold text-[#111827] m-0">{{ loc.bi('产品指南', 'Product Guides') }}</h1>
       </header>
       <div class="flex-1 flex items-center justify-center p-8 text-xs text-[#6B7280]">
-        正在加载机型与编排配置...
+        {{ loc.bi('正在加载机型与编排配置...', 'Loading products and guide configuration...') }}
       </div>
     </template>
 
@@ -132,12 +132,12 @@
         v-else
         class="flex-1 flex items-center justify-center p-8 text-xs text-[#6B7280]"
       >
-        暂无可编排的机型或批次，请先点击左上角「新建机型」
+        {{ loc.bi('暂无可编排的机型或批次，请先点击左上角「新建机型」', 'No models yet. Click "New Model" to get started.') }}
       </div>
     </template>
     <div v-else class="m-auto text-center">
-      <p class="text-sm text-[#475467]">暂时无法读取产品指南</p>
-      <button class="mt-3 cursor-pointer text-[#2563EB]" @click="loadWorkspace">重新加载</button>
+      <p class="text-sm text-[#475467]">{{ loc.bi('暂时无法读取产品指南', 'Unable to load product guides') }}</p>
+      <button class="mt-3 cursor-pointer text-[#2563EB]" @click="loadWorkspace">{{ loc.bi('重新加载', 'Reload') }}</button>
     </div>
 
     <!-- Mobile / Narrow Screen Left Slide-Out Outline Drawer (< 768px) -->
@@ -145,13 +145,13 @@
       v-if="showMobileOutlineDrawer && activeGuide && editableContent"
       role="dialog"
       aria-modal="true"
-      aria-label="编排目录"
+      :aria-label="loc.bi('编排目录', 'Outline')"
       class="fixed inset-0 z-50 md:hidden bg-black/45 flex justify-start"
       @click.self="showMobileOutlineDrawer = false"
     >
       <div class="w-[min(82vw,300px)] h-full bg-white border-r border-[#E5E7EB] shadow-2xl flex flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
         <div class="h-12 shrink-0 px-3.5 border-b border-[#E5E7EB] flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-[#111827] truncate">编排目录</span>
+          <span class="text-xs font-bold text-[#111827] truncate">{{ loc.bi('编排目录', 'Outline') }}</span>
           <div class="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
@@ -159,11 +159,11 @@
               class="h-7 px-2 rounded-md border border-[#E5E7EB] bg-[#F5F6F8] text-[11px] font-medium text-[#111827] inline-flex items-center gap-1 cursor-pointer"
             >
               <Plus class="w-3 h-3" />
-              <span>新建机型</span>
+              <span>{{ loc.bi('新建机型', 'New Model') }}</span>
             </button>
             <button
               type="button"
-              aria-label="关闭目录"
+              :aria-label="loc.bi('关闭目录', 'Close outline')"
               @click="showMobileOutlineDrawer = false"
               class="w-8 h-8 rounded-lg text-[#6B7280] hover:text-[#111827] flex items-center justify-center cursor-pointer"
             >
@@ -271,9 +271,9 @@
             <AlertTriangle class="w-5 h-5" />
           </div>
           <div class="min-w-0">
-            <h3 class="text-sm font-bold text-[#111827] m-0">当前有未保存的编辑草稿</h3>
+            <h3 class="text-sm font-bold text-[#111827] m-0">{{ loc.bi('当前有未保存的编辑草稿', 'Unsaved Changes') }}</h3>
             <p class="text-xs text-[#6B7280] leading-5 mt-1 m-0">
-              切换机型/批次或离开当前页面前，是否先保存草稿？未保存修改将丢失。
+              {{ loc.bi('切换机型/批次或离开当前页面前，是否先保存草稿？未保存修改将丢失。', 'Save your draft before switching models or leaving?') }}
             </p>
           </div>
         </div>
@@ -283,14 +283,14 @@
             class="h-8.5 px-3 rounded-lg border border-[#EAECF0] text-xs font-medium text-[#6B7280] hover:text-[#111827] cursor-pointer"
             @click="cancelUnsavedAction"
           >
-            取消
+            {{ loc.bi('取消', 'Cancel') }}
           </button>
           <button
             type="button"
             class="h-8.5 px-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-xs font-medium text-[#B91C1C] cursor-pointer"
             @click="discardAndContinue"
           >
-            放弃修改
+            {{ loc.bi('放弃修改', 'Discard') }}
           </button>
           <button
             type="button"
@@ -298,7 +298,7 @@
             class="h-8.5 px-3.5 rounded-lg bg-[#111827] hover:bg-[#1F2937] disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
             @click="saveAndContinue"
           >
-            {{ saving ? '保存中...' : '保存并继续' }}
+            {{ saving ? loc.bi('保存中...', 'Saving...') : loc.bi('保存并继续', 'Save & Continue') }}
           </button>
         </div>
       </div>
@@ -327,7 +327,7 @@
             class="h-8.5 px-3 rounded-lg border border-[#EAECF0] text-xs font-medium text-[#6B7280] hover:text-[#111827] cursor-pointer"
             @click="deleteConfirmState = null"
           >
-            取消
+            {{ loc.bi('取消', 'Cancel') }}
           </button>
           <button
             type="button"
@@ -335,7 +335,7 @@
             class="h-8.5 px-3.5 rounded-lg bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 text-xs font-semibold text-white cursor-pointer"
             @click="confirmPendingDelete"
           >
-            {{ deletingProduct ? '处理中...' : '确认删除' }}
+            {{ deletingProduct ? loc.bi('处理中...', 'Deleting...') : loc.bi('确认删除', 'Delete') }}
           </button>
         </div>
       </div>
@@ -365,6 +365,7 @@ import type {
   PublishSummary,
 } from '../components/guide/types'
 import { useAuthStore } from '../stores/useAuthStore'
+import { useLocaleStore } from '../stores/useLocaleStore'
 import type { AiManualParseResponse, ChannelComplianceProfile, MaterialCategory, WorkspaceGuide, WorkspaceResponse } from '../types'
 import {
   apiAuthorizeGuide,
@@ -387,6 +388,7 @@ function notifyDraft(text: string) {
   draftNotice = message.success(text, { duration: 1500 })
 }
 const auth = useAuthStore()
+const loc = useLocaleStore()
 const route = useRoute()
 const router = useRouter()
 let syncingSelection = ''

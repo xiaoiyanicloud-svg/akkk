@@ -86,7 +86,8 @@
       <button v-else class="cmd main" :disabled="locked||!consent||!packet.selection.length" @click="emit('inspect',true)">生成产品初稿</button>
       <small>收件和读取分开。未同意时可暂存，或自行标注原件位置。此处使用本地规则，不会发送给外部模型。</small>
       <button class="plain" :disabled="locked" @click="emit('close')">先存起来，稍后继续</button>
-      <button class="plain" :disabled="locked||!packet.selection.length" @click="emit('inspect',false)">关闭整理，手动建稿</button>
+      <button v-if="packet.selection.length" class="plain" :disabled="locked" @click="emit('inspect',false)">关闭整理，手动标注原文</button>
+      <button v-else class="plain" :disabled="locked" @click="emit('manualCreate')">无现成资料，先手动建档</button>
     </article>
   </div>
   <dialog ref="viewer" @close="endView">
@@ -134,7 +135,7 @@ import { guideSections, materialSections, readableError, inspectIntake, type Sou
 import LingMark from './LingMark.vue'
 import type { UnwrapNestedRefs } from 'vue'
 const props=defineProps<{packet:UnwrapNestedRefs<ReturnType<typeof useGuidePacket>>,current:boolean,modelCode?:string,reading:boolean,busy:boolean,consent:boolean}>()
-const emit=defineEmits<{close:[],cancel:[],inspect:[allowed:boolean],consent:[value:boolean],authorize:[p:Packet],error:[text:string],
+const emit=defineEmits<{close:[],cancel:[],inspect:[allowed:boolean],manualCreate:[],consent:[value:boolean],authorize:[p:Packet],error:[text:string],
   purpose:[p:Packet,tags:MaterialCategory[]],dirty:[hasInput:boolean]}>()
 const locked=computed(()=>props.busy||props.packet.uploading||props.packet.loading)
 const paste=ref('')

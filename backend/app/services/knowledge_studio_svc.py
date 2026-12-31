@@ -201,6 +201,20 @@ async def _verify_product_binding_usable(
         raise HTTPException(403, "请从原件重新取得本次使用授权")
     if bnd.decision == "revoke":
         raise HTTPException(status_code=422, detail=f"原件许可 {binding_id}@r{grant_rev} 已被撤销，不可引用")
+    latest_bnd = (
+        await db.execute(
+            select(SourceBinding)
+            .where(
+                SourceBinding.merchant_id == merchant_id,
+                SourceBinding.product_id == product_id,
+                SourceBinding.binding_id == binding_id,
+            )
+            .order_by(SourceBinding.grant_rev.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if latest_bnd is None or latest_bnd.decision == "revoke":
+        raise HTTPException(status_code=422, detail=f"原件许可 {binding_id} 已被撤销，不可继续引用或保留")
     if require_display_copy and "display_copy" not in (bnd.rights or []):
         raise HTTPException(status_code=422, detail=f"原件许可 {binding_id}@r{grant_rev} 未授予展示副本权限 (display_copy)")
     sv = (
@@ -887,6 +901,76 @@ async def apply_product_changes(
                 "scope_note": (str(ev.get("scope_note")).strip()[:500] if ev.get("scope_note") else None),
             })
 
+        # Optional: preserve selected valid evidence rows from this same item's previous revision
+        raw_preserve = raw.get("preserve_evidence_ids")
+        preserve_ids_specified = raw_preserve is not None
+        preserve_ids: list[str] = []
+        if raw_preserve is not None:
+            if not isinstance(raw_preserve, list):
+                raise HTTPException(status_code=422, detail="preserve_evidence_ids 必须是数组")
+            seen_p: set[str] = set()
+            for pid in raw_preserve:
+                s = str(pid or "").strip()
+                if s and s not in seen_p:
+                    seen_p.add(s)
+                    preserve_ids.append(s)
+
+        preserved_ev: list[dict[str, Any]] = []
+        prev_ev_rows: list[EvidenceLink] = []
+        if not is_new and prev_rev_row is not None and (preserve_ids_specified):
+            prev_ev_rows = list(
+                (
+                    await db.execute(
+                        select(EvidenceLink).where(
+                            EvidenceLink.merchant_id == merchant_id,
+                            EvidenceLink.product_id == product_id,
+                            EvidenceLink.item_id == item_id,
+                            EvidenceLink.rev == int(prev_rev_row.rev),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            prev_ev_map = {e.evidence_id: e for e in prev_ev_rows}
+            missing_p = [pid for pid in preserve_ids if pid not in prev_ev_map]
+            if missing_p:
+                raise HTTPException(
+                    status_code=422,
+                    detail=f"preserve_evidence_ids 包含不属于 {item_id}@r{int(prev_rev_row.rev)} 的无效依据: {', '.join(missing_p)}",
+                )
+            for pid in preserve_ids:
+                src_ev = prev_ev_map[pid]
+                if src_ev.binding_id:
+                    if src_ev.grant_rev is None:
+                        raise HTTPException(status_code=422, detail=f"保留依据 {pid} 缺少有效的 grant_rev")
+                    await _verify_product_binding_usable(
+                        db,
+                        merchant_id=merchant_id,
+                        product_id=product_id,
+                        binding_id=src_ev.binding_id,
+                        grant_rev=int(src_ev.grant_rev),
+                        guide_internal=guide_internal,
+                    )
+                preserved_ev.append({
+                    "field_code": src_ev.field_code,
+                    "member_key": src_ev.member_key,
+                    "binding_id": src_ev.binding_id,
+                    "grant_rev": int(src_ev.grant_rev) if src_ev.grant_rev is not None else None,
+                    "locator": src_ev.locator,
+                    "excerpt": src_ev.excerpt,
+                    "statement": src_ev.statement,
+                    "source_role": src_ev.source_role,
+                    "originator": src_ev.originator,
+                    "run_id": src_ev.run_id,
+                    "chunk_key": src_ev.chunk_key,
+                    "stance": src_ev.stance,
+                    "scope_note": src_ev.scope_note,
+                    "provided_at": src_ev.provided_at,
+                })
+        elif preserve_ids:
+            raise HTTPException(status_code=422, detail="新建对象不能保留历史依据 preserve_evidence_ids")
+
         archive_flag = bool(raw.get("archive", False))
         # No-op check when updating existing item without payload/refs/evidence/archive change
         if not is_new and prev_rev_row is not None and not norm_ev:
@@ -910,11 +994,13 @@ async def apply_product_changes(
                 for rf in sorted(norm_refs, key=lambda x: (x["slot"], x["position"]))
             ]
             same_archived = archive_flag == (existing_items[item_id].archived_at is not None)
+            same_preserved = (not preserve_ids_specified) or (set(preserve_ids) == {e.evidence_id for e in prev_ev_rows})
             if (
                 prev_rev_row.payload == payload
                 and (prev_rev_row.field_state or {}) == field_state
                 and prev_refs == new_refs_cmp
                 and same_archived
+                and same_preserved
             ):
                 staged_ops.append({"item_id": item_id, "unchanged": True, "rev": int(prev_rev_row.rev)})
                 continue
@@ -948,7 +1034,7 @@ async def apply_product_changes(
             "copy_binding_id": copy_binding_id,
             "copy_grant_rev": int(copy_grant_rev) if copy_grant_rev is not None else None,
             "refs": norm_refs,
-            "evidence": norm_ev,
+            "evidence": [*preserved_ev, *norm_ev],
             "archive": archive_flag,
         })
 
@@ -1109,7 +1195,7 @@ async def apply_product_changes(
                         source_role=ev["source_role"],
                         originator=ev["originator"],
                         recorded_by=actor_id,
-                        provided_at=now,
+                        provided_at=ev.get("provided_at") or now,
                         run_id=ev.get("run_id"),
                         chunk_key=ev.get("chunk_key"),
                         stance=ev["stance"],

@@ -2,95 +2,95 @@
   <section class="desk" :class="{ compact }">
     <header>
       <h1>{{ ticket }}<template v-if="compact"> · {{ currentCode }}</template></h1>
-      <button class="link" @click="next"><ArrowRightLeft :size="15" /> 开始下一单</button>
+      <button class="link" @click="next"><ArrowRightLeft :size="15" /> {{ loc.bi('开始下一单', 'Next Case') }}</button>
     </header>
     <div v-if="!products.length" class="sheet empty" role="status">
-      <p>{{ error || (busy ? '正在读取本店指南…' : '本店尚无正式指南，请在原会话核实产品与需求。') }}</p>
-      <button class="link" @click="init">重新读取</button>
+      <p>{{ error || (busy ? loc.bi('正在读取本店指南…', 'Loading guides…') : loc.bi('本店尚无正式指南，请在原会话核实产品与需求。', 'No published guides yet. Verify in the original order chat.')) }}</p>
+      <button class="link" @click="init">{{ loc.bi('重新读取', 'Reload') }}</button>
     </div>
     <template v-else>
       <div v-if="risk" class="sheet empty" role="alert">
-        <strong>请先停止操作，远离异常物品，联系专业人员处理。请勿继续尝试。</strong>
-        <p>已停止本单指导。请在原会话转交专业人员。</p>
+        <strong>{{ loc.bi('请先停止操作，远离异常物品，联系专业人员处理。请勿继续尝试。', 'Stop immediately, keep away, and escalate to a qualified professional.') }}</strong>
+        <p>{{ loc.bi('已停止本单指导。请在原会话转交专业人员。', 'Guidance stopped for this case. Escalate in the original chat.') }}</p>
       </div>
       <div v-else-if="!scope || !catalog" class="sheet empty">
-        <label>买家原指南
+        <label>{{ loc.bi('买家原指南', 'Buyer Guide Context') }}
           <textarea class="field" rows="3" v-model="handoff" maxlength="2400" :disabled="busy"
-            placeholder="粘贴买家复制的【指南上下文】一行" autocomplete="off" spellcheck="false"/>
+            :placeholder="loc.bi('粘贴买家复制的【指南上下文】一行', 'Paste the buyer’s guide context line')" autocomplete="off" spellcheck="false"/>
         </label>
-        <small>请买家在原指南的求助页勾选附带指南信息。只核对该行，不提交会话原文。</small>
-        <button class="primary" :disabled="busy || !handoff.trim()" @click="acceptScope">{{ busy ? '正在核对…' : '核对原指南' }}</button>
+        <small>{{ loc.bi('请买家在原指南的求助页勾选附带指南信息。只核对该行，不提交会话原文。', 'Ask the buyer to check “Attach guide info” on the Support screen. Only that line is verified.') }}</small>
+        <button class="primary" :disabled="busy || !handoff.trim()" @click="acceptScope">{{ busy ? loc.bi('正在核对…', 'Verifying…') : loc.bi('核对原指南', 'Verify Guide') }}</button>
         <p v-if="error" class="warn" role="alert">{{ error }}</p>
-        <p>没有指南信息时，请买家从原二维码重新打开指南，核对款式后进入「找客服」，勾选「附上当前指南信息」再复制摘要。无法取得时请在原会话转交负责人核实。</p>
-        <button v-if="error" type="button" class="link" :disabled="busy" @click="init">刷新本店机型，重新核对</button>
+        <p>{{ loc.bi('没有指南信息时，请买家从原二维码重新打开指南，核对款式后进入「找客服」，勾选「附上当前指南信息」再复制摘要。无法取得时请在原会话转交负责人核实。', 'If missing, ask the buyer to reopen the QR guide, tap Support, check “Attach guide info”, and copy the summary.') }}</p>
+        <button v-if="error" type="button" class="link" :disabled="busy" @click="init">{{ loc.bi('刷新本店机型，重新核对', 'Refresh models & retry') }}</button>
       </div>
       <template v-else>
       <div v-if="!compact || scope.task_ref || scopeSummary" class="band context">
-        <strong>{{ currentCode }} · 第 {{ catalog.release_no }} 版</strong>
-        <span>{{ scopeSummary || '已核对原指南' }}</span>
-        <small v-if="scope.task_ref">当前目标 · {{ catalog.targets[0]?.title }}{{ scope.step_id ? ' · 已定位到步骤' : '' }}</small>
-        <button class="link" @click="next">换一份指南</button>
+        <strong>{{ currentCode }} · {{ loc.bi(`第 ${catalog.release_no} 版`, `v${catalog.release_no}`) }}</strong>
+        <span>{{ scopeSummary || loc.bi('已核对原指南', 'Original guide verified') }}</span>
+        <small v-if="scope.task_ref">{{ loc.bi('当前目标 · ', 'Target · ') }}{{ catalog.targets[0]?.title }}{{ scope.step_id ? loc.bi(' · 已定位到步骤', ' · Step pinned') : '' }}</small>
+        <button class="link" @click="next">{{ loc.bi('换一份指南', 'Switch Guide') }}</button>
       </div>
       <div class="band" v-if="!assist">
         <LingMark />
-        <div><strong>小灵 · 接待辅助</strong><small>按原话核对已尝试的步骤，给出下一问或回复建议。</small></div>
-        <button class="tint" @click="changeMode(true)">分析买家原话</button>
+        <div><strong>{{ loc.bi('小灵 · 接待辅助', 'Ling · Support Assist') }}</strong><small>{{ loc.bi('按原话核对已尝试的步骤，给出下一问或回复建议。', 'Check tried steps from buyer text and draft a verified reply.') }}</small></div>
+        <button class="tint" @click="changeMode(true)">{{ loc.bi('分析买家原话', 'Analyze Message') }}</button>
       </div>
       <div class="grid" :class="{ assisted: assist }">
         <div class="controls">
-          <label><span v-if="!assist">原会话渠道</span>
-            <select aria-label="接待渠道" :disabled="channel === 'restricted' || risk" :value="channel" @change="selectChannel">
-              <option value="unknown">未核实 · 仅文字</option>
-              <option value="direct">国内直销 · 可发入口</option>
-              <option value="restricted">仅站内支持 · 仅文字</option>
+          <label><span v-if="!assist">{{ loc.bi('原会话渠道', 'Channel') }}</span>
+            <select :aria-label="loc.bi('接待渠道', 'Support channel')" :disabled="channel === 'restricted' || risk" :value="channel" @change="selectChannel">
+              <option value="unknown">{{ loc.bi('未核实 · 仅文字', 'Unverified · Text only') }}</option>
+              <option value="direct">{{ loc.bi('国内直销 · 可发入口', 'Direct Store · Link OK') }}</option>
+              <option value="restricted">{{ loc.bi('仅站内支持 · 仅文字', 'Platform Only · Text only') }}</option>
             </select>
           </label>
-          <span v-if="assist && !compact">{{ currentCode }} · 已核对原入口</span>
-          <small v-if="channel === 'restricted'">本次接待只用站内文字。</small>
+          <span v-if="assist && !compact">{{ currentCode }} · {{ loc.bi('已核对原入口', 'Entry verified') }}</span>
+          <small v-if="channel === 'restricted'">{{ loc.bi('本次接待只用站内文字。', 'Text only inside platform.') }}</small>
         </div>
         <div class="case" :class="{ box: assist }">
           <template v-if="assist">
-            <header><strong><LingMark />小灵 · 接待辅助</strong><small>{{ ticket }}</small></header>
-            <label>粘贴已脱敏的本次提问
+            <header><strong><LingMark />{{ loc.bi('小灵 · 接待辅助', 'Ling · Support Assist') }}</strong><small>{{ ticket }}</small></header>
+            <label>{{ loc.bi('粘贴已脱敏的本次提问', 'Paste redacted buyer question') }}
               <textarea v-model.trim="question" class="field" :rows="compact ? 2 : 3" maxlength="500" :disabled="risk"
-                autocomplete="off" spellcheck="false" @input="resetAnalysis()" placeholder="只保留问题和已经尝试的操作"></textarea>
+                autocomplete="off" spellcheck="false" @input="resetAnalysis()" :placeholder="loc.bi('只保留问题和已经尝试的操作', 'Keep only the issue and steps already tried')"></textarea>
             </label>
             <div v-if="catalog?.targets.length" class="pills">
               <button v-for="t in catalog.targets" :key="t.item_id" :disabled="risk" :aria-pressed="question === t.title"
                 @click="question = t.title; resetAnalysis()">{{ t.title }}</button>
             </div>
-            <button class="primary" :disabled="busy || !catalog || !question || risk" @click="analyze(false)">提取本单情况</button>
-            <small v-if="privateWarning" role="alert" class="warn">请删除姓名、订单号、地址、联系方式或链接。</small>
-            <small v-if="!compact">只用于当前接待。不要粘贴姓名、订单或联系方式。</small>
-            <button class="link" :disabled="risk" @click="changeMode(false)">不用辅助，手动选择问题</button>
+            <button class="primary" :disabled="busy || !catalog || !question || risk" @click="analyze(false)">{{ loc.bi('提取本单情况', 'Extract Case Facts') }}</button>
+            <small v-if="privateWarning" role="alert" class="warn">{{ loc.bi('请删除姓名、订单号、地址、联系方式或链接。', 'Remove names, order IDs, addresses, contacts, or links.') }}</small>
+            <small v-if="!compact">{{ loc.bi('只用于当前接待。不要粘贴姓名、订单或联系方式。', 'For this chat only. Do not paste personal info.') }}</small>
+            <button class="link" :disabled="risk" @click="changeMode(false)">{{ loc.bi('不用辅助，手动选择问题', 'Select topic manually') }}</button>
           </template>
           <template v-else-if="catalog">
             <div>
-              <p>买家问什么</p>
+              <p>{{ loc.bi('买家问什么', 'Buyer question') }}</p>
               <div class="options">
                 <button v-if="catalog.lookup_title" :aria-pressed="intent === 'lookup' && !manualTarget" @click="setIntent('lookup')">{{ catalog.lookup_title }}</button>
                 <template v-if="catalog.lookup_title && !catalog.targets.length">
-                  <button :aria-pressed="intent === 'light'" @click="setIntent('light')">提示还亮</button>
-                  <button :aria-pressed="intent === 'failed'" @click="setIntent('failed')">已查仍亮</button>
+                  <button :aria-pressed="intent === 'light'" @click="setIntent('light')">{{ loc.bi('提示还亮', 'Light still on') }}</button>
+                  <button :aria-pressed="intent === 'failed'" @click="setIntent('failed')">{{ loc.bi('已查仍亮', 'Checked, still on') }}</button>
                 </template>
                 <button v-for="t in catalog.targets" :key="t.item_id" :aria-pressed="manualTarget?.item_id === t.item_id" @click="pick(t)">{{ t.title }}</button>
-                <button :aria-pressed="intent === 'unsure'" @click="setIntent('unsure')">机型不明</button>
+                <button :aria-pressed="intent === 'unsure'" @click="setIntent('unsure')">{{ loc.bi('机型不明', 'Unknown model') }}</button>
               </div>
             </div>
             <div v-if="intent === 'lookup' && !manualTarget && catalog.panels.length">
-              <p>确认过的面板</p>
+              <p>{{ loc.bi('确认过的面板', 'Confirmed panel') }}</p>
               <div class="options">
-                <button v-for="v in ['', ...catalog.panels]" :key="v" :aria-pressed="panel === v" @click="choose(v)">{{ v || '未确认' }}</button>
+                <button v-for="v in ['', ...catalog.panels]" :key="v" :aria-pressed="panel === v" @click="choose(v)">{{ v || loc.bi('未确认', 'Unconfirmed') }}</button>
               </div>
             </div>
             <div v-if="manualTarget" class="action">
               <template v-if="manualTarget.category === 'fault'">
-                <p>已按说明检查过吗？</p>
+                <p>{{ loc.bi('已按说明检查过吗？', 'Already checked per guide?') }}</p>
                 <div class="pills">
                   <button v-for="a in attempts" :key="a.text" :aria-pressed="facts.attempted === a.value" @click="adjust('attempted', a.value)">{{ a.text }}</button>
                 </div>
               </template>
-              <button class="primary" :disabled="busy" @click="analyze(true)">确认本单问题</button>
+              <button class="primary" :disabled="busy" @click="analyze(true)">{{ loc.bi('确认本单问题', 'Confirm Issue') }}</button>
             </div>
           </template>
         </div>
@@ -98,22 +98,22 @@
           <article :class="assist ? 'box' : 'sheet'" aria-live="polite">
             <header v-if="!assist">
               <strong>{{ currentCode }}</strong>
-              <small v-if="catalog" class="status">在用 · 第 {{ catalog.release_no }} 版</small>
+              <small v-if="catalog" class="status">{{ loc.bi(`在用 · 第 ${catalog.release_no} 版`, `Live · v${catalog.release_no}`) }}</small>
             </header>
             <header v-else>
-              <h2>{{ brief ? '在原会话回复' : '核对小灵的理解' }}</h2>
-              <small v-if="brief">● 第 {{ catalog?.release_no }} 版</small>
-              <small v-else>● {{ channel === 'restricted' ? '仅站内' : channel === 'direct' ? '国内直销' : '渠道未核实' }}</small>
+              <h2>{{ brief ? loc.bi('在原会话回复', 'Reply in Original Chat') : loc.bi('核对小灵的理解', 'Verify Extracted Facts') }}</h2>
+              <small v-if="brief">● {{ loc.bi(`第 ${catalog?.release_no} 版`, `v${catalog?.release_no}`) }}</small>
+              <small v-else>● {{ channel === 'restricted' ? loc.bi('仅站内', 'Platform only') : channel === 'direct' ? loc.bi('国内直销', 'Direct store') : loc.bi('渠道未核实', 'Unverified') }}</small>
             </header>
             <div :class="assist ? 'content' : 'card'">
               <template v-if="error">
-                <h2>先在原会话核实</h2>
+                <h2>{{ loc.bi('先在原会话核实', 'Verify in Original Chat') }}</h2>
                 <p>{{ error }}</p>
-                <button v-if="!risk" class="link" @click="resetProduct">重新核对</button>
+                <button v-if="!risk" class="link" @click="resetProduct">{{ loc.bi('重新核对', 'Start Over') }}</button>
               </template>
               <template v-else-if="!product">
-                <h2>先核对机身铭牌</h2>
-                <p>在原会话确认完整型号后，选择本单机型。看不清时请在原渠道交给负责人核实。</p>
+                <h2>{{ loc.bi('先核对机身铭牌', 'Check Device Label First') }}</h2>
+                <p>{{ loc.bi('在原会话确认完整型号后，选择本单机型。看不清时请在原渠道交给负责人核实。', 'Confirm the full model code in chat, then select it above. Escalate if unreadable.') }}</p>
               </template>
               <template v-else-if="assist && extracted && catalog">
                 <h3 v-if="!brief">{{ title }}</h3>
@@ -123,13 +123,13 @@
                   </div>
                   <div v-if="canCorrectPanel" class="pills">
                     <button v-for="v in variants" :key="v" :aria-pressed="v === (facts.variant || '')"
-                      @click="adjust('variant', v || undefined)">{{ v || '不确定' }}</button>
+                      @click="adjust('variant', v || undefined)">{{ v || loc.bi('不确定', 'Unsure') }}</button>
                     <button v-if="editingPack || facts.marking || facts.sealed != null" class="link"
-                      @click="editingPack = !editingPack">{{ editingPack ? '收起包装信息' : '更正包装信息' }}</button>
+                      @click="editingPack = !editingPack">{{ editingPack ? loc.bi('收起包装信息', 'Hide box info') : loc.bi('更正包装信息', 'Edit box info') }}</button>
                   </div>
                   <template v-if="canCorrectPanel && editingPack">
-                      <label>买家确认的完整标记
-                        <input type="text" class="field" maxlength="64" placeholder="未确认时留空" autocomplete="off"
+                      <label>{{ loc.bi('买家确认的完整标记', 'Full box marking confirmed by buyer') }}
+                        <input type="text" class="field" maxlength="64" :placeholder="loc.bi('未确认时留空', 'Leave blank if unconfirmed')" autocomplete="off"
                           :value="facts.marking" @input="changeMarking">
                       </label>
                       <div class="pills">
@@ -140,70 +140,70 @@
                   <div class="pills" v-if="isFault">
                     <button v-for="a in attempts" :key="a.text" :aria-pressed="facts.attempted === a.value" @click="adjust('attempted', a.value)">{{ a.text }}</button>
                   </div>
-                  <small>{{ brief ? reply?.citation : '参考　' + reference }}</small>
-                  <button v-if="!reply" class="primary" :disabled="busy" @click="analyze(true)">确认事实，生成建议</button>
+                  <small>{{ brief ? reply?.citation : loc.bi('参考 ', 'Source: ') + reference }}</small>
+                  <button v-if="!reply" class="primary" :disabled="busy" @click="analyze(true)">{{ loc.bi('确认事实，生成建议', 'Confirm & Draft Reply') }}</button>
                 </template>
               </template>
-              <p v-else-if="!reply">{{ busy ? '正在核对正式版本…' : assist ? '请先提取本单情况，核对后再生成建议。' :
-                manualTarget ? '请确认买家问的是「' + manualTarget.title + '」。' : '请选择本单问题。缺少依据时请在原会话继续核实。' }}</p>
-              <button v-if="risk && !reply && !error" class="primary" :disabled="busy" @click="analyze(true)">确认风险，生成提醒</button>
+              <p v-else-if="!reply">{{ busy ? loc.bi('正在核对正式版本…', 'Checking live edition…') : assist ? loc.bi('请先提取本单情况，核对后再生成建议。', 'Extract case facts first before drafting a reply.') :
+                manualTarget ? loc.bi('请确认买家问的是「' + manualTarget.title + '」。', `Confirm the buyer is asking about "${manualTarget.title}".`) : loc.bi('请选择本单问题。缺少依据时请在原会话继续核实。', 'Select a topic or verify directly in chat.') }}</p>
+              <button v-if="risk && !reply && !error" class="primary" :disabled="busy" @click="analyze(true)">{{ loc.bi('确认风险，生成提醒', 'Confirm Risk & Draft Alert') }}</button>
               <template v-if="reply && !error">
                 <header v-if="!assist">
-                  <h2>{{ reply.link ? '发一页面板比对图' : '在原会话回复' }}</h2>
-                  <small>{{ reply.link ? '仅本店直销' : '仅文字' }}</small>
+                  <h2>{{ reply.link ? loc.bi('发一页面板比对图', 'Send Panel Comparison') : loc.bi('在原会话回复', 'Reply in Original Chat') }}</h2>
+                  <small>{{ reply.link ? loc.bi('仅本店直销', 'Direct store only') : loc.bi('仅文字', 'Text only') }}</small>
                 </header>
                 <small v-if="!assist && reply.citation">{{ reply.citation }}</small>
                 <div>
-                  <p v-if="assist && !brief">待发送文字</p>
+                  <p v-if="assist && !brief">{{ loc.bi('待发送文字', 'Draft reply') }}</p>
                   <div ref="copyText" :class="assist ? 'field draft' : 'reply'">{{ format(reply) }}</div>
                 </div>
                 <div class="buttons">
-                  <button class="primary" :disabled="busy" @click="copy(false)"><Copy v-if="!assist" :size="16" />选中回复</button>
-                  <button class="link" :disabled="busy" @click="copy(true)">复制回复</button>
-                  <button v-if="assist && !risk" class="link" @click="resetAnalysis">重新核实</button>
+                  <button class="primary" :disabled="busy" @click="copy(false)"><Copy v-if="!assist" :size="16" />{{ loc.bi('选中回复', 'Select Reply') }}</button>
+                  <button class="link" :disabled="busy" @click="copy(true)">{{ loc.bi('复制回复', 'Copy Reply') }}</button>
+                  <button v-if="assist && !risk" class="link" @click="resetAnalysis">{{ loc.bi('重新核实', 'Re-verify') }}</button>
                 </div>
                 <header>
-                  <small>{{ feedback || '不会自动发给买家。' }}</small>
-                  <button class="link inline" v-if="brief && !follow" @click="handover">交给负责人核实</button>
+                  <small>{{ feedback || loc.bi('不会自动发给买家。', 'Not sent automatically.') }}</small>
+                  <button class="link inline" v-if="brief && !follow" @click="handover">{{ loc.bi('交给负责人核实', 'Escalate to Owner') }}</button>
                 </header>
-                <small v-if="risk" class="warn">本单已停止操作指导。请在原会话核实风险，转交专业人员。</small>
+                <small v-if="risk" class="warn">{{ loc.bi('本单已停止操作指导。请在原会话核实风险，转交专业人员。', 'Guidance stopped due to safety risk. Escalate to qualified personnel.') }}</small>
               </template>
-              <small v-if="assist && !compact">纯站内与未知渠道只给文字。核销和结果登记需单独操作。</small>
+              <small v-if="assist && !compact">{{ loc.bi('纯站内与未知渠道只给文字。核销和结果登记需单独操作。', 'Platform-only and unverified channels receive text only.') }}</small>
             </div>
           </article>
           <aside v-if="product && (follow || !brief && (reply || error || !busy && catalog && !catalog.targets.length && !catalog.lookup_title))">
             <template v-if="!follow">
-              <span>{{ !assist && intent === 'lookup' && catalog?.lookup_title && !manualTarget ? '实物与图中面板不同？' : '需要继续跟进？' }}</span>
-              <button class="link" @click="handover">交给负责人核实</button>
+              <span>{{ !assist && intent === 'lookup' && catalog?.lookup_title && !manualTarget ? loc.bi('实物与图中面板不同？', 'Physical panel differs?') : loc.bi('需要继续跟进？', 'Need follow-up?') }}</span>
+              <button class="link" @click="handover">{{ loc.bi('交给负责人核实', 'Escalate to Owner') }}</button>
             </template>
             <template v-else>
-              <p>在原会话记录已核实的情况和接手人，确认接手后再结束跟进。</p>
+              <p>{{ loc.bi('在原会话记录已核实的情况和接手人，确认接手后再结束跟进。', 'Log verified details and owner in the original chat before closing.') }}</p>
               <div class="follow-action" v-if="scope && catalog && !risk">
                 <template v-if="!registered">
-                  <label>待跟进问题
-                    <select v-model="issue" :disabled="savingFollow" aria-label="待跟进问题">
-                      <option value="tried">已试仍未解决</option>
-                      <option value="different">实物与指南不同</option>
-                      <option value="verify">需要人工核实</option>
+                  <label>{{ loc.bi('待跟进问题', 'Follow-up issue') }}
+                    <select v-model="issue" :disabled="savingFollow" :aria-label="loc.bi('待跟进问题', 'Follow-up issue')">
+                      <option value="tried">{{ loc.bi('已试仍未解决', 'Tried, still unresolved') }}</option>
+                      <option value="different">{{ loc.bi('实物与指南不同', 'Differs from guide') }}</option>
+                      <option value="verify">{{ loc.bi('需要人工核实', 'Needs verification') }}</option>
                     </select>
                   </label>
-                  <button class="primary" :disabled="busy || savingFollow" @click="recordFollow">登记待跟进</button>
-                  <small>仅本店可见。请在原会话备注跟进编号，不保存买家原话。</small>
+                  <button class="primary" :disabled="busy || savingFollow" @click="recordFollow">{{ loc.bi('登记待跟进', 'Log Follow-Up') }}</button>
+                  <small>{{ loc.bi('仅本店可见。请在原会话备注跟进编号，不保存买家原话。', 'Store-only. Note the ref ID in chat; no buyer transcript saved.') }}</small>
                 </template>
-                <span v-else-if="registered === 'closed'">本单跟进已结束。</span>
-                <button v-else class="link" @click="emit('pending')">查看本单跟进</button>
+                <span v-else-if="registered === 'closed'">{{ loc.bi('本单跟进已结束。', 'Follow-up closed.') }}</span>
+                <button v-else class="link" @click="emit('pending')">{{ loc.bi('查看本单跟进', 'View Follow-Up') }}</button>
                 <small v-if="followError" role="alert" class="warn">{{ followError }}</small>
               </div>
-              <button v-if="!gap" class="link" @click="gap = true">记录匿名知识缺口</button>
+              <button v-if="!gap" class="link" @click="gap = true">{{ loc.bi('记录匿名知识缺口', 'Log anonymous gap') }}</button>
               <template v-else>
-                <label>缺少哪项依据
+                <label>{{ loc.bi('缺少哪项依据', 'Missing info type') }}
                   <select v-model="gapType" @change="gapFeedback = ''">
                     <option v-for="item in gapTypes" :key="item">{{ item }}</option>
                   </select>
                 </label>
                 <p ref="gapText">{{ gapSummary }}</p>
-                <button class="link" @click="selectGap">选中匿名摘要</button>
-                <small>{{ gapFeedback || '请手动记入原渠道。不会自动发送或补入产品资料。' }}</small>
+                <button class="link" @click="selectGap">{{ loc.bi('选中匿名摘要', 'Select summary') }}</button>
+                <small>{{ gapFeedback || loc.bi('请手动记入原渠道。不会自动发送或补入产品资料。', 'Paste manually. Nothing is sent or added automatically.') }}</small>
               </template>
             </template>
           </aside>
@@ -218,6 +218,7 @@
 import LingMark from './guide/LingMark.vue'
 import { ArrowRightLeft, Copy } from 'lucide-vue-next'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useLocaleStore } from '../stores/useLocaleStore'
 import { authFetch } from '../utils/api'
 
 type Product = { id: string; code: string; restricted: boolean }
@@ -242,7 +243,8 @@ const products = ref<Product[]>([])
 const product = ref('')
 const currentCode = computed(() => products.value.find(p => p.id === product.value)?.code || '')
 const number = ref(1)
-const ticket = computed(() => '接待 ' + String(number.value).padStart(2, '0'))
+const loc = useLocaleStore()
+const ticket = computed(() => loc.bi('接待 ', 'Case ') + String(number.value).padStart(2, '0'))
 const channel = ref('unknown')
 const intent = ref<Intent>('lookup')
 const panel = ref('')
@@ -268,10 +270,10 @@ const compact = computed(() => assist.value && !!catalog.value?.targets?.length 
 const scopeSummary = computed(() => {
   const v = scope.value
   if (!v) return ''
-  return [v.lang === 'de' ? '德语' : v.lang === 'en' ? '英语' : '',
-    v.variant !== 'default' ? '款式 ' + v.variant : '',
-    v.pack !== 'default' ? '包装 ' + v.pack : '',
-    v.spec !== 'default' ? '规格 ' + v.spec : ''].filter(Boolean).join(' · ')
+  return [v.lang === 'de' ? 'Deutsch' : v.lang === 'en' ? 'English' : '',
+    v.variant !== 'default' ? loc.bi('款式 ', 'Variant ') + v.variant : '',
+    v.pack !== 'default' ? loc.bi('包装 ', 'Pack ') + v.pack : '',
+    v.spec !== 'default' ? loc.bi('规格 ', 'Spec ') + v.spec : ''].filter(Boolean).join(' · ')
 })
 const brief = computed(() => compact.value && reply.value?.reason === 'guide' && !!reply.value.citation)
 const risk = ref(false)
@@ -281,44 +283,66 @@ const facts = ref<Facts>({})
 const changed = ref(false)
 const privateWarning = ref(false)
 const editingPack = ref(false)
-const seals = [{ text: '未拆封', value: true }, { text: '已拆封', value: false }, { text: '未核实', value: undefined }]
+const seals = computed(() => [
+  { text: loc.bi('未拆封', 'Unopened'), value: true },
+  { text: loc.bi('已拆封', 'Opened'), value: false },
+  { text: loc.bi('未核实', 'Unverified'), value: undefined },
+])
 const gap = ref(false)
 const gapText = ref<HTMLElement>()
-const gapTypes = ['适用款式或包装', '使用步骤', '部件位置', '异常处理', '其他未覆盖问题']
-const gapType = ref(gapTypes[0])
+const gapTypes = computed(() => [
+  loc.bi('适用款式或包装', 'Variant or packaging'),
+  loc.bi('使用步骤', 'Usage steps'),
+  loc.bi('部件位置', 'Part location'),
+  loc.bi('异常处理', 'Troubleshooting'),
+  loc.bi('其他未覆盖问题', 'Other uncovered topic'),
+])
+const gapType = ref('')
 const gapFeedback = ref('')
 const gapSummary = computed(() => {
-  const productCode = currentCode.value || '型号待核实'
+  const productCode = currentCode.value || loc.bi('型号待核实', 'Model TBD')
   const topic = manualTarget.value?.title || target.value?.title || (canCorrectPanel.value ? catalog.value?.lookup_title : '')
-  return [productCode, topic].filter(Boolean).join(' · ') + ' · ' + gapType.value + '缺少可用依据。请负责人核对厂家资料和适用范围。'
+  const chosenGap = gapType.value || gapTypes.value[0]
+  return [productCode, topic].filter(Boolean).join(' · ') + ' · ' + chosenGap + loc.bi('缺少可用依据。请负责人核对厂家资料和适用范围。', ' lacks approved evidence. Owner to verify source and scope.')
 })
-const attempts = [{ text: '没查过', value: false }, { text: '已尝试', value: true }, { text: '不确定', value: undefined }]
+const attempts = computed(() => [
+  { text: loc.bi('没查过', 'Not checked'), value: false },
+  { text: loc.bi('已尝试', 'Tried'), value: true },
+  { text: loc.bi('不确定', 'Unsure'), value: undefined },
+])
 const target = computed(() => catalog.value?.targets.find(t => t.item_id === extracted.value?.task_ref))
 const variants = computed(() => [...new Set([...(catalog.value?.panels || []), facts.value.variant || '', ''])])
 const canCorrectPanel = computed(() => catalog.value?.lookup_title && !extracted.value?.task_ref &&
   (facts.value.variant || facts.value.marking || ['ask_variant', 'confirm', 'unknown_variant'].includes(extracted.value?.reason || '')))
 const isFault = computed(() => target.value?.category === 'fault' || ['ask_attempted', 'tried'].includes(extracted.value?.reason || ''))
 const title = computed(() => {
-  if (changed.value) return '已更正，请再次核对'
+  if (changed.value) return loc.bi('已更正，请再次核对', 'Updated — re-verify')
   const labels: Record<string, string> = {
-    tried: '已试过，无需重复', ask_attempted: '先问是否已检查', risk: '先停止操作',
-    unknown_variant: '资料还不完整', different: '外盒标记不一致', fit: '核对适配标记',
-    model: '先核对机身型号', ask_variant: '先确认款式', confirm: '核对款式与包装',
-    conflict: '描述有矛盾', denied: '需要重新确认款式',
+    tried: loc.bi('已试过，无需重复', 'Already tried'),
+    ask_attempted: loc.bi('先问是否已检查', 'Ask if checked first'),
+    risk: loc.bi('先停止操作', 'Stop immediately'),
+    unknown_variant: loc.bi('资料还不完整', 'Incomplete info'),
+    different: loc.bi('外盒标记不一致', 'Box marking differs'),
+    fit: loc.bi('核对适配标记', 'Check fit marking'),
+    model: loc.bi('先核对机身型号', 'Verify device model'),
+    ask_variant: loc.bi('先确认款式', 'Confirm variant first'),
+    confirm: loc.bi('核对款式与包装', 'Confirm variant & box'),
+    conflict: loc.bi('描述有矛盾', 'Conflicting details'),
+    denied: loc.bi('需要重新确认款式', 'Re-confirm variant'),
   }
-  return labels[extracted.value?.reason || ''] || target.value?.title || '需要人工核实'
+  return labels[extracted.value?.reason || ''] || target.value?.title || loc.bi('需要人工核实', 'Manual review needed')
 })
 const tags = computed(() => {
   const f = facts.value
-  return [f.variant && f.variant + '面板', f.marking && '买家提到 ' + f.marking,
-    f.sealed != null && (f.sealed ? '未拆封' : '已拆封'),
-    f.attempted != null && (f.attempted ? '已尝试' : '未尝试')].filter(Boolean) as string[]
+  return [f.variant && (f.variant + loc.bi('面板', ' panel')), f.marking && (loc.bi('买家提到 ', 'Buyer noted ') + f.marking),
+    f.sealed != null && (f.sealed ? loc.bi('未拆封', 'Unopened') : loc.bi('已拆封', 'Opened')),
+    f.attempted != null && (f.attempted ? loc.bi('已尝试', 'Tried') : loc.bi('未尝试', 'Untried'))].filter(Boolean) as string[]
 })
 const reference = computed(() => {
-  if (!catalog.value || changed.value) return '待重新确认'
+  if (!catalog.value || changed.value) return loc.bi('待重新确认', 'Pending re-check')
   const name = reply.value?.citation || target.value?.title ||
     (extracted.value?.result !== 'handoff' && canCorrectPanel.value ? catalog.value.lookup_title : '')
-  return name ? name + ' · 第 ' + catalog.value.release_no + ' 版' : '没有当前可用依据'
+  return name ? name + loc.bi(` · 第 ${catalog.value.release_no} 版`, ` · v${catalog.value.release_no}`) : loc.bi('没有当前可用依据', 'No current basis')
 })
 const base = '/api/merchant/support/products'
 const url = () => base + '/' + encodeURIComponent(product.value)
@@ -336,7 +360,7 @@ function invalidate() {
   reply.value = undefined
   feedback.value = error.value = gapFeedback.value = ''
   busy.value = gap.value = follow.value = false
-  gapType.value = gapTypes[0]
+  gapType.value = gapTypes.value[0]
 }
 function resetAnalysis() {
   invalidate()
@@ -469,9 +493,9 @@ function stop(cause?: unknown) {
   panel.value = ''
   scope.value = undefined
   handoff.value = question.value = ''
-  error.value = risk.value ? '本单涉及风险，请先停止操作，并在原会话交由专业人员处理。' :
-    (cause as {status?:number})?.status === 423 ? '指南已暂停，请交负责人核实，恢复正式发布后再获取新摘要。' :
-    '原入口、版本或依据暂时无法核实，旧答复已清除。请联网后重新粘贴买家最新的指南信息。'
+  error.value = risk.value ? loc.bi('本单涉及风险，请先停止操作，并在原会话交由专业人员处理。', 'Safety risk detected. Stop guidance and escalate to qualified staff.') :
+    (cause as {status?:number})?.status === 423 ? loc.bi('指南已暂停，请交负责人核实，恢复正式发布后再获取新摘要。', 'Guide is paused. Contact owner to re-publish.') :
+    loc.bi('原入口、版本或依据暂时无法核实，旧答复已清除。请联网后重新粘贴买家最新的指南信息。', 'Cannot verify entry or edition. Reconnect and paste the latest buyer guide context.')
 }
 async function load(check: Check, previous?: Reply) {
   invalidate()
@@ -527,7 +551,7 @@ async function recordFollow() {
     registered.value = record.id
     if (props.active && seq === request) emit('pending')
   } catch {
-    if (session === number.value) followError.value = '登记结果未确认。请先查看待跟进，未登记时重新核对原指南。'
+    if (session === number.value) followError.value = loc.bi('登记结果未确认。请先查看待跟进，未登记时重新核对原指南。', 'Follow-up not confirmed. Check Follow-Ups tab before retrying.')
   } finally {
     if (session === number.value) savingFollow.value = false
   }
@@ -541,7 +565,7 @@ function selectText(node?: HTMLElement) {
 }
 function selectGap() {
   selectText(gapText.value)
-  gapFeedback.value = '已选中。请复制到原渠道，由负责人核实。'
+  gapFeedback.value = loc.bi('已选中。请复制到原渠道，由负责人核实。', 'Selected — copy to original channel for owner review.')
 }
 function onCopy(e: ClipboardEvent) {
   const selection = window.getSelection()
@@ -559,14 +583,14 @@ async function copy(clipboard: boolean) {
     if (id !== request) return
     if (!usable(latest) || !sameReply(current,latest)) return stop()
     selectText(copyText.value)
-    feedback.value = '已选中文字，请核对原会话后复制粘贴。'
+    feedback.value = loc.bi('已选中文字，请核对原会话后复制粘贴。', 'Selected — verify chat before pasting.')
     if (clipboard) {
       try {
         await navigator.clipboard.writeText(format(latest))
-        if (id === request) feedback.value = '已复制，请回到原会话核对收件人后发送。'
+        if (id === request) feedback.value = loc.bi('已复制，请回到原会话核对收件人后发送。', 'Copied — verify recipient before sending.')
       } catch {
         if (id === request) {
-          feedback.value = '浏览器未允许写入剪贴板，请允许后重试。'
+          feedback.value = loc.bi('浏览器未允许写入剪贴板，请允许后重试。', 'Clipboard access denied. Allow and retry.')
         }
       }
     }

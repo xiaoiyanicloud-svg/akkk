@@ -1,6 +1,6 @@
 <template>
   <aside v-if="scanCode && snapshot && !blockedStatus && !loading" class="bg-white p-3 text-center text-sm">
-    厂家样贴复核码 <strong>{{ scanCode }}</strong> · 普通使用可忽略
+    {{ gText('厂家样贴复核码 ', 'Sample sticker verification code ') }}<strong>{{ scanCode }}</strong>{{ gText(' · 普通使用可忽略', ' · Safe to ignore for regular use') }}
   </aside>
   <GuideLookup
     v-if="snapshot && phase === 'home' && !loading && !blockedStatus"
@@ -14,7 +14,7 @@
     :verify="verifyLookup"
     :target="target"
     :request="requestGuide"
-    :context="effectiveEntryCode && reqLang ? resolveContact : undefined"
+    :context="entryCode && reqLang ? resolveContact : undefined"
     :run="runTarget"
     @bookmark="bookmarkTarget"
     :busy="busy"
@@ -24,24 +24,32 @@
     :pop-view="popView"
     @open-scope="openScope"
     @start-task="handleStartTask"
+    @switch-lang="handleSwitchLang"
   >
     <template #claim>
       <PublishedClaim v-if="snapshot.entry_code && snapshot.event_id && snapshot.scope_matched && snapshot.audience_key && !needsScopeSelection(snapshot)"
-        :snapshot="snapshot" :lang="language(snapshot.lang)" />
+        :snapshot="snapshot" :lang="guideUiLang" />
+    </template>
+    <template #service-progress>
+      <ServiceClaimLookup
+        v-if="snapshot.entry_code && snapshot.event_id"
+        :snapshot="snapshot"
+        :lang="guideUiLang"
+      />
     </template>
     <template v-if="bookmarkNotice" #bookmark>
       <section class="bookmark">
-        <p v-if="bookmarkNotice.stale">指南或适用范围已变，请重新选择。</p>
-        <p v-else>上次看到「{{ bookmarkNotice.title }}」第 {{ bookmarkNotice.stepIdx + 1 }} 步</p>
-        <button v-if="!bookmarkNotice.stale" :disabled="busy" @click="handleResumeBookmark">继续</button>
-        <button @click="dismissBookmark">{{ bookmarkNotice.stale ? '知道了' : '从头选择' }}</button>
+        <p v-if="bookmarkNotice.stale">{{ gText('指南或适用范围已变，请重新选择。', 'Guide or selection changed. Please choose again.') }}</p>
+        <p v-else>{{ gText(`上次看到「${bookmarkNotice.title}」第 ${bookmarkNotice.stepIdx + 1} 步`, `Last viewed: “${bookmarkNotice.title}” Step ${bookmarkNotice.stepIdx + 1}`) }}</p>
+        <button v-if="!bookmarkNotice.stale" :disabled="busy" @click="handleResumeBookmark">{{ gText('继续', 'Continue') }}</button>
+        <button @click="dismissBookmark">{{ bookmarkNotice.stale ? gText('知道了', 'Got it') : gText('从头选择', 'Start over') }}</button>
       </section>
     </template>
   </GuideLookup>
   <SharedTaskExperience
     v-else
     mode="consumer"
-    :model-code-fallback="store.product?.model_code || '产品指南'"
+    :model-code-fallback="store.product?.model_code || gText('产品指南', 'Product Guide')"
     :snapshot="snapshot"
     :phase="phase"
     :current-task="currentTask"
@@ -81,6 +89,7 @@
     @dismiss-bookmark="dismissBookmark"
     @resume-bookmark="handleResumeBookmark"
     @return-home="returnHome"
+    @switch-lang="handleSwitchLang"
   />
 </template>
 
@@ -88,6 +97,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PublishedClaim from '../components/PublishedClaim.vue'
+import ServiceClaimLookup from '../components/ServiceClaimLookup.vue'
 import GuideLookup from '@shared/task-runner/GuideLookup.vue'
 import SharedTaskExperience from '@shared/task-runner/SharedTaskExperience.vue'
 import {
@@ -108,6 +118,7 @@ import {
 import { apiGetPublishedModel, apiH5AiAssist, apiRecordH5Event, apiVerifyH5Action } from '../utils/api'
 import { useGuideStore } from '../stores/useGuideStore'
 import { unsafeHandoffText } from '@shared/task-runner/guideSafety'
+import { gText, guideUiLang, setGuideUiLang } from '@shared/task-runner/guideI18n'
 
 interface TaskBookmark {
   event_id: string
@@ -160,7 +171,7 @@ const errorMessage = ref('')
 const actionError = ref('')
 
 const blockedStatus = ref<number | null>(null)
-const blockedTitle = ref('该产品指南已暂停分发')
+const blockedTitle = ref(gText('该产品指南已暂停分发', 'Guide Temporarily Suspended'))
 const blockedMessage = ref('')
 const blockedSupportText = ref('')
 
@@ -206,8 +217,8 @@ const activeStep = computed(() => taskSteps.value[stepIdx.value] || null)
 
 function formatSupportText(sc?: Record<string, any> | null): string {
   return sc?.channel === 'AMAZON_PURE_SUPPORT'
-    ? '请在亚马逊原订单内联系卖家。没有订单时可请下单人代问。'
-    : '请回到购买平台联系店铺客服。没有订单时可请下单人代问。'
+    ? gText('请在亚马逊原订单内联系卖家。没有订单时可请下单人代问。', 'Please contact the seller via your Amazon order messages. If gifted, ask the buyer.')
+    : gText('请回到购买平台联系店铺客服。没有订单时可请下单人代问。', 'Please contact official support via your original purchase platform. If gifted, ask the buyer.')
 }
 
 function readBookmark(): TaskBookmark | null {
@@ -251,12 +262,12 @@ function dismissBookmark() {
 function applyBlocked(status: number, message: string, support?: Record<string, any> | null) {
   blockedStatus.value = status
   blockedTitle.value =
-    status === 404 ? '当前入口暂无公开指南' : status === 503 ? '暂时无法核实当前版本' : status === 423
-      ? '该产品指南已暂停分发'
+    status === 404 ? gText('当前入口暂无公开指南', 'No Public Guide Available') : status === 503 ? gText('暂时无法核实当前版本', 'Unable to Verify Edition') : status === 423
+      ? gText('该产品指南已暂停分发', 'Guide Temporarily Suspended')
       : status === 410
-        ? '该二维码入口已停用'
-        : '当前版本待重新确认'
-  blockedMessage.value = message || '为避免误导，已停止当前操作，请联系原下单渠道客服。'
+        ? gText('该二维码入口已停用', 'QR Entry Retired')
+        : gText('当前版本待重新确认', 'Edition Pending Verification')
+  blockedMessage.value = message || gText('为避免误导，已停止当前操作，请联系原下单渠道客服。', 'To avoid confusion, this action was stopped. Please contact support via your original order.')
   blockedSupportText.value = formatSupportText(support ?? snapshot.value?.support_contact)
   currentTask.value = null
   stepIdx.value = 0
@@ -315,7 +326,7 @@ async function fetchLookup(variant?: string, preserve = false): Promise<SharedTa
     }
     if (mySeq !== reqSeq) return null
     if (!matchesOrigin(data, variant) || data.entry_code !== previous.entry_code) {
-      applyBlocked(409, '入口、语言或适用范围已变，请回原入口重新核实。')
+      applyBlocked(409, gText('入口、语言或适用范围已变，请回原入口重新核实。', 'Entry, language, or variant changed. Please rescan the original QR code.'))
       return null
     }
     const changed = data.event_id !== previous.event_id || data.locked_channel !== previous.locked_channel
@@ -331,11 +342,11 @@ async function fetchLookup(variant?: string, preserve = false): Promise<SharedTa
     const prior = previous.lookup?.answer
     if (variant && (data.lookup?.state !== 'answer' || !answer || answer.variant !== variant
       || (prior?.variant === variant && (prior.rev !== answer.rev || prior.item_id !== answer.item_id)))) {
-      applyBlocked(409, '面板或适配依据已变，请重新核实后再查看。')
+      applyBlocked(409, gText('面板或适配依据已变，请重新核实后再查看。', 'Panel or compatibility info changed. Please re-verify.'))
       return null
     }
     if (!variant && previous.lookup?.panels.length && !data.lookup?.panels.length) {
-      applyBlocked(409, '面板图暂时不可用，请先联系店铺核实。')
+      applyBlocked(409, gText('面板图暂时不可用，请先联系店铺核实。', 'Panel diagram is temporarily unavailable. Please contact the store.'))
       return null
     }
     // 认款只用于当前只读问题，不能顺带选中操作任务的范围。
@@ -345,11 +356,11 @@ async function fetchLookup(variant?: string, preserve = false): Promise<SharedTa
     if (mySeq !== reqSeq) return null
     const status = Number(err?.status || 0)
     if ([403, 404, 409, 410, 423].includes(status)) {
-      applyBlocked(status, err?.message || '这条指导已失效，请先联系店铺。')
+      applyBlocked(status, err?.message || gText('这条指导已失效，请先联系店铺。', 'This guide item is no longer active. Please contact the store.'))
     } else if (preserve) {
-      actionError.value = '网络暂不可用，已保留当前内容。请联网后重新核对，暂时不要继续操作。'
+      actionError.value = gText('网络暂不可用，已保留当前内容。请联网后重新核对，暂时不要继续操作。', 'Offline — current view kept. Reconnect to verify before continuing.')
     } else {
-      applyBlocked(503, '网络暂不可用，请联网后重新核对，或直接联系店铺。')
+      applyBlocked(503, gText('网络暂不可用，请联网后重新核对，或直接联系店铺。', 'Network unavailable. Reconnect to verify or contact the store.'))
     }
     return null
   } finally {
@@ -366,7 +377,7 @@ async function verifyLookup(variant?: string) {
 
 // 复制当下才取凭据。选择面板仅核实本次查询，不改写正在进行的操作任务。
 async function resolveContact(ref: GuideReference): Promise<string | null> {
-  const entry = effectiveEntryCode.value
+  const entry = entryCode.value
   const before = snapshot.value
   if (!before?.event_id || !entry || !reqLang.value || busy.value || navigator.onLine === false) return null
   if (ref.step_id && !ref.task_ref || ref.variant && selectedVariant.value && ref.variant !== selectedVariant.value) return null
@@ -393,17 +404,17 @@ async function requestGuide(query: GuideQuestion): Promise<GuideReply> {
   const lang = reqLang.value || (view?.supported_langs?.length === 1 ? language(view.lang) : undefined)
   if (!view?.event_id || !entry || !lang || !matchesOrigin(view) || view.scope_matched === false) {
     return { status: 'ANSWERED', source: 'rule_fallback', event_id: view?.event_id || undefined,
-      result: 'handoff', reason: 'scope', answer: '缺少原入口或语言，请重新扫码，或直接联系购买店铺核实。' }
+      result: 'handoff', reason: 'scope', answer: gText('缺少原入口或语言，请重新扫码，或直接联系购买店铺核实。', 'Missing entry or language context. Please rescan the QR code or contact the store.') }
   }
   const current = reqSeq
   try {
     const response = await apiH5AiAssist({
       ...query, event_id: view.event_id, model_id: view.product_id,
-      entry_code: entry, lang, ...selection(),
+      entry_code: entry, lang, ui_lang: guideUiLang.value, ...selection(),
     })
     if (response.status === 'HAZARD_ABORT' || response.result === 'hazard') return response
     if (current !== reqSeq || snapshot.value !== view || response.event_id !== view.event_id) {
-      throw new Error('指南已更新，请重新核实')
+      throw new Error(gText('指南已更新，请重新核实', 'Guide updated — please re-verify'))
     }
     return response
   } catch (error: any) {
@@ -422,7 +433,7 @@ const runTarget: VerifyTarget = async (item, operation, index, next) => {
     const latest = await fetchLookup(undefined, true)
     if (!latest) return false
     if (!latest.directory?.targets.some(t => t.item_id === item.item_id && t.rev === item.rev && t.steps[index]?.item_id === step.item_id)) {
-      applyBlocked(409, '当前说明或图示已更新，请重新核对。')
+      applyBlocked(409, gText('当前说明或图示已更新，请重新核对。', 'This guide or diagram was updated. Please review again.'))
       return false
     }
     return true
@@ -531,7 +542,7 @@ async function verifyActionOnServer(params: {
         await loadPublished()
         return false
       }
-      applyBlocked(409, res.message || '当前内容核准已撤回，已停止继续操作。', res.support_contact)
+      applyBlocked(409, res.message || gText('当前内容核准已撤回，已停止继续操作。', 'Approval for this item was withdrawn. Action stopped.'), res.support_contact)
       return false
     }
     return true
@@ -539,12 +550,12 @@ async function verifyActionOnServer(params: {
     if (mySeq !== reqSeq) return false
     const st = Number(err?.status || 0)
     if (st === 404 && store.product?.read_mode === 'v1') {
-      applyBlocked(st, '目前没有可在此入口查看的指导，请向购买店铺核实。')
+      applyBlocked(st, gText('目前没有可在此入口查看的指导，请向购买店铺核实。', 'No guide is available at this entry. Please contact the store.'))
     } else if (st === 423 || st === 409 || st === 410 || st === 403) {
-      applyBlocked(st, err?.message || '当前内容已暂停或授权已变更')
+      applyBlocked(st, err?.message || gText('当前内容已暂停或授权已变更', 'Content is paused or authorization changed'))
       return false
     }
-    actionError.value = '网络暂不可用，无法确认当前版本是否仍然有效，请恢复联网后重试。'
+    actionError.value = gText('网络暂不可用，无法确认当前版本是否仍然有效，请恢复联网后重试。', 'Offline — cannot verify guide status. Reconnect and retry.')
     return false
   } finally {
     if (mySeq === reqSeq) busy.value = false
@@ -620,7 +631,7 @@ async function handleResumeBookmark() {
       || (bm.variant || null) !== (view.variant || null) || (bm.pack || null) !== (view.pack || null)
       || (bm.spec || null) !== (view.spec || null) || view.scope_matched === false) {
     dismissBookmark()
-    actionError.value = '适用范围已变，请重新选择任务。'
+    actionError.value = gText('适用范围已变，请重新选择任务。', 'Selected scope changed. Please choose a task again.')
     return
   }
   if (snapshot.value.directory?.targets.some(t => t.item_id === bm.task_id)) {
@@ -695,10 +706,10 @@ async function sendPendingEvent() {
     const st = Number(err?.status || 0)
     if (st === 423 || st === 409 || st === 410 || st === 403) {
       submitState.value = 'blocked'
-      submitError.value = err?.message || '当前版本已暂停或无权记录该结果'
+      submitError.value = err?.message || gText('当前版本已暂停或无权记录该结果', 'Edition is paused or unauthorized to record results')
     } else {
       submitState.value = 'submit_failed'
-      submitError.value = '还没收到服务器的确认。你可以重试，已收到的结果不会重复计数。'
+      submitError.value = gText('还没收到服务器的确认。你可以重试，已收到的结果不会重复计数。', 'No server confirmation yet. You can retry safely without double-counting.')
     }
   } finally {
     if (mySeq === reqSeq) busy.value = false
@@ -801,7 +812,7 @@ async function copySummary() {
   copyFallback.value = false
   const text = handoffSummary.value
   if (unsafeHandoffText(text)) {
-    actionError.value = '请先移除链接或粘贴的指南信息。'
+    actionError.value = gText('请先移除链接或粘贴的指南信息。', 'Please remove links or pasted guide metadata first.')
     return
   }
   if (!await verifyActionOnServer({ action: currentTask.value ? 'resume_bookmark' : 'restore_page' })
@@ -818,6 +829,29 @@ async function copySummary() {
   }
 }
 
+function handleSwitchLang(next: 'zh' | 'en') {
+  setGuideUiLang(next)
+  store.setLanguage(next)
+  const view = snapshot.value
+  // Only switch content slice lang when the product actually published that language;
+  // otherwise keep reqLang on the real published slice so verify-action & support_proof stay valid.
+  if (view?.supported_langs?.includes(next) && reqLang.value !== next) {
+    const activeTab = guide.value?.currentTab?.() || 'guide'
+    target.value = activeTab === 'guide' ? '' : activeTab
+    reqLang.value = next
+    const nextQuery: Record<string, any> = { ...route.query, lang: next }
+    if (activeTab === 'guide') delete nextQuery.target
+    else nextQuery.target = activeTab
+    if (route.query.lang === next) {
+      currentTask.value = null
+      stepIdx.value = 0
+      void loadPublished()
+    } else {
+      void router.replace({ path: route.path, query: nextQuery })
+    }
+  }
+}
+
 async function loadPublished(picking = false) {
   const mySeq = ++reqSeq
   loading.value = true
@@ -826,7 +860,7 @@ async function loadPublished(picking = false) {
   blockedStatus.value = null
   actionError.value = ''
   try {
-    if (malformed) return applyBlocked(409, '入口或范围参数有误，请从原入口重新扫码。')
+    if (malformed) return applyBlocked(409, gText('入口或范围参数有误，请从原入口重新扫码。', 'Invalid entry or scope parameters. Please rescan the original QR code.'))
     const data = await apiGetPublishedModel(shortCode.value, {
       entry: entryCode.value,
       lang: reqLang.value,
@@ -835,10 +869,21 @@ async function loadPublished(picking = false) {
       spec: selectedSpec.value,
     })
     if (mySeq !== reqSeq) return
-    if (!matchesOrigin(data)) return applyBlocked(409, '此入口没有对应语言或适用范围的有效指南，请联系购买店铺。')
+    if (!matchesOrigin(data)) return applyBlocked(409, gText('此入口没有对应语言或适用范围的有效指南，请联系购买店铺。', 'No valid guide for this language or scope at this entry. Contact the store.'))
+    // If the user already chose a UI language (e.g. EN) and this bilingual product has that published slice, load it automatically.
+    if (!reqLang.value && data.supported_langs?.includes(guideUiLang.value) && data.lang !== guideUiLang.value) {
+      const nextQuery = { ...route.query, lang: guideUiLang.value }
+      void router.replace({ path: route.path, query: nextQuery })
+      return
+    }
     // 可阅读服务端默认语言，但多语种且未选择时不据此生成交接凭据。
     if (!reqLang.value && data.supported_langs.length === 1 && data.supported_langs[0] === data.lang)
       reqLang.value = language(data.lang)
+    try {
+      if (!window.localStorage.getItem('akkk_ui_lang') && (data.lang === 'en' || data.lang === 'zh')) {
+        setGuideUiLang(data.lang, false)
+      }
+    } catch { /* ignore storage errors */ }
     const changed = snapshot.value && snapshot.value.event_id !== data.event_id
     if (changed) {
       returnHome()
@@ -846,10 +891,10 @@ async function loadPublished(picking = false) {
     }
     snapshot.value = data
     void recordScan(data)
-    if (changed) actionError.value = '产品指南已更新，请重新选择任务。'
+    if (changed) actionError.value = gText('产品指南已更新，请重新选择任务。', 'Product guide updated. Please select a task again.')
     if (submitState.value === 'submitting' && pendingEventPayload.value) {
       submitState.value = 'submit_failed'
-      submitError.value = '还没收到服务器的确认。你可以重试，已收到的结果不会重复计数。'
+      submitError.value = gText('还没收到服务器的确认。你可以重试，已收到的结果不会重复计数。', 'No server confirmation yet. You can retry safely without double-counting.')
     }
     if (needsScopeSelection(data) && (picking || phase.value === 'scope') && (!currentTask.value || !data.items[currentTask.value.item_id])) {
       phase.value = 'scope'
@@ -882,12 +927,12 @@ async function loadPublished(picking = false) {
     if (mySeq !== reqSeq) return
     const st = Number(err?.status || 0) || null
     if (st === 404 && store.product?.read_mode === 'v1') {
-      applyBlocked(st, '目前没有可在此入口查看的指导，请向购买店铺核实。')
+      applyBlocked(st, gText('目前没有可在此入口查看的指导，请向购买店铺核实。', 'No guide is available at this entry. Please contact the store.'))
     } else if (st === 423 || st === 409 || st === 410 || st === 403) {
-      applyBlocked(st, err?.message || '该产品指南已暂停或授权变更')
+      applyBlocked(st, err?.message || gText('该产品指南已暂停或授权变更', 'Product guide is paused or authorization changed'))
     } else {
       errorStatus.value = st
-      errorMessage.value = err?.message || '读取失败，请检查网络后重试'
+      errorMessage.value = err?.message || gText('读取失败，请检查网络后重试', 'Failed to load — check your connection and retry')
       snapshot.value = null
     }
   } finally {

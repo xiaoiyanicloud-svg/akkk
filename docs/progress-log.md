@@ -4,6 +4,173 @@
 > 每次任何 AI / 协作者完成一次开发、修复或配置任务并实测通过后，**必须在结束前在本文件顶部新增一条记录**（最新日期在最前），包含：① 日期与任务摘要；② 实际改动的文件与实现内容；③ 实测命令与通过结果（禁止未跑通先写）；④ 下一步待办。如涉及表结构、接口或前后端阶段变化，须同步更新 [AGENTS.md](file:///D:/akkk/AGENTS.md)。
 
 ---
+## 2026-12-31 · 英文模式全面排查修复与双语 V1.0 正式版验收通过（`L3-PRO` v3 / `L4-PRO` v4）
+
+- **保持 18 张业务表不变、零 DDL 变动、零削弱核准/历史/撤权校验，零编造厂家数据**。
+- **后端双语 V1.0 正式支持与演示双语版发布**：
+  - [official_state_svc.py](file:///d:/akkk/backend/app/services/official_state_svc.py)：`resolve_safe_support_contact(..., lang=None)` 暴露 `merchant_name_en` 并在英文时本地化 `merchant_name`/`support_channel`/`message`（兼顾 `getattr` 兼容 `SimpleNamespace`）；新增 `_DIM_PROMPTS_EN`。
+  - [guide_objects.py](file:///d:/akkk/backend/app/services/guide_objects.py)、[guide_directory.py](file:///d:/akkk/backend/app/services/guide_directory.py)、[guide_sources.py](file:///d:/akkk/backend/app/services/guide_sources.py)、[guide_rights.py](file:///d:/akkk/backend/app/services/guide_rights.py)、[guide_trials.py](file:///d:/akkk/backend/app/services/guide_trials.py)、[ling_svc.py](file:///d:/akkk/backend/app/services/ling_svc.py)、[release_svc.py](file:///d:/akkk/backend/app/services/release_svc.py)：扩展 `ALLOWED_EXITS`（含 `EXIT_EN`）、本地化 `_locator`、支持 `lang in ("zh", "en")` 的完整授权历史校验与英文试走匹配，并在 `read_public_published_bundle` 透传已净化 `brand_i18n`/`product_name_i18n`。
+  - 通过完整真实 V1.0 流程（私有原件 → 核准 → 冻结快照 → 服务端逐项试走会话 → 原子发布）为演示机型发布双语正式版：`L3-PRO` v3（`pub_e2ab3692847e4e33`，26/26 试走通过，统一共享英文图示 `unique_device_sources = 1`），`L4-PRO` v4（`pub_36ba516bd4fe4558`，32/32 试走通过，统一共享英文图示 + 1:1 英文质保卡 `en_warranty = 1`）；`merchant_purespring` 写入 `merchant_name_en = "PureSpring Home Water Tech"`。
+  - [test_ling_llm_architecture.py](file:///d:/akkk/backend/tests/test_ling_llm_architecture.py)：新增 `test_bilingual_guide_locator_and_english_support_contact_resolution`。
+- **消费者 H5 视觉/交互与零中文泄漏修复**：
+  - [taskRunnerModel.ts](file:///d:/akkk/shared/task-runner/taskRunnerModel.ts) & [GuideMenu.vue](file:///d:/akkk/shared/task-runner/GuideMenu.vue)：四栏英文短标签改为 `Setup` / `Use & Care` / `Manual` / `Fix Issues`，`.chapter b` 禁止单词中截断。
+  - [GuideLookup.vue](file:///d:/akkk/shared/task-runner/GuideLookup.vue)：修复 `:deep(h1:focus)` 与 `:deep(button:focus:not(:focus-visible))` 消除蓝色焦点框；`.lang-btn` 仅在主 Tab 顶栏显示（消除二级子页碰撞）；提高 `.toolbar .lang-btn` 权重固定 `34px` 紧凑胶囊；修复 390px 服务页顶栏 `L3-PRO` 截断；兼容英文 `Box Contents` 清单拆解与 `brand_i18n`/`product_name_i18n`；暴露 `currentTab`。
+  - [GuideServiceHub.vue](file:///d:/akkk/shared/task-runner/GuideServiceHub.vue)、[GuideLing.vue](file:///d:/akkk/shared/task-runner/GuideLing.vue)、[GuideTargetView.vue](file:///d:/akkk/shared/task-runner/GuideTargetView.vue)、[PackageMark.vue](file:///d:/akkk/shared/task-runner/PackageMark.vue)、[usePanelPictures.ts](file:///d:/akkk/shared/task-runner/usePanelPictures.ts)、[SharedTaskExperience.vue](file:///d:/akkk/shared/task-runner/SharedTaskExperience.vue)、[App.vue](file:///d:/akkk/frontend/src/App.vue)、[PublishedTaskView.vue](file:///d:/akkk/frontend/src/views/PublishedTaskView.vue)：清零全部未翻译 UI 文本；切换语言时通过 `query.target` 保持当前 Tab，并在本地已选 `EN` 打开双语产品时自动加载英文正式切片。
+- **商家后台回归修复与全路由英文化**：
+  - [App.vue](file:///d:/akkk/admin/src/App.vue)：恢复缺失的 `<nav id="service-nav">`，确保客服/老板在 `/` 正常渲染 `Live Support` / `Claim Lookup` / `Follow-Ups` 三个子 Tab。
+  - 全面完成 [VoucherVerifyView.vue](file:///d:/akkk/admin/src/views/VoucherVerifyView.vue)、[SupportDesk.vue](file:///d:/akkk/admin/src/components/SupportDesk.vue)、[SupportFollow.vue](file:///d:/akkk/admin/src/components/SupportFollow.vue)、[ClaimResultForm.vue](file:///d:/akkk/admin/src/components/ClaimResultForm.vue)、[TeamSettingsModal.vue](file:///d:/akkk/admin/src/components/TeamSettingsModal.vue)、[DashboardSavingsView.vue](file:///d:/akkk/admin/src/views/DashboardSavingsView.vue)（含里程碑英文汇总）、[StickerAndBackupView.vue](file:///d:/akkk/admin/src/views/StickerAndBackupView.vue)（三子页：贴标规格/样贴校验/群机器人告警/离线手册）及 `/guides` 主屏（[GuideBuilderForm.vue](file:///d:/akkk/admin/src/views/GuideBuilderForm.vue)、[ProductDesk.vue](file:///d:/akkk/admin/src/components/guide/ProductDesk.vue)、[OfficialSection.vue](file:///d:/akkk/admin/src/components/guide/OfficialSection.vue)、[WarrantyPolicyCard.vue](file:///d:/akkk/admin/src/components/guide/WarrantyPolicyCard.vue)）英文适配；未触碰原有未跟踪文件 `ItemPreviewImpactPanel.vue`。
+- **实测验收结果**：
+  - 后端 `/healthz`：`status: "ok"`，`prompt_version: "ling-v1.3"`；核心回归测试（`test_ling_llm_architecture.py`、`test_guide_workflow.py`、`test_merchant_closure.py`、`test_workspace_entries.py`、`test_p0_r2_remediation.py`）：**55/55 通过**（含 `test_merchant_closure.py` 23/23 复跑通过）。
+  - `frontend`：`vue-tsc --noEmit` 与 `vite build` 退出码 `0`。
+  - `admin`：`vite build` 退出码 `0`；`vue-tsc --noEmit` 除原有未跟踪文件 `ItemPreviewImpactPanel.vue` 外零报错。
+  - 实机浏览器最终验收（零 console 错误、零 HTTP ≥ 400、零横向溢出）：
+    - `H5 L3-PRO`（`390×844` / `320×700`）：`Guide`（含产品图示加载）、`Use & Care`（二级顶栏无 `中` 碰撞）、`AI`（无蓝色焦点框 + 英文问 `No Power`）、`Parts`、`Service`（`MinimalOptic | L3-PRO | 中 | Support` 无截断）英文模式下除单个 `中` 胶囊外 **零中文字符**；`Service` 页切换 `中`↔`EN` 保持原 Tab。
+    - `H5 L4-PRO`（`390×844`）：无 `?lang=en` 直达自动切至英文切片，产品图示、英文快捷词、英文 `Parts` 清单、英文 `Official Warranty`（`Valid until 2027-12-31`）与 `Daily 9:00-21:00` 全部正常，四 Tab 除 `中` 外 **零中文字符**。
+    - `Admin`（`1280×800` & `600×800`）：`/` 三子页、`/dashboard`、`/stickers` 三子页、`/guides` 主屏与 `Team & Password` 弹窗英文 UI 完整无溢出。
+- **未提交与边界说明**：全部修改保留在本地工作区未提交/推送，待用户检查确认；后台二级抽屉（如资料收件箱/知识档案/发布中心/AI 辅导）及演示库中未发布英文切片的旧款数据仍按真实中文原样展示。
+---
+## 2026-12-31 · 全栈中英文切换（`中 / EN`：消费者 H5 + 商家后台 + 后端 `ling-v1.3`）
+
+- **保持 18 张业务表不变、零 DDL 变动，严守 V1.0 切片隔离、`support_proof`、零编造翻译与 `AMAZON_PURE_SUPPORT` 零外链红线**。
+- **架构设计**：分离 `uiLang`（界面/回复语言）与 `contentLang`（`reqLang`，已发布内容切片语言）。多语种机型在 `supported_langs` 包含 `'en'` 时同步切换 `?lang=en` 并重拉英文正式切片；仅发布中文的机型（如 `L3-PRO`/`L4-PRO`）切换 `uiLang = 'en'` 并向 `ai-assist` 传 `ui_lang: 'en'`，保持 `reqLang` 绑定真实已发布中文切片，确保 `verify-action`、`support_proof` 零 `409` 且不伪造厂家中文条款翻译。
+- **后端改动**：
+  - [api_schemas.py](file:///d:/akkk/backend/app/schemas/api_schemas.py)：`H5AiAssistRequest` 新增可选 `ui_lang: LangCode | None = None`。
+  - [ling_svc.py](file:///d:/akkk/backend/app/services/ling_svc.py)：按 `reply_lang = ui_lang || lang || bundle.lang || 'zh'` 返回英文安全熔断、兜底交接、追问、认款与适配核对提示；保留 `req.lang != bundle.lang` 的 `locale` 切片隔离。
+  - [ling_llm_svc.py](file:///d:/akkk/backend/app/services/ling_llm_svc.py)：升级 `LING_PROMPT_VERSION = "ling-v1.3"`；扩展 Stage 2 英文意图正则（质保/客服/补件/图解/总览/安装/手册/使用保养/排障）与英文 `LingAction` 标签；`build_grounded_context` 透传 `reply_language`，系统提示词新增输出语言约束；Stage 4 全部 RM 护栏原样保留。
+  - [support_contact.py](file:///d:/akkk/backend/app/services/support_contact.py)：白名单新增英文标准称谓、备注与时段（如 `Official Support`、`Daily 9:00-21:00`），自由文本仍返 `422`。
+  - [test_ling_llm_architecture.py](file:///d:/akkk/backend/tests/test_ling_llm_architecture.py)：新增 `test_english_ui_lang_and_support_contact_whitelist`。
+- **消费者 H5 与共享层改动**：
+  - 新增 [guideI18n.ts](file:///d:/akkk/shared/task-runner/guideI18n.ts)（`akkk_ui_lang` 持久化、`guideUiLang`/`gText`），并在 [taskRunnerModel.ts](file:///d:/akkk/shared/task-runner/taskRunnerModel.ts) 增加英文辅助函数。
+  - [GuideLookup.vue](file:///d:/akkk/shared/task-runner/GuideLookup.vue) 与 [SharedTaskExperience.vue](file:///d:/akkk/shared/task-runner/SharedTaskExperience.vue) 顶栏增加紧凑 `EN`/`中` 切换胶囊（兼容 `320px` 窄屏无溢出）；同步本地化 `GuideServiceHub.vue`、`GuideLing.vue`、`GuideInput.vue`、`GuideAskBar.vue`、`GuideMenu.vue`、`GuideContact.vue`、`GuideTargetView.vue`、`ServiceClaimLookup.vue`、`useGuideStore.ts`、`api.ts`、`PublishedTaskView.vue`。
+- **商家后台改动**：
+  - 新增 [useLocaleStore.ts](file:///d:/akkk/admin/src/stores/useLocaleStore.ts)（`akkk_admin_lang` 持久化，联动 `guideUiLang` 与 `document.documentElement.lang`）。
+  - [App.vue](file:///d:/akkk/admin/src/App.vue) 接入 Naive UI `enUS`/`zhCN` 语言包并在顶栏新增 `EN`/`中` 胶囊；同步本地化 `LoginView.vue`、`TeamSettingsModal.vue`、`GuideBuilderForm.vue`、`ProductDesk.vue`、`WarrantyPolicyCard.vue`、`SupportContactForm.vue`、`VoucherVerifyView.vue`、`SupportDesk.vue`、`DashboardSavingsView.vue`、`ClaimLedger.vue` 与 `StickerAndBackupView.vue` 主入口与核心区块。
+- **实测结果**：
+  - 后端 `/healthz`：`prompt_version: "ling-v1.3"`；核心回归测试（`test_ling_llm_architecture.py`、`test_guide_workflow.py`、`test_merchant_closure.py`、`test_workspace_entries.py`、`test_p0_r2_remediation.py`）：**54 passed**（1 条 Starlette 弃用警告）。
+  - `frontend`：`vue-tsc --noEmit && vite build` 退出码 `0`（`8.54s`）。
+  - `admin`：`vite build` 退出码 `0`（`13.41s`）；修复 `DashboardSavingsView.vue` 与 `VoucherVerifyView.vue` 两处 `.value` 类型提示后，除原有未跟踪文件 `ItemPreviewImpactPanel.vue` 外零 TS 报错。
+  - 实机浏览器（零 console 错误、零 HTTP ≥ 400、零横向溢出）：
+    - `H5`：`L4-PRO` / `L3-PRO`（`390×844` & `320×700`）切换 `EN` 后全部 Tab/导航/服务档案卡/补件页与小灵英文质保答复（`View Official Warranty` 跳转）均正常，切回 `中` 即时恢复。
+    - `Admin`（`600×800` & `1280×800`）：`/login`、`/guides`、`/`、`/dashboard`、`/stickers` 英文切换及切回中文均正常。
+- **已知边界/待办**：`StickerAndBackupView.vue` 下方部分细节按钮（如 `302 短链`、`下载 SVG`、`实扫样贴`）以及部分后台二级抽屉/向导内页仍保留中文，后续可按需继续补齐英文词条；未提交/推送仓库，待用户确认。
+
+---
+## 2026-12-31 · 精简「AI助手」与「补件」主页面冗余小字
+
+- [GuideLing.vue](file:///d:/akkk/shared/task-runner/GuideLing.vue)：`stage === 'ask'` 主页顶部简化为 `小灵`（去掉重复型号与版本号），去掉副标题 `可以说现象，也可以告诉我刚刚做过什么。`、底部 `手动查指南`/`联系店铺` 快捷胶囊（仅保留在 `manual`/`offline` 异常态）以及免责小字 `依据当前产品的正式指南查找。请勿输入个人信息。`；回复、依据与拍照授权页的核实提示保持不变。
+- [GuideLookup.vue](file:///d:/akkk/shared/task-runner/GuideLookup.vue)：`parts` 主页去掉型号与 `来自已发布开箱清单…` 副标题、`你想核对哪一件？` 重复二级标题及通用兜底长句；亚马逊渠道保留精简提醒 `补件请在亚马逊原订单联系卖家。`，直营有电话时精简显示 `官方支持：400-800-2026`，无随箱清单时精简为 `暂未列出随箱清单`；保留真实安装位置提示与 `联系店铺核实`。
+- [GuideAskBar.vue](file:///d:/akkk/shared/task-runner/GuideAskBar.vue)：去掉底部 `当前页面 · …` 冗余小字，高度收紧至 `54px`。
+- **验证**：`frontend` `vue-tsc --noEmit && vite build` 通过（`5.62s`）；实机浏览器（`390×844` / `320×700`，零 console 错误、零 HTTP ≥ 400、零横向溢出）核验 `L3-PRO` 与 `L4-PRO` 的 `AI助手` 及 `补件` Tab。
+
+---
+## 2026-12-31 · 精简「服务」主页面冗余小字
+
+- [GuideServiceHub.vue](file:///d:/akkk/shared/task-runner/GuideServiceHub.vue)：
+  - 档案卡抬头不再重复顶栏已展示的品牌名，仅在厂家名与品牌不同时显示 `净泉家用净水科技`。
+  - 未配置核准质保政策时，移除两行通用兜底说明文字，仅保留紧凑一行 `官方售后与质保` + `随订单保障`；已配置核准政策的机型（如 `L4-PRO`）继续展示真实条款。
+  - 功能列表 `带本机信息联系店铺客服`、`型号或款式不符`、`切换适用款式` 移除重复小字副标题，行高收紧至 `54px`。
+- [ServiceClaimLookup.vue](file:///d:/akkk/frontend/src/components/ServiceClaimLookup.vue)：折叠行 `查询 4 位服务口令进度` 移除小字副标题，行高同步收紧至 `54px`；展开后的输入说明保留在二级表单内。
+- **验证**：`frontend` `vue-tsc --noEmit && vite build` 通过（`6.82s`）；实机浏览器（`390×844` / `320×700`，零 console 错误、零 HTTP ≥ 400、零横向溢出）核验 `L4-PRO` 与 `L3-PRO` 服务页。
+
+---
+## 2026-12-30 · 服务页升级「官方产品服务档案卡（Passport）」、补件视觉微点缀与小灵 `ling-v1.2` 质保直连
+
+- **保持 18 张业务表不变、零 DDL 变动、零新增商家必填项，严守 `after_sales` 核准、`support_contact.py` 白名单与 `AMAZON_PURE_SUPPORT` 零外链隔离**。
+- **改动文件**：
+  - `shared/task-runner/GuideIcon.vue`：新增 `shield`、`phone`、`mail` 线性图标。
+  - `shared/task-runner/GuideServiceHub.vue`：重构为 `.passport-card` 官方产品服务档案卡——顶部柔蓝渐变头（`#F5F8FF → #FFFFFF`）+ `54×54px` 产品缩略图（缺图回落 `#EFF6FF`/`#2563EB` 盾牌徽章）+ `#2563EB` `官方认证档案`（亚马逊渠道 `亚马逊站内支持`）胶囊与 `第 N 版` + 显式区分 `品牌：… · 服务主体：…`；联络块（`#F8FAFC`）使用 `#EFF6FF` 图标圆底与 `#2563EB` 实心 `拨打` 胶囊（亚马逊渠道零外链）；质保块（`#F8FAFC`）展示蓝点 `<dl>`（已核准未过期时）或 `随订单保障` 兜底两行（零编造年限/承诺）；下方 Card 2 首行 `带本机信息联系店铺客服` 增加柔蓝图标点缀。兼容 `320px` 窄屏（`max-width: 345px` 容器查询收紧尺寸）。
+  - `shared/task-runner/GuideLookup.vue`：向 `GuideServiceHub` 透传 `:brand`、`:product-name`、`:hero-url`，并为「补件」Tab 清单项图标增加 `#EFF6FF`/`#2563EB` 柔蓝点缀（`其他补件 / 不在清单里` 保持中性灰）。
+  - `backend/app/services/ling_llm_svc.py`：升级 `LING_PROMPT_VERSION = "ling-v1.2"`；`_product_capabilities` 从已发布 `service`/`claim_rule` 条目提取未过期 `approved_warranty`（剔除 `expired_policy_ids`）；Stage 2 在 `WARRANTY_FREE_RE` 之前新增确定性质保政策问答分支（带 `open_service` 动作 `查看官方售后质保卡`，遇未授权 `免费补发/赔付/退钱` 或过期/缺失政策仍诚实 `handoff`）；`build_grounded_context` 同步透传 `approved_warranty`；Stage 4 `WARRANTY_FREE_RE` 护栏原样保留。
+  - `backend/tests/test_ling_llm_architecture.py`：新增 `test_stage2_approved_warranty_routing_and_expiration_guards`，覆盖已核准生效、过期 `expired_policy_ids`、缺失政策与未授权承诺拦截。
+- **实测结果**：
+  - 后端单测（`test_ling_llm_architecture.py`、`test_guide_workflow.py`、`test_merchant_closure.py`、`test_workspace_entries.py`）：**43 passed**（1 条 Starlette 弃用警告）。
+  - 后端 `/healthz`：`status: "ok"`，`ai_runtime.prompt_version: "ling-v1.2"`，`rm_enabled: true`。
+  - `frontend`：`vue-tsc --noEmit && vite build` 退出码 `0`（`8.40s`）。
+  - 实机浏览器（`390×844` / `320×700`，零 console 错误、零 HTTP ≥ 400、零横向溢出）：
+    - `L4-PRO`：`AI助手` 问 `保修几年` → 返回 `整机 1 年质保` 及 `有效期至：2027-12-31` 与 `查看官方售后质保卡` 按钮，点击直达 `服务` Tab；档案卡完整展示缩略图、认证徽章、品牌/服务主体区分、蓝色 `拨打` 胶囊与 3 行蓝点质保项；`补件` Tab 清单项呈柔蓝图标，`其他补件` 保持中性灰。
+    - `L3-PRO`：`AI助手` 问 `保修几年` → 诚实 `handoff`（`这款目前没有可靠答案` / `整理给客服`）；`服务` Tab 展示台灯缩略图、认证徽章、`品牌：极简光研 · 服务主体：净泉家用净水科技`、`随订单保障` 兜底两行与柔蓝首行图标。
+- **风险与未验项**：`admin` 端 `vue-tsc` 在一个非本次改动新增的未跟踪文件 `admin/src/components/archive/ItemPreviewImpactPanel.vue` 报出 `PrivateTaskPreviewResponse` 类型不匹配（未擅自改动该文件）；本地 `claim_tickets` 仍为空，未测真实 4 位工单进度卡；当前全部改动暂未提交/推送，待用户检查确认。
+
+---
+## 2026-12-30 · 服务页落地「厂家信息 + 已核准电子质保卡」与后台可选配置核准闭环
+
+- **保持 18 张业务表不变、零新增必填建档门槛、严守 `after_sales` 核准与 `support_contact.py` 门禁**。
+- **改动文件**：
+  - `shared/task-runner/GuideServiceHub.vue`：顶部卡片升级为「厂家信息与售后质保卡」——上半区展示 `生产 / 品牌厂家`、`第 N 版`、厂家主体名（`merchant_name`）及电话（`拨打`+`复制`）/服务时间/邮箱（亚马逊零外链）；下半区读取 `snapshot.items` 中已核准且未过期的 `service`/`claim_rule` 条目，结构化展示 `质保范围`/`补件说明`/`退换渠道` 及 `有效期至 YYYY-MM-DD`，未配置时诚实显示 `以原购买订单页或随箱质保卡说明为准`。
+  - 新增 `admin/src/components/guide/WarrantyPolicyCard.vue`（兼容 `600px` 半屏单栏）：支持可选录入 `policy_summary`、`claim_notice`、`return_channel_guide`、`valid_until`（走 `apiApplyProductChanges`，`stable_key: 'warranty_policy'`，附 `manufacturer_reply` 证据）、`after_sales` 核准（`apiRecordProductDecisions`）与撤回核准。
+  - `admin/src/components/guide/ProductDesk.vue`：在「官方服务联系」卡片下方挂载 `WarrantyPolicyCard`。
+  - `admin/src/components/guide/GuideWizard.vue` 与 `admin/src/utils/api.ts`：冻结候选时自动带入已核准的 `warranty_policy`（若已撤回且基线存在则传 `remove_items` 剔除，防止旧版失效质保阻塞新候选）。补齐 `apiCreateCandidate` 的 `remove_items` TS 类型。
+  - `admin/src/components/guide/GuideSign.vue`：签发清单增加 `售后与质保 · 已核准（将随本版生效）` 行。
+- **本地真实发布演示（`L4-PRO` 第 2 版）**：通过真实 V1.0 接口（登录 `purespring_boss` → `POST /changes` 建 `itm_93b1f99946f94bec` → `POST /decisions` 登记 `after_sales` 核准 `grp_d6aa10eaf91a43e9` → `POST /candidates` 冻结 `snp_8137d20319154937` → 完成全部 16 条真实试走会话 → `POST /publications` 原子签发 `pub_9f6870fb3cb745af`，`release_no: 2`）；`L3-PRO` 保持未配质保作对照。
+- **实测结果**：
+  - 双端 `vue-tsc --noEmit && vite build` 均退出码 `0`。
+  - 后端回归（`test_ling_llm_architecture.py`、`test_guide_workflow.py`、`test_merchant_closure.py`、`test_workspace_entries.py`）：**42 passed**（1 条 Starlette 弃用警告）。
+  - 浏览器（零 console 错误、零 5xx）：`L3-PRO`（`390x844`）展示厂家名+诚实兜底+统一 `找客服` 白条；商家后台（`600x800`）`L4-PRO` 质保卡显示 `已核准 r1 · 随新版生效`，展开编辑/撤回零溢出；`L4-PRO`（`390x844` / `320x700`）完整展示厂家名+电话+`有效期至 2027-12-31`+3 条结构化质保行+3 行功能列表且零横向溢出。
+- **未验/待办**：本地 `claim_tickets` 为空未测真实工单状态卡；代码暂未提交或推送，待用户检查确认。
+
+---
+## 2026-12-30 · 统一「服务」Tab 与其他三个主 Tab 顶部白条
+
+- `shared/task-runner/GuideLookup.vue`：移除 `page === 'service'` 右侧纯文字 `店铺服务` 特例，四个主 Tab（`指南` / `AI助手` / `补件` / `服务`）统一渲染圆角胶囊按钮 `找客服`，消除切换时顶部白条高度与视觉跳动。
+- 验证：`admin` 与 `frontend` `vue-tsc --noEmit && vite build` 均退出码 `0`；代码暂未提交推送。
+
+---
+## 2026-12-30 · 移除服务页顶部重复的品牌/型号/版本号与空联络兜底卡
+
+- `shared/task-runner/GuideServiceHub.vue`：按用户截图删除顶部重复的 `品牌 · 型号 / 第 N 版` 行与通用原订单兜底文案；顶部卡片仅在有真实联络字段（电话/微信/邮箱）、亚马逊站内提示或已核准未过期政策时渲染，无电话机型（如 `L3-PRO`）直接展示三行分组列表。`showScope` 多款式切换移入分组列表行。
+- `shared/task-runner/GuideLookup.vue`：移除传给 `GuideServiceHub` 的多余 `:brand` prop。
+- 验证：`admin` 与 `frontend` `vue-tsc --noEmit && vite build` 均退出码 `0`；代码暂未提交推送。
+
+---
+## 2026-12-30 · 服务页最终收口：纯「官方服务名片 + 3 行分组列表」（首屏零输入框）
+
+- **彻底消除与「AI助手」的职责/形态冲突**：保留 Tab 名「服务」，首屏移除 `<textarea>`、快捷问题胶囊与小灵横幅，收口为官方服务名片 + 3 行分组列表，主动打字提问统一归口「AI助手」。
+- **改动文件**：
+  - `shared/task-runner/GuideServiceHub.vue`：移除 `<GuideContact>` 内嵌，重构为 Card 1 官方服务名片（`品牌 · 型号` / `第 N 版`、电话 `拨打`+`复制`、亚马逊零外链提示、已核准未过期政策按需附注）+ Card 2 三行分组列表（`带本机信息联系店铺客服` / 嵌入式 `#progress` / `型号或款式不符`）+ 底部 `找不到订单，或是别人送的？` 折叠链。
+  - `frontend/src/components/ServiceClaimLookup.vue`：无缝嵌入 Card 2 分组列表（顶部分隔线 `1px solid #F1F3F5`，折叠态为标准列表行 `查询 4 位服务口令进度`，展开或有本机工单时原地内联呈现）。
+  - `shared/task-runner/GuideContact.vue`：移除不再使用的 `mode`、`hideOfficialCard`、`quickChips` 分支，专职服务 `contact` 交接页；保留 `brand`、电话 `拨打`+`复制`、默认勾选 `附上当前指南信息`、唯一 56px 主按钮 `一键复制，发给店铺客服` 及剪贴板受限自动全选降级。
+  - `shared/task-runner/GuideLookup.vue`：简化 `<GuideServiceHub>` 绑定并移除 `updateServiceDraft`。
+- **实测结果**：
+  - `admin` 与 `frontend` `vue-tsc --noEmit && vite build` 均退出码 `0`。
+  - 浏览器（`390x844` / `320x700`，零 console 错误、零 5xx、零横向溢出）：`L3-PRO` 无电话简洁一行指引、零输入框、不污染首页；`L4-PRO` 首屏 2 张干净卡片 + 底部轻链，点 `带本机信息联系店铺客服` 进 `contact` 页默认勾选核验码、复制成功（`200 OK`）且点「返回」顺利回 `服务` Tab，内联查 `ZZZZ` 返回 `404` 提示并可收起，`320px` 3 行对齐零溢出。
+- **未验/待办**：本地无现存工单，仅测 `404` 路径；代码暂未提交/推送，待用户实机确认。
+
+---
+## 2026-12-30 · 服务页极简大减法（收口为 2 张卡片 + 1 个主按钮 + 底部轻链）
+
+- **依据用户反馈**：移除冗余的小灵入口与碎片化卡片，收口为 `390x844` 一屏无需滚动即可完整操作。
+- **改动文件**：
+  - `shared/task-runner/GuideServiceHub.vue`：移除小灵分流横幅与 `GuideMark` 引用；顶部官方卡压缩为单行 `品牌 · 型号` + `第 N 版` + 电话（`拨打`+`复制`）与服务时间（移除多余 `官方核准` 胶囊和 `服务渠道` 冗余行）；将 `#progress` 槽位移至页面底部。
+  - `shared/task-runner/GuideContact.vue`：删除独立快捷场景白卡，把 4 个精简小胶囊（`安装/操作问题` / `试过仍未解决` / `核实配件` / `型号不符`）合并进 `给客服的话` 卡片内文本框上方（默认展开），保留默认勾选 `附上当前指南信息（不含个人信息）` 与唯一 56px 主按钮 `一键复制，发给店铺客服`。
+  - `frontend/src/components/ServiceClaimLookup.vue`：无本机工单且未展开时去掉白框，改为居中轻链 `查询 4 位服务口令进度 ›`。
+  - `shared/task-runner/GuideLookup.vue`：移除传给 `GuideServiceHub` 的 `:can-ask-ling` 与 `@ask-ling`。
+- **实测结果**：
+  - `admin` 与 `frontend` `vue-tsc --noEmit && vite build` 均退出码 `0`。
+  - 浏览器（`390x844` / `320x700`，零 console 错误、零 5xx、零横向溢出）：`L4-PRO` 真实入口 `/g/g-4030e2ebf1614527bab6` 服务页全部元素首屏完整可见（主按钮 `431–487px`、底部轻链 `573px`）；无小灵横幅；`ZZZZ` 404 正常提示；点选标签并带核验码一键复制返回 `200 OK` 成功；`L3-PRO` 无电话干净一行提示且不污染首页。
+- **未验/待办**：本地无现存工单，仅测 `404` 路径；代码暂未提交/推送，待用户确认。
+
+---
+## 2026-12-30 · 消费者「服务」Tab 重构与小灵/客服核销台闭环
+
+- **基线同步**：快进拉取远端 `22f7ee4..80e2feb`，保持 18 张业务表、零新增商家建档门槛、`support_contact.py` 白名单与 `AMAZON_PURE_SUPPORT` 零外链隔离不变。
+- **改动文件**：
+  - 新增 `shared/task-runner/GuideServiceHub.vue`（四段式服务总站：官方产品身份与联络卡 + 已核准未过期服务说明动态减法、小灵快捷分流条、`#progress` 插槽、按需展开客服交接区）。
+  - 新增 `frontend/src/components/ServiceClaimLookup.vue`（免登录 4 位服务口令查进度，复用 `ak_claim_view_` 会话缓存并直连 `GET /api/h5/claims/{code}`，仅凭口令返回脱敏状态）。
+  - 更新 `shared/task-runner/GuideContact.vue`（新增 `mode: 'service' | 'handoff'`、`hideOfficialCard`、`brand`；默认勾选 `附上当前指南信息` 无 PII 核验码；4 个快捷场景胶囊；电话 `拨打` + `复制`；合并重复按钮为唯一 56px 主按钮 `一键复制，发给店铺客服` 并内置剪贴板受限自动全选降级）。
+  - 更新 `shared/task-runner/GuideLookup.vue`（拆分 `service` 与 `contact`；进入 `service` 不再写入默认占位草稿避免污染首页 `继续编辑给客服的话`；`contact` 透传 `:brand="brandName"`；修正 `showScope` 布尔类型）。
+  - 更新 `shared/task-runner/GuideLing.vue`（`handoff()` 在未命中面板/已试失败/未确认款式时，自动带入最近非高危、无链接的用户提问与命中章节）。
+  - 更新 `frontend/src/views/PublishedTaskView.vue`（挂载 `#service-progress`；严格将 `:context` 与 `resolveContact()` 门禁改回 `entryCode && reqLang`，与后端 `attach_support_proofs` 对齐，避免无 `?entry=` 裸链接误展复选框并阻塞复制）。
+- **实测结果**：
+  - 后端（`127.0.0.1:8001`，`GUIDE_RELEASE_MODE=local`）：`/healthz` 正常（`ling-v1.1`），`tests/test_ling_llm_architecture.py`、`test_guide_workflow.py`、`test_merchant_closure.py`、`test_workspace_entries.py` **42 passed**（1 条 Starlette弃用警告）。
+  - 类型检查与构建：`admin` 与 `frontend` `vue-tsc --noEmit && vite build` 均退出码 `0`。
+  - 浏览器端到端（`390x844` / `320x700`，零 console 错误、零 5xx）：
+    - `L4-PRO` 服务页：官方卡（`极简光研`、`官方核准`、`第 1 版`、`400-800-2026` 拨打+复制、`每日 9:00-21:00`，自定义 `note` 按白名单隐藏）、小灵分流、4 位口令 `ZZZZ` 404 提示、4 个快捷场景（默认收起编辑器）、`390px`/`320px` 零横向溢出。
+    - 裸链接无 `?entry=`：不渲染 `附上当前指南信息` 复选框，点击复制直接成功，无报错。
+    - 真实二维码入口 `/g/g-4030e2ebf1614527bab6`（重定向带 `?entry=`）：小灵问「保修几年怎么开发票」→ `整理给客服` 自动带入提问、官方卡一致显示 `极简光研`、默认勾选 `附上当前指南信息`；服务页点场景并复制触发 `GET /published?entry=...&lang=zh` `200 OK` 且剪贴板复制成功。
+    - `L3-PRO` 服务页（无电话）：正常降级展示官方服务渠道且无 `tel:` 链接；切回指南首页未出现 `继续编辑给客服的话`。
+- **未验/待办**：本地 `backend/data/akkk.db` `claim_tickets` 表为空，未实测真实存在口令的 `PENDING`/`VERIFIED` 卡片渲染（仅验 `404` 路径）；`contact`/`service` 变更尚未提交或推送，待用户实机查看确认后处理。
+
+---
 ## 2026-12-29 · 商家 G7 终检，工作台统计、单款隔离与空店复核
 
 - 承接同日 G1–G7，未变更 18 表、线上配置或阶段。`backend/app/services/merchant_svc.py` 按本店、机型和扫码事件在数据库中统计，空设备号逐条计数，其他设备号剔除首尾空白后去重。`official_state_svc.py` 每批最多 25 款预取当前入口及正式记录，单件与列表共用授权检查。单款摘要冲突时买家仍返回 409，商家可以查看同店其他款。`backend/tests/test_workspace_entries.py` 追加 T155。

@@ -46,6 +46,10 @@
           <span class="fill"><b>{{ guideSections[s] }}</b><small>{{ inSection(s).join('、')||'本次没有新增内容' }}</small></span>
           <small v-if="inSection(s).length">{{ draft.state_event_id?'更新':'首发' }}</small>
         </div>
+        <div v-if="warrantySummary" class="lcell">
+          <span class="fill"><b>售后与质保</b><small>{{ warrantySummary }}</small></span>
+          <small>随本版生效</small>
+        </div>
         <p v-if="preview.snapshot.base_event_id" class="ldetail">沿用已发布且未被替换的内容。{{ retained }}</p>
         <p v-if="deferred" class="ldetail">本次暂缓 · {{ deferred }}</p>
         <small>原件、内部备注和其他型号不公开。</small>
@@ -99,6 +103,20 @@ const selected=computed(()=>props.draft.targets.filter(t=>preview.value?.snapsho
 const retained=computed(()=>props.draft.targets.filter(t=>!selected.value.includes(t)&&t.online).map(t=>t.title).join('、'))
 const deferred=computed(()=>props.draft.targets.filter(t=>!selected.value.includes(t)&&!t.online).map(t=>t.title).join('、'))
 const inSection=(s:Section)=>selected.value.filter(t=>t.category===s).map(t=>t.title)
+const warrantySummary=computed(()=>{
+  const slices=preview.value?.slices||{}
+  for(const sl of Object.values(slices)){
+    const items=sl?.items||{}
+    for(const it of Object.values(items) as Array<Record<string,any>>){
+      if(it?.item_kind!=='service'&&it?.item_kind!=='claim_rule')continue
+      const p=it?.payload||{}
+      if(p.policy_summary||p.claim_notice||p.return_channel_guide){
+        return '已核准（将随本版生效）'
+      }
+    }
+  }
+  return ''
+})
 const trials=computed(()=>preview.value?.required_trials||[])
 const breakdown=computed(()=>{
   const counts:Record<string,number>={}

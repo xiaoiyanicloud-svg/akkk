@@ -30,10 +30,10 @@ _PACK = re.compile(
 _DEVICE_CODE = re.compile(r"(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*[A-Za-z])(?=[A-Za-z0-9_-]*\d)"
                           r"[A-Za-z0-9][A-Za-z0-9_-]{1,63}(?![A-Za-z0-9_-])")
 _SAID_VARIANT = re.compile(r"(?:面板|图案|我的是|我家是|款式)(?:是|为|[:：])?\s*([\u4e00-\u9fffA-Za-z0-9._-]{1,16})(?:[，。？、,?\s]|$)")
-_NOT_TRIED = re.compile(r"(?:没(?:有)?|不曾|未|不清楚是否)(?:按[^，。！？]{0,8})?(?:试|操作|看|查|检查|排查|做|尝试|核对)|没动过|未做|not (?:yet )?(?:tried|checked)", re.I)
-_TRIED = re.compile(r"(?:试|查|排查|检查|看|做|操作|核对)(?:了|过|完|好)|按(?:照)?(?:说明|提示|教程).{0,4}(?:操作|检查|试|做)|已(?:经)?(?:试|查|做|排查|操作|检查)|tried|checked", re.I)
+_NOT_TRIED = re.compile(r"(?:没(?:有)?|不曾|未|不清楚是否)(?:按[^，。！？]{0,8})?(?:试|操作|看|查|检查|排查|做|尝试|核对)|没动过|未做|not (?:yet )?(?:tried|checked)|haven['’]t (?:tried|checked)", re.I)
+_TRIED = re.compile(r"(?:试|查|排查|检查|看|做|操作|核对)(?:了|过|完|好)|按(?:照)?(?:说明|提示|教程).{0,4}(?:操作|检查|试|做)|已(?:经)?(?:试|查|做|排查|操作|检查)|\b(?:tried|checked|still not working|still broken|already tried|already checked)\b", re.I)
 _DEICTIC = re.compile(r"这个(?:是|怎么|在哪|指|按|步骤|按钮|位置|图|零件|[?？]|$)|这[里一颗是张幅步边]|哪[个里儿边]|在哪|当前|图中|本步|此处|刚才|什么意思|具体位置|第几步|怎么做|下一步|不明白|what is this|where is it", re.I)
-_IDENTITY = re.compile(r"型号(?:不对|不符|不同|不一致|错|有误|不明|不清)|机型(?:不符|不是|不明|有误|错|不同)|认错(?:了)?(?:款|型号)|不是这(?:台|款|个型号)|错款")
+_IDENTITY = re.compile(r"型号(?:不对|不符|不同|不一致|错|有误|不明|不清)|机型(?:不符|不是|不明|有误|错|不同)|认错(?:了)?(?:款|型号)|不是这(?:台|款|个型号)|错款|\b(?:wrong model|not this model|different model|model mismatch)\b", re.I)
 _BAD_TEXT = re.compile(r"https?[:/]|www\.|[\w.-]+@[\w.-]+\.\w+|(?<!\d)\+?\d(?:[ -]?\d){9,}(?!\d)|(?:微信|手机|订单号|收货地址|联系电话|身份证|姓名|收件人)(?:号|是|为|[:：]|\s)*[\w-]{2,}", re.I)
 
 
@@ -123,9 +123,10 @@ def _question_key(raw: str) -> str:
     # 只去除明确的礼貌前缀和提问形式，不截去否定、附加诉求、型号和限定条件。
     text = raw.strip()
     text = re.sub(
-        r"^(?:请问一下|请问|请教|你好|您好|想问一下|想问|问一下|帮我看看|帮我看下|麻烦问下)[，,\s]*",
+        r"^(?:请问一下|请问|请教|你好|您好|想问一下|想问|问一下|帮我看看|帮我看下|麻烦问下|hi|hello|please|can you tell me|how do i|how to|what is|where is)[，,\s]*",
         "",
         text,
+        flags=re.I,
     )
     text = re.sub(
         r"(?:怎么弄|怎么做|怎样做|怎么办|怎么解决|怎么处理|怎么排查|怎么回事|是怎么回事|是什么原因|什么原因|为什么|啥原因"
@@ -228,7 +229,7 @@ _GUIDE_FOLLOW = re.compile(
     r"(?:请问|请教)?(?:这里|这儿|这个|这个步骤|这一步|本步|当前步骤|图中|这个位置|这步|下一步)?"
     r"(?:具体)?(?:怎么做|如何做|怎么操作|怎么弄|什么意思|在哪里|在哪儿?|指什么|看不懂|没看懂|不明白|怎么继续|怎么办|what is this|where is it)"
     r"[呢啊呀吗?？。！!]*", re.I)
-_GUIDE_UNTRIED = re.compile(r"(?:还|尚)?(?:没有|没|未)(?:按说明)?(?:尝试|检查|试|查|操作|排查)(?:过|了)?")
+_GUIDE_UNTRIED = re.compile(r"(?:还|尚)?(?:没有|没|未)(?:按说明)?(?:尝试|检查|试|查|操作|排查)(?:过|了)?|(?:not\s+(?:yet\s+)?(?:tried|checked)|haven['’]t\s+(?:yet\s+)?(?:tried|checked))(?:\s*(?:yet|[,，]))?", re.I)
 _READ_ONLY = re.compile(r"(?:看|读|阅读|查阅|翻看)(?:了|过|完)(?:了)?(?:说明书?|手册|指南|教程|资料|文档)")
 
 
@@ -278,6 +279,8 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
     """共享只读判断；调用者负责取得已复验的正式版或本次私有试走切片。"""
     raw = unicodedata.normalize("NFKC", req.question).strip()
     event = bundle.get("event_id")
+    reply_lang = req.ui_lang or req.lang or bundle.get("lang") or "zh"
+    is_en = reply_lang == "en"
     if is_hazard(raw):
         safety = {
             "zh": "请先停止操作，远离异常物品，联系专业人员处理。请勿继续尝试。",
@@ -285,7 +288,7 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
             "de": "Bitte die Nutzung sofort einstellen, Abstand halten und Fachpersonal kontaktieren.",
         }
         return H5AiAssistResponse(
-            status="HAZARD_ABORT", answer=safety.get(req.lang or "zh", safety["zh"]),
+            status="HAZARD_ABORT", answer=safety.get(reply_lang, safety["zh"]),
             intent="hazard", source="rule_hazard", result="hazard", event_id=event, reason="risk",
         )
     if req.event_id and req.event_id != event:
@@ -303,13 +306,22 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
                                   result=result, event_id=event, reason=reason, **values)
 
     def help_desk(reason: str = "no_match", **values) -> H5AiAssistResponse:
-        text = "目前没有可核实的对应说明，请在原会话联系店铺核实。"
-        if reason == "tried":
-            text = "已经按说明试过仍未解决，请不用重复操作。请把已试过的情况告诉原店铺，由人工接手。"
-        elif reason in {"model", "conflict", "denied", "scope"}:
-            text = "当前描述不足以确认机型或款式，请先核对机身上的完整型号，在原会话请店铺核实。"
-        elif reason == "unknown_variant":
-            text = "暂时无法核实这款的适配依据，请保留现有包装，交给店铺进一步核实。"
+        if is_en:
+            text = "No verified answer is available in the official guide. Please contact the store via your original order."
+            if reason == "tried":
+                text = "Since you have already tried the guide and the issue remains, please stop repeating steps and share what you tried with the store."
+            elif reason in {"model", "conflict", "denied", "scope"}:
+                text = "This description is not enough to confirm the model or variant. Please check the full model code on the device and contact the store."
+            elif reason == "unknown_variant":
+                text = "Compatibility cannot be verified right now. Please keep the original packaging and ask the store to check."
+        else:
+            text = "目前没有可核实的对应说明，请在原会话联系店铺核实。"
+            if reason == "tried":
+                text = "已经按说明试过仍未解决，请不用重复操作。请把已试过的情况告诉原店铺，由人工接手。"
+            elif reason in {"model", "conflict", "denied", "scope"}:
+                text = "当前描述不足以确认机型或款式，请先核对机身上的完整型号，在原会话请店铺核实。"
+            elif reason == "unknown_variant":
+                text = "暂时无法核实这款的适配依据，请保留现有包装，交给店铺进一步核实。"
         return reply("handoff", reason, text, **values)
 
     if req.lang and bundle.get("lang") not in (None, req.lang):
@@ -320,7 +332,8 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
             "de": "Keine Antwort in dieser Sprache verfügbar. Bitte die Sprache wechseln oder den Händler kontaktieren.",
         }[req.lang])
     if req.mode == "manual" and not req.task_ref and not req.confirmed:
-        return reply("manual", "manual", "辅助已关闭，可从本机型指南中选择，也可以联系原店铺。", suggestions=titles)
+        msg = "Assistant is turned off. Browse the official guide or contact the store." if is_en else "辅助已关闭，可从本机型指南中选择，也可以联系原店铺。"
+        return reply("manual", "manual", msg, suggestions=titles)
     if has_private_text(raw) or any(has_private_text(v or "") for v in (req.facts.variant, req.facts.marking)):
         return help_desk("privacy")
     model = str(bundle.get("model_code") or "")
@@ -411,27 +424,44 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
         if not facts.variant:
             if not panels:
                 return help_desk("unknown_variant", facts=facts)
-            return reply("clarify", "ask_variant", lookup.get("prompt") or "请先确认当前款式。",
+            prompt_msg = "Please confirm your panel variant first." if is_en else (lookup.get("prompt") or "请先确认当前款式。")
+            return reply("clarify", "ask_variant", prompt_msg,
                          missing="variant", facts=facts, options=panels)
         if facts.variant not in panels:
             return help_desk("unknown_variant", facts=facts)
         if not req.confirmed:
-            return reply("confirm", "confirm", "请核实识别到的款式和包装标记，再按本次观察核对。",
+            confirm_msg = "Please confirm the detected variant and box marking before checking." if is_en else "请核实识别到的款式和包装标记，再按本次观察核对。"
+            return reply("confirm", "confirm", confirm_msg,
                          missing="confirm", options=panels, facts=facts)
         answer = lookup.get("answer")
         if not answer or answer["variant"] != facts.variant:
             return help_desk("unknown_variant", facts=facts)
         marking = answer["marking"]
         mismatch = bool(facts.marking and facts.marking != marking)
-        evidence = f"{model} {facts.variant}款对应的完整标记是 {marking}。"
-        if mismatch:
-            detail = "包装标记不一致，请保留现状，联系店铺核实。" if facts.sealed is False else "包装标记不一致，请先别拆封，联系店铺核实。"
-        elif facts.marking:
-            detail = "与您提供的标记一致。"
+        if is_en:
+            evidence = f"Matching box marking for {model} ({facts.variant}) is {marking}."
+            if mismatch:
+                detail = (
+                    "The marking does not match. Keep the item as is and contact the store."
+                    if facts.sealed is False
+                    else "The marking does not match. Do not unseal yet — contact the store to verify."
+                )
+            elif facts.marking:
+                detail = " Matches the marking you provided."
+            else:
+                detail = " Please verify the full marking on the box before opening."
+            if not mismatch:
+                detail += " Professional replacement required." if answer.get("professional") else " Confirm replacement instructions with the store."
         else:
-            detail = "请核对包装上的完整标记，不同或看不清时先别拆封。"
-        if not mismatch:
-            detail += "请由专业人员更换。" if answer.get("professional") else "更换方式还需另行核实。"
+            evidence = f"{model} {facts.variant}款对应的完整标记是 {marking}。"
+            if mismatch:
+                detail = "包装标记不一致，请保留现状，联系店铺核实。" if facts.sealed is False else "包装标记不一致，请先别拆封，联系店铺核实。"
+            elif facts.marking:
+                detail = "与您提供的标记一致。"
+            else:
+                detail = "请核对包装上的完整标记，不同或看不清时先别拆封。"
+            if not mismatch:
+                detail += "请由专业人员更换。" if answer.get("professional") else "更换方式还需另行核实。"
         return reply("mismatch" if mismatch else "answer", "different" if mismatch else "fit",
                      evidence + detail, facts=facts, options=panels, expected_marking=marking,
                      citation={"title": title, "text": evidence})
@@ -442,7 +472,8 @@ def answer_public(bundle: dict[str, Any], req: H5AiAssistRequest) -> H5AiAssistR
     ref = matched["item_id"]
     category = matched["category"]
     if category == "fault" and facts.attempted is None:
-        return reply("clarify", "ask_attempted", "已经按说明检查过，还是尚未尝试？", missing="attempted",
+        ask_msg = "Have you already checked according to the guide, or not yet?" if is_en else "已经按说明检查过，还是尚未尝试？"
+        return reply("clarify", "ask_attempted", ask_msg, missing="attempted",
                      task_ref=ref, facts=facts, intent="fault")
     if matched is not context:
         step = None

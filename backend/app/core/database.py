@@ -18,6 +18,7 @@ engine: AsyncEngine = create_async_engine(
     echo=False,
     future=True,
     pool_pre_ping=True,
+    **({"connect_args": {"timeout": 15}} if settings.database_url.startswith("sqlite") else {}),
 )
 
 if settings.database_url.startswith("sqlite"):
@@ -25,6 +26,8 @@ if settings.database_url.startswith("sqlite"):
     def _set_sqlite_pragma(dbapi_connection, _connection_record):
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
         cursor.close()
 
 

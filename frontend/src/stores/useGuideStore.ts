@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { i18n } from '../i18n'
+import { setGuideUiLang } from '@shared/task-runner/guideI18n'
 import type {
   BatchSummary,
   ChannelComplianceProfile,
@@ -297,6 +298,7 @@ export const useGuideStore = defineStore('guide', () => {
   function setLanguage(newLang: LangCode) {
     lang.value = newLang
     i18n.global.locale.value = newLang
+    setGuideUiLang(newLang)
     if (product.value) {
       try {
         localStorage.setItem(_langKey(product.value.short_code), newLang)

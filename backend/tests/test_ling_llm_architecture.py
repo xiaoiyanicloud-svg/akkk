@@ -433,3 +433,199 @@ def test_llm_recommended_actions_rm_and_history_sanitization(monkeypatch):
         ("open_target", "gi_care"),
         ("open_parts", None),
     ]
+
+
+def test_stage2_approved_warranty_routing_and_expiration_guards(monkeypatch):
+    monkeypatch.setattr(ling_llm_svc.settings, "dashscope_api_key", "")
+    monkeypatch.setattr(ling_llm_svc.settings, "gemini_api_key", "")
+    monkeypatch.setattr(ling_llm_svc.settings, "llm_api_key", "")
+
+    def make_bundle(*, expired: bool = False, include_policy: bool = True, channel: str = "STANDARD_DIRECT"):
+        b = _lamp_bundle(channel=channel)
+        if include_policy:
+            b["items"] = {
+                "itm_warranty_1": {
+                    "item_id": "itm_warranty_1",
+                    "item_kind": "service",
+                    "payload": {
+                        "policy_summary": "整机 1 年质保，非人为质量问题免费检修或换新",
+                        "claim_notice": "收货 7 日内缺件或破损，可凭开箱实拍在「补件」页提交核实",
+                        "return_channel_guide": "请通过原购买平台订单发起退换或售后申请",
+                        "valid_until": "2027-12-31T23:59:59Z",
+                    },
+                }
+            }
+        else:
+            b["items"] = {}
+        if expired:
+            b["expired_policy_ids"] = ["itm_warranty_1"]
+        return b
+
+    def run(q: str, b: dict):
+        return asyncio.run(ling_llm_svc.answer_public_with_llm(b, _ask(q)))
+
+    # Approved & non-expired warranty answers deterministically with open_service action
+    b_ok = make_bundle()
+    for q in ("保修几年", "售后政策是什么", "质保期多久"):
+        r = run(q, b_ok)
+        assert r.result == "answer" and r.reason == "channel_warranty", (q, r)
+        assert "整机 1 年质保" in r.answer and "2027-12-31" in r.answer
+        assert r.citation is not None
+        assert any(a.type == "open_service" and a.label == "查看官方售后质保卡" for a in r.actions)
+
+    # LLM context also exposes approved_warranty
+    ctx, _ = ling_llm_svc.build_grounded_context(b_ok, _ask("其他问题"))
+    assert ctx["approved_warranty"] is not None
+    assert "整机 1 年质保" in ctx["approved_warranty"]["policy_summary"]
+
+    # Expired policy MUST honestly handoff (never cite withdrawn/expired warranty)
+    b_exp = make_bundle(expired=True)
+    r_exp = run("保修几年", b_exp)
+    assert r_exp.result == "handoff" and r_exp.citation is None
+
+    # Missing policy MUST honestly handoff
+    b_none = make_bundle(include_policy=False)
+    r_none = run("保修几年", b_none)
+    assert r_none.result == "handoff" and r_none.citation is None
+
+    # Unapproved free-replacement / compensation promises MUST still handoff even when policy exists
+    for bad_q in ("免费补发吗", "坏了怎么赔", "保修期内能免费补发一台吗"):
+        r_bad = run(bad_q, b_ok)
+        assert r_bad.result == "handoff" and r_bad.citation is None, (bad_q, r_bad)
+
+
+def test_english_ui_lang_and_support_contact_whitelist(monkeypatch):
+    import pytest
+    from fastapi import HTTPException
+    from app.services.support_contact import safe_contact
+
+    monkeypatch.setattr(ling_llm_svc.settings, "dashscope_api_key", "")
+    monkeypatch.setattr(ling_llm_svc.settings, "gemini_api_key", "")
+    monkeypatch.setattr(ling_llm_svc.settings, "llm_api_key", "")
+
+    def make_bundle(*, lang: str = "zh", channel: str = "STANDARD_DIRECT"):
+        b = _lamp_bundle(channel=channel)
+        b["lang"] = lang
+        b["items"] = {
+            "itm_warranty_1": {
+                "item_id": "itm_warranty_1",
+                "item_kind": "service",
+                "payload": {
+                    "policy_summary": "1-year warranty for manufacturing defects",
+                    "claim_notice": "Report missing parts within 7 days",
+                    "return_channel_guide": "Request returns via original order",
+                    "valid_until": "2027-12-31T23:59:59Z",
+                },
+            }
+        }
+        return b
+
+    def ask_en(question: str, *, slice_lang: str = "zh", req_lang: str = "zh", ui_lang: str = "en", channel: str = "STANDARD_DIRECT"):
+        req = H5AiAssistRequest(model_id="l4", event_id="pub_test_l4", lang=req_lang, ui_lang=ui_lang, question=question)
+        return asyncio.run(ling_llm_svc.answer_public_with_llm(make_bundle(lang=slice_lang, channel=channel), req))
+
+    # ui_lang="en" on a zh-slice bundle returns English prose & English action labels
+    w = ask_en("how long is warranty")
+    assert w.result == "answer" and w.reason == "channel_warranty"
+    assert "Coverage:" in w.answer and "1-year warranty" in w.answer and "Valid until: 2027-12-31" in w.answer
+    assert any(a.type == "open_service" and a.label == "View Official Warranty" for a in w.actions)
+
+    svc = ask_en("contact support")
+    assert svc.result == "answer" and "Official Support" in svc.answer and "400-800-2026" in svc.answer
+    assert any(a.type == "open_service" and a.label == "Open Official Service" for a in svc.actions)
+
+    parts = ask_en("missing part")
+    assert parts.result == "answer" and "box contents:" in parts.answer
+    assert any(a.type == "open_parts" and a.label == "Check Box & Parts" for a in parts.actions)
+
+    inst = ask_en("how to install")
+    assert inst.result == "answer"
+    assert any(a.type == "open_category" and a.category == "install" and a.label == "Open Installation" for a in inst.actions)
+
+    ov = ask_en("what can you do")
+    assert ov.result == "answer" and "I am Ling for L4-PRO" in ov.answer
+
+    # Bilingual en-slice bundle works seamlessly with lang="en"
+    w_en_slice = ask_en("how long is warranty", slice_lang="en", req_lang="en", ui_lang="en")
+    assert w_en_slice.result == "answer" and "Coverage:" in w_en_slice.answer
+
+    # Unapproved English promises MUST still return English honest handoff
+    for bad_q in ("free replacement?", "refund amount"):
+        r_bad = ask_en(bad_q)
+        assert r_bad.result == "handoff" and "No verified answer" in r_bad.answer, (bad_q, r_bad)
+
+    # AMAZON_PURE_SUPPORT English service query enforces zero off-platform contact
+    amz = ask_en("contact support", channel="AMAZON_PURE_SUPPORT")
+    assert amz.result == "answer" and "Amazon order messages" in amz.answer
+    assert "400-800-2026" not in amz.answer and "WeChat" not in amz.answer
+
+    # Strict slice isolation: req.lang="en" against a zh-only bundle MUST still return locale handoff
+    mismatch = ask_en("how long is warranty", slice_lang="zh", req_lang="en", ui_lang="en")
+    assert mismatch.result == "handoff" and mismatch.reason == "locale"
+
+    # support_contact whitelist accepts approved English values & rejects free text
+    ok = safe_contact(
+        {
+            "label": "Official Support",
+            "phone": "400-800-2026",
+            "service_hours": "Daily 9:00-21:00",
+            "note": "Official after-sales support",
+        },
+        "STANDARD_DIRECT",
+        writing=True,
+    )
+    assert ok["label"] == "Official Support"
+    assert ok["service_hours"] == "Daily 9:00-21:00"
+    assert ok["note"] == "Official after-sales support"
+    with pytest.raises(HTTPException) as exc:
+        safe_contact({"note": "Free shipping forever"}, "STANDARD_DIRECT", writing=True)
+    assert exc.value.status_code == 422
+
+
+def test_bilingual_guide_locator_and_english_support_contact_resolution():
+    from types import SimpleNamespace
+    from app.services import guide_directory, guide_trials, ling_svc
+    from app.services.official_state_svc import resolve_safe_support_contact
+
+    # _locator localizes cleanly for EN while keeping ZH unchanged
+    ev_text = SimpleNamespace(excerpt="Box contents: Lamp body x1", binding_id="bnd_1", grant_rev=1, locator={"type": "text", "start": 0, "end": 26})
+    assert guide_directory._locator(ev_text, 2, "zh") == "厂家资料 · 第 2 行"
+    assert guide_directory._locator(ev_text, 2, "en") == "Official Source · Line 2"
+    ev_pdf = SimpleNamespace(excerpt="Lamp body x1", binding_id="bnd_1", grant_rev=1, locator={"type": "pdf", "page": 3, "note": "全件第 12 行"})
+    assert guide_directory._locator(ev_pdf, 12, "en") == "Official Source · Page 3 · Line 12"
+
+    # resolve_safe_support_contact exposes merchant_name_en & localizes for lang="en"
+    pm = SimpleNamespace(code="L3-PRO", config_json={"emergency_contact": {}}, merchant_id="m1")
+    merchant = SimpleNamespace(name="净泉家用净水科技", cross_border_mode=False, contact_wechat="", deploy_config_json={"merchant_name_en": "PureSpring Home Water Tech"})
+    sc_zh = resolve_safe_support_contact(pm, merchant, channel="STANDARD_DIRECT", suspended=False, lang="zh")
+    sc_en = resolve_safe_support_contact(pm, merchant, channel="STANDARD_DIRECT", suspended=False, lang="en")
+    assert sc_zh["merchant_name"] == "净泉家用净水科技" and sc_zh["merchant_name_en"] == "PureSpring Home Water Tech"
+    assert sc_en["merchant_name"] == "PureSpring Home Water Tech"
+    assert sc_en["support_channel"] == "Original Store Official Support"
+
+    # English guide_trials fault trial question matches answer_public cleanly
+    en_aud = "STANDARD_DIRECT|en|default|default|default"
+    en_target = {
+        "item_id": "gi_en_fault",
+        "rev": 1,
+        "category": "fault",
+        "kind": "diagnose",
+        "scope": "product",
+        "title": "No Power",
+        "source": "Official Source · Line 5",
+        "summary": "Check the Type-C cable and 5V/2A adapter.",
+        "aliases": [],
+        "prerequisite": "",
+        "ai_citable": True,
+        "steps": [{"item_id": "gi_en_s1", "rev": 1, "title": "No Power", "instruction": "Check the Type-C cable.", "expected_result": ""}],
+    }
+    cases = guide_trials.guide_trials({en_aud: {"guide_targets": [en_target]}}, [en_aud])
+    q_case = next(c for c in cases if c["path_kind"] == "guide_question" and c["expected_terminal"] == "answer")
+    assert q_case["question"] == "Not tried yet, No Power"
+    no_match = next(c for c in cases if c["path_kind"] == "guide_question" and c["expected_terminal"] == "handoff")
+    assert no_match["task_title"] == "Ask an unsupported question for this edition"
+    ans = ling_svc.answer_public(
+        {"event_id": "ev1", "model_code": "L3-PRO", "lang": "en", "scope_matched": True, "directory": {"targets": [en_target]}},
+        H5AiAssistRequest(model_id="l3", event_id="ev1", lang="en", ui_lang="en", question=q_case["question"]),
+    )
+    assert ans.result == "answer" and ans.reason == "try_once" and ans.task_ref == "gi_en_fault"

@@ -319,28 +319,43 @@ def resolve_safe_support_contact(
     *,
     channel: str | None = None,
     suspended: bool = True,
+    lang: str | None = None,
 ) -> dict[str, Any]:
     """Build minimal verified human-handoff contact safe for live or suspended/blocked states."""
     eff_ch = channel or _default_channel_for_model(pm, merchant)
+    is_en = (lang or "").strip().lower() == "en"
     cfg = pm.config_json or {}
+    raw_deploy_cfg = getattr(merchant, "deploy_config_json", None)
+    deploy_cfg = raw_deploy_cfg if isinstance(raw_deploy_cfg, dict) else {}
+    merchant_name_en = str(deploy_cfg.get("merchant_name_en") or "").strip()
     from app.services.support_contact import safe_contact
 
     em = safe_contact(cfg.get("emergency_contact"), eff_ch)
     contact: dict[str, Any] = {
         "channel": eff_ch,
-        "merchant_name": merchant.name,
+        "merchant_name": (merchant_name_en or merchant.name) if is_en else merchant.name,
         "model_code": pm.code,
     }
+    if merchant_name_en:
+        contact["merchant_name_en"] = merchant_name_en
     if eff_ch == "AMAZON_PURE_SUPPORT":
         contact["message"] = "Please contact official support via your Amazon order messages."
         contact["support_channel"] = "Amazon Order Messages"
     else:
-        contact["message"] = (
-            "该产品当前暂停或更新中，请通过官方客服渠道联系人工协助。"
-            if suspended
-            else "如需进一步协助，请通过原购买平台官方客服联系人工处理。"
-        )
-        contact["support_channel"] = "原购买平台官方客服"
+        if is_en:
+            contact["message"] = (
+                "This product guide is paused or being updated. Please contact official support for assistance."
+                if suspended
+                else "For further assistance, please contact official support via your original purchase platform."
+            )
+            contact["support_channel"] = "Original Store Official Support"
+        else:
+            contact["message"] = (
+                "该产品当前暂停或更新中，请通过官方客服渠道联系人工协助。"
+                if suspended
+                else "如需进一步协助，请通过原购买平台官方客服联系人工处理。"
+            )
+            contact["support_channel"] = "原购买平台官方客服"
         account = (merchant.contact_wechat or "").strip()
         if re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{4,31}", account):
             contact["wechat"] = account
@@ -1324,6 +1339,12 @@ _DIM_PROMPTS = {
     "spec": "请选择你的安装规格",
 }
 
+_DIM_PROMPTS_EN = {
+    "variant": "Select your hardware variant",
+    "pack": "Select your factory packaging",
+    "spec": "Select your installation spec",
+}
+
 
 def resolve_trusted_channel_and_slice(
     *,
@@ -1437,7 +1458,9 @@ def resolve_trusted_channel_and_slice(
     if eff_entry:
         mqp_base["entry"] = eff_entry
 
-    support_contact = resolve_safe_support_contact(pm, merchant, channel=locked_channel, suspended=False)
+    support_contact = resolve_safe_support_contact(
+        pm, merchant, channel=locked_channel, suspended=False, lang=effective_lang
+    )
     supported_langs = sorted({parsed_slices[k]["lang"] for k in channel_slices if parsed_slices[k]["lang"] in VALID_LANGS})
 
     # Pre-clean each remaining slice to compare ACTUAL consumer guidance equality (no fake disambiguation!)
@@ -1572,7 +1595,10 @@ def resolve_trusted_channel_and_slice(
             "needs_scope_selection": True,
             "needs_variant_selection": True,
             "scope_dimension": chosen_dim,
-            "scope_prompt": _DIM_PROMPTS.get(chosen_dim, "请选择你手里的产品版本"),
+            "scope_prompt": (_DIM_PROMPTS_EN if effective_lang == "en" else _DIM_PROMPTS).get(
+                chosen_dim,
+                "Select your product version" if effective_lang == "en" else "请选择你手里的产品版本",
+            ),
             "scope_options": scope_options,
             "variant_options": scope_options,
             "scope_matched": scope_matched,

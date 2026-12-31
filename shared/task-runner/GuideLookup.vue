@@ -6,66 +6,73 @@
           <path d="M12 1 4 11c5-5 9 3 15-1ZM2 14c6-5 11 5 19-1l1 4c-7 7-14-5-19 2 8-3 9 7 19 0A10.5 10.5 0 0 1 2 14"/>
         </svg>
         <GuideIcon v-else name="guide" :size="21" />
-        {{ brandName }}<small v-if="page !== 'guide' && reason !== 'wrong_model'">{{ snapshot.model_code }}</small>
+        <span class="brand-text">{{ brandName }}</span><small v-if="page !== 'guide' && reason !== 'wrong_model'">{{ snapshot.model_code }}</small>
       </strong>
       <template v-else>
-        <button class="back" :disabled="locked" @click="back"><GuideIcon name="back" :size="16" />返回</button>
+        <button class="back" :disabled="locked" @click="back"><GuideIcon name="back" :size="16" />{{ gText('返回', 'Back') }}</button>
         <strong>{{ pageTitle }}</strong>
       </template>
-      <button v-if="page !== 'contact' && page !== 'service'" class="support" :disabled="locked"
-        @click="talking && conversation ? conversation.handoff() : contact('help')"><GuideIcon name="support" :size="16" />找客服</button>
-      <span v-else-if="page === 'service'" class="caption">店铺服务</span>
-      <button v-else class="support" :disabled="locked" @click="home()"><GuideIcon name="guide" :size="16" />指南</button>
+      <div class="toolbar-actions">
+        <button v-if="!trial && primary" type="button" class="lang-btn" :aria-label="gText('Switch to English', '切换中文')" @click="switchLang">
+          {{ isGuideEn ? '中' : 'EN' }}
+        </button>
+        <button v-if="page !== 'contact'" class="support" :disabled="locked"
+          @click="talking && conversation ? conversation.handoff() : contact('help')"><GuideIcon name="support" :size="16" />{{ gText('找客服', 'Support') }}</button>
+        <button v-else class="support" :disabled="locked" @click="home()"><GuideIcon name="guide" :size="16" />{{ gText('指南', 'Guide') }}</button>
+      </div>
     </header>
 
     <div class="body" :class="{ landing: page === 'guide' && !risk }">
       <p v-if="error || notice" class="message" role="alert">{{ error || notice }}</p>
 
       <template v-if="risk && page !== 'contact'">
-        <h1>请先停止操作</h1>
-        <p>刚才描述了异常情况，暂时不要继续按指南操作。</p>
+        <h1>{{ gText('请先停止操作', 'Stop Immediately') }}</h1>
+        <p>{{ gText('刚才描述了异常情况，暂时不要继续按指南操作。', 'An abnormal or unsafe condition was described. Do not continue following the guide.') }}</p>
         <template v-if="correctingRisk">
-          <p>仅在刚才描述有误，现场确实没有异常时继续。</p>
-          <button class="row" @click="clearRisk">确认是我描述错了</button>
-          <button class="link" @click="correctingRisk = false">保留提示</button>
+          <p>{{ gText('仅在刚才描述有误，现场确实没有异常时继续。', 'Only continue if your description was a mistake and no hazard exists.') }}</p>
+          <button class="row" @click="clearRisk">{{ gText('确认是我描述错了', 'Confirm I mistyped') }}</button>
+          <button class="link" @click="correctingRisk = false">{{ gText('保留提示', 'Keep warning') }}</button>
         </template>
-        <button v-else class="link" @click="correctingRisk = true">刚才描述有误</button>
-        <button class="main" @click="contact('risk')">联系购买店铺</button>
+        <button v-else class="link" @click="correctingRisk = true">{{ gText('刚才描述有误', 'I described it wrong') }}</button>
+        <button class="main" @click="contact('risk')">{{ gText('联系购买店铺', 'Contact Store') }}</button>
       </template>
 
       <template v-else-if="page === 'guide'">
-        <article class="product">
+        <article class="product" :class="{ 'no-photo': !(hero && photo(hero)) }">
           <div class="identity">
-            <h1><strong>{{ snapshot.model_code }}</strong>{{ displayName }}</h1>
-            <button class="link" :disabled="locked" @click="contact('wrong_model')">型号不符<GuideIcon name="next" :size="13" /></button>
+            <div class="identity-text">
+              <strong>{{ snapshot.model_code }}</strong>
+              <h1>{{ displayName }}</h1>
+            </div>
+            <button class="link wrong-model-btn" :disabled="locked" @click="contact('wrong_model')">{{ gText('型号不符', 'Wrong model') }}<GuideIcon name="next" :size="13" /></button>
           </div>
           <button v-if="hero && photo(hero)" class="hero" :disabled="locked" @click="openDiagram">
             <img :src="photo(hero)" :alt="hero.label"/>
-            <span><GuideIcon name="zoom" :size="14" />{{ directory ? '看图解' : '面板图解' }}</span>
+            <span><GuideIcon name="zoom" :size="14" />{{ directory ? gText('看图解', 'Diagram') : gText('面板图解', 'Panel Diagram') }}</span>
           </button>
-          <p v-else-if="hero && !failed(hero)" class="hero blank">正在加载图示…</p>
-          <p v-else class="hero blank">暂无可用实物图<br/>请核对产品型号</p>
+          <p v-else-if="hero && !failed(hero)" class="hero blank">{{ gText('正在加载图示…', 'Loading diagram…') }}</p>
+          <p v-else class="hero blank">{{ gText('暂无可用实物图', 'No product photo') }}<br/>{{ gText('请核对产品型号', 'Check model code') }}</p>
         </article>
         <div class="directory">
           <slot name="bookmark" />
-          <button v-if="draft !== null && !trial" class="link" @click="resumeContact">继续编辑给客服的话</button>
+          <button v-if="draft !== null && !trial" class="link" @click="resumeContact">{{ gText('继续编辑给客服的话', 'Resume support message') }}</button>
           <GuideMenu v-if="directory" :snapshot="snapshot" :busy="locked" :examples="examples"
             @open-category="openCategory" @shortcut="shortcut" @contact="contact('help')" @ask="startQuestion" @photo="startQuestion('',true)"/>
-          <h2 v-else-if="available || legacyTasks.length || showScope">常用指南</h2>
-          <p v-else class="state-line">当前入口暂无可用的指南，请向购买店铺核实。</p>
+          <h2 v-else-if="available || legacyTasks.length || showScope">{{ gText('常用指南', 'Common Guides') }}</h2>
+          <p v-else class="state-line">{{ gText('当前入口暂无可用的指南，请向购买店铺核实。', 'No guide is available for this entry. Please contact the store.') }}</p>
           <div v-if="!directory || legacyTasks.length || showScope" class="surface menu">
             <template v-if="!directory && available">
               <button class="row entry" :disabled="locked" @click="begin('lookup')">
-                <i><GuideIcon name="filter" /></i><span><b>{{ lookup?.title }}</b><small>准备购买，先看哪款适用</small></span><GuideIcon name="arrow" />
+                <i><GuideIcon name="filter" /></i><span><b>{{ lookup?.title }}</b><small>{{ gText('准备购买，先看哪款适用', 'Check which variant fits') }}</small></span><GuideIcon name="arrow" />
               </button>
               <button class="row" :disabled="locked" @click="begin('box')">
-                <i><GuideIcon name="box" /></i><span><b>核对手里的包装</b><small>看外盒，不用拆封</small></span><GuideIcon name="next" />
+                <i><GuideIcon name="box" /></i><span><b>{{ gText('核对手里的包装', 'Check Your Box') }}</b><small>{{ gText('看外盒，不用拆封', 'Check before unsealing') }}</small></span><GuideIcon name="next" />
               </button>
               <button class="row" :disabled="locked" @click="openLight">
-                <i><GuideIcon name="bulb" /></i><span><b>换过了，提示还亮</b><small>看提示，或请客服继续处理</small></span><GuideIcon name="next" />
+                <i><GuideIcon name="bulb" /></i><span><b>{{ gText('换过了，提示还亮', 'Light Still On') }}</b><small>{{ gText('看提示，或请客服继续处理', 'Check status or contact support') }}</small></span><GuideIcon name="next" />
               </button>
             </template>
-            <p v-else-if="!directory && lookup" class="blank">暂时无法确认耗材适配，请先保持原包装，联系店铺核实。</p>
+            <p v-else-if="!directory && lookup" class="blank">{{ gText('暂时无法确认耗材适配，请先保持原包装，联系店铺核实。', 'Compatibility unavailable. Keep packaging sealed and contact the store.') }}</p>
             <template v-if="!trial">
               <button v-for="task in legacyTasks" :key="task.item_id" class="row" :disabled="locked"
                 @click="emit('start-task', task)">
@@ -75,7 +82,7 @@
                 <i><GuideIcon name="switch" /></i><span>{{ switchLabel }}</span><GuideIcon name="next" />
               </button>
             </template>
-            <button v-if="!available && !snapshot.tasks.length && !showScope" class="main" @click="contact('help')">联系店铺核实</button>
+            <button v-if="!available && !snapshot.tasks.length && !showScope" class="main" @click="contact('help')">{{ gText('联系店铺核实', 'Contact Store') }}</button>
           </div>
         </div>
       </template>
@@ -91,7 +98,7 @@
           @checked="frame.checked=$event" @select-target="openRelated" @back="taskBack"
           @next-step="next" @prev-step="goStep(frame.index-1)" @select-step="goStep" @choose-outcome="outcome"
           @danger="stop" @open-handoff="requestHelp($event || '')" />
-        <button v-if="frame.phase === 'step' && activeTarget.kind === 'action'" class="link" :disabled="locked" @click="bookmark">稍后继续</button>
+        <button v-if="frame.phase === 'step' && activeTarget.kind === 'action'" class="link" :disabled="locked" @click="bookmark">{{ gText('稍后继续', 'Save & continue later') }}</button>
       </template>
       <GuideLing v-else-if="talking && request" ref="conversation" :snapshot="snapshot" :verify="verifyConversation" :request="request"
         :seed="seed" :context="talkContext" :suggestion="suggestion" :target="contextTarget" :step="contextStep"
@@ -101,146 +108,176 @@
         @changed="clearDraft" @handoff="requestHelp"/>
       <template v-else-if="page === 'choose' || page === 'light' || page === 'diagram'">
         <button v-if="device && photo(device)" class="surface exhibit" :disabled="locked" @click="showZoom(device)">
-          <img :src="photo(device)" alt="机身面板位置图"/>
-          <span>{{ page === 'light' ? snapshot.model_code + ' · 机身面板' : '找到机身上与图中对应的面板' }}</span>
+          <img :src="photo(device)" :alt="gText('机身面板位置图', 'Panel location')"/>
+          <span>{{ page === 'light' ? snapshot.model_code + gText(' · 机身面板', ' · Panel') : gText('找到机身上与图中对应的面板', 'Find the matching panel on your device') }}</span>
         </button>
         <template v-if="page === 'light'">
-          <div class="heading"><h1>换完后，检查过提示吗？</h1><p>已经查过就不用再做一遍。</p></div>
+          <div class="heading"><h1>{{ gText('换完后，检查过提示吗？', 'Checked the indicator after replacement?') }}</h1><p>{{ gText('已经查过就不用再做一遍。', 'No need to repeat if already checked.') }}</p></div>
           <div class="surface">
-            <button class="row" :disabled="locked" @click="contact('failed')"><i><GuideIcon name="support" /></i><span><b>查过了，还是亮</b><small>直接联系店铺</small></span><GuideIcon name="next" /></button>
-            <button class="row" :disabled="locked" @click="contact('not_checked')"><i><GuideIcon name="zoom" /></i><span><b>还没有查过</b><small>向店铺核实检查方式</small></span><GuideIcon name="next" /></button>
+            <button class="row" :disabled="locked" @click="contact('failed')"><i><GuideIcon name="support" /></i><span><b>{{ gText('查过了，还是亮', 'Checked, still on') }}</b><small>{{ gText('直接联系店铺', 'Contact store') }}</small></span><GuideIcon name="next" /></button>
+            <button class="row" :disabled="locked" @click="contact('not_checked')"><i><GuideIcon name="zoom" /></i><span><b>{{ gText('还没有查过', 'Not checked yet') }}</b><small>{{ gText('向店铺核实检查方式', 'Ask store how to check') }}</small></span><GuideIcon name="next" /></button>
           </div>
-          <button class="link" :disabled="locked" @click="contact('not_sure')">我说不准，想请客服帮忙</button>
+          <button class="link" :disabled="locked" @click="contact('not_sure')">{{ gText('我说不准，想请客服帮忙', 'Unsure — ask support') }}</button>
         </template>
         <template v-else>
           <div v-if="page === 'choose'" class="progressline">
-            <span class="here"><i>1</i>选面板</span><span><i>2</i>{{ intent === 'box' ? '核对外盒' : '看型号' }}</span>
+            <span class="here"><i>1</i>{{ gText('选面板', 'Panel') }}</span><span><i>2</i>{{ intent === 'box' ? gText('核对外盒', 'Check Box') : gText('看型号', 'Model') }}</span>
           </div>
           <div class="heading">
-            <h1>{{ page === 'choose' ? lookup?.prompt || '你的面板和哪张图一样？' : '找准面板标记' }}</h1>
-            <p>{{ page === 'choose' ? '请对照实物，别只看机身型号。' : '标记用来区分款式，不能用来判断耗材是否到期。' }}</p>
+            <h1>{{ page === 'choose' ? lookup?.prompt || gText('你的面板和哪张图一样？', 'Which panel matches yours?') : gText('找准面板标记', 'Locate panel marking') }}</h1>
+            <p>{{ page === 'choose' ? gText('请对照实物，别只看机身型号。', 'Compare with the physical panel, not just model code.') : gText('标记用来区分款式，不能用来判断耗材是否到期。', 'Markings identify variant only, not part lifespan.') }}</p>
           </div>
           <div class="surface">
             <article v-for="panel in panels" :key="panel.variant" class="panel">
-              <button v-if="photo(panel)" class="preview" :aria-label="'放大' + panel.label + '面板图'"
+              <button v-if="photo(panel)" class="preview" :aria-label="gText('放大', 'Zoom ') + panel.label"
                 :disabled="locked" @click="showZoom(panel)">
-                <img :src="photo(panel)" :alt="panel.label + '面板图'" />
+                <img :src="photo(panel)" :alt="panel.label" />
               </button>
-              <button v-else-if="failed(panel)" class="blank" @click="retry">图片未加载，重试</button>
-              <span v-else class="blank">加载中…</span>
+              <button v-else-if="failed(panel)" class="blank" @click="retry">{{ gText('图片未加载，重试', 'Failed — retry') }}</button>
+              <span v-else class="blank">{{ gText('加载中…', 'Loading…') }}</span>
               <button class="row" :disabled="locked || !photo(panel)" @click="page === 'choose' ? choose(panel) : showZoom(panel)">
-                <span><b>{{ panel.label }}</b><small>{{ page === 'choose' ? '点击图片放大对照' : '放大查看' }}</small></span><GuideIcon name="next" />
+                <span><b>{{ panel.label }}</b><small>{{ page === 'choose' ? gText('点击图片放大对照', 'Tap image to zoom') : gText('放大查看', 'Zoom in') }}</small></span><GuideIcon name="next" />
               </button>
             </article>
           </div>
           <button v-if="page === 'diagram'" class="main" @click="begin('lookup')">{{ lookup?.title }}</button>
-          <button class="row secondary" :disabled="locked" @click="contact('unknown')">都不像，或看不清</button>
+          <button class="row secondary" :disabled="locked" @click="contact('unknown')">{{ gText('都不像，或看不清', 'None match / unclear') }}</button>
         </template>
       </template>
 
       <template v-else-if="(page === 'answer' || page === 'compare' || page === 'checked') && selected && answer">
-        <button class="marking surface" aria-label="放大包装标记" :disabled="locked" @click="showZoom('marking')">
+        <button class="marking surface" :aria-label="gText('放大包装标记', 'Zoom box marking')" :disabled="locked" @click="showZoom('marking')">
           <PackageMark :marking="answer.marking" />
-          <span><GuideIcon name="search" :size="14" />放大包装标记</span>
+          <span><GuideIcon name="search" :size="14" />{{ gText('放大包装标记', 'Zoom box marking') }}</span>
         </button>
         <div v-if="page !== 'checked'" class="progressline">
-          <span class="past"><i><GuideIcon name="check" :size="13" /></i>选面板</span>
-          <span class="here"><i>2</i>{{ page === 'answer' ? '看型号' : '核对外盒' }}</span>
+          <span class="past"><i><GuideIcon name="check" :size="13" /></i>{{ gText('选面板', 'Panel') }}</span>
+          <span class="here"><i>2</i>{{ page === 'answer' ? gText('看型号', 'Model') : gText('核对外盒', 'Check Box') }}</span>
         </div>
         <template v-if="page === 'answer'">
-          <h1>适配的完整标记</h1>
+          <h1>{{ gText('适配的完整标记', 'Compatible Full Marking') }}</h1>
           <div class="partmark"><strong><bdi>{{ answer.marking }}</bdi></strong><span>{{ panelName }}</span></div>
-          <p class="state-line">请核对包装上的完整标记。{{ answer.professional ? '这款需要专业人员更换，请联系原店铺。' : '更换方式请向店铺核实。' }}</p>
-          <button class="main" :disabled="locked" @click="compare">我有外盒，继续核对</button>
-          <button class="link" :disabled="locked" @click="reselect"><GuideIcon name="switch" :size="16" />面板选错了，重新选</button>
-          <button class="link" :disabled="locked" @click="home()">查完了，返回指南</button>
+          <p class="state-line">{{ gText('请核对包装上的完整标记。', 'Verify the full marking on the box. ') }}{{ answer.professional ? gText('这款需要专业人员更换，请联系原店铺。', 'Professional replacement required — contact store.') : gText('更换方式请向店铺核实。', 'Confirm replacement steps with the store.') }}</p>
+          <button class="main" :disabled="locked" @click="compare">{{ gText('我有外盒，继续核对', 'I have the box — verify') }}</button>
+          <button class="link" :disabled="locked" @click="reselect"><GuideIcon name="switch" :size="16" />{{ gText('面板选错了，重新选', 'Wrong panel — reselect') }}</button>
+          <button class="link" :disabled="locked" @click="home()">{{ gText('查完了，返回指南', 'Done — back to guide') }}</button>
         </template>
         <template v-else-if="page === 'compare'">
-          <div class="heading"><h1>外盒上写的是 {{ answer.marking }} 吗？</h1><p>{{ panelName }} · 请核对完整标记，先别拆封。</p></div>
+          <div class="heading"><h1>{{ gText(`外盒上写的是 ${answer.marking} 吗？`, `Does the box read ${answer.marking}?`) }}</h1><p>{{ panelName }} · {{ gText('请核对完整标记，先别拆封。', 'Check full marking before opening.') }}</p></div>
           <div class="surface">
-            <button class="row" :disabled="locked" @click="confirmBox"><i><GuideIcon name="check" /></i><span>完整标记一致</span><GuideIcon name="next" /></button>
-            <button class="row" :disabled="locked" @click="contact('different')"><i><GuideIcon name="switch" /></i><span>不一样</span><GuideIcon name="next" /></button>
-            <button class="row" :disabled="locked" @click="contact('unreadable')"><i><GuideIcon name="help" /></i><span>看不清，想请店铺核实</span><GuideIcon name="next" /></button>
+            <button class="row" :disabled="locked" @click="confirmBox"><i><GuideIcon name="check" /></i><span>{{ gText('完整标记一致', 'Exact match') }}</span><GuideIcon name="next" /></button>
+            <button class="row" :disabled="locked" @click="contact('different')"><i><GuideIcon name="switch" /></i><span>{{ gText('不一样', 'Different') }}</span><GuideIcon name="next" /></button>
+            <button class="row" :disabled="locked" @click="contact('unreadable')"><i><GuideIcon name="help" /></i><span>{{ gText('看不清，想请店铺核实', 'Unclear — ask store') }}</span><GuideIcon name="next" /></button>
           </div>
-          <button class="link" :disabled="locked" @click="reselect"><GuideIcon name="switch" :size="16" />面板选错了，重新选</button>
+          <button class="link" :disabled="locked" @click="reselect"><GuideIcon name="switch" :size="16" />{{ gText('面板选错了，重新选', 'Wrong panel — reselect') }}</button>
         </template>
         <template v-else>
-          <div class="heading"><h1>包装标记相符</h1><p>{{ selected.label }}对应 {{ answer.marking }}。这次只核对了包装。</p></div>
-          <p class="state-line">{{ answer.professional ? '这款由专业人员更换。' : '更换前，请联系店铺核实操作方式。' }}</p>
-          <button class="main" @click="contact('service')">查看联系方法</button>
-          <button class="link" @click="home()">返回指南</button>
+          <div class="heading"><h1>{{ gText('包装标记相符', 'Box Marking Matches') }}</h1><p>{{ selected.label }} → {{ answer.marking }}</p></div>
+          <p class="state-line">{{ answer.professional ? gText('这款由专业人员更换。', 'Professional replacement required.') : gText('更换前，请联系店铺核实操作方式。', 'Verify replacement steps with the store first.') }}</p>
+          <button class="main" @click="contact('service')">{{ gText('查看联系方法', 'View contact options') }}</button>
+          <button class="link" @click="home()">{{ gText('返回指南', 'Back to guide') }}</button>
         </template>
       </template>
 
       <template v-else-if="page === 'parts'">
-        <div class="heading"><h1>核对随箱物品</h1><p>{{ snapshot.model_code }}{{ hasListedParts ? ' · 来自已发布开箱清单，点击物品快速核实' : '' }}</p></div>
-        <h2 v-if="hasListedParts">你想核对哪一件？</h2>
-        <p v-else>当前指南暂未列出随箱清单，可选择下方「其他补件」说明情况并联系店铺核实。</p>
+        <div class="heading"><h1>{{ gText('核对随箱物品', 'Verify Box Items') }}</h1></div>
+        <p v-if="!hasListedParts">{{ gText('暂未列出随箱清单', 'No box checklist listed') }}</p>
         <div class="surface">
           <button v-for="name in partNames" :key="name" class="row" :disabled="locked" @click="choosePart(name)">
-            <i><GuideIcon :name="name === OTHER_PART_LABEL ? 'help' : 'box'" /></i>
-            <span>{{ name }}<small v-if="partLocations.get(name)">{{ partLocations.get(name) }}</small></span><GuideIcon name="next" />
+            <i :class="{ 'part-accent': name !== OTHER_PART_KEY }"><GuideIcon :name="name === OTHER_PART_KEY ? 'help' : 'box'" /></i>
+            <span>{{ partDisplayName(name) }}<small v-if="partLocations.get(name)">{{ partLocations.get(name) }}</small></span><GuideIcon name="next" />
           </button>
         </div>
         <slot v-if="!trial && !risk" name="claim"/>
-        <p class="state-line">{{ restricted ? '本页用于核对物品。如需补件，请在亚马逊原订单联系卖家。' : (snapshot.support_contact?.phone ? '本页用于核对物品。补件条件由店铺核实，官方支持：' + snapshot.support_contact.phone + '。' : '本页用于核对物品。补件条件由购买店铺核实。') }}</p>
-        <button class="link inline" @click="contact('help')">联系店铺核实</button>
+        <p v-if="restricted" class="state-line">{{ gText('补件请在亚马逊原订单联系卖家。', 'Request parts via your Amazon order messages.') }}</p>
+        <p v-else-if="snapshot.support_contact?.phone" class="state-line">{{ gText('官方支持：', 'Official Support: ') }}{{ snapshot.support_contact.phone }}</p>
+        <button class="link inline" @click="contact('help')">{{ gText('联系店铺核实', 'Contact store to verify') }}</button>
       </template>
       <template v-else-if="page === 'reason'">
-        <span class="eyebrow">{{ part }}</span>
-        <h1>遇到了什么情况？</h1>
+        <span class="eyebrow">{{ partDisplayName(part) }}</span>
+        <h1>{{ gText('遇到了什么情况？', 'What happened?') }}</h1>
         <p v-if="partLocations.get(part)">{{ partLocations.get(part) }}</p>
         <div class="surface">
-          <button v-for="item in ['没有找到', '收到时有损坏', '只想核实清单']" :key="item" class="row"
-            :disabled="locked" @click="contact('parts', part + '：' + item + '。请帮我核实。')">
-            <span>{{ item }}</span><GuideIcon name="next" />
+          <button v-for="item in partReasons" :key="item.zh" class="row"
+            :disabled="locked" @click="contact('parts', gText(partDisplayName(part) + '：' + item.zh + '。请帮我核实。', partDisplayName(part) + ': ' + item.en + '. Please help verify.'))">
+            <span>{{ gText(item.zh, item.en) }}</span><GuideIcon name="next" />
           </button>
         </div>
       </template>
 
-      <template v-else-if="page === 'contact' || page === 'service'">
+      <template v-else-if="page === 'service'">
+        <GuideServiceHub
+          :snapshot="snapshot"
+          :restricted="restricted"
+          :trial="trial"
+          :show-scope="Boolean(showScope)"
+          :has-context="Boolean(contactContext)"
+          :locked="Boolean(locked)"
+          :brand="brandName"
+          :product-name="displayName"
+          :hero-url="hero && photo(hero) ? photo(hero) : ''"
+          @open-contact="contact('help')"
+          @wrong-model="contact('wrong_model')"
+          @open-scope="emit('open-scope')"
+        >
+          <template #progress>
+            <slot name="service-progress" />
+          </template>
+        </GuideServiceHub>
+      </template>
+      <template v-else-if="page === 'contact'">
         <div class="heading">
-          <h1>{{ risk ? '请先停止操作' : reason === 'wrong_model' ? '请店铺协助认款' : page === 'service' ? '联系购买店铺' : '回原订单找客服' }}</h1>
-          <p v-if="risk">请停止操作，联系专业人员。</p>
-          <p v-else-if="reason === 'different' || reason === 'unreadable' || draftMismatch">请保留现有包装，让店铺核对标记。</p>
-          <p v-else-if="reason === 'failed' || failedId">不用重复检查，直接把情况告诉客服。</p>
-          <p v-else>在购买平台打开订单，进入与卖家的会话。</p>
+          <h1>{{ risk ? gText('请先停止操作', 'Stop Immediately') : reason === 'wrong_model' ? gText('请店铺协助认款', 'Ask Store to Identify Model') : gText('回原订单找客服', 'Contact Seller via Order') }}</h1>
+          <p v-if="risk">{{ gText('请停止操作，联系专业人员。', 'Stop using and contact a qualified professional.') }}</p>
+          <p v-else-if="reason === 'different' || reason === 'unreadable' || draftMismatch">{{ gText('请保留现有包装，让店铺核对标记。', 'Keep the original box so the store can verify the marking.') }}</p>
+          <p v-else-if="reason === 'failed' || failedId">{{ gText('不用重复检查，直接把情况告诉客服。', 'No need to repeat checks — share this with support.') }}</p>
+          <p v-else>{{ gText('在购买平台打开订单，进入与卖家的会话。', 'Open your order on the platform and message the seller.') }}</p>
         </div>
-        <GuideContact :model="reason === 'wrong_model' ? '' : snapshot.model_code" :model-value="draft ?? ''" :trial="trial" :restricted="restricted" :failed="reason === 'failed' || !!failedId"
+        <GuideContact
+          :brand="brandName"
+          :model="reason === 'wrong_model' ? '' : snapshot.model_code"
+          :model-value="draft ?? ''"
+          :trial="trial"
+          :restricted="restricted"
+          :failed="reason === 'failed' || !!failedId"
           :support="snapshot.support_contact"
-          :observation="observation" :verify="check" :context="contactContext"
-          @correct="failedId ? correctFailure() : correct()" @update:model-value="draft = $event">
+          :observation="observation"
+          :verify="check"
+          :context="contactContext"
+          @correct="failedId ? correctFailure() : correct()"
+          @update:model-value="draft = $event"
+        >
           <template v-if="risk">
             <template v-if="correctingRisk">
-              <p>仅在刚才描述有误，现场确实没有异常时继续。</p>
-              <button class="row" @click="clearRisk">确认是我描述错了</button>
-              <button class="link" @click="correctingRisk = false">保留提示</button>
+              <p>{{ gText('仅在刚才描述有误，现场确实没有异常时继续。', 'Only continue if your description was a mistake and no hazard exists.') }}</p>
+              <button class="row" @click="clearRisk">{{ gText('确认是我描述错了', 'Confirm I mistyped') }}</button>
+              <button class="link" @click="correctingRisk = false">{{ gText('保留提示', 'Keep warning') }}</button>
             </template>
-            <button v-else class="link" @click="correctingRisk = true">刚才描述有误</button>
+            <button v-else class="link" @click="correctingRisk = true">{{ gText('刚才描述有误', 'I described it wrong') }}</button>
           </template>
         </GuideContact>
       </template>
       <template v-else>
-        <h1>需要重新核对</h1>
-        <p>这条指导暂时不可用，请回到指南重新选择。</p>
-        <button class="main" @click="home()">返回指南</button>
+        <h1>{{ gText('需要重新核对', 'Verification Required') }}</h1>
+        <p>{{ gText('这条指导暂时不可用，请回到指南重新选择。', 'This guide item is unavailable. Return to the guide menu.') }}</p>
+        <button class="main" @click="home()">{{ gText('返回指南', 'Back to Guide') }}</button>
       </template>
     </div>
 
     <GuideAskBar v-if="!risk && (taskPage || (page === 'parts' && targets.some(t => t.ai_citable))) && (page !== 'task' || activeTarget?.ai_citable === true)" class="ask-footer" :title="pageTitle" :question="helpPrompt"
       :busy="locked" @ask="startQuestion()"/>
-    <nav v-if="primary && !trial && !risk && (targets.length || available || legacyTasks.length || showScope)" aria-label="产品服务">
+    <nav v-if="primary && !trial && !risk && (targets.length || available || legacyTasks.length || showScope)" :aria-label="gText('产品服务', 'Product navigation')">
       <button v-for="tab in tabs" :key="tab.name" :aria-current="page === tab.name ? 'page' : undefined"
         :disabled="locked" @click="selectTab(tab.name)"><GuideIcon :name="tab.icon" />{{ tab.label }}</button>
     </nav>
 
-    <dialog ref="dialog" aria-label="放大查看" @cancel.prevent="back" @keydown.esc.stop.prevent="back">
+    <dialog ref="dialog" :aria-label="gText('放大查看', 'Zoom view')" @cancel.prevent="back" @keydown.esc.stop.prevent="back">
       <div class="magnifier" v-if="zoom">
-        <button aria-label="关闭放大图" @click="back"><GuideIcon name="back" />返回</button>
+        <button :aria-label="gText('关闭放大图', 'Close zoom')" @click="back"><GuideIcon name="back" />{{ gText('返回', 'Back') }}</button>
         <template v-if="zoom === 'marking' && answer">
           <PackageMark :marking="answer.marking" />
           <strong><bdi>{{ answer.marking }}</bdi></strong>
-          <p>请逐位核对外盒标记。</p>
+          <p>{{ gText('请逐位核对外盒标记。', 'Check every character on the box.') }}</p>
         </template>
         <template v-else-if="zoom !== 'marking'">
           <img :src="photo(zoom)" :alt="zoom.label" />
@@ -258,15 +295,17 @@ import GuideMenu from './GuideMenu.vue'
 import GuideTargetView from './GuideTargetView.vue'
 import GuideAskBar from './GuideAskBar.vue'
 import GuideContact from './GuideContact.vue'
+import GuideServiceHub from './GuideServiceHub.vue'
 import PackageMark from './PackageMark.vue'
 import GuideIcon from './GuideIcon.vue'
 import { isGuideHazard } from './guideSafety'
 import { usePanelPictures } from './usePanelPictures'
 import {
   getScopeDimensionLabel, lookupObservation, lookupSummary, needsScopeSelection, preassembled,
-  categoryNames, type GuideTarget, type GuideStep, type GuideQuestion, type GuideReply, type GuideCategory, type GuideReference,
+  categoryNames, getCategoryName, type GuideTarget, type GuideStep, type GuideQuestion, type GuideReply, type GuideCategory, type GuideReference,
   type GuidePhase, type GuideOutcome, type VerifyTarget, type GuidePanel, type LookupAction, type LookupReason, type SharedKnowledgeItem, type SharedTaskSnapshot,
 } from './taskRunnerModel'
+import { gText, isGuideEn, toggleGuideUiLang } from './guideI18n'
 
 const props = defineProps<{
   mode: 'consumer' | 'trial'
@@ -290,15 +329,21 @@ const emit = defineEmits<{
   'start-task': [task: SharedKnowledgeItem]
   'open-scope': []
   'bookmark': [target: GuideTarget, index: number]
+  'switch-lang': [lang: 'zh' | 'en']
 }>()
 
-const tabs = [
-  { name: 'guide', icon: 'guide', label: '指南' },
-  { name: 'ai', icon: 'chat', label: 'AI助手' },
-  { name: 'parts', icon: 'box', label: '补件' },
-  { name: 'service', icon: 'support', label: '服务' },
-] as const
-type Tab = typeof tabs[number]['name']
+const tabs = computed(() => [
+  { name: 'guide', icon: 'guide', label: gText('指南', 'Guide') },
+  { name: 'ai', icon: 'chat', label: gText('AI助手', 'AI') },
+  { name: 'parts', icon: 'box', label: gText('补件', 'Parts') },
+  { name: 'service', icon: 'support', label: gText('服务', 'Service') },
+] as const)
+type Tab = 'guide' | 'ai' | 'parts' | 'service'
+const tabNames: readonly Tab[] = ['guide', 'ai', 'parts', 'service']
+function switchLang() {
+  const next = toggleGuideUiLang()
+  emit('switch-lang', next)
+}
 type Page = Tab | 'category' | 'care' | 'task' | 'talk' | 'diagram' | 'choose' | 'answer' | 'compare' | 'checked' | 'light' | 'contact' | 'reason'
 const trial = props.mode === 'trial'
 
@@ -348,14 +393,14 @@ const examples = computed(() => {
   return picked.slice(0, 3)
 })
 const helpPrompt = computed(() => {
-  if (page.value === 'care') return '保养前要注意什么？'
-  if (page.value === 'parts') return '找不到随箱物品怎么办？'
-  if (page.value === 'category' && category.value === 'fault') return '说说你看到的现象'
-  if (page.value !== 'task') return '说说你想了解的情况'
+  if (page.value === 'care') return gText('保养前要注意什么？', 'What to note before care?')
+  if (page.value === 'parts') return gText('找不到随箱物品怎么办？', 'Missing something in the box?')
+  if (page.value === 'category' && category.value === 'fault') return gText('说说你看到的现象', 'Describe the issue')
+  if (page.value !== 'task') return gText('说说你想了解的情况', 'Ask a question')
   if (selectedStep.value?.help_question) return selectedStep.value.help_question
-  if (activeTarget.value?.kind === 'diagram') return '这里指什么？'
-  if (activeTarget.value?.kind === 'professional') return '这一步指什么？'
-  return '这一步怎么做？'
+  if (activeTarget.value?.kind === 'diagram') return gText('这里指什么？', 'What does this show?')
+  if (activeTarget.value?.kind === 'professional') return gText('这一步指什么？', 'What is this step?')
+  return gText('这一步怎么做？', 'How to do this step?')
 })
 const suggestion = ref('')
 const failedTasks = new Map<string, string>()
@@ -367,7 +412,7 @@ const failureKey = 'ak_guide_failed_' + JSON.stringify([
 if (!trial) try {
   const ids: unknown = JSON.parse(sessionStorage.getItem(failureKey) || '[]')
   if (Array.isArray(ids)) for (const task of targets.value) {
-    if (ids.includes(task.item_id)) failedTasks.set(task.item_id, '「' + task.title + '」，我按说明试过，仍未解决。')
+    if (ids.includes(task.item_id)) failedTasks.set(task.item_id, gText('「' + task.title + '」，我按说明试过，仍未解决。', `I tried "${task.title}" per the guide, still unresolved.`))
   }
 } catch { /* 禁用存储时仅保留当前页面状态 */ }
 function saveFailures() {
@@ -447,10 +492,10 @@ async function outcome(result: GuideOutcome) {
   if (!current || locked.value || !props.run) return
   if (result === 'not_done') return goStep(frame.value.index)
   if (result === 'still_failing') {
-    const note = '「' + current.title + '」，我按说明试过，' + (current.failure || '仍未解决') + '。'
+    const note = gText('「' + current.title + '」，我按说明试过，' + (current.failure || '仍未解决') + '。', `I tried "${current.title}" per the guide. ${current.failure || 'Still unresolved.'}`)
     return requestHelp(note, false, current.item_id)
   }
-  if (result === 'uncertain') return requestHelp('「' + current.title + '」的结果还不能确认，请帮我核实。')
+  if (result === 'uncertain') return requestHelp(gText('「' + current.title + '」的结果还不能确认，请帮我核实。', `I cannot confirm the result of "${current.title}". Please help verify.`))
   if (frame.value.phase === 'result' && await props.run(current, 'finish', frame.value.index)) frame.value.phase = 'done'
 }
 async function taskBack() {
@@ -514,7 +559,7 @@ async function requestHelp(note: string, wrong = false, failure?: string, mismat
   if (draft.value === null || wrong || reason.value !== 'context' || failedId.value !== (failure || '')
     || JSON.stringify(draftRef.value) !== JSON.stringify(nextRef)) {
     clearDraft()
-    draft.value = note || '请帮我核实一下。'
+    draft.value = note || gText('请帮我核实一下。', 'Please help verify this.')
     draftMismatch.value = mismatch
     failedId.value = failure || ''
     reason.value = wrong ? 'wrong_model' : 'context'
@@ -555,39 +600,53 @@ const lookup = computed(() => props.snapshot.lookup)
 const available = computed(() => Boolean(lookup.value && lookup.value.state !== 'unavailable' && lookup.value.panels.length))
 const panels = computed(() => available.value ? lookup.value!.panels : [])
 const device = computed<GuidePanel | null>(() => deviceUrl.value
-  ? { variant: '', label: '产品实物图', photo_url: deviceUrl.value } : null)
+  ? { variant: '', label: gText('产品实物图', 'Product photo'), photo_url: deviceUrl.value } : null)
 const { photo, failed, retry } = usePanelPictures(
   () => device.value ? [device.value, ...panels.value] : panels.value,
   trial, props.loadPrivateImage,
 )
 const hero = computed(() => device.value || panels.value.find(p => photo(p)) || panels.value[0])
+const uiLocaleKey = computed(() => isGuideEn.value ? 'en' : 'zh')
 const displayName = computed(() => {
+  const localized = props.snapshot.product_name_i18n?.[uiLocaleKey.value]?.trim()
+  if (localized && localized !== props.snapshot.model_code) return localized
   const title = directory.value?.product_name || lookup.value?.product_name || (restricted.value ? '' : props.productName)
-  return title && title !== props.snapshot.model_code ? title : '产品指南'
+  return title && title !== props.snapshot.model_code ? title : gText('产品指南', 'Product Guide')
 })
 const restricted = computed(() => props.snapshot.locked_channel === 'AMAZON_PURE_SUPPORT')
-const brandName = computed(() => directory.value?.brand || lookup.value?.brand || props.brand || '产品指南')
+const brandName = computed(() => {
+  const localized = props.snapshot.brand_i18n?.[uiLocaleKey.value]?.trim()
+  if (localized) return localized
+  return directory.value?.brand || lookup.value?.brand || props.brand || gText('产品指南', 'Product Guide')
+})
 const showScope = computed(() => props.canSwitchScope || (
   needsScopeSelection(props.snapshot) && (!available.value || props.snapshot.has_scoped_tasks)
 ))
 const switchLabel = computed(() => props.canSwitchScope
-  ? '重新核对款式'
-  : '按' + getScopeDimensionLabel(props.snapshot.scope_dimension) + '查看其他指导')
-const page = ref<Page>(props.target === 'lookup' && available.value ? 'choose' : 'guide')
+  ? gText('重新核对款式', 'Re-check variant')
+  : gText('按' + getScopeDimensionLabel(props.snapshot.scope_dimension) + '查看其他指导', 'Switch ' + getScopeDimensionLabel(props.snapshot.scope_dimension)))
+const initialRisk = (() => {
+  if (trial) return false
+  try { return sessionStorage.getItem(originKey) === 'stop' } catch { return false }
+})()
+const initialTab = !trial && !initialRisk && (targets.value.length || available.value || legacyTasks.value.length || showScope.value) && tabNames.includes(props.target as Tab)
+  ? (props.target as Page)
+  : (props.target === 'lookup' && available.value ? 'choose' : 'guide')
+const page = ref<Page>(initialTab)
 const pageTitle = computed(() => ({
-  parts: '核对随箱物品',
-  task: frame.value.phase === 'result' ? '核对结果' : activeTarget.value?.title,
-  category: category.value ? categoryNames[category.value] : '',
-  care: '日常保养',
-  ai: talkTitle.value, talk: talkTitle.value || '问小灵',
-  choose: intent.value === 'lookup' ? lookup.value?.title : '核对手里的包装',
-  answer: '适配结果', compare: '确认包装', checked: '核对结果', light: '换后提示仍亮',
-  contact: '联系店铺', diagram: '面板图解', reason: '核对物品',
+  parts: gText('核对随箱物品', 'Verify Box Items'),
+  task: frame.value.phase === 'result' ? gText('核对结果', 'Check Result') : activeTarget.value?.title,
+  category: category.value ? getCategoryName(category.value) : '',
+  care: gText('日常保养', 'Daily Care'),
+  ai: talkTitle.value, talk: talkTitle.value || gText('问小灵', 'Ask Ling'),
+  choose: intent.value === 'lookup' ? lookup.value?.title : gText('核对手里的包装', 'Check Box'),
+  answer: gText('适配结果', 'Compatibility'), compare: gText('确认包装', 'Confirm Box'), checked: gText('核对结果', 'Check Result'), light: gText('换后提示仍亮', 'Light Still On'),
+  contact: gText('联系店铺', 'Contact Store'), diagram: gText('面板图解', 'Diagram'), reason: gText('核对物品', 'Verify Item'),
 } as Partial<Record<Page, string>>)[page.value] || props.snapshot.model_code)
-const primary = computed(() => tabs.some(tab => page.value === tab.name) && !(page.value === 'ai' && talkTitle.value))
+const primary = computed(() => tabNames.includes(page.value as Tab) && !(page.value === 'ai' && talkTitle.value))
 const intent = ref<'lookup' | 'box'>('lookup')
 const selected = ref<GuidePanel>()
-const panelName = computed(() => selected.value?.label.replace(/款?$/, '款'))
+const panelName = computed(() => isGuideEn.value ? selected.value?.label : selected.value?.label.replace(/款?$/, '款'))
 const answer = computed(() => {
   const value = lookup.value?.answer
   return lookup.value?.state === 'answer' && value && value.variant === selected.value?.variant ? value : undefined
@@ -600,8 +659,9 @@ const draftVariant = ref<string>()
 const draftRef = ref<GuideReference | null>(null)
 const contactContext = computed(() => {
   const request = props.context
-  const ref = draftRef.value
-  if (!request || !ref || trial || risk.value || reason.value === 'wrong_model' || reason.value === 'unknown') return
+  if (!request || trial || risk.value || reason.value === 'wrong_model' || reason.value === 'unknown') return
+  const ref = draftRef.value ?? (page.value === 'service' ? currentReference() : null)
+  if (!ref) return
   return () => request(ref)
 })
 const observation = ref('')
@@ -613,27 +673,35 @@ const part = ref('')
 const partLocations = computed(() => {
   const locations = new Map<string, string>()
   for (const item of targets.value.filter(t => t.kind === 'checklist').flatMap(t => t.steps)) {
-    const place = preassembled(item) ? '已预装，请在组件上核对' : item.location || ''
+    const place = preassembled(item) ? gText('已预装，请在组件上核对', 'Pre-assembled — check on unit') : item.location || ''
     // 同名物品存在不同位置时，只展示名称，避免替用户猜测包装。
     if (!locations.has(item.title)) locations.set(item.title, place)
     else if (locations.get(item.title) !== place) locations.set(item.title, '')
   }
   return locations
 })
-const OTHER_PART_LABEL = '其他补件 / 不在清单里'
+const OTHER_PART_KEY = '__other_part__'
+const partReasons = [
+  { zh: '没有找到', en: 'Missing' },
+  { zh: '收到时有损坏', en: 'Arrived damaged' },
+  { zh: '只想核实清单', en: 'Just checking list' },
+]
+function partDisplayName(name: string): string {
+  return name === OTHER_PART_KEY ? gText('其他补件 / 不在清单里', 'Other / Not Listed') : name
+}
 const listedPartNames = computed(() => {
   const names = Object.values(props.snapshot.items)
     .filter(item => ['box_item', 'pack_line'].includes(item.item_kind))
     .map(item => item.payload.name).filter((v): v is string => typeof v === 'string' && !!v)
   const listed = targets.value.filter(t => t.kind === 'checklist').flatMap(t => t.steps.map(s => s.title))
-  // 兼容旧版在“说明书”下以参考项发布的「开箱清单 / 随箱清单」（如 L3-PRO）
+  // 兼容在“说明书”下以参考项发布的「开箱清单 / 随箱清单 / Box Contents」
   const refChecklist = targets.value
-    .filter(t => t.kind !== 'checklist' && ['开箱清单', '随箱清单'].includes(t.title))
+    .filter(t => t.kind !== 'checklist' && /^(开箱清单|随箱清单|box contents|in the box|packing list)$/i.test(t.title.trim()))
     .flatMap(t => (t.summary || '').split(/[、,，]/).map(s => s.trim()).filter(Boolean))
   return Array.from(new Set([...listed, ...names, ...refChecklist]))
 })
 const hasListedParts = computed(() => listedPartNames.value.length > 0)
-const partNames = computed(() => [...listedPartNames.value, OTHER_PART_LABEL])
+const partNames = computed(() => [...listedPartNames.value, OTHER_PART_KEY])
 const risk = ref(false)
 if (!trial) try { risk.value = sessionStorage.getItem(originKey) === 'stop' } catch { /* 会话存储不可用 */ }
 const correctingRisk = ref(false)
@@ -684,12 +752,12 @@ async function advance(action: LookupAction) {
     if (action.type === 'answer' && (
       data.lookup?.state !== 'answer' || data.lookup.answer?.variant !== action.variant || !data.lookup.answer.marking
     )) {
-      error.value = '这款面板的适配信息暂时无法核实，请联系店铺。'
+      error.value = gText('这款面板的适配信息暂时无法核实，请联系店铺。', 'Compatibility for this panel is unavailable. Please contact the store.')
       return null
     }
     return data
   } catch {
-    error.value = '暂时无法核实这条信息，请稍后重试或联系店铺。'
+    error.value = gText('暂时无法核实这条信息，请稍后重试或联系店铺。', 'Unable to verify right now. Please retry or contact the store.')
     return null
   } finally {
     reading.value = false
@@ -758,7 +826,7 @@ async function contact(type: LookupReason, note = '') {
     draftRef.value = currentReference()
     draftVariant.value = draftRef.value.variant
     draft.value = lookupSummary(props.snapshot, type, selected.value, note)
-      || (type === 'risk' ? '可能有异常情况，需要专业人员协助。' : '请帮我核实一下。')
+      || (type === 'risk' ? gText('可能有异常情况，需要专业人员协助。', 'Abnormal condition detected — professional help needed.') : gText('请帮我核实一下。', 'Please help verify this.'))
     observation.value = type === 'help' ? '' : lookupObservation(type, note)
   }
   reason.value = type
@@ -799,11 +867,6 @@ async function selectTab(tab: Tab) {
   if (tab === 'guide') return home()
   if (!risk.value && props.verify && !(await props.verify(tab === 'service' ? draftVariant.value : undefined))) return
   if (!active) return
-  if (tab === 'service' && draft.value === null) {
-    draftRef.value = currentReference()
-    draftVariant.value = draftRef.value.variant
-    draft.value = lookupSummary(props.snapshot, 'help', undefined) || '请帮我核实一下。'
-  }
   if (tab === 'parts') part.value = ''
   if (tab === 'ai') {
     beforeTalk.value = 'guide'
@@ -867,9 +930,12 @@ async function onBack() {
     await home()
   }
 }
-if (!trial && !risk.value && (targets.value.length || available.value || legacyTasks.value.length || showScope.value) && tabs.some(tab => tab.name === props.target)) selectTab(props.target as Tab)
-
-defineExpose({ onBack, resume, variant: activeVariant })
+defineExpose({
+  onBack,
+  resume,
+  variant: activeVariant,
+  currentTab: (): Tab => (tabNames.includes(page.value as Tab) ? (page.value as Tab) : 'guide'),
+})
 </script>
 
 <style scoped>
@@ -891,11 +957,17 @@ defineExpose({ onBack, resume, variant: activeVariant })
 .lookup :deep(button) { cursor: pointer; touch-action: manipulation; line-height: 1.45; }
 .lookup :deep(button:disabled) { opacity: .5; cursor: default; }
 .lookup :deep(svg) { flex-shrink: 0; }
+.lookup :deep(button:focus:not(:focus-visible)) { outline: none; }
 .lookup :deep(button:focus-visible), .lookup :deep(textarea:focus-visible) { outline: 2px solid var(--blue); outline-offset: -3px; }
+.lookup :deep(h1:focus), .lookup :deep(h1:focus-visible) { outline: none; }
 .toolbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px; background: #fff; padding: 7px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 3; }
-.primary .toolbar { display: flex; gap: 12px; justify-content: space-between; }
+.primary .toolbar { display: flex; gap: 8px; justify-content: space-between; padding: 8px 14px; }
 .toolbar strong { font-size: 15px; font-weight: 650; }
-.toolbar .brand { display: flex; align-items: center; gap: 5px; font-size: 16px; font-weight: 650; letter-spacing: 1px; }
+.toolbar .brand { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 650; letter-spacing: 0.2px; min-width: 0; flex: 1; }
+.brand .brand-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.toolbar-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.toolbar .lang-btn { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 34px; height: 34px; min-height: 34px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: #F8FAFC; color: #374151; font-size: 12px; font-weight: 600; line-height: 1; flex-shrink: 0; }
+.toolbar .lang-btn:active { background: #EEF2F7; }
 .toolbar button, .link { display: inline-flex; gap: 5px; align-items: center; justify-content: center; min-height: 40px; font-size: 13px; font-weight: 500; }
 .back { justify-self: start; }
 .support, .link { color: var(--blue); }
@@ -930,6 +1002,7 @@ p { color: var(--muted); line-height: 1.65; margin: 0; }
 .row, .main { width: 100%; min-height: 56px; padding: 12px 15px; display: flex; align-items: center; gap: 13px; text-align: left; font-size: 16px; font-weight: 600; }
 .row > span { flex: 1; min-width: 0; line-height: 1.5; letter-spacing: .1px; }
 .row i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: #F5F6F8; flex: none; }
+.row i.part-accent { background: #EFF6FF; color: #2563EB; }
 .row b { font-weight: inherit; }
 .row small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.5; margin-top: 2px; }
 .row > svg:last-child { color: var(--muted); width: 17px; }
@@ -961,7 +1034,7 @@ p { color: var(--muted); line-height: 1.65; margin: 0; }
 .progressline i { font: 600 11px/1 Arial; width: 19px; height: 19px; background: var(--border); display: grid; place-items: center; border-radius: 50%; }
 .progressline .here { color: var(--blue); font-weight: 600; }
 .progressline :is(.here,.past) i { background: var(--blue); color: white; }
-.brand small { border-left: 1px solid var(--border); padding-left: 12px; margin-left: 7px; font-size: 13px; letter-spacing: 0; color: var(--muted); }
+.brand small { border-left: 1px solid var(--border); padding-left: 8px; margin-left: 4px; font-size: 12px; letter-spacing: 0; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
 .caption { color: var(--muted); font-size: 12px; text-align: center; }
 .compact .row { font-size: 15px; font-weight: 550; }
 .inline { text-align: left; justify-content: start; }
@@ -982,18 +1055,25 @@ dialog::backdrop { background: #111827DD; }
   .body.landing { grid-template-columns: 1.05fr 1fr; max-width: none; }
   .body.landing .message { grid-column: 1/-1; }
   .product { min-height: 414px; border-right: 1px solid var(--border); }
-  .identity { max-width: none; padding: 24px; display: flex; flex-direction: row; justify-content: space-between; }
-  .identity h1 { display: flex; gap: 10px; align-items: center; }
-  .identity strong { font-size: 29px; margin: 0; }
-  .hero { inset: 60px 0 0; width: 100%; }
-  .hero img { max-height: 300px; }
+  .product.no-photo { min-height: 220px; }
+  .identity { max-width: none; padding: 24px; display: flex; flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .identity-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .identity h1 { display: block; font-size: 16px; font-weight: 500; color: var(--muted); line-height: 1.45; margin: 0; overflow-wrap: break-word; }
+  .identity strong { font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; margin: 0; white-space: nowrap; word-break: keep-all; }
+  .identity .wrong-model-btn { white-space: nowrap; flex-shrink: 0; align-self: flex-start; }
+  .hero { inset: 96px 0 0; width: 100%; }
+  .product.no-photo .hero { inset: 88px 0 0; }
+  .hero img { max-height: 290px; }
   .directory { padding: 26px 28px; align-content: center; }
 }
 @container (max-width: 354px) {
   .body:not(.landing) { padding-inline: 12px; padding-top: 14px; }
   .toolbar { padding: 6px 10px; }
   .toolbar button { min-height: 36px; }
-  .primary .toolbar { padding-inline: 18px; }
+  .primary .toolbar { padding-inline: 12px; gap: 6px; }
+  .toolbar .brand { font-size: 14px; letter-spacing: 0.2px; }
+  .primary .support { padding: 4px 9px; gap: 4px; min-height: 32px; font-size: 12px; }
+  .toolbar .lang-btn { min-width: 30px; min-height: 30px; height: 30px; padding: 0 8px; font-size: 11.5px; }
   .progressline { gap: 6px; }
   .progressline span:first-child::after { width: 16px; margin-left: 0; }
   h1 { font-size: 19px; }

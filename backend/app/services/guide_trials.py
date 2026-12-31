@@ -80,6 +80,7 @@ def guide_trials(public_bundle, keys) -> list[dict]:
             "audience_key": aud, "guide_catalog": _catalog(rows),
             "enforce_zero_external_links": parse_audience_key(aud)["channel"] == "AMAZON_PURE_SUPPORT",
         }
+        is_en = parse_audience_key(aud)["lang"] == "en"
         for row in sorted(rows, key=lambda t: t["item_id"]):
             base = {**common, "task_id": row["item_id"], "task_rev": row["rev"], "task_title": row["title"]}
             steps = _ids(row["steps"])
@@ -91,14 +92,15 @@ def guide_trials(public_bundle, keys) -> list[dict]:
             if row.get("ai_citable") is not True:
                 continue
             # 故障类的正向试问需明确尚未尝试。不能直接传 task_ref 强迫命中。
-            question = ("还没尝试，" if row["category"] == "fault" else "") + row["title"]
+            question = (("Not tried yet, " if is_en else "还没尝试，") if row["category"] == "fault" else "") + row["title"]
             expected = {"title": row["source"], "text": _summary(row, None)}
             result.append({**base, "path_kind": "guide_question", "expected_terminal": "answer",
                            "required_step_ids": [], "question": question, "guide_citation": _digest(expected),
                            "guide_answer": _digest(expected["text"]),
                            "guide_reason": "try_once" if row["category"] == "fault" else "guide"})
         result.append({**common, "path_kind": "guide_question", "expected_terminal": "handoff",
-                       "task_id": None, "task_rev": None, "task_title": "请试问一项本版没有依据的问题",
+                       "task_id": None, "task_rev": None,
+                       "task_title": "Ask an unsupported question for this edition" if is_en else "请试问一项本版没有依据的问题",
                        "required_step_ids": [], "question": "", "guide_reason": "no_match"})
     for case in result:
         case["case_key"] = _case_key(case)

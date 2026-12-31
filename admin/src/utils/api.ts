@@ -89,7 +89,8 @@ async function handleUnauthorized(res: Response, token: string): Promise<never> 
   const reason = normalizeUnauthorizedReason(extractErrorDetail(err, '登录已过期或账号状态已变更，请重新登录'))
   auth.clearAuth()
   if (window.location.pathname !== '/login') {
-    window.location.assign(`/login?reason=${encodeURIComponent(reason)}`)
+    const redirect = window.location.pathname + window.location.search
+    window.location.assign(`/login?reason=${encodeURIComponent(reason)}&redirect=${encodeURIComponent(redirect)}`)
   }
   throw new ApiError(reason, 401, err)
 }
@@ -511,6 +512,12 @@ export function guideMaterialsApi(productId: string, guideId: string) {
       })
       return { item: asMaterial(result.receipt, category), duplicate: result.idempotent_replay }
     },
+    async paste(category: MaterialCategory, name: string, text: string, receiptKey: string, signal?: AbortSignal) {
+      const result = await apiUploadSource({
+        product_id: productId, purpose_tags: [category], receipt_key: receiptKey, pasted_name: name, pasted_text: text, signal,
+      })
+      return { item: asMaterial(result.receipt, category), duplicate: result.idempotent_replay }
+    },
     importLegacy: (item: GuideMaterial) => authFetch(`${url(item)}/import`, { method: 'POST' }),
     async download(item: GuideMaterial) {
       if (item.source_version_id) return apiDownloadSource(item.source_version_id)
@@ -775,6 +782,7 @@ export function apiCreateCandidate(
     selected_items: Array<{ item_id: string; rev?: number; audience_keys?: string[] }>
     audience_keys?: string[]
     retain_from_base?: boolean
+    remove_items?: Array<{ item_id: string; audience_key: string }>
   },
 ): Promise<{ snapshot: ReleaseSnapshotDTO; idempotent_replay: boolean }> {
   return authFetch(`/api/v1/merchant/products/${encodeURIComponent(productId)}/candidates`, {

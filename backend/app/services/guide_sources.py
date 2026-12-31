@@ -23,11 +23,11 @@ def require(value, message: str, code=422):
         raise HTTPException(code, message)
 
 
-def scope(channel):
-    return f"{channel}|zh|default|default|default"
+def scope(channel, lang="zh"):
+    return f"{channel}|{lang}|default|default|default"
 
 
-def check_rights(b, sv, *, pid, channel, category=None, display=False, internal=False, allow_manual_fallback=False):
+def check_rights(b, sv, *, pid, channel, category=None, display=False, internal=False, allow_manual_fallback=False, lang="zh"):
     require(b.product_id in (None, pid), "原件不属于当前产品", 404)
     require(internal == b.context_key.startswith(PREFIX), "请使用原始收件许可", 403)
     require(not extraction._is_customer_feedback_binding(b, sv), "客服记录与买家原话不能用作技术事实", 403)
@@ -37,7 +37,8 @@ def check_rights(b, sv, *, pid, channel, category=None, display=False, internal=
     require((not b.valid_from or extraction._ensure_aware(b.valid_from) <= now)
             and (not b.valid_until or now < extraction._ensure_aware(b.valid_until)), "不在授权时段", 409)
     require(not b.allowed_channels or channel in b.allowed_channels, "资料未授权当前渠道", 403)
-    require(not b.allowed_locales or "zh" in b.allowed_locales, "资料未授权中文使用", 403)
+    require(not b.allowed_locales or lang in b.allowed_locales,
+            "资料未授权英文使用" if lang == "en" else "资料未授权中文使用", 403)
     # 先拒绝有限页段、指定轮次，绝不把局部许可当作整件许可。
     require(not b.allowed_run_id and b.permitted_ranges in (None, [], {}),
             "仅限指定轮次或片段，请走原提取轮次核对", 403)

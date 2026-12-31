@@ -2795,9 +2795,16 @@ async def read_public_published_bundle(
     # 底层依据始终只由只读目录投影，不能在通用任务或问答中直接分发。
     hidden = {iid for sl in snap.public_bundle.values() for iid in (sl.get("lookup") or {}).get("members", {})}
     narrowed["items"] = {key: item for key, item in narrowed["items"].items() if key not in hidden}
+    raw_cfg = pm.config_json if isinstance(pm.config_json, dict) else {}
+    def _clean_i18n(val: Any) -> dict[str, str]:
+        if isinstance(val, dict):
+            return {k: str(v).strip() for k, v in val.items() if k in ("zh", "en", "de") and isinstance(v, str) and v.strip()}
+        return {}
     return {
         **({"lookup": lookup} if lookup else {}),
         **guides.projection(snap, narrowed),
+        "brand_i18n": _clean_i18n(raw_cfg.get("brand_name")),
+        "product_name_i18n": _clean_i18n(raw_cfg.get("product_name")),
         "read_mode": "v1",
         "product_id": pm.id,
         "model_code": pm.code,

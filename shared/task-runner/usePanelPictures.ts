@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue'
+import { gText } from './guideI18n'
 type PhotoRef = { photo_url: string }
 
 // 试走媒体须用商家凭据取回。图片加载且解码完成后才允许用户确认。
@@ -24,15 +25,15 @@ export function usePanelPictures(
         const url = new URL(path, window.location.origin)
         const prefix = trial ? '/api/v1/merchant/products/' : '/api/h5/models/'
         if (url.origin !== window.location.origin || !url.pathname.startsWith(prefix)) {
-          throw new Error('图片地址不属于当前指南')
+          throw new Error(gText('图片地址不属于当前指南', 'Image URL does not belong to this guide'))
         }
         let blob: Blob
         if (trial) {
-          if (!loadPrivateImage) throw new Error('请在试走会话内查看')
+          if (!loadPrivateImage) throw new Error(gText('请在试走会话内查看', 'Open within a trial session'))
           blob = await loadPrivateImage(path, signal)
         } else {
           const response = await fetch(path, { signal, cache: 'no-store', redirect: 'error' })
-          if (!response.ok) throw new Error('暂时无法读取图片')
+          if (!response.ok) throw new Error(gText('暂时无法读取图片', 'Unable to load image'))
           blob = await response.blob()
         }
         if (signal.aborted) return

@@ -55,6 +55,7 @@
       </div>
       <IntakeFiles v-else-if="stage===1&&!intake" :packet="packet" :current="!!productId" :model-code="draft?.model_code" :consent="consent" :busy="busy"
         @dirty="value=>unsubmitted=value" @purpose="(p,tags)=>act(()=>packet.changeGrant(p,tags))"
+        @manual-create="emit('manualCreate')"
         :reading="reading" @error="s=>error=s" @consent="toggle" @cancel="cancel" @authorize="p=>act(()=>packet.authorize(p))" @close="close" @inspect="inspect"/>
       <template v-else-if="needChoice&&intake">
         <div class="lband"><LingMark :size="31"/><div class="fill"><b>小灵找到 {{ intake.models.length }} 个完整型号</b>
@@ -230,7 +231,7 @@ import { onBeforeRouteLeave } from 'vue-router'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { WorkspaceProduct, PublicationDTO } from '../../types'
 import GuideProbe from './GuideProbe.vue'
-import { apiCreateCandidate, ApiError } from '../../utils/api'
+import { apiCreateCandidate, apiGetProductWork, ApiError } from '../../utils/api'
 import SupportContactForm from './SupportContactForm.vue'
 import { lookupKey } from './lookupStudio'
 import GuideProgress from './GuideProgress.vue'
@@ -246,9 +247,10 @@ import {
   writePending, pendingKey, pendingAt, replayKey, requestLookup, draftPayload, readableError, type DraftTarget, type Draft, type Review, type Intake,
   visibilityChange, visibilityLabel, visibilityOf, type Replacement, type IntakeRequest, type GuideModel, type WizardMode, type RecordTarget,
 } from './guideIntake'
+import './productDesk.css'
 import './ling.css'
 const props=defineProps<{mode:WizardMode,product?:WorkspaceProduct,canTrial?:boolean,targetId?:string}>()
-const emit=defineEmits<{close:[id?:string]}>()
+const emit=defineEmits<{close:[id?:string],manualCreate:[]}>()
 const key=props.product?.id
 const frame=ref<HTMLElement>()
 const stage=ref(1)
@@ -829,7 +831,24 @@ function freeze(items:RecordTarget[],reviews:Review[]){
       }
       return {item_id:t.item_id,rev:t.rev,audience_keys:d.audience_keys}
     })
-    const body={base_event_id:d.state_event_id,retain_from_base:true,selected_items}
+    const svcWork=await apiGetProductWork(d.product_id,{item_kind:'service'}).catch(()=>null)
+    const wp=svcWork?.items.find(it=>it.stable_key==='warranty_policy'&&!it.archived_at)
+    const remove_items:Array<{item_id:string;audience_key:string}>=[]
+    if(wp){
+      if(wp.approval.status==='approved'){
+        selected_items.push({item_id:wp.item_id,rev:wp.head_rev,audience_keys:d.audience_keys})
+      }else if(d.state_event_id){
+        for(const audience_key of d.audience_keys){
+          remove_items.push({item_id:wp.item_id,audience_key})
+        }
+      }
+    }
+    const body={
+      base_event_id:d.state_event_id,
+      retain_from_base:true,
+      selected_items,
+      ...(remove_items.length?{remove_items}:{}),
+    }
     const result=await apiCreateCandidate(d.product_id,{...body,request_key:freezeToken({...body,revision:d.revision})})
     snapshotId.value=result.snapshot.snapshot_id
     stage.value=3

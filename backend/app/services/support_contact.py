@@ -11,14 +11,28 @@ from fastapi import HTTPException
 
 
 # 自由文字不能成为绕开技术、售后核准和签发的第二条发布渠道。
-_LABELS = {"官方客服", "技术专线", "官方售后技术支持", "官方支持", "官方售后支持", "售后服务热线", "客服中心"}
-_NOTES = {"官方支持", "官方售后支持", "请在原订单内咨询", "请提供产品型号，方便客服核对", "非服务时段可在原订单留言"}
+_LABELS = {
+    "官方客服", "技术专线", "官方售后技术支持", "官方支持", "官方售后支持", "售后服务热线", "客服中心",
+    "Official Support", "Technical Support", "Customer Service", "After-Sales Support",
+}
+_NOTES = {
+    "官方支持", "官方售后支持", "请在原订单内咨询", "请提供产品型号，方便客服核对", "非服务时段可在原订单留言",
+    "Official support", "Official after-sales support",
+    "Please contact us via your original order",
+    "Please provide your product model for faster verification",
+    "Leave a message on your original order outside service hours",
+}
 _PHONE = re.compile(r"\+?[0-9(][0-9 ()-]{4,36}[0-9]")
 _EMAIL = re.compile(r"[A-Za-z0-9_+%.-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9-]{1,63})*\.[A-Za-z]{2,24}")
 _TIME = r"(?:[01]?[0-9]|2[0-3]):[0-5][0-9]"
-_RANGE = rf"{_TIME} *(?:[-~–—至]) *(?:{_TIME}|24:00)"
-_DAYS = r"(?:(?:周|星期)[一二三四五六日天](?: *(?:至|到|[-~–—]) *(?:周|星期)?[一二三四五六日天])?|每日|每天|工作日|周末|节假日)"
-_HOURS = re.compile(rf"(?:全天|24小时|7[×x*]24小时|(?:{_DAYS} *)?{_RANGE}(?: *[,、;] *(?:{_DAYS} *)?{_RANGE}){{0,3}})")
+_RANGE = rf"{_TIME} *(?:[-~–—至]|to) *(?:{_TIME}|24:00)"
+_DAYS = (
+    r"(?:(?:周|星期)[一二三四五六日天](?: *(?:至|到|[-~–—]) *(?:周|星期)?[一二三四五六日天])?"
+    r"|每日|每天|工作日|周末|节假日"
+    r"|Daily|Everyday|Weekdays|Weekends|Mon(?:day)? *(?:-|–|—|to) *Fri(?:day)?"
+    r"|Mon(?:day)? *(?:-|–|—|to) *Sun(?:day)?|Sat(?:urday)? *(?:-|–|—|to) *Sun(?:day)?)"
+)
+_HOURS = re.compile(rf"(?:全天|24小时|7[×x*]24小时|24/7|(?:{_DAYS} *)?{_RANGE}(?: *[,、;] *(?:{_DAYS} *)?{_RANGE}){{0,3}})", re.I)
 _HINTS = {
     "label": "请选择标准客服称谓",
     "phone": "请只填写服务电话，含 6 至 20 位数字",

@@ -85,7 +85,7 @@
         <div class="flex items-center gap-2">
           <Cpu class="w-4 h-4 text-amber-400" />
           <span class="text-xs font-semibold tracking-wide">
-            {{ route.name === 'magic-confirm' ? '手机 1 秒核销签单' : '一物一灵 · 产品指南' }}
+            {{ route.name === 'magic-confirm' ? (store.lang === 'zh' ? '手机 1 秒核销签单' : 'Quick Claim Confirm') : (store.lang === 'zh' ? '一物一灵 · 产品指南' : 'AKKK · Product Guide') }}
           </span>
         </div>
         <router-link
@@ -128,8 +128,12 @@
             }}
           </div>
           <p class="text-xs text-[#6B7280] leading-relaxed">{{ store.error }}</p>
-          <p v-if="store.lang === 'zh' && [403, 404, 409, 423, 410].includes(store.errorCode || 0)" class="text-sm leading-relaxed">
-            请回到原购买平台联系店铺客服。没有原订单，可请下单人代问。
+          <p v-if="[403, 404, 409, 423, 410].includes(store.errorCode || 0)" class="text-sm leading-relaxed">
+            {{ store.lang === 'zh'
+              ? '请回到原购买平台联系店铺客服。没有原订单，可请下单人代问。'
+              : store.lang === 'de'
+                ? 'Bitte wenden Sie sich über die ursprüngliche Bestellplattform an den Händler.'
+                : 'Please contact official support via your original purchase platform. If gifted, ask the buyer to message.' }}
           </p>
             <div class="flex gap-2 justify-center pt-1">
             <button

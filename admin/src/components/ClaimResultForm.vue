@@ -1,51 +1,60 @@
 <template>
   <details class="result-card">
-    <summary>核对处理结果{{ owner ? '与经营凭据' : '' }}</summary>
+    <summary>{{ loc.bi('核对处理结果', 'Verify Outcome') }}{{ owner ? loc.bi('与经营凭据', ' & Evidence') : '' }}</summary>
     <form @submit.prevent="save" @keydown.enter.prevent>
-      <label>实际结果
+      <label>{{ loc.bi('实际结果', 'Actual Outcome') }}
         <select v-model="choice" required>
-          <option value="" disabled>选择已核实的结果</option>
-          <option value="STILL_RETURNED">仍退货</option>
-          <option v-if="!claim.dispatched" value="SELF_FIXED_NO_PART">自行解决，未补件</option>
-          <option v-if="owner" value="INTERCEPTED_RETURN">已核实拦退</option>
-          <option value="UNVERIFIED">结果待核</option>
+          <option value="" disabled>{{ loc.bi('选择已核实的结果', 'Select verified outcome') }}</option>
+          <option value="STILL_RETURNED">{{ loc.bi('仍退货', 'Still returned') }}</option>
+          <option v-if="!claim.dispatched" value="SELF_FIXED_NO_PART">{{ loc.bi('自行解决，未补件', 'Self-resolved (no part)') }}</option>
+          <option v-if="owner" value="INTERCEPTED_RETURN">{{ loc.bi('已核实拦退', 'Verified saved return') }}</option>
+          <option value="UNVERIFIED">{{ loc.bi('结果待核', 'Pending verification') }}</option>
         </select>
       </label>
       <template v-if="owner">
-        <small>只填内部凭据编号。不要录入买家原文或个人信息。金额未知请留空。</small>
+        <small>{{ loc.bi('只填内部凭据编号。不要录入买家原文或个人信息。金额未知请留空。', 'Enter internal reference IDs only. Do not include buyer text or personal info.') }}</small>
         <template v-if="choice==='INTERCEPTED_RETURN'">
           <label v-for="(label,key) in refs" :key="key">{{ label }}
             <input v-model.trim="values[key]" maxlength="96" required/>
           </label>
         </template>
-        <label v-if="choice!=='SELF_FIXED_NO_PART'">寄出凭据（可选）
+        <label v-if="choice!=='SELF_FIXED_NO_PART'">{{ loc.bi('寄出凭据（可选）', 'Dispatch ref (optional)') }}
           <input v-model.trim="values.dispatch_ref" maxlength="96"/>
         </label>
         <div v-for="field in amounts" :key="field.key" class="pair">
           <label>{{ field.name }} · {{ currency }}
             <input type="number" min="0" step="0.01" v-model="values[field.key]" :required="!!values[field.key+'_ref']"/>
           </label>
-          <label>{{ field.name }}凭据
+          <label>{{ field.name }}{{ loc.bi('凭据', ' Ref') }}
             <input v-model.trim="values[field.key+'_ref']" :required="filled(field.key)" maxlength="96"/>
           </label>
         </div>
-        <small>更正保留原核销与已核实成本。改为仍退货将撤销本单拦退收益。</small>
+        <small>{{ loc.bi('更正保留原核销与已核实成本。改为仍退货将撤销本单拦退收益。', 'Corrections retain verified cost. Changing to returned reverses saved value.') }}</small>
       </template>
-      <label class="verify"><input type="checkbox" required v-model="confirmed"/> 已核实 {{ claim.code }} 的本次处理记录</label>
-      <button class="cmd main" type="submit" :disabled="busy || !choice || !confirmed">确认登记 {{ claim.code }}</button>
+      <label class="verify"><input type="checkbox" required v-model="confirmed"/> {{ loc.bi(`已核实 ${claim.code} 的本次处理记录`, `I verified the record for ${claim.code}`) }}</label>
+      <button class="cmd main" type="submit" :disabled="busy || !choice || !confirmed">{{ loc.bi(`确认登记 ${claim.code}`, `Record ${claim.code}`) }}</button>
     </form>
   </details>
 </template>
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { useLocaleStore } from '../stores/useLocaleStore'
 import type { ClaimOutcome, MerchantClaimDTO, OutcomeSubmission } from '../types'
+const loc = useLocaleStore()
 const props=defineProps<{ claim:MerchantClaimDTO; busy:boolean; owner:boolean; currency:string }>()
 const emit=defineEmits<{save:[data:OutcomeSubmission]}>()
 const choice=ref<ClaimOutcome | ''>('')
 const confirmed=ref(false)
 const values=reactive<Record<string, string|number>>({...props.claim.evidence})
-const refs={return_intent_ref:'退货意向凭据', intervention_ref:'干预凭据', retention_ref:'买家保留凭据'}
-const amounts=computed(()=>[{key:'actual_cost',name:'实际成本'},...(choice.value==='INTERCEPTED_RETURN'?[{key:'avoided_loss',name:'避免损失'}]:[])])
+const refs = computed(() => ({
+  return_intent_ref: loc.bi('退货意向凭据', 'Return Intent Ref'),
+  intervention_ref: loc.bi('干预凭据', 'Intervention Ref'),
+  retention_ref: loc.bi('买家保留凭据', 'Retention Ref'),
+}))
+const amounts = computed(() => [
+  { key: 'actual_cost', name: loc.bi('实际成本', 'Actual Cost') },
+  ...(choice.value === 'INTERCEPTED_RETURN' ? [{ key: 'avoided_loss', name: loc.bi('避免损失', 'Avoided Loss') }] : []),
+])
 const filled=(key:string)=>values[key] != null && values[key] !== ''
 watch([choice,values],()=>{confirmed.value=false},{deep:true})
 function save(){

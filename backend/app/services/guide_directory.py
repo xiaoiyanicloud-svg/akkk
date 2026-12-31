@@ -44,29 +44,35 @@ def digest(value):
     return sha256(raw.encode("utf-8")).hexdigest()
 
 
-def _locator(ev, line):
+def _locator(ev, line, lang="zh"):
     pos = ev.locator or {}
     require(ev.excerpt and ev.binding_id and ev.grant_rev and type(line) is int and line > 0)
+    is_en = lang == "en"
     if pos.get("type") == "pdf":
         page = pos.get("page")
         require(type(page) is int and page > 0 and pos.get("note") == f"全件第 {line} 行")
-        return f"厂家资料 · 第 {page} 页 · 全件第 {line} 行"
+        return f"Official Source · Page {page} · Line {line}" if is_en else f"厂家资料 · 第 {page} 页 · 全件第 {line} 行"
     if pos.get("type") == "text" and "paragraph" in pos:
         prefix = f"全件第 {line} 行 · "
         value = pos["paragraph"]
-        require(isinstance(value, str) and value.startswith(prefix) and re.fullmatch(
-            r"正文第 [1-9]\d{0,5} (?:段 · 段内|表 · 表内)第 [1-9]\d{0,5} 行", value[len(prefix):]))
+        m = re.fullmatch(
+            r"正文第 ([1-9]\d{0,5}) (段 · 段内|表 · 表内)第 ([1-9]\d{0,5}) 行", value[len(prefix):]
+        ) if isinstance(value, str) and value.startswith(prefix) else None
+        require(m is not None)
+        if is_en:
+            kind = "Table" if m[2].startswith("表") else "Paragraph"
+            return f"Official Source · {kind} {m[1]} · Line {m[3]}"
         return "厂家资料 · " + value[len(prefix):]
     require(pos.get("type") == "text" and type(pos.get("start")) is int
             and pos["start"] >= 0 and pos.get("end") == pos["start"] + len(ev.excerpt))
-    return f"厂家资料 · 第 {line} 行"
+    return f"Official Source · Line {line}" if is_en else f"厂家资料 · 第 {line} 行"
 
 
 def freeze_guides(aud, members, items, revs, refs, evidence):
     """只接受 L07 根与同轮、同切片、同根的精确依赖。禁止新旧对象互挂。"""
     if not any("gi1" in (revs[iid, m["rev"]].field_state or {}) for iid, m in members.items()):
         return []
-    from app.services.guide_objects import EXIT, KINDS, SCENES, allows_link, context_note
+    from app.services.guide_objects import ALLOWED_EXITS, KINDS, SCENES, allows_link, context_note
     from app.services.guide_parse import _safe_text, guidance_from_line
     from app.services.ling_svc import has_private_text
     from app.services.official_state_svc import AMAZON_FORBIDDEN_WORDS
@@ -127,7 +133,8 @@ def freeze_guides(aud, members, items, revs, refs, evidence):
         require(all(k in row and row[k] == pl.get(k) for k in fields))
         docs = [ev for ev in evidence.get((root, ir.rev), []) if ev.source_role == "manufacturer_doc"]
         require(len(docs) == 1)
-        source = _locator(docs[0], row.get("line"))
+        aud_lang = aud.split("|")[1]
+        source = _locator(docs[0], row.get("line"), aud_lang)
         context = meta(ir).get("context")
         if context is not None:
             require(len(context) in (1, 2) and docs[0].scope_note == context_note(context)
@@ -172,8 +179,10 @@ def freeze_guides(aud, members, items, revs, refs, evidence):
                 and bool(links["device"]) == bool(meta(ir).get("device")))
         if links["safety"]:
             require(rows[links["safety"][0]].payload.get("text") == pl["prerequisite"])
+        exit_text = ""
         if links["failure_exit"]:
-            require(rows[links["failure_exit"][0]].payload.get("summary") == EXIT)
+            exit_text = rows[links["failure_exit"][0]].payload.get("summary")
+            require(exit_text in ALLOWED_EXITS)
         steps = []
         require(links["steps"] and len(links["steps"]) == len(row.get("steps", [])))
         if links["wrong"]:
@@ -202,7 +211,7 @@ def freeze_guides(aud, members, items, revs, refs, evidence):
             "scope": pl["scope"], "title": text(pl["title"]), "source": source,
             "summary": text(pl["summary"], optional=True), "aliases": [text(v) for v in pl["aliases"]],
             "prerequisite": text(pl["prerequisite"], optional=True), "steps": steps,
-            "failure": EXIT if links["failure_exit"] else "", "recordable": False,
+            "failure": exit_text if links["failure_exit"] else "", "recordable": False,
             **({"guidance": guidance} if guidance else {}),
             **({"related_id": related, "related_rev": row["related_rev"]} if related else {}),
             "_members": {iid: rows[iid].rev for iid in sorted(ids)},

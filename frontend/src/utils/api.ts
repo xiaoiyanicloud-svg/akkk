@@ -367,6 +367,7 @@ export async function apiH5AiAssist(payload: {
   batch_code?: string | null
   guide_id?: string | null
   lang?: LangCode
+  ui_lang?: LangCode
 }): Promise<H5AiAssistResponse> {
   const res = await fetch('/api/h5/ai-assist', {
     method: 'POST',

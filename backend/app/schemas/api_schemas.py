@@ -136,6 +136,7 @@ class H5AiAssistRequest(BaseModel):
     batch_code: str | None = Field(default=None, max_length=64)
     guide_id: str | None = Field(default=None, max_length=64)
     lang: LangCode | None = None
+    ui_lang: LangCode | None = None
     history: list[LingTurn] = Field(default_factory=list, max_length=6)
 
 

@@ -1,65 +1,65 @@
 <template>
   <div ref="frame" class="product-frame ak-scroll">
     <div class="studio">
-      <aside class="rail" aria-label="产品指南导航">
-        <button :aria-pressed="section === 'home'" @click="go('home')"><House />产品总览</button>
-        <button :aria-pressed="section==='coach'" @click="coach"><LingMark/>小灵建档</button>
-        <button @click="emit('wizard','probe')"><CircleHelp/>模拟买家提问</button>
-        <div>指南内容</div>
+      <aside class="rail" :aria-label="loc.bi('产品指南导航', 'Product guide navigation')">
+        <button :aria-pressed="section === 'home'" @click="go('home')"><House />{{ loc.bi('产品总览', 'Overview') }}</button>
+        <button :aria-pressed="section==='coach'" @click="coach"><LingMark/>{{ loc.bi('小灵建档', 'Ling Studio') }}</button>
+        <button @click="emit('wizard','probe')"><CircleHelp/>{{ loc.bi('模拟买家提问', 'Simulate Buyer') }}</button>
+        <div>{{ loc.bi('指南内容', 'Guide Content') }}</div>
         <button v-for="c in channels" :key="c.key" :aria-pressed="activeCategory === c.key" @click="go(c.key)">
           <component :is="c.icon" />{{ c.title }}
         </button>
-        <div>版本管理</div>
-        <button :aria-pressed="section === 'source' || section === 'receipt'" @click="go('source')"><FileText />资料与核准</button>
-        <button :aria-pressed="section === 'release' && !finished" @click="go('release')"><Layers />试走与发布</button>
-        <button :aria-pressed="section === 'history' || finished" @click="go('history')"><History />版本记录</button>
+        <div>{{ loc.bi('版本管理', 'Versions') }}</div>
+        <button :aria-pressed="section === 'source' || section === 'receipt'" @click="go('source')"><FileText />{{ loc.bi('资料与核准', 'Sources & Approval') }}</button>
+        <button :aria-pressed="section === 'release' && !finished" @click="go('release')"><Layers />{{ loc.bi('试走与发布', 'Trial & Publish') }}</button>
+        <button :aria-pressed="section === 'history' || finished" @click="go('history')"><History />{{ loc.bi('版本记录', 'History') }}</button>
       </aside>
       <nav class="compact">
-        <label><BookOpen :size="16" /><select aria-label="指南目录" :value="activeCategory" @change="jump">
-          <option value="home">指南目录</option><option value="overview">产品总览</option>
+        <label><BookOpen :size="16" /><select :aria-label="loc.bi('指南目录', 'Guide menu')" :value="activeCategory" @change="jump">
+          <option value="home">{{ loc.bi('指南目录', 'Guide Menu') }}</option><option value="overview">{{ loc.bi('产品总览', 'Overview') }}</option>
           <option v-for="c in channels" :key="c.key" :value="c.key">{{ c.title }}</option>
         </select></label>
-        <button @click="go('source')">资料</button><button @click="go('release')">发布</button><button @click="go('history')">版本</button>
+        <button @click="go('source')">{{ loc.bi('资料', 'Sources') }}</button><button @click="go('release')">{{ loc.bi('发布', 'Publish') }}</button><button @click="go('history')">{{ loc.bi('版本', 'History') }}</button>
       </nav>
       <main class="studio-page">
-        <div v-if="error" role="alert" class="warn row between">{{ error }}<button class="plain" @click="load">重新读取</button></div>
+        <div v-if="error" role="alert" class="warn row between">{{ error }}<button class="plain" @click="load">{{ loc.bi('重新读取', 'Reload') }}</button></div>
         <template v-if="studio">
           <div v-if="finished || !['home', 'release'].includes(section)" class="crumb row">
             <button class="plain" @click="go('home')">
-              <ChevronLeft v-if="section !== 'operation'" :size="14" />{{ section === 'operation' ? fullTitle : product.model_code + ' 产品总览' }}
-            </button><ChevronRight :size="13" />{{ section === 'operation' ? '日常操作与保养' : channelName + ' · 中文' }}
+              <ChevronLeft v-if="section !== 'operation'" :size="14" />{{ section === 'operation' ? fullTitle : product.model_code + loc.bi(' 产品总览', ' Overview') }}
+            </button><ChevronRight :size="13" />{{ section === 'operation' ? loc.bi('日常操作与保养', 'Daily Use & Care') : channelName + loc.bi(' · 中文', ' · EN') }}
           </div>
           <template v-if="section === 'home'">
             <div class="row between">
-              <h2>产品工作台</h2>
+              <h2>{{ loc.bi('产品工作台', 'Product Workbench') }}</h2>
               <button class="cmd main" @click="emit('wizard',primary.mode)"><LingMark :size="17" style="color:white"/>{{ primary.label }}</button>
             </div>
-            <p v-if="guide&&!guide.can_trial" class="ldetail">可以保存和核准。当前环境暂未开放新版指南试用与签发。</p>
+            <p v-if="guide&&!guide.can_trial" class="ldetail">{{ loc.bi('可以保存和核准。当前环境暂未开放新版指南试用与签发。', 'Saving & approvals enabled. Trial/publishing is disabled in this environment.') }}</p>
             <article class="sheet hero">
-              <div class="device"><img v-if="deviceUrl" :src="deviceUrl" alt="整机图" /><Box v-else :size="40" color="#98a2b3" /></div>
+              <div class="device"><img v-if="deviceUrl" :src="deviceUrl" :alt="loc.bi('整机图', 'Device photo')" /><Box v-else :size="40" color="#98a2b3" /></div>
               <div class="welcome">
-                <div class="row between"><span class="label">{{ brand || '产品机型' }}</span><span class="status" :class="{live: published}">{{ edition }}</span></div>
+                <div class="row between"><span class="label">{{ brand || loc.bi('产品机型', 'Model') }}</span><span class="status" :class="{live: published}">{{ edition }}</span></div>
                 <label class="model-picker row"><h1>{{ fullTitle }}</h1><ChevronDown :size="16" />
-                  <select aria-label="选择机型" :value="product.id" @change="changeProduct">
+                  <select :aria-label="loc.bi('选择机型', 'Select model')" :value="product.id" @change="changeProduct">
                     <option v-for="p in products" :key="p.id" :value="p.id">{{ p.model_code }} · {{ p.name_i18n.zh || p.name_i18n.en }}</option>
-                    <option value="">＋ 新建机型</option>
+                    <option value="">{{ loc.bi('＋ 新建机型', '+ New Model') }}</option>
                   </select>
                 </label>
-                <small>{{ channelName }}　·　简体中文　·　机身码与客服入口</small>
+                <small>{{ channelName }}　·　{{ loc.bi('简体中文', 'English UI') }}　·　{{ loc.bi('机身码与客服入口', 'QR & Support Entry') }}</small>
                 <div class="row">
-                  <a v-if="previewUrl && published" class="cmd" :href="previewUrl" target="_blank" rel="noopener">查看买家指南 <ArrowRight :size="15" /></a>
-                  <button v-else class="cmd" @click="emit('wizard','current')">上传资料</button>
-                  <button class="plain" @click="go('history')">版本记录</button>
+                  <a v-if="previewUrl && published" class="cmd" :href="previewUrl" target="_blank" rel="noopener">{{ loc.bi('查看买家指南', 'Open Buyer Guide') }} <ArrowRight :size="15" /></a>
+                  <button v-else class="cmd" @click="emit('wizard','current')">{{ loc.bi('上传资料', 'Upload Sources') }}</button>
+                  <button class="plain" @click="go('history')">{{ loc.bi('版本记录', 'Version History') }}</button>
                 </div>
               </div>
             </article>
             <div class="lband">
-              <LingMark :size="31"/><div class="fill"><b>小灵 · 指南工作台</b><small>选取资料，核对后生成可编辑的指南草稿。</small></div>
-              <button class="cmd" style="background:var(--soft);color:var(--blue);border-color:transparent" @click="coach">用小灵整理资料</button>
-              <button class="plain" @click="emit('wizard','probe')">模拟买家提问</button>
+              <LingMark :size="31"/><div class="fill"><b>{{ loc.bi('小灵 · 指南工作台', 'Ling · Guide Studio') }}</b><small>{{ loc.bi('选取资料，核对后生成可编辑的指南草稿。', 'Select sources to organize into editable guide drafts.') }}</small></div>
+              <button class="cmd" style="background:var(--soft);color:var(--blue);border-color:transparent" @click="coach">{{ loc.bi('用小灵整理资料', 'Organize with Ling') }}</button>
+              <button class="plain" @click="emit('wizard','probe')">{{ loc.bi('模拟买家提问', 'Simulate Buyer') }}</button>
             </div>
             <article class="sheet">
-              <div class="band row between"><b>产品指南</b><button class="plain" @click="go('source')"><FileText :size="15" />原始资料</button></div>
+              <div class="band row between"><b>{{ loc.bi('产品指南', 'Product Guides') }}</b><button class="plain" @click="go('source')"><FileText :size="15" />{{ loc.bi('原始资料', 'Raw Sources') }}</button></div>
               <button v-for="c in channels" :key="c.key" class="listrow" @click="go(c.key)">
                 <component :is="c.icon" :size="18" />
                 <span class="fill"><b>{{ c.title }}</b><small>{{ c.text }}</small></span>
@@ -68,59 +68,60 @@
             </article>
             <article class="sheet">
               <div class="band row between">
-                <b>官方服务联系（买家“服务”页）</b>
-                <button v-if="studio?.channel !== 'AMAZON_PURE_SUPPORT'" class="plain" @click="toggleContactEdit">{{ editingContact ? '收起' : '编辑' }}</button>
+                <b>{{ loc.bi('官方服务联系（买家“服务”页）', 'Official Support Contact (Buyer Service Tab)') }}</b>
+                <button v-if="studio?.channel !== 'AMAZON_PURE_SUPPORT'" class="plain" @click="toggleContactEdit">{{ editingContact ? loc.bi('收起', 'Close') : loc.bi('编辑', 'Edit') }}</button>
               </div>
               <div class="pad col">
-                <small v-if="studio?.channel === 'AMAZON_PURE_SUPPORT'">亚马逊站内支持模式仅展示站内订单消息入口，严禁填写站外电话或邮箱。</small>
+                <small v-if="studio?.channel === 'AMAZON_PURE_SUPPORT'">{{ loc.bi('亚马逊站内支持模式仅展示站内订单消息入口，严禁填写站外电话或邮箱。', 'Amazon Support mode only shows order messages. Off-platform contacts are forbidden.') }}</small>
                 <template v-else-if="!editingContact">
                   <small v-if="contactSummary">{{ contactSummary }}</small>
-                  <small v-else>暂未设置官方服务电话、邮箱或服务时间。</small>
+                  <small v-else>{{ loc.bi('暂未设置官方服务电话、邮箱或服务时间。', 'No support phone, email, or hours configured yet.') }}</small>
                 </template>
                 <SupportContactForm v-else :key="product.id" :product-id="product.id" :contact="product.live_contact"
                   :version="product.contact_version" @saved="contactSaved" />
                 <small v-if="contactNotice" role="status">{{ contactNotice }}</small>
               </div>
             </article>
+            <WarrantyPolicyCard :key="'wp-' + product.id" :product-id="product.id" :channel="studio?.channel" @changed="emit('refresh')" />
             <div class="row tools">
               <button v-if="variants.length" class="plain" @click="proceed">{{ call }}</button>
-              <button v-if="guide?.targets.length" class="plain" @click="emit('wizard','edit')">维护本款指南</button>
-              <button v-if="primary.mode!=='new'" @click="emit('wizard','new')">{{ readPending()?'继续新产品建档':'发布新产品' }}</button>
-              <button @click="emit('create')">手动建档</button><button @click="emit('coach')">辅导整理</button>
-              <button @click="emit('archive')">编辑买家任务</button><button @click="emit('legacyRelease')">其他任务发布</button>
-              <button v-if="legacy" @click="emit('legacy')">{{ editorDirty ? '继续未保存的修改' : '旧版编辑器' }}</button>
+              <button v-if="guide?.targets.length" class="plain" @click="emit('wizard','edit')">{{ loc.bi('维护本款指南', 'Edit Guide') }}</button>
+              <button v-if="primary.mode!=='new'" @click="emit('wizard','new')">{{ readPending() ? loc.bi('继续新产品建档', 'Resume New Product') : loc.bi('发布新产品', 'Publish New Product') }}</button>
+              <button @click="emit('create')">{{ loc.bi('手动建档', 'Manual Create') }}</button><button @click="emit('coach')">{{ loc.bi('辅导整理', 'AI Coach') }}</button>
+              <button @click="emit('archive')">{{ loc.bi('编辑买家任务', 'Edit Tasks') }}</button><button @click="emit('legacyRelease')">{{ loc.bi('其他任务发布', 'Other Releases') }}</button>
+              <button v-if="legacy" @click="emit('legacy')">{{ editorDirty ? loc.bi('继续未保存的修改', 'Resume Unsaved Edits') : loc.bi('旧版编辑器', 'Legacy Editor') }}</button>
             </div>
           </template>
           <template v-else-if="section === 'coach'">
-            <div class="row between"><h1>{{ variants.length?'小灵 · 本款建档':fullTitle }}</h1><button class="plain" @click="go('home')">产品总览</button></div>
-            <small>{{ brand }} {{ product.model_code }}　/　中文 · {{ channelName }}　/　仅当前机型</small>
+            <div class="row between"><h1>{{ variants.length ? loc.bi('小灵 · 本款建档', 'Ling · Setup') : fullTitle }}</h1><button class="plain" @click="go('home')">{{ loc.bi('产品总览', 'Overview') }}</button></div>
+            <small>{{ brand }} {{ product.model_code }} / {{ loc.bi('中文', 'ZH') }} · {{ channelName }} / {{ loc.bi('仅当前机型', 'This model only') }}</small>
             <div v-if="variants.length" class="lband"><LingMark :size="31"/><div class="fill">
-              <b>本款可核对 {{ uniqueSources.length }} 份资料</b>
-              <small>只显示本款有权读取的对照行。草稿不会自动公开。</small></div>
-              <button class="plain" @click="emit('wizard','current')">重选资料</button></div>
+              <b>{{ loc.bi(`本款可核对 ${uniqueSources.length} 份资料`, `${uniqueSources.length} source(s) available`) }}</b>
+              <small>{{ loc.bi('只显示本款有权读取的对照行。草稿不会自动公开。', 'Showing authorized rows only. Drafts stay private.') }}</small></div>
+              <button class="plain" @click="emit('wizard','current')">{{ loc.bi('重选资料', 'Reselect') }}</button></div>
             <div class="lpanel">
               <article class="lbox">
-                <div class="row between"><h2>四栏草稿</h2><small>选择一项核对</small></div>
+                <div class="row between"><h2>{{ loc.bi('四栏草稿', 'Draft Sections') }}</h2><small>{{ loc.bi('选择一项核对', 'Pick one to review') }}</small></div>
                 <button v-for="c in channels" :key="c.key" class="lcell" @click="go(c.key)">
                   <span class="fill"><b>{{ c.title }}</b><small>{{ c.text }}</small></span>
                   <span class="status">{{ c.status }}</span><ChevronRight :size="16"/>
                 </button>
               </article>
               <article v-if="!variants.length&&guide" class="lbox">
-                <h2 class="row"><LingMark/>本款资料与许可</h2>
-                <p class="ldetail">本款已整理 {{ guide.targets.filter(t=>t.valid).length }} 项。未提供的内容不会自动生成。</p>
-                <p v-if="guide.applicability?.length">适用性来自本款原件，仅供核对。需要改动时请补交厂家资料。</p>
-                <button class="cmd main" @click="emit('wizard','edit')">核对初稿与逐项许可</button>
-                <button class="plain" @click="emit('wizard','current')">补充本款资料</button>
-                <button v-if="published" class="plain" @click="emit('wizard','probe')">试问公开的 {{ product.model_code }} 指南</button>
+                <h2 class="row"><LingMark/>{{ loc.bi('本款资料与许可', 'Sources & Permits') }}</h2>
+                <p class="ldetail">{{ loc.bi(`本款已整理 ${guide.targets.filter(t=>t.valid).length} 项。未提供的内容不会自动生成。`, `${guide.targets.filter(t=>t.valid).length} item(s) structured. Missing info is never invented.`) }}</p>
+                <p v-if="guide.applicability?.length">{{ loc.bi('适用性来自本款原件，仅供核对。需要改动时请补交厂家资料。', 'Scope comes from official docs. Upload updates to change.') }}</p>
+                <button class="cmd main" @click="emit('wizard','edit')">{{ loc.bi('核对初稿与逐项许可', 'Review Draft & Permits') }}</button>
+                <button class="plain" @click="emit('wizard','current')">{{ loc.bi('补充本款资料', 'Add Sources') }}</button>
+                <button v-if="published" class="plain" @click="emit('wizard','probe')">{{ loc.bi(`试问公开的 ${product.model_code} 指南`, `Test Live ${product.model_code} Guide`) }}</button>
               </article>
               <article v-else class="lbox">
-                <h2 class="row"><LingMark/>优先核实</h2>
-                <h2>{{ variants.length>1?'同一机身码有 '+variants.length+' 种面板':'核对适用面板' }}</h2>
-                <p class="ldetail">{{ sourceRows }}{{ variants.length>1?'按面板分别保留，避免覆盖原款。':'请核对实拍和原表。' }}</p>
-                <div class="row"><span class="status">影响适配查询</span><span class="status">影响换后排障</span></div>
-                <button class="cmd main" @click="go('operation')">对照原表与旧版</button>
-                <button class="plain" @click="emit('wizard','probe')">试问公开的 {{ product.model_code }} 指南</button>
+                <h2 class="row"><LingMark/>{{ loc.bi('优先核实', 'Priority Review') }}</h2>
+                <h2>{{ variants.length>1 ? loc.bi('同一机身码有 '+variants.length+' 种面板', `${variants.length} panel variants found`) : loc.bi('核对适用面板', 'Verify Compatible Panel') }}</h2>
+                <p class="ldetail">{{ sourceRows }}{{ variants.length>1 ? loc.bi('按面板分别保留，避免覆盖原款。', 'Kept separate per panel.') : loc.bi('请核对实拍和原表。', 'Verify against photo and sheet.') }}</p>
+                <div class="row"><span class="status">{{ loc.bi('影响适配查询', 'Affects Fit Lookup') }}</span><span class="status">{{ loc.bi('影响换后排障', 'Affects Troubleshooting') }}</span></div>
+                <button class="cmd main" @click="go('operation')">{{ loc.bi('对照原表与旧版', 'Compare Sheet & Live') }}</button>
+                <button class="plain" @click="emit('wizard','probe')">{{ loc.bi(`试问公开的 ${product.model_code} 指南`, `Test Live ${product.model_code} Guide`) }}</button>
               </article>
             </div>
           </template>
@@ -281,8 +282,10 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { House, Layers, ChevronLeft, ChevronRight, ChevronDown, FileText, BookOpen, Wrench, Droplet, CircleHelp, Box, ArrowRight, History, Check, Image as ImageIcon } from 'lucide-vue-next'
 import type { MaterialCategory, WorkspaceProduct } from '../../types'
+import { useLocaleStore } from '../../stores/useLocaleStore'
 import { apiDownloadSource } from '../../utils/api'
 import SupportContactForm from './SupportContactForm.vue'
+import WarrantyPolicyCard from './WarrantyPolicyCard.vue'
 import OfficialSection from './OfficialSection.vue'
 import { getStudio, type Studio, type LookupSource, type EvidenceSelection, type DeskSection, type LookupRow } from './lookupStudio'
 import LookupEditor from './LookupEditor.vue'
@@ -298,14 +301,15 @@ const emit = defineEmits<{
   coach: [], legacy: [], legacyRelease: [], refresh: []
   wizard:[mode:WizardMode,id?:string]
 }>()
+const loc = useLocaleStore()
 const editingContact = ref(false)
 const contactNotice = ref('')
 const contactSummary = computed(() => {
   const ec = props.product.live_contact || {}
   return [
-    ec.phone ? '电话：' + ec.phone : '',
-    ec.email ? '邮箱：' + ec.email : '',
-    ec.service_hours ? '时间：' + ec.service_hours : '',
+    ec.phone ? loc.bi('电话：', 'Phone: ') + ec.phone : '',
+    ec.email ? loc.bi('邮箱：', 'Email: ') + ec.email : '',
+    ec.service_hours ? loc.bi('时间：', 'Hours: ') + ec.service_hours : '',
     ec.note || '',
   ].filter(Boolean).join(' · ')
 })
@@ -315,18 +319,18 @@ function toggleContactEdit() {
 }
 function contactSaved() {
   editingContact.value = false
-  contactNotice.value = '已保存，买家服务页将按最新信息展示。'
+  contactNotice.value = loc.bi('已保存，买家服务页将按最新信息展示。', 'Saved. The buyer Service tab will reflect these changes.')
   emit('refresh')
 }
 const guide=ref<Draft>()
 const primary=computed<{mode:WizardMode,label:string}>(()=>{
   const work=readPending(props.product.id)
-  if(work?.receipt_key)return {mode:'edit',label:'核对发布回执'}
-  if(work?.stage==='files')return {mode:'edit',label:'继续建档'}
-  if(guide.value?.pending_trial)return {mode:'trial',label:'继续试用'}
-  if(work)return {mode:'edit',label:'核对差异'}
-  if(guide.value?.targets.some(t=>!t.online))return {mode:'edit',label:'核对差异'}
-  return {mode:'new',label:readPending()?'继续新产品建档':'发布新产品'}
+  if(work?.receipt_key)return {mode:'edit',label:loc.bi('核对发布回执', 'Check Receipt')}
+  if(work?.stage==='files')return {mode:'edit',label:loc.bi('继续建档', 'Resume Setup')}
+  if(guide.value?.pending_trial)return {mode:'trial',label:loc.bi('继续试用', 'Resume Trial')}
+  if(work)return {mode:'edit',label:loc.bi('核对差异', 'Review Diff')}
+  if(guide.value?.targets.some(t=>!t.online))return {mode:'edit',label:loc.bi('核对差异', 'Review Diff')}
+  return {mode:'new',label:readPending()?loc.bi('继续新产品建档', 'Resume New Product'):loc.bi('发布新产品', 'Publish New Product')}
 })
 const section = ref<DeskSection>('home')
 const finished = ref(false)
@@ -344,29 +348,33 @@ const brand = computed(() => props.product.brand_name_i18n.zh || props.product.b
 const fullTitle = computed(() => [props.product.model_code, props.product.name_i18n.zh || props.product.name_i18n.en].join(' '))
 const published = computed(() => ['legacy_published','v1_published'].includes(props.product.official_status || ''))
 const paused = computed(() => ['v1_suspended','v1_corrupted'].includes(props.product.official_status || ''))
-const edition = computed(() => paused.value ? '已停发' : published.value ? props.product.release_no ? '线上第 '+props.product.release_no+' 版' : '旧版已发布' : '未发布')
-const channelName = computed(() => studio.value?.channel === 'AMAZON_PURE_SUPPORT' ? '亚马逊站内' : '国内直销')
+const edition = computed(() => paused.value ? loc.bi('已停发', 'Suspended') : published.value ? props.product.release_no ? loc.bi('线上第 '+props.product.release_no+' 版', 'Live v'+props.product.release_no) : loc.bi('旧版已发布', 'Legacy Live') : loc.bi('未发布', 'Draft'))
+const channelName = computed(() => studio.value?.channel === 'AMAZON_PURE_SUPPORT' ? loc.bi('亚马逊站内', 'Amazon Support') : loc.bi('国内直销', 'Direct'))
 const activeCategory = computed(() => section.value === 'edit' ? 'operation' : channels.value.some(c => c.key === section.value) ? section.value : 'home')
 const channels = computed(() => [
-  {key:'manual',title:'产品说明书',icon:BookOpen,text: variants.value.length ? '面板图解与耗材标记' : '产品参数、装箱清单'},
-  {key:'installation',title:'安装指南',icon:Wrench,text:'安装步骤、接口与注意事项'},
-  {key:'operation',title:'日常操作与保养',icon:Droplet,text:variants.value.length ? '查滤芯型号、核对外包装' : '按键操作、耗材与保养'},
-  {key:'troubleshooting',title:'故障排查',icon:CircleHelp,text:variants.value.length ? '换过滤芯，提示仍亮' : '异常现象与处理方法'},
+  {key:'manual',title:loc.bi('产品说明书', 'Product Manual'),icon:BookOpen,text: variants.value.length ? loc.bi('面板图解与耗材标记', 'Diagrams & markings') : loc.bi('产品参数、装箱清单', 'Specs & box contents')},
+  {key:'installation',title:loc.bi('安装指南', 'Installation Guide'),icon:Wrench,text:loc.bi('安装步骤、接口与注意事项', 'Steps, ports & notes')},
+  {key:'operation',title:loc.bi('日常操作与保养', 'Daily Use & Care'),icon:Droplet,text:variants.value.length ? loc.bi('查滤芯型号、核对外包装', 'Check compatibility & box') : loc.bi('按键操作、耗材与保养', 'Controls, parts & care')},
+  {key:'troubleshooting',title:loc.bi('故障排查', 'Troubleshooting'),icon:CircleHelp,text:variants.value.length ? loc.bi('换过滤芯，提示仍亮', 'Light still on after swap') : loc.bi('异常现象与处理方法', 'Symptoms & fixes')},
 ].map(c => {
   const category=materialSections[c.key as MaterialCategory]
   const targets=guide.value?.targets.filter(t=>t.category===category)||[]
   const hint=sectionStatus(category,guide.value?.applicability,!!targets.length)
   if(hint&&guide.value?.targets.length&&!variants.value.length&&!studio.value?.online.length
     &&!paused.value&&!targets.some(t=>!t.valid)&&(!props.counts[c.key]||hint.status!=='未提供'))
-    return {...c,key:c.key as MaterialCategory,...hint,active:targets.some(t=>t.online)}
-  if(targets.length)return {...c,key:c.key as MaterialCategory,text:targets.map(t=>t.title).join('、'),active:targets.some(t=>t.online),
-    status:paused.value?'已暂停':targets.some(t=>!t.valid)?'受限':targets.some(t=>!t.approved)?'待核准':targets.some(t=>!t.online)?targets.every(t=>!t.visibility.length)?'内部核对':guide.value?.can_trial?'可试用':'已核准':'在用'}
+    return {...c,key:c.key as MaterialCategory,...hint,status:loc.isEn?translateStatus(hint.status):hint.status,active:targets.some(t=>t.online)}
+  if(targets.length)return {...c,key:c.key as MaterialCategory,text:targets.map(t=>t.title).join(loc.bi('、', ', ')),active:targets.some(t=>t.online),
+    status:paused.value?loc.bi('已暂停', 'Paused'):targets.some(t=>!t.valid)?loc.bi('受限', 'Blocked'):targets.some(t=>!t.approved)?loc.bi('待核准', 'Pending'):targets.some(t=>!t.online)?targets.every(t=>!t.visibility.length)?loc.bi('内部核对', 'Internal'):guide.value?.can_trial?loc.bi('可试用', 'Ready to Trial'):loc.bi('已核准', 'Approved'):loc.bi('在用', 'Live')}
   const active = c.key !== 'installation' && Boolean(studio.value?.online.length)
-  const status = paused.value ? '已暂停' : c.key === 'operation' && variants.value.some(v => !onlineBy(v)) ? '新款待发布'
-    : c.key === 'troubleshooting' && active && !online.value?.service ? '服务待补充' : active ? c.key === 'manual' ? '可查阅' : '已更新'
-    : props.counts[c.key] ? props.counts[c.key] + ' 份资料' : '管理资料'
+  const status = paused.value ? loc.bi('已暂停', 'Paused') : c.key === 'operation' && variants.value.some(v => !onlineBy(v)) ? loc.bi('新款待发布', 'Pending')
+    : c.key === 'troubleshooting' && active && !online.value?.service ? loc.bi('服务待补充', 'Needs Service') : active ? c.key === 'manual' ? loc.bi('可查阅', 'View') : loc.bi('已更新', 'Updated')
+    : props.counts[c.key] ? loc.bi(props.counts[c.key] + ' 份资料', props.counts[c.key] + ' files') : loc.bi('管理资料', 'Manage')
   return {...c, key: c.key as MaterialCategory, active, status}
 }))
+function translateStatus(s: string) {
+  const m: Record<string, string> = { '在用': 'Live', '未提供': 'Not Set', '待核准': 'Pending', '可试用': 'Trial', '已核准': 'Approved', '已暂停': 'Paused', '不适用': 'N/A' }
+  return m[s] || s
+}
 const uniqueSources = computed(() => Array.from(new Map([...(studio.value?.sources || [])].sort((a,b)=>Number(a.display_allowed)-Number(b.display_allowed)).map(s => [s.source_version_id,s])).values()))
 const images = computed(() => uniqueSources.value.filter(s => s.kind === 'image'))
 const lines = computed(() => uniqueSources.value.flatMap(source => Object.entries(source.lines).map(([n, raw]) => ({
